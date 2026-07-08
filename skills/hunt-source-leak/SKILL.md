@@ -1,7 +1,7 @@
 ---
 name: hunt-source-leak
 description: Hunt source code and build artifact leakage — JavaScript source maps (.js.map) reconstructing TypeScript/ES6 source, Swagger/OpenAPI JSON endpoint discovery, .env/.git exposure, webpack chunks with hardcoded secrets, robots.txt/security.txt recon, build-info files, asset-manifest.json API route discovery, .DS_Store file listing. Use at the START of every recon session — these findings often unlock the entire attack surface.
-sources: hackerone_public, offensive_research
+sources: hackerone_public, offensive_research, github
 ---
 
 # HUNT-SOURCE-LEAK — Source Code & Build Artifact Leakage
@@ -224,6 +224,108 @@ done
 ```
 
 ---
+
+## Phase 8 — GitHub Dorks
+
+Search for secrets accidentally pushed to public repos by the target:
+```bash
+# GitHub Code Search (replace target.com)
+org:target "api_key" 
+org:target "password" 
+org:target "-----BEGIN RSA PRIVATE KEY-----"
+org:target "smtp" 
+org:target "secret"
+org:target "token" 
+
+# GitHub Commit Search
+"target.com" "api_key" 
+"target.com" "password" in:file
+"target.com" "token" in:file extension:env
+"target.com" "jdbc:" in:file
+"target.com" "SLACK_TOKEN" 
+"target.com" "AWS_SECRET_ACCESS_KEY"
+
+# File-based dorks
+extension:env "target"
+extension:json "target.com" "api_key"
+extension:yml "target.com" "password"
+extension:sql "target.com" "INSERT INTO"
+```
+
+## Phase 9 — Google Dorks
+
+```bash
+# Find exposed files
+site:target.com intitle:"index of" ".env"
+site:target.com intitle:"index of" ".git"
+site:target.com ext:log "password"
+site:target.com ext:env "DB_PASSWORD"
+site:target.com ext:sql "INSERT INTO" "password"
+site:target.com ext:json "api_key"
+site:target.com ext:yml "secret"
+site:target.com ext:xml "config" "password"
+site:target.com inurl:"phpinfo.php"
+site:target.com intitle:"Swagger UI"
+site:target.com inurl:"/actuator/"
+```
+
+## Phase 10 — Shodan Dorks
+
+```bash
+# Find exposed services and known CVEs
+ssl:"target.com" "default password"
+ssl:"target.com" "open"
+ssl:"target.com" "Redis"
+ssl:"target.com" "MongoDB"
+ssl:"target.com" "Jenkins"
+ssl:"target.com" "Kibana"
+ssl:"target.com" "Elasticsearch"
+ssl:"target.com" port:9200
+ssl:"target.com" port:6379
+ssl:"target.com" port:27017
+ssl:"target.com" port:3389    # RDP
+ssl:"target.com" "nginx" "403"
+```
+
+## Phase 11 — Code Review Methodology
+
+When source code is available (leaked .git, source maps, or white-box access), follow these review priorities:
+
+1. **Important functions first** — Start with authentication, password reset, state-changing actions, and sensitive info reads. Review how these interact with other components, then audit less sensitive parts.
+
+2. **Follow user input** — Trace HTTP request parameters, headers, paths, database entries, file reads, and file uploads. These are entry points for XXE, XSS, SQLi, and LFI.
+
+3. **Hardcoded secrets and credentials** — Grep for `key`, `secret`, `password`, `encrypt`, or regex for hex/base64 strings.
+
+4. **Dangerous functions and outdated dependencies** — Grep for language-specific dangerous functions (`eval`, `exec`, `system`, `unserialize`, `pickle.loads`) and check dependency versions against CVE databases.
+
+5. **Developer comments, debug endpoints, config files, .git** — Comments often reveal bugs, debug endpoints lead to privilege escalation, config files leak infrastructure details, .git exposes full history.
+
+6. **Hidden paths and deprecated endpoints** — Endpoints from old API versions or dev routes not linked in the UI may lack auth.
+
+7. **Weak cryptography/hashing** — Grep for ECB, MD4, MD5, hardcoded keys, weak algorithms.
+
+8. **Missing security checks on user input and regex strength** — Review edge cases for input validation; use PayloadsAllTheThings as reference.
+
+9. **Missing cookie flags** — Check for missing `httpOnly` and `secure` flags on session cookies.
+
+10. **Unexpected behavior and complex conditionals** — Complex functions and unusual control flow are where obscure bugs hide.
+
+## Phase 12 — Version Leak / Technology Fingerprinting
+
+```bash
+# Check for version disclosure in HTTP headers
+curl -sI "https://$TARGET" | grep -iE "server|x-powered-by|x-aspnet-version|x-generator"
+
+# Check common version leak paths
+for PATH in \
+  "/version" "/build-info" "/actuator/info" \
+  "/CHANGELOG" "/RELEASE" "/VERSION" \
+  "/package.json" "/composer.json" "/Gemfile.lock"; do
+  STATUS=$(curl -s -o /dev/null -w "%{http_code}" "https://$TARGET$PATH")
+  [ "$STATUS" = "200" ] && echo "[+] Version leak: $PATH"
+done
+```
 
 ## Chain Table
 

@@ -1,6 +1,7 @@
 ---
 name: hunt-oauth
 description: OAuth 2.0 / OpenID Connect hunter. Redirect URI bypass, state nonce leakage, CSRF on OAuth flow, token leakage via Referer, implicit flow weaknesses.
+sources: github, hackerone_public
 mode: subagent
 permission:
   read: allow
@@ -31,8 +32,6 @@ This agent works alongside the Swarm MCP server and WSTG methodology:
 - **Execution mode**: If the user has a declared scope in Swarm (`findings_init()`), you may compose commands for the user to run.
 
 ---
-
-## OAuth Testing
 
 ## Crown Jewel Targets
 
@@ -99,6 +98,18 @@ intent://
 - Apps using Doorkeeper, OmniAuth, Devise (Ruby), Passport.js (Node), Spring Security OAuth
 - Social login buttons (Google, Facebook, Apple) = OAuth surface guaranteed
 - `.well-known/openid-configuration` present = full OIDC surface available
+
+---
+
+## Flow Identification
+
+Before testing, identify which OAuth flow the target uses:
+
+- **Authorization Code Flow (`response_type=code`)**: The server returns a temporary `code` in the callback URL (query string). This code is then exchanged server-side for an access token. More secure, PKCE can be applied. Look for `code=` in the callback URL query parameter.
+- **Implicit Flow (`response_type=token` or `response_type=id_token`)**: The server returns the `access_token` directly in the URL fragment (`#access_token=...`). Less secure, tokens exposed in browser history. Look for `#access_token=` or `#id_token=` in the callback URL.
+- **Hybrid Flow**: Returns both a code and a token in the same response.
+
+To identify: intercept the initial `/authorize` request and check `response_type`. If it says `code`, it's authorization code flow. If it says `token` or `id_token`, it's implicit flow. Hybrid flows use `response_type=code%20token`.
 
 ---
 
@@ -337,6 +348,40 @@ If app splits on +, email claim matches victim's account
 
 ## Bypass Techniques
 
+### Exact-match `redirect_uri` whitelist
+**Bypass:** Find an open redirect on the whitelisted domain itself, then use that URL as the redirect_uri. The OAuth server validates the registered domain ✓, but the open redirect bounces the code/token to attacker.
+```
+redirect_uri=https://legit.com/logout?next=https://evil.com
+```
+
+### `state` parameter required
+**Bypass:** Check if state is validated for *length/format* but not *binding to session*. Use a fixed predictable state value. Also check if PKCE is enforced — if not, the state check alone is insufficient for code injection.
+
+### Fragment-only token delivery (`response_type=token`)
+**Bypass:** Fragment isn't sent in `Referer` by browsers, but JavaScript on the callback page may read `window.location.hash` and pass it to analytics or postMessage to a parent frame. Intercept postMessage handlers.
+
+### Host validation on mobile deep links
+**Bypass:** Try URL encoding (`https%3A//evil.com`), double encoding, Unicode normalization, or null bytes to confuse the validator while the underlying webview still navigates correctly.
+
+### Short-lived authorization codes
+**Bypass:** Referrer leakage and open redirects work even with short-lived codes if the attacker has a fast receiver. For CSRF, the victim completes the flow so timing is less critical.
+
+### PKCE enforcement
+**Bypass:** Check if PKCE is required for *all* clients or only specific ones. Legacy clients or mobile apps may be exempt. Test with `code_challenge` omitted — if the server still issues tokens, PKCE isn't enforced.
+
+### Nonce validation
+**Bypass:** Check if nonce is validated client-side in JavaScript only. Intercept and modify the ID token's nonce claim if the signature isn't verified (rare but seen in misconfigured implementations). Also test if nonce is validated on *initial* request but not on token refresh.
+
+### ASCII-string redirect_uri validation (IDN homograph)
+**Bypass:** Use IDN homograph characters that visually match the legitimate domain but normalize to a different punycode domain. Example: `redirect_uri=https://xn--emrush-9jb.com/cb` (visually "šemrush.com" but punycode resolves to attacker's domain). If the server validates by ASCII string comparison without Unicode normalization, the confusable passes the check while the browser navigates to the attacker's punycode host. Test with common confusables: `а` (Cyrillic) → `a` (Latin), `е` (Cyrillic) → `e` (Latin), `о` (Cyrillic) → `o` (Latin).
+
+### Server-side email-scope consistency check
+**Bypass:** After OAuth callback delivers the authorization code, intercept the POST to `/oauth/token` or `/oauth/callback` and manipulate user-identity fields:
+- Remove `email` from the scope parameter before authorization, then manually inject `{"email":"victim@target.com"}` into the callback body. If the server doesn't validate that the email was in the original scope grant, the account maps to the victim.
+- After receiving the authorization code, change the `email` field in the token-exchange POST body to the victim's email. If the server doesn't re-verify email ownership at exchange time, the attacker's code is bound to the victim's identity.
+
+### Implicit flow email binding
+**Bypass:** In implicit flow (`response_type=token`), after the redirect delivers the access token in the URL fragment, the callback page often makes a POST request with the token and user profile data (including email). Intercept this POST and change the `email` field to the victim's email before forwarding. If the server trusts the email from the POST body without re-validating against the token's identity claims, the session is created with the victim's email → ATO.
 
 ## Auth Helper
 
@@ -345,30 +390,6 @@ For OAuth flows that require interactive login (social login, federated SSO), us
 This automates form-based login, captures session cookies, and persists them for
 subsequent OAuth flow testing. Supports Google OAuth, Microsoft Entra ID, and
 standard form-based authentication.
-
-### Defender: Exact-match `redirect_uri` whitelist
-**Bypass:** Find an open redirect on the whitelisted domain itself, then use that URL as the redirect_uri. The OAuth server validates the registered domain ✓, but the open redirect bounces the code/token to attacker.
-```
-redirect_uri=https://legit.com/logout?next=https://evil.com
-```
-
-### Defender: `state` parameter required
-**Bypass:** Check if state is validated for *length/format* but not *binding to session*. Use a fixed predictable state value. Also check if PKCE is enforced — if not, the state check alone is insufficient for code injection.
-
-### Defender: Fragment-only token delivery (`response_type=token`)
-**Bypass:** Fragment isn't sent in `Referer` by browsers, but JavaScript on the callback page may read `window.location.hash` and pass it to analytics or postMessage to a parent frame. Intercept postMessage handlers.
-
-### Defender: Host validation on mobile deep links
-**Bypass:** Try URL encoding (`https%3A//evil.com`), double encoding, Unicode normalization, or null bytes to confuse the validator while the underlying webview still navigates correctly.
-
-### Defender: Short-lived authorization codes
-**Bypass:** Referrer leakage and open redirects work even with short-lived codes if the attacker has a fast receiver. For CSRF, the victim completes the flow so timing is less critical.
-
-### Defender: PKCE enforcement
-**Bypass:** Check if PKCE is required for *all* clients or only specific ones. Legacy clients or mobile apps may be exempt. Test with `code_challenge` omitted — if the server still issues tokens, PKCE isn't enforced.
-
-### Defender: Nonce validation
-**Bypass:** Check if nonce is validated client-side in JavaScript only. Intercept and modify the ID token's nonce claim if the signature isn't verified (rare but seen in misconfigured implementations). Also test if nonce is validated on *initial* request but not on token refresh.
 
 ---
 

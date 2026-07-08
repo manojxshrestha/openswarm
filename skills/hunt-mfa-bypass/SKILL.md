@@ -1,6 +1,7 @@
 ---
 name: hunt-mfa-bypass
-description: "Hunt MFA / 2FA bypass — 7 distinct patterns. (1) MFA not enforced on sensitive endpoints (password change, email change accept without MFA challenge), (2) MFA-step skip via direct navigation to post-login URL, (3) MFA-token replay (same code accepted twice), (4) brute-force the 6-digit OTP without rate limit (10^6 attempts at server speed), (5) race condition on OTP validation, (6) recovery-code dump via /api/me, (7) backup factor downgrade (SMS factor with no rate limit). Plus the chain: cookie theft + password oracle + no step-up = ATO without MFA challenge. Detection: trace auth flow in Burp, find every state transition, check if MFA is middleware-gated vs per-endpoint, check OTP entropy and rate limit on OTP-validate. Validate: attacker session reaching post-MFA state. Use when hunting auth bypass, MFA flows, chaining primitives toward ATO."
+sources: github
+description: "Hunt MFA / 2FA bypass — 14 distinct patterns. (1) MFA not enforced on sensitive endpoints (password change, email change accept without MFA challenge), (2) MFA-step skip via direct navigation to post-login URL, (3) MFA-token replay (same code accepted twice), (4) brute-force the 6-digit OTP without rate limit (10^6 attempts at server speed), (5) race condition on OTP validation, (6) recovery-code dump via /api/me, (7) backup factor downgrade (SMS factor with no rate limit), (8) 000000/null OTP bypass, (9) cross-account OTP reuse, (10) OTP leaked in response, (11) CSRF on 2FA disable, (12) 2FA removed on password change, (13) response manipulation replay, (14) batch API OTP bypass. Plus the chain: cookie theft + password oracle + no step-up = ATO without MFA challenge. Detection: trace auth flow in Burp, find every state transition, check if MFA is middleware-gated vs per-endpoint, check OTP entropy and rate limit on OTP-validate. Validate: attacker session reaching post-MFA state. Use when hunting auth bypass, MFA flows, chaining primitives toward ATO."
 ---
 
 ## 19. MFA / 2FA BYPASS
@@ -73,6 +74,73 @@ Also test: can backup codes be reused after exhaustion? Some apps regenerate pre
 3. Present that cookie from a new IP/browser
 4. If MFA skipped = device trust not bound to IP/UA = ATO from any location
 ```
+
+### Pattern 8: 000000 / Null / Empty OTP Bypass
+```
+Test these edge-case OTP values:
+- code=000000
+- code=null
+- code= (empty)
+- code=0
+Some implementations treat uninitialized OTP state as "000000" or "null" string.
+```
+
+### Pattern 9: Cross-Account OTP Reuse
+```
+1. Account A (attacker) requests OTP code → receives "382923"
+2. Account B (victim) requests OTP code → attacker submits A's OTP "382923" with B's user ID
+3. If the server validates OTP against *any* pending session instead of binding OTP to user →
+   attacker uses their own OTP to bypass victim's 2FA
+```
+
+### Pattern 10: OTP Leaked in API Response
+```
+POST /api/request-otp HTTP/1.1
+{"email":"victim@target.com"}
+
+Response:
+{"email":"victim@target.com","code":"382923","expires_in":300}
+```
+Always check the response body of OTP-request endpoints.
+
+### Pattern 11: CSRF on 2FA Disable
+```
+1. Create two accounts on target
+2. Login to attacker account → capture the disable-2FA request
+3. Generate a CSRF PoC HTML page from that request
+4. Login to victim account and open the CSRF page
+5. If 2FA is disabled via CSRF → victim loses MFA protection
+```
+
+### Pattern 12: 2FA Disabled on Password Change / Email Change
+```
+Test: change password → check if 2FA is still enabled
+Test: change email → check if 2FA is still enabled
+Some apps reset security settings on credential changes as a safety measure,
+which can be abused by an attacker who already has password-only access.
+```
+
+### Pattern 13: Response Replay (Capture + Reuse)
+```
+1. Login with correct OTP → intercept the success response (e.g. 200 + {"success":true})
+2. Logout → login again → enter wrong OTP → intercept response
+3. Replace the failed response with the captured success response
+4. If the client-side accepts the replayed response → 2FA bypassed
+```
+
+### Pattern 14: Batch API OTP Bypass
+```
+POST /api/verify-otp HTTP/1.1
+Content-Type: application/json
+
+[
+  {"otp":"000000"},
+  {"otp":"111111"},
+  {"otp":"222222"},
+  ...
+]
+```
+Send the OTP parameter as an array — some batch-processors accept any one valid value.
 
 ### MFA Chain Escalation
 ```

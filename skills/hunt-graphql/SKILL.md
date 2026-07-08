@@ -181,6 +181,17 @@ python3 clairvoyance.py -u https://target.com/graphql \
   -w wordlist.txt -o schema.json
 ```
 
+**Additional tools:**
+```
+graphw00f         — fingerprint GraphQL server engine (Apollo, Graphene, etc.)
+AutoGraphQL       — automated query generation from schema
+GraphQL Voyager   — visualize schema relationships
+Graphicator       — extract GraphQL endpoints from targets
+```
+
+**Labs:**
+- Damn-Vulnerable-GraphQL-Application — [GitHub](https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application)
+
 ---
 
 ## Common Root Causes

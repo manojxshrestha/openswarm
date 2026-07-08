@@ -186,6 +186,7 @@ if ! $QUICK; then
     "github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest"
     "github.com/hahwul/dalfox/v2@latest"
     "github.com/dwisiswant0/crlfuzz/cmd/crlfuzz@latest"
+    "github.com/haccer/subjack@latest"
 
   )
 

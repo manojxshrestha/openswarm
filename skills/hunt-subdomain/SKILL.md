@@ -1,7 +1,7 @@
 ---
 name: hunt-subdomain
 description: Hunting skill for subdomain vulnerabilities. Built from 15 public bug bounty reports including modern provider fingerprints — Microsoft Azure DevOps `cloudapp.azure.com` regional-pool re-issue (1-click OAuth ATO via wildcard `reply_to`), Zendesk help-desk takeover → email interception → password reset chain ($2k), Vercel `cname.vercel-dns.com` deleted-project takeover (2022 + 2025 confirmed), AWS S3 dangling-bucket cookie-scope chain (Affirm), Smartling translation-SaaS namespace re-claim, Fastly CDN service re-attach (2025), and Shopify storefront `shops.myshopify.com` host-mapping takeover (2025). Use when hunting subdomain takeover — emphasis on ATO-chain primitives (OAuth `redirect_uri`, cookie-domain, email DNS).
-sources: github, hackerone_public, binarysecurity_research, can-i-take-over-xyz_research
+sources: github, hackerone_public, binarysecurity_research, can-i-take-over-xyz_research, detectify
 ---
 
 ## Crown Jewel Targets
@@ -59,12 +59,18 @@ Subdomain takeover is high-value because it allows an attacker to serve content 
    - NXDOMAIN responses
    - CNAME pointing to a third-party provider
    ```bash
-   cat subdomains.txt | dnsx -a -cname -o resolved.txt
+   cat alive-domains.txt | dnsx -a -cname -o resolved.txt
    ```
 
-3. **Cross-reference CNAMEs** against known vulnerable provider fingerprints using `subjack`:
+3. **Cross-reference CNAMEs** against known vulnerable provider fingerprints using `subjack`/`SubOver`/`nuclei`:
    ```bash
-   subjack -w subdomains.txt -t 100 -timeout 30 -ssl -c fingerprints.json
+   subjack -w alive-domains.txt -t 100 -timeout 30 -ssl -c fingerprints.json
+
+   # SubOver (alternative)
+   SubOver -l alive-domains.txt
+
+   # Nuclei templates — updated community fingerprints
+   nuclei -l alive-domains.txt -t nuclei-templates/takeovers/ -o takeovers.txt
    ```
 
 4. **Manual verification** for each flagged subdomain:
@@ -93,6 +99,20 @@ Subdomain takeover is high-value because it allows an attacker to serve content 
 
 9. **Write report** before releasing the claim (some programs want to verify first)
 
+### Special Cases
+
+**CNAME target domain available for purchase:**
+If the CNAME itself (e.g. `xyz-target-service.com`) returns a domain-parking page and is available to buy, the attack is even simpler: register the domain directly. No cloud provider registration needed.
+
+**A record takeover (not CNAME):**
+Some subdomains use A records pointing to cloud IPs (Elastic IPs, Heroku IPs, etc.) instead of CNAMEs. When the resource is deprovisioned, the IP gets released back to the pool. If a new customer receives that IP, they control the subdomain. Check: `host sub.target.com` returns A record + visiting `http://<ip>` shows unrelated content.
+
+**Wildcard DNS takeover:**
+```
+*.target.com CNAME some-app.herokuapp.com.
+```
+If the wildcard entry hasn't been added to the Heroku app, any unregistered subdomain resolves through Heroku. Attacker creates Heroku app with `target.com` in the domains list and claims `*.target.com` traffic.
+
 ---
 
 ## Payload & Detection Patterns
@@ -108,12 +128,12 @@ while read sub; do
       echo "[POTENTIAL] $sub -> $cname (NXDOMAIN)"
     fi
   fi
-done < subdomains.txt
+done < alive-domains.txt
 ```
 
 **subjack with SSL:**
 ```bash
-subjack -w subdomains.txt -t 100 -timeout 30 -ssl -c $GOPATH/src/github.com/haccer/subjack/fingerprints.json -v
+subjack -w alive-domains.txt -t 100 -timeout 30 -ssl -v
 ```
 
 **Provider fingerprint grep patterns:**

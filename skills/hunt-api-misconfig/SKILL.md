@@ -1,5 +1,6 @@
 ---
 name: hunt-api-misconfig
+sources: github, hackerone_public
 description: "Hunt API security misconfiguration — mass assignment, JWT attacks, prototype pollution, HTTP verb tampering. Mass assignment: send {is_admin:true, role:admin, verified:true} on profile/account/reset endpoints — server blindly applies. JWT: alg=none, weak HMAC bruteforce, kid path traversal, JWK injection, token confusion. Prototype pollution: __proto__ injection in JSON merge / Object.assign / lodash _.merge → polluted prototype reaches sink (RCE in Node, XSS in browser). HTTP verb: GET-bypass-CSRF, X-HTTP-Method-Override, TRACE enabled. Detection: API responses with extra fields, JWTs in headers (decode at jwt.io). CORS misconfiguration (reflect-any-origin, null origin, subdomain-regex bypass, postMessage) is owned by hunt-cors. Use when hunting API misconfigs, JWT flaws, mass-assignment, prototype pollution."
 ---
 
@@ -110,6 +111,34 @@ Authorisation decorators applied to top-level entity sets; the engine joins alon
 - Send the same payload three ways (`$filter=`, `%24filter=`, `%2524filter=`) and through `$batch` — divergent WAF behaviour confirms the parser-discrepancy bug.
 
 ---
+
+### API Version Fuzzing
+Try swapping API versions to find old, less-secure endpoints:
+```
+/api/v1/users → 200 (current)
+/api/v2/users → 200 (try v0, v3, internal, beta, dev, staging)
+```
+Older API versions may lack auth, rate limiting, or input sanitization.
+
+### Reverse Engineering Mobile/SPA APIs
+When no OpenAPI spec is exposed, use mitmproxy2swagger to reconstruct it:
+```bash
+# 1. Capture traffic with mitmweb
+sudo mitmweb
+# 2. Save flow file, convert to spec
+sudo mitmproxy2swagger -i flows -o spec.yml -p <api_base_url> -f flow
+# 3. Remove "ignore:" lines in spec.yml
+# 4. Regenerate with examples
+sudo mitmproxy2swagger -i flows -o spec.yml -p <api_base_url> -f flow --examples
+# 5. Import spec.yml into https://editor.swagger.io or Postman
+```
+
+### Hidden Endpoint Discovery (Dictionary Attack)
+Use Assetnote wordlists + ffuf to discover unlinked API endpoints:
+```bash
+ffuf -u "https://target.com/api/FUZZ" -w ~/wordlists/api_objects.txt -mc 200,201,204,401,403,500
+# Also try recursive: /api/v1/users/FUZZ → /api/v1/users/export, /api/v1/users/config
+```
 
 ## NSwag / Swagger / OpenAPI Spec Exposure (2024-2026 surface)
 

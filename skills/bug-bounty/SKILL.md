@@ -1519,7 +1519,6 @@ When payout is being downgraded, use these counters:
 
 ## Wordlists
 - `wordlists/` — Local curated wordlists for API endpoints, params, dirs
-- [HowToHunt](https://github.com/KathanP19/HowToHunt) -- Step-by-step vuln hunting
 - [DefaultCreds](https://github.com/ihebski/DefaultCreds-cheat-sheet) -- Default credentials
 
 ## Payload Databases

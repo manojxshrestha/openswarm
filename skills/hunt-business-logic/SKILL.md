@@ -128,6 +128,54 @@ grep -iE "x-forwarded-for|x-real-ip|cf-connecting-ip" src/ -r
 
 ---
 
+## Additional Business Logic Patterns (from AABB)
+
+### Review Functionality Flaws
+- **Verified reviewer bypass**: Post a review as "Verified Reviewer" without purchasing the product. Tamper with verification parameters in the request.
+- **Rating scale abuse**: If rating is 1-5, try 0, 6, or negative values.
+- **Multiple ratings race**: Same user posts multiple ratings for same product via parallel requests.
+- **Review impersonation**: Attempt to post reviews appearing as other users.
+- **CSRF on reviews**: Review submission endpoints often lack anti-CSRF tokens.
+
+### Coupon Code Abuse
+- **Reusability**: Apply the same coupon code more than once.
+- **Mass Assignment / HPP**: Try adding multiple coupon codes via parameter pollution even if UI only accepts one.
+- **Input sanitization**: Test coupon fields for XSS, SQLi.
+- **Discount scope bypass**: Apply discount codes to products not covered under the promotion by tampering with the server-side request.
+
+### Delivery Charges Abuse
+- **Negative charges**: Tamper delivery charge rates to negative values to reduce the final amount.
+- **Free delivery**: Tamper parameters to bypass delivery charges entirely.
+
+### Currency Arbitrage
+- **Cross-currency refund**: Pay in one currency (e.g., USD), request a refund in another (e.g., EUR). Conversion rate differences may net a gain.
+
+### Premium Feature Abuse
+- **Force-browse**: Access premium endpoints without a subscription.
+- **Refund retention**: Pay for premium, cancel/subscribe and get a refund — check if the feature remains accessible.
+- **Boolean bypass**: If premium access is controlled by `true`/`false` values in requests/responses, use Burp Match & Replace to toggle them.
+- **Local storage tampering**: Check cookies and localStorage for privilege variables (e.g., `isPremium: true`).
+
+### Refund Feature Abuse
+- **Refund retention**: Purchase a subscription, request a refund, verify feature is still accessible.
+- **Race condition on cancellation**: Send multiple cancellation requests in parallel to trigger multiple refunds.
+
+### Cart/Wishlist Abuse
+- **Negative quantity**: Add negative-quantity items alongside positive ones to manipulate total (already covered above).
+- **Over-order**: Add more than available quantity.
+- **Cart transfer**: Move items from wishlist to cart and see if cart belongs to another user.
+
+### Thread Comment Flaws
+- **Unlimited comments**: Bypass once-per-user comment limits.
+- **Race on single-comment**: If user can only comment once, send parallel requests to post multiple.
+- **Privileged user impersonation**: Tamper parameters to post as a verified/privileged user.
+- **Comment impersonation**: Post comments appearing as other users.
+
+### Parameter Tampering
+- **Payment field manipulation**: Tamper amount, currency, status, order_id.
+- **Mass assignment / HPP**: Add unexpected fields via parameter pollution.
+- **Response manipulation**: Tamper response values to bypass restrictions (e.g., 2FA bypass via response `verified: true`).
+
 ## Common Root Causes
 
 1. **Server trusts client-supplied data for financial decisions.** Developers offload price calculation to the frontend or pass amount fields through forms/URLs without re-validating on the server against a canonical source (the product database).

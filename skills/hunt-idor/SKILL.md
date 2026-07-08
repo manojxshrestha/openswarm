@@ -251,33 +251,60 @@ done
 
 ## Bypass Techniques
 
-**Defense: UUIDs instead of sequential integers**
-- Bypass: UUIDs often leak in other API responses, notification emails, webhooks, GraphQL queries, or JS source
-- Technique: Harvest UUIDs from accessible endpoints, then replay against restricted ones
+### UUIDs instead of sequential integers
+**Bypass:** UUIDs often leak in other API responses, notification emails, webhooks, GraphQL queries, or JS source
+**Technique:** Harvest UUIDs from accessible endpoints, then replay against restricted ones
 
-**Defense: Indirect/hashed object references**
-- Bypass: Decode the hash (often base64 or simple obfuscation), or find the original ID in another response
-- Technique: `echo "dXNlcl8xMjM0NQ==" | base64 -d` → `user_12345`
+### Indirect/hashed object references
+**Bypass:** Decode the hash (often base64 or simple obfuscation), or find the original ID in another response
+**Technique:** `echo "dXNlcl8xMjM0NQ==" | base64 -d` → `user_12345`
 
-**Defense: Short-lived tokens per resource**
-- Bypass: Tokens sometimes reusable across users if server only validates token format, not binding
-- Technique: Use your own token to access another user's resource ID
+### Short-lived tokens per resource
+**Bypass:** Tokens sometimes reusable across users if server only validates token format, not binding
+**Technique:** Use your own token to access another user's resource ID
 
-**Defense: Rate limiting on enumeration**
-- Bypass: Slow enumeration (1 req/5s), use distributed IPs, or exploit non-enumeration IDORs (you already know the target's ID from another leak)
+### Rate limiting on enumeration
+**Bypass:** Slow enumeration (1 req/5s), use distributed IPs, or exploit non-enumeration IDORs (you already know the target's ID from another leak)
 
-**Defense: Checking `user_id` in WHERE clause**
-- Bypass: Check if the same endpoint exists at a different API version (`/v1/` vs `/v2/`) — authorization logic is often version-specific
-- Technique: Check JS bundles for older API version calls
+### Checking `user_id` in WHERE clause
+**Bypass:** Check if the same endpoint exists at a different API version (`/v1/` vs `/v2/`) — authorization logic is often version-specific
+**Technique:** Check JS bundles for older API version calls
 
-**Defense: CORS restrictions**
-- Bypass: IDOR doesn't require cross-origin exploitation — you're testing API endpoints directly with your own session
+### CORS restrictions
+**Bypass:** IDOR doesn't require cross-origin exploitation — you're testing API endpoints directly with your own session
 
-**Defense: "Opaque" references via server-side sessions**
-- Bypass: Look for any endpoint that *returns* the internal ID, then use it elsewhere; APIs often expose IDs in `Location` headers, error messages, or metadata
+### "Opaque" references via server-side sessions
+**Bypass:** Look for any endpoint that *returns* the internal ID, then use it elsewhere; APIs often expose IDs in `Location` headers, error messages, or metadata
 
-**Defense: Parameter filtering/WAF on common patterns**
-- Bypass: Try nested JSON `{"data": {"id": "VICTIM_ID"}}`, HTTP parameter pollution `?id=own_id&id=victim_id`, or parameter name variations `user_id`, `userId`, `uid`, `account`
+### Parameter filtering/WAF on common patterns
+**Bypass:** Try nested JSON `{"data": {"id": "VICTIM_ID"}}`, HTTP parameter pollution `?id=own_id&id=victim_id`, or parameter name variations `user_id`, `userId`, `uid`, `account`
+
+### No ID parameter in request
+**Bypass:** Add ID parameters to endpoints that don't expect them. Some APIs default to the current user's data when no ID is supplied but honor an explicit ID when present. Try `GET /api/pictures` → `GET /api/pictures?user_id=victim_id`. Mine parameter names from other endpoints (delete, edit) and from Burp history.
+
+### REST extension filtering
+**Bypass:** Append `.json` or `.xml` to the endpoint path. Some Ruby/Rails frameworks serve the same resource at distinct routes with inconsistent authorization. Try `GET /user_data/2341` → `GET /user_data/2341.json`.
+
+### Current API version only
+**Bypass:** Test outdated API versions where authorization was not yet implemented. Try `POST /v2/GetData` → `POST /v1/GetData`. Versioned APIs often accumulate authorization gaps because older routes are forgotten after migration.
+
+### Scalar ID type enforced
+**Bypass:** Wrap the ID in a data type the parser handles differently. Array wrap: `{"id":111}` → `{"id":[111]}`. JSON object wrap: `{"id":111}` → `{"id":{"id":111}}`. Some frameworks coerce array/object inputs back to the scalar and skip the authorization check on the inner value.
+
+### Case-sensitive path matching
+**Bypass:** Try case variations on the path, especially for admin/management endpoints. Example: `GET /admin/profile` → `GET /ADMIN/profile` or `GET /Admin/Profile`. Web frameworks sometimes treat paths case-insensitively while the authorization middleware uses case-sensitive matching (MFLAC pattern).
+
+### UUID-only endpoints
+**Bypass:** Swap UUID parameters with numeric IDs. The same object may be referenceable by both a UUID (primary key) and an auto-increment integer (legacy ID or internal FK). Try `GET /file?id=90ri2-xozifke-29ikedaw0d` → `GET /file?id=302`.
+
+### Single content type expected
+**Bypass:** Change the `Content-Type` header to bypass authorization implemented inconsistently across parsers. Try switching between `application/json`, `application/xml`, `text/xml`, `text/x-json`, and `application/x-www-form-urlencoded`. The server may authorize one parser but not another.
+
+### Exact object ID string match
+**Bypass:** Try wildcard and special characters instead of a valid ID. Examples: `*`, `%`, `_`, `.`, `--`. Some API frameworks interpret these as "all records" or "first record" in certain configurations.
+
+### Default parameter name enforced
+**Bypass:** Replace parameter names with alternatives that the backend resolves differently. Example: `GET /api/albums?album_id=123` → `GET /api/albums?account_id=123`. Compare edit vs. view endpoints or use Paramalyzer to find alternative parameter names.
 
 ---
 

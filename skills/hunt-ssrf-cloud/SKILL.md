@@ -1,6 +1,7 @@
 ---
 name: hunt-ssrf-cloud
 description: Cloud metadata SSRF & IAM credential theft hunter. AWS IMDSv1/v2, GCP metadata, Azure IMDS, K8s SA token exfil, ECS task credentials, Lambda env vars, digital ocean, linode. Pairs with hunt-ssrf for general bypass techniques.
+sources: github, hackerone_public
 mode: subagent
 permission:
   read: allow

@@ -1,7 +1,6 @@
 ---
 name: dirbrute
 description: AI-driven directory bruteforcing — NOT an auto-scanner. Uses ffuf with intent-based wordlist selection (api, wordpress, java, oauth, iis, full), profiles with request budgets (light 5K, standard 50K, deep 150K), extension targeting, robots.txt parsing, response fingerprinting, and structured evidence output. The AI decides which hosts to scan, which intent to use, and when to stop. NO parallel bruteforcing, NO recursion, NO mega-wordlists.
-sources: ffuf, dirbust_common
 ---
 
 # DIRBRUTE — AI-Driven Directory Bruteforcing

@@ -1,7 +1,7 @@
 ---
 name: hunt-cors
 description: Hunt CORS Misconfiguration — wildcard with credentials, null origin, regex with subdomain trust, pre-flight bypass, postMessage origin checks. High when it leads to credentialed data theft. Use when testing API endpoints, SPAs, or any app with Access-Control headers.
-sources: hackerone_public
+sources: hackerone_public, github
 ---
 
 # HUNT-CORS — Cross-Origin Resource Sharing Misconfiguration
@@ -75,13 +75,21 @@ for ORIGIN in \
   "https://nottarget.com" \
   "https://EVIL.target.com" \
   "https://evil%60target.com" \
-  "http://target.com"; do
+  "http://target.com" \
+  "https://attackertarget.com" \
+  "https://sub.attackertarget.com" \
+  "https://sub.attacker target.com" \
+  "https://sub.attacker%target.com" \
+  "https://attacker.com/target.com"; do
   RESULT=$(curl -s -I https://$TARGET/api/me \
     -H "Origin: $ORIGIN" \
     -H "Cookie: $SESSION_COOKIE" | grep -i "access-control-allow-origin")
   echo "$ORIGIN → $RESULT"
 done
 ```
+
+### Phase 3b — Same Origin, Different Method
+After finding a CORS misconfig with GET, test if the same origin header is reflected when using POST/PUT/DELETE — some servers validate origin per-method.
 
 ### Phase 4 — PoC HTML
 ```html
@@ -114,6 +122,19 @@ grep -r "addEventListener.*message" $RECON_BASE/$TARGET/ --include="*.js" | \
 # corsy
 pip3 install corsy
 corsy -u https://$TARGET -t 10 --headers "Cookie: $SESSION_COOKIE"
+
+# CORScanner (comprehensive origin probing)
+pip3 install corscanner
+corscanner -i $RECON_BASE/$TARGET/api-endpoints.txt
+
+# CorsMe (multi-threaded)
+corsme -i $RECON_BASE/$TARGET/live-hosts.txt -o cors-vulns.txt
+
+# theftfuzzer — test for preflight bypass
+python3 theftfuzzer.py -u https://$TARGET/api/me -o origins.txt
+
+# meg + gf cors bulk workflow:
+# echo "/" > paths && meg -v && gf cors
 
 # Manual bulk scan
 while read url; do

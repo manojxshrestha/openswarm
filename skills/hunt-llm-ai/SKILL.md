@@ -1,6 +1,7 @@
 ---
 name: hunt-llm-ai
 description: LLM/AI security hunter. Prompt injection, RAG poisoning, model data extraction, jailbreak detection, indirect injection via tools, MCP server abuse, agent hijacking, ASCII smuggling.
+sources: github
 mode: subagent
 permission:
   read: allow
