@@ -1,10 +1,8 @@
 <h1 align="center">
   <br>
-  <a href="https://github.com/manojxshrestha/swarm">
-    <img src="gif/swarm.gif" alt="Swarm" width="600">
-  </a>
+  <img src="gif/swarm.gif" alt="OpenSwarm" width="600">
   <br>
-  Swarm
+  OpenSwarm
   <br>
 </h1>
 
@@ -12,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/python-3.11%2B-blue" alt="Python 3.11+">
-  <img src="https://img.shields.io/badge/license-proprietary-blue" alt="Proprietary">
+  <img src="https://img.shields.io/badge/license-Apache%202.0-blue" alt="Apache 2.0">
   <img src="https://img.shields.io/badge/WSTG-v4.2-purple" alt="WSTG v4.2">
   <img src="https://img.shields.io/badge/MITRE%20ATT%26CK-mapping-red" alt="MITRE ATT&CK">
   <img src="https://img.shields.io/badge/CWE-mapping-blue" alt="CWE">
@@ -24,7 +22,7 @@
 </p>
 
 <p align="center">
-  Swarm is a self-contained OpenCode agent bundle + MCP server for bug hunting,
+  OpenSwarm is a self-contained OpenCode agent bundle + MCP server for bug hunting,
   external red-team work, and authorized pentests — <b>118 agents</b> · <b>88 MCP tools</b> ·
   OWASP WSTG v4.2 · OWASP Top 10 · OWASP API Security Top 10 · OWASP ASI ·
   OWASP CRS/WAF bypass · CWE · MITRE ATT&CK · NIST · CVSS 3.1/4.0 ·
@@ -38,9 +36,11 @@
 
 ## What is this?
 
-Swarm is an LLM-powered security toolkit that provides the complete OWASP Web Security Testing Guide methodology + OWASP Top 10 · OWASP API Security Top 10 · OWASP ASI · WAF/CRS bypass · CWE · MITRE ATT&CK · NIST · CVSS as an MCP server — 109 WSTG test cases across 12 categories, payload libraries, and the full pentest lifecycle. It pairs with Burp Suite's MCP server for request execution, or runs standalone as a reference knowledge base.
+OpenSwarm is an OpenCode agent bundle + MCP server for offensive security testing, built from real-world bug bounty and red-team experience. It provides the complete OWASP Web Security Testing Guide methodology + OWASP Top 10 · OWASP API Security Top 10 · OWASP ASI · WAF/CRS bypass · CWE · MITRE ATT&CK · NIST · CVSS as an MCP server — 109 WSTG test cases across 12 categories, payload libraries, and the full pentest lifecycle. It pairs with Burp Suite's MCP server for request execution, or runs standalone as a reference knowledge base.
 
-Swarm works with any LLM provider that OpenCode supports — OpenAI GPT-4o/5.x, Anthropic Claude, OpenRouter, GitHub Copilot, Cloudflare Workers AI, DeepSeek, local models via Ollama, and more. The model is configured in OpenCode, not in Swarm. Swarm doesn't restrict which provider or model you use.
+If you're looking for the **Swarm CLI** (Bun/Node frontend that routes through 9Router), see [github.com/manojxshrestha/swarm](https://github.com/manojxshrestha/swarm).
+
+OpenSwarm works with any LLM provider that OpenCode supports — OpenAI GPT-4o/5.x, Anthropic Claude, OpenRouter, GitHub Copilot, Cloudflare Workers AI, DeepSeek, local models via Ollama, and more. The model is configured in OpenCode, not in OpenSwarm.
 
 Four layers stack:
 
@@ -313,7 +313,7 @@ Swarm agents are flat `.md` files invoked via `@agent-name`. **18 pipeline agent
 ## Structure
 
 ```
-swarm/
+openswarm/
 ├── .opencode/
 │   ├── agents/                    # 118 flat .md OpenCode agents
 │   │   ├── autopilot.md               # fully autonomous Phase1–Phase12 pipeline
@@ -642,31 +642,31 @@ Swarm provides the methodology ("what to test and how to exploit it"), Burp prov
 |---|---|---|
 | Python 3.11+ | MCP server runtime | `python3 --version` |
 | OpenCode CLI | Agent host | `opencode --version` |
-| Chromium (headed browser) | Browser automation for client-side testing, auth flows, screenshot capture | `bash $HOME/swarm/scripts/setup/setup.sh` |
+| Chromium (headed browser) | Browser automation for client-side testing, auth flows, screenshot capture | `bash $HOME/openswarm/scripts/setup/setup.sh` |
 | Burp Suite (optional) | Request execution partner | — |
 
 ### Setup
 
 ```bash
 # Clone the repo
-git clone https://github.com/manojxshrestha/swarm.git
-cd swarm
+git clone https://github.com/manojxshrestha/openswarm.git
+cd openswarm
 
 # Step 1 — Install security tools (Go/Python/pipx/Cargo, Playwright)
-bash $HOME/swarm/scripts/install.sh
+bash $HOME/openswarm/scripts/install.sh
 
-# Step 2 — Set up Swarm with OpenCode (symlink agents/rules, build opencode.json, add aliases)
-bash $HOME/swarm/scripts/setup.sh
+# Step 2 — Set up OpenSwarm with OpenCode (symlink agents/rules, build opencode.json, add aliases)
+bash $HOME/openswarm/scripts/setup.sh
 
 # Step 3 (optional) — Configure Burp Suite MCP and run reconnect helper
-bash $HOME/swarm/scripts/connect-burp.sh
+bash $HOME/openswarm/scripts/connect-burp.sh
 ```
 
 Or for a quick config-only install (skip tools):
 
 ```bash
-bash $HOME/swarm/scripts/install.sh --quick
-bash $HOME/swarm/scripts/setup.sh
+bash $HOME/openswarm/scripts/install.sh --quick
+bash $HOME/openswarm/scripts/setup.sh
 ```
 
 ### Burp Suite Setup
@@ -676,7 +676,7 @@ Swarm works best paired with Burp Suite's MCP server:
 1. Install the [Burp MCP Server](https://github.com/PortSwigger/burp-mcp) extension
 2. Enable it from Extensions → MCP → Server
 3. Add the burp MCP server to your client config (default port 9876)
-4. If the connection drops: `bash $HOME/swarm/scripts/connect-burp.sh`
+4. If the connection drops: `bash $HOME/openswarm/scripts/connect-burp.sh`
 
 See [`docs/burp-flow.md`](docs/burp-flow.md) for the complete per-phase Burp testing workflow and MCP tool reference (proxy, repeater, intruder, collaborator, scanner, organizer).
 
@@ -901,7 +901,7 @@ All runtime data is stored under `server/data/`:
 If Burp Suite closes, the `burp` MCP server disconnects. Run the reconnect helper:
 
 ```bash
-bash $HOME/swarm/scripts/connect-burp.sh
+bash $HOME/openswarm/scripts/connect-burp.sh
 ```
 
 This kills stale proxy processes, checks port 9876, toggles the Burp MCP entry in `opencode.json`, and restarts the WSTG MCP server.
@@ -988,7 +988,7 @@ The per-class `@hunt-*` agents address gap-zero (*"what should I look for in web
 ---
 
 ## About
-Swarm is a collection of bug hunting and GenAI security research workflows built from real-world experience across bug bounty programs and authorized penetration tests. The techniques, methodologies, and tradecraft have been packaged into OpenCode agents to streamline reconnaissance, testing, and research. Swarm is platform-agnostic and can be integrated into existing workflows or used independently, depending on the engagement.
+OpenSwarm is a collection of bug hunting and GenAI security research workflows built from real-world experience across bug bounty programs and authorized penetration tests. The techniques, methodologies, and tradecraft have been packaged into OpenCode agents to streamline reconnaissance, testing, and research. OpenSwarm is platform-agnostic and can be integrated into existing workflows or used independently, depending on the engagement.
 
 
 
@@ -997,4 +997,4 @@ Swarm is a collection of bug hunting and GenAI security research workflows built
 - [ProjectDiscovery](https://github.com/projectdiscovery) — subfinder · dnsx · httpx · katana
 - [Assetnote Wordlists](https://wordlists.assetnote.io/)
 
-**License:** Proprietary — All Rights Reserved. See [LICENSE](LICENSE).
+**License:** Apache 2.0. See [LICENSE](LICENSE).

@@ -247,13 +247,13 @@ if [ -d "$DST/.opencode/rules" ]; then
   done
 fi
 
-# Commands (.opencode/commands-bughunt/*.md) → all 3 locations
-if [ -d "$DST/.opencode/commands-bughunt" ]; then
+# Commands (.opencode/commands/*.md) → all 3 locations
+if [ -d "$DST/.opencode/commands" ]; then
   OC_CMD_DIR="$HOME/.config/opencode/commands"
   PROJECT_CMD_DIR="$DST/.opencode/commands"
   HOME_CMD_DIR="$HOME/.opencode/commands"
   mkdir -p "$OC_CMD_DIR" "$PROJECT_CMD_DIR" "$HOME_CMD_DIR"
-  for cmd_file in "$DST/.opencode/commands-bughunt"/*.md; do
+  for cmd_file in "$DST/.opencode/commands"/*.md; do
     [ -f "$cmd_file" ] || continue
     cmd_name="$(basename "$cmd_file")"
     cp "$cmd_file" "$OC_CMD_DIR/$cmd_name"
