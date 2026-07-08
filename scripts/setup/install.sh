@@ -479,15 +479,21 @@ else
 fi
 
   # Additional tools referenced by hunt-* skills
-  # mitmproxy2swagger (hunt-api-misconfig)
-  if command -v mitmproxy2swagger &>/dev/null; then
+  # mitmproxy2swagger (hunt-api-misconfig) — install in dedicated venv like waymore
+  MITM2SWAGGER_DIR="$TOOLS_DIR/mitmproxy2swagger"
+  if [ -f "$MITM2SWAGGER_DIR/venv/bin/mitmproxy2swagger" ]; then
     ok "mitmproxy2swagger — already installed"
   else
     info "Installing mitmproxy2swagger..."
-    if uv pip install mitmproxy2swagger 2>/dev/null; then
-      ok "mitmproxy2swagger installed"
+    mkdir -p "$MITM2SWAGGER_DIR"
+    if uv venv "$MITM2SWAGGER_DIR/venv" --python 3.13 2>/dev/null; then
+      if "$MITM2SWAGGER_DIR/venv/bin/pip" install mitmproxy2swagger 2>/dev/null; then
+        ok "mitmproxy2swagger installed"
+      else
+        warn "mitmproxy2swagger install failed (manual: cd $MITM2SWAGGER_DIR && uv venv venv && source venv/bin/activate && pip install mitmproxy2swagger)"
+      fi
     else
-      warn "mitmproxy2swagger install failed (manual: uv pip install mitmproxy2swagger)"
+      warn "mitmproxy2swagger venv creation failed"
     fi
   fi
 
