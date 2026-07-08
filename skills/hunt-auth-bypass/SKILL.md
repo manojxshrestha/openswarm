@@ -467,18 +467,6 @@ Host: victim.com
 X-Original-URL: /admin
 ```
 
-### Tools
-```bash
-# 403bypasser
-https://github.com/yunemse48/403bypasser
-
-# 4-ZERO-3
-https://github.com/Dheerajmadhukar/4-ZERO-3
-
-# bypass-403 (Go)
-https://github.com/daffainfo/bypass-403
-```
-
 ## Function-Level Access Control (Broken Authorization)
 
 Authentication bypass gets you *in*; **function-level access control** failures let an already-authenticated low-privilege user reach privileged *functions* the UI never offered them. This is the authorization sibling of `hunt-idor` (object-level access) — test both whenever you hold any authenticated session.
