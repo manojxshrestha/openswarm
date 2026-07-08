@@ -124,12 +124,12 @@ Older API versions may lack auth, rate limiting, or input sanitization.
 When no OpenAPI spec is exposed, use mitmproxy2swagger to reconstruct it:
 ```bash
 # 1. Capture traffic with mitmweb
-sudo mitmweb
+mitmweb
 # 2. Save flow file, convert to spec
-sudo mitmproxy2swagger -i flows -o spec.yml -p <api_base_url> -f flow
+$TOOLS_DIR/mitmproxy2swagger/venv/bin/mitmproxy2swagger -i flows -o spec.yml -p <api_base_url> -f flow
 # 3. Remove "ignore:" lines in spec.yml
 # 4. Regenerate with examples
-sudo mitmproxy2swagger -i flows -o spec.yml -p <api_base_url> -f flow --examples
+$TOOLS_DIR/mitmproxy2swagger/venv/bin/mitmproxy2swagger -i flows -o spec.yml -p <api_base_url> -f flow --examples
 # 5. Import spec.yml into https://editor.swagger.io or Postman
 ```
 
