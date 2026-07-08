@@ -187,6 +187,8 @@ if ! $QUICK; then
     "github.com/hahwul/dalfox/v2@latest"
     "github.com/dwisiswant0/crlfuzz/cmd/crlfuzz@latest"
     "github.com/haccer/subjack@latest"
+    "github.com/bojand/ghz/cmd/ghz@latest"
+    "github.com/fullstorydev/grpcui/cmd/grpcui@latest"
 
   )
 
@@ -470,13 +472,62 @@ if ! $QUICK; then
       else
         warn "uro install failed (manual: pipx install uro)"
       fi
-    else
+else
       warn "pipx not available — install manually: sudo apt install pipx && pipx install uro"
     fi
   fi
 fi
 
-# ═══════════════════════════════════════════════════════════════════════════════
+  # Additional tools referenced by hunt-* skills
+  # mitmproxy2swagger (hunt-api-misconfig)
+  if command -v mitmproxy2swagger &>/dev/null; then
+    ok "mitmproxy2swagger — already installed"
+  else
+    info "Installing mitmproxy2swagger..."
+    if uv pip install mitmproxy2swagger 2>/dev/null; then
+      ok "mitmproxy2swagger installed"
+    else
+      warn "mitmproxy2swagger install failed (manual: uv pip install mitmproxy2swagger)"
+    fi
+  fi
+
+  # source-map-explorer (hunt-source-leak)
+  if command -v source-map-explorer &>/dev/null; then
+    ok "source-map-explorer — already installed"
+  else
+    info "Installing source-map-explorer..."
+    if npm install -g source-map-explorer 2>/dev/null; then
+      ok "source-map-explorer installed"
+    else
+      warn "source-map-explorer install failed (manual: npm install -g source-map-explorer)"
+    fi
+  fi
+
+  # unwebpack-sourcemap (hunt-source-leak)
+  if command -v unwebpack-sourcemap &>/dev/null; then
+    ok "unwebpack-sourcemap — already installed"
+  else
+    info "Installing unwebpack-sourcemap..."
+    if npm install -g unwebpack-sourcemap 2>/dev/null; then
+      ok "unwebpack-sourcemap installed"
+    else
+      warn "unwebpack-sourcemap install failed npm install -g unwebpack-sourcemap"
+    fi
+  fi
+
+  # wscat (hunt-websocket)
+  if command -v wscat &>/dev/null; then
+    ok "wscat — already installed"
+  else
+    info "Installing wscat..."
+    if npm install -g wscat 2>/dev/null; then
+      ok "wscat installed"
+    else
+      warn "wscat install failed (npm install -g wscat)"
+    fi
+  fi
+
+# ════════════════════════════════════════════════════════════════════════════════
 # PHASE 6: Playwright (browser automation for browser_driver.py)
 # ═══════════════════════════════════════════════════════════════════════════════
 header "PHASE 6: Playwright (browser automation for browser-use)"
