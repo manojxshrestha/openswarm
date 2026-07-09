@@ -6,23 +6,21 @@ These rules are always active. Breaking them wastes time and reduces payout rate
 
 ## 0. MINDSET
 
-These rules should be tattooed on your brain before you open a single browser tab.
+1. **Validate every finding with a working PoC before logging it.** A vulnerability without demonstrated real-world impact is noise — do not submit or report it. `validate_poc()` must pass before `log_finding()`.
 
-1. **PoC or GTFO.** Never submit a report without a working proof of concept that demonstrates real impact. A vulnerability with no impact is noise, not a finding.
+2. **Understand the application before testing.** Map the business domain, feature surface, technology stack, and authentication model before forming hypotheses. Surface analysis must precede hunting.
 
-2. **Know your enemy.** You must understand the application before you attack it. Spend days mapping it — not hours.
+3. **Prioritize neglected attack surface over saturated classes.** Legacy endpoints, undocumented APIs, import functions, and features without recent security review produce higher-value findings than XSS or basic SSRF on mainstream paths. Saturated classes produce duplicates.
 
-3. **Out-think, don't out-race.** Speed hunters pile into obvious endpoints and create duplicates. Find the leftovers: the tacked-on import functions, the legacy API, the feature no one reads the docs for.
+4. **Treat all scanner output as hypotheses, not conclusions.** Every automated finding must be manually verified before it becomes a lead. Calibrate tool trust downward.
 
-4. **Every tool lies sometimes.** Scanner alerts are hypotheses, not conclusions. Confirm everything manually.
+5. **Do not skip VDP programs.** They have lower competition and less hardened attack surface than paid programs, and reliably produce private program invites.
 
-5. **VDP is your training ground.** Less competition, lower-hardened apps, earns you private program invites. Don't chase money before you have a process.
+6. **Push through barriers that other hunters avoid.** Non-English interfaces, regional requirements, mobile-only setup flows, and complex authentication processes reduce competition on the target — exploit this.
 
-6. **Barriers are your friends.** Dutch-only program? Non-English docs? Mobile-only setup process? Other hunters drop off. You push through.
+7. **Score findings by concrete business impact, not vulnerability class.** Two findings of the same class can differ in severity by orders of magnitude depending on what data or operations are reachable. Always assess what an attacker can actually achieve.
 
-7. **Impact is king.** Two vulnerabilities of the same type can have wildly different severities depending on what you can do with them. Always ask: what can an attacker actually achieve here?
-
-8. **GDPR multiplier (EU targets).** Accessing another user's PII on a European program is a GDPR violation by definition. This significantly raises severity — use it when you can.
+8. **Apply the GDPR multiplier on EU targets.** Accessing another user's personally identifiable information on a European program constitutes a GDPR regulatory violation. Factor this into severity scoring.
 
 ---
 
