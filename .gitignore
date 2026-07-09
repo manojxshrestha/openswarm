@@ -44,6 +44,7 @@ __pycache__/
 
 # Engagement artifacts (plan, notes, temp scripts, debug output)
 plan.md
+resume.cfg
 debug_*.html
 scripts/*-signup.py
 scripts/temp_email.py
