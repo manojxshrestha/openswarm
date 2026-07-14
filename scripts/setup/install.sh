@@ -496,42 +496,39 @@ fi
     fi
   fi
 
-  # source-map-explorer (hunt-source-leak)
-  if command -v source-map-explorer &>/dev/null; then
+  # source-map-explorer (hunt-source-leak) — npm tool in dedicated dir
+  SME_DIR="$TOOLS_DIR/source-map-explorer"
+  if [ -f "$SME_DIR/node_modules/.bin/source-map-explorer" ]; then
     ok "source-map-explorer — already installed"
   else
     info "Installing source-map-explorer..."
-    if npm install --prefix="$HOME/.local" -g source-map-explorer 2>/dev/null; then
-      ok "source-map-explorer installed"
+    rm -rf "$SME_DIR"
+    mkdir -p "$SME_DIR"
+    cd "$SME_DIR"
+    npm init -y 2>/dev/null
+    if npm install source-map-explorer 2>/dev/null; then
+      ok "source-map-explorer installed ($SME_DIR/node_modules/.bin/source-map-explorer)"
     else
-      warn "source-map-explorer install failed (manual: npm install --prefix=\$HOME/.local -g source-map-explorer)"
+      warn "source-map-explorer install failed"
     fi
+    cd "$REPO_DIR"
   fi
 
-  # unwebpack-sourcemap (hunt-source-leak) — Python tool with external deps
-  UWS_SRC="$TOOLS_DIR/unwebpack-sourcemap-src"
-  UWS_BIN="$TOOLS_DIR/unwebpack-sourcemap"
-  if [ -f "$UWS_BIN" ] && [ -d "$UWS_SRC/.git" ]; then
+  # unwebpack-sourcemap (hunt-source-leak) — Python tool in dedicated dir + venv
+  UWS_DIR="$TOOLS_DIR/unwebpack-sourcemap"
+  if [ -f "$UWS_DIR/venv/bin/python" ] && [ -f "$UWS_DIR/unwebpack_sourcemap.py" ]; then
     ok "unwebpack-sourcemap — already installed"
   else
     info "Installing unwebpack-sourcemap..."
-    rm -rf "$UWS_SRC" "$UWS_BIN"
-    git clone --depth 1 https://github.com/rarecoil/unwebpack-sourcemap.git "$UWS_SRC" 2>/dev/null || {
+    rm -rf "$UWS_DIR"
+    git clone --depth 1 https://github.com/rarecoil/unwebpack-sourcemap.git "$UWS_DIR" 2>/dev/null || {
       warn "unwebpack-sourcemap — git clone failed"
       true
     }
-    if [ -f "$UWS_SRC/unwebpack_sourcemap.py" ]; then
-      uv venv "$UWS_SRC/venv" --python 3.13 2>/dev/null || true
-      uv pip install --python "$UWS_SRC/venv/bin/python" requests beautifulsoup4 2>/dev/null || true
-      # Create wrapper script that uses the venv Python
-      cat > "$UWS_SRC/venv/bin/unwebpack-sourcemap" << 'UWS_EOF'
-#!/usr/bin/env bash
-DIR="$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)"
-exec "$DIR/venv/bin/python" "$DIR/unwebpack_sourcemap.py" "$@"
-UWS_EOF
-      chmod +x "$UWS_SRC/venv/bin/unwebpack-sourcemap"
-      ln -sf "$UWS_SRC/venv/bin/unwebpack-sourcemap" "$UWS_BIN" 2>/dev/null || true
-      ok "unwebpack-sourcemap installed"
+    if [ -f "$UWS_DIR/unwebpack_sourcemap.py" ]; then
+      uv venv "$UWS_DIR/venv" --python 3.13 2>/dev/null || true
+      uv pip install --python "$UWS_DIR/venv/bin/python" requests beautifulsoup4 2>/dev/null || true
+      ok "unwebpack-sourcemap installed ($UWS_DIR)"
     else
       warn "unwebpack-sourcemap — clone or setup failed"
     fi
@@ -832,6 +829,23 @@ if ! $QUICK; then
     ok "wafw00f — found"
   else
     warn "wafw00f — not installed"
+  fi
+
+  # Venv-based tools (full path, like waymore)
+  if [ -f "$TOOLS_DIR/mitmproxy2swagger/venv/bin/mitmproxy2swagger" ]; then
+    ok "mitmproxy2swagger — found (venv)"
+  else
+    warn "mitmproxy2swagger — not installed"
+  fi
+  if [ -f "$TOOLS_DIR/source-map-explorer/node_modules/.bin/source-map-explorer" ]; then
+    ok "source-map-explorer — found (npm)"
+  else
+    warn "source-map-explorer — not installed"
+  fi
+  if [ -f "$TOOLS_DIR/unwebpack-sourcemap/venv/bin/python" ] && [ -f "$TOOLS_DIR/unwebpack-sourcemap/unwebpack_sourcemap.py" ]; then
+    ok "unwebpack-sourcemap — found (venv)"
+  else
+    warn "unwebpack-sourcemap — not installed"
   fi
 fi
 

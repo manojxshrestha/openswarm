@@ -347,16 +347,14 @@ done
 pip3 install git-dumper
 git-dumper "https://target.com/.git/" /tmp/repo/
 
-# sourcemap-explorer (visualize what's in bundles)
-npm install --prefix=$HOME/.local -g source-map-explorer
-source-map-explorer main.js
+# sourcemap-explorer (visualize what's in bundles — installed at $TOOLS_DIR/source-map-explorer/)
+$TOOLS_DIR/source-map-explorer/node_modules/.bin/source-map-explorer main.js
 
-# unwebpack-sourcemap (extract all source files from webpack source maps)
-# Run via its dedicated venv (installed by install.sh):
-$HOME/.local/bin/unwebpack-sourcemap --detect https://target.com/spa/ output/
-$HOME/.local/bin/unwebpack-sourcemap https://target.com/source.map output/
+# unwebpack-sourcemap (extract all source files from webpack source maps — installed at $TOOLS_DIR/unwebpack-sourcemap/)
+$TOOLS_DIR/unwebpack-sourcemap/venv/bin/python $TOOLS_DIR/unwebpack-sourcemap/unwebpack_sourcemap.py --detect https://target.com/spa/ output/
+$TOOLS_DIR/unwebpack-sourcemap/venv/bin/python $TOOLS_DIR/unwebpack-sourcemap/unwebpack_sourcemap.py https://target.com/source.map output/
 # or with a local file:
-unwebpack-sourcemap --local /path/to/source.map output/
+$TOOLS_DIR/unwebpack-sourcemap/venv/bin/python $TOOLS_DIR/unwebpack-sourcemap/unwebpack_sourcemap.py --local /path/to/source.map output/
 
 # trufflehog (secret scanning)
 trufflehog filesystem /tmp/repo/
