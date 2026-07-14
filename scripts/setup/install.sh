@@ -485,7 +485,7 @@ fi
     info "Installing mitmproxy2swagger..."
     mkdir -p "$MITM2SWAGGER_DIR"
     if uv venv "$MITM2SWAGGER_DIR/venv" --python 3.13 2>/dev/null; then
-      if "$MITM2SWAGGER_DIR/venv/bin/pip" install mitmproxy2swagger 2>/dev/null; then
+      if uv pip install --python "$MITM2SWAGGER_DIR/venv/bin/python" mitmproxy2swagger 2>/dev/null; then
         ok "mitmproxy2swagger installed"
       else
         warn "mitmproxy2swagger install failed (manual: cd $MITM2SWAGGER_DIR && uv venv venv && source venv/bin/activate && pip install mitmproxy2swagger)"
@@ -500,22 +500,31 @@ fi
     ok "source-map-explorer — already installed"
   else
     info "Installing source-map-explorer..."
-    if npm install -g source-map-explorer 2>/dev/null; then
+    if npm install --prefix="$HOME/.local" -g source-map-explorer 2>/dev/null; then
       ok "source-map-explorer installed"
     else
-      warn "source-map-explorer install failed (manual: npm install -g source-map-explorer)"
+      warn "source-map-explorer install failed (manual: npm install --prefix=\$HOME/.local -g source-map-explorer)"
     fi
   fi
 
-  # unwebpack-sourcemap (hunt-source-leak)
-  if command -v unwebpack-sourcemap &>/dev/null; then
+  # unwebpack-sourcemap (hunt-source-leak) — Python tool, not an npm package
+  UWS_DIR="$TOOLS_DIR/unwebpack-sourcemap-src"
+  if [ -f "$TOOLS_DIR/unwebpack-sourcemap" ] && [ -d "$UWS_DIR/.git" ]; then
     ok "unwebpack-sourcemap — already installed"
   else
     info "Installing unwebpack-sourcemap..."
-    if npm install -g unwebpack-sourcemap 2>/dev/null; then
+    git clone --depth 1 https://github.com/rarecoil/unwebpack-sourcemap.git "$UWS_DIR" 2>/dev/null || {
+      warn "unwebpack-sourcemap — git clone failed"
+      true
+    }
+    if [ -f "$UWS_DIR/requirements.txt" ]; then
+      uv pip install --system -r "$UWS_DIR/requirements.txt" 2>/dev/null || true
+    fi
+    if [ -f "$UWS_DIR/unwebpack_sourcemap.py" ]; then
+      ln -sf "$UWS_DIR/unwebpack_sourcemap.py" "$TOOLS_DIR/unwebpack-sourcemap" 2>/dev/null || true
       ok "unwebpack-sourcemap installed"
     else
-      warn "unwebpack-sourcemap install failed npm install -g unwebpack-sourcemap"
+      warn "unwebpack-sourcemap — symlink creation failed"
     fi
   fi
 

@@ -348,11 +348,13 @@ pip3 install git-dumper
 git-dumper "https://target.com/.git/" /tmp/repo/
 
 # sourcemap-explorer (visualize what's in bundles)
-npm install -g source-map-explorer
+npm install --prefix=$HOME/.local -g source-map-explorer
 source-map-explorer main.js
 
 # unwebpack-sourcemap (extract all source files)
-npm install -g unwebpack-sourcemap
+git clone https://github.com/rarecoil/unwebpack-sourcemap.git /tmp/unwebpack-sourcemap
+pip install -r /tmp/unwebpack-sourcemap/requirements.txt
+ln -sf /tmp/unwebpack-sourcemap/unwebpack_sourcemap.py ~/.local/bin/unwebpack-sourcemap
 
 # trufflehog (secret scanning)
 trufflehog filesystem /tmp/repo/
