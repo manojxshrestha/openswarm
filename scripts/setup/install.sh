@@ -483,12 +483,13 @@ fi
     ok "mitmproxy2swagger — already installed"
   else
     info "Installing mitmproxy2swagger..."
+    rm -rf "$MITM2SWAGGER_DIR"
     mkdir -p "$MITM2SWAGGER_DIR"
     if uv venv "$MITM2SWAGGER_DIR/venv" --python 3.13 2>/dev/null; then
       if uv pip install --python "$MITM2SWAGGER_DIR/venv/bin/python" mitmproxy2swagger 2>/dev/null; then
         ok "mitmproxy2swagger installed"
       else
-        warn "mitmproxy2swagger install failed (manual: cd $MITM2SWAGGER_DIR && uv venv venv && source venv/bin/activate && pip install mitmproxy2swagger)"
+        warn "mitmproxy2swagger install failed (manual: cd $MITM2SWAGGER_DIR && source venv/bin/activate && uv pip install mitmproxy2swagger)"
       fi
     else
       warn "mitmproxy2swagger venv creation failed"
@@ -507,24 +508,32 @@ fi
     fi
   fi
 
-  # unwebpack-sourcemap (hunt-source-leak) — Python tool, not an npm package
-  UWS_DIR="$TOOLS_DIR/unwebpack-sourcemap-src"
-  if [ -f "$TOOLS_DIR/unwebpack-sourcemap" ] && [ -d "$UWS_DIR/.git" ]; then
+  # unwebpack-sourcemap (hunt-source-leak) — Python tool with external deps
+  UWS_SRC="$TOOLS_DIR/unwebpack-sourcemap-src"
+  UWS_BIN="$TOOLS_DIR/unwebpack-sourcemap"
+  if [ -f "$UWS_BIN" ] && [ -d "$UWS_SRC/.git" ]; then
     ok "unwebpack-sourcemap — already installed"
   else
     info "Installing unwebpack-sourcemap..."
-    git clone --depth 1 https://github.com/rarecoil/unwebpack-sourcemap.git "$UWS_DIR" 2>/dev/null || {
+    rm -rf "$UWS_SRC" "$UWS_BIN"
+    git clone --depth 1 https://github.com/rarecoil/unwebpack-sourcemap.git "$UWS_SRC" 2>/dev/null || {
       warn "unwebpack-sourcemap — git clone failed"
       true
     }
-    if [ -f "$UWS_DIR/requirements.txt" ]; then
-      uv pip install --system -r "$UWS_DIR/requirements.txt" 2>/dev/null || true
-    fi
-    if [ -f "$UWS_DIR/unwebpack_sourcemap.py" ]; then
-      ln -sf "$UWS_DIR/unwebpack_sourcemap.py" "$TOOLS_DIR/unwebpack-sourcemap" 2>/dev/null || true
+    if [ -f "$UWS_SRC/unwebpack_sourcemap.py" ]; then
+      uv venv "$UWS_SRC/venv" --python 3.13 2>/dev/null || true
+      uv pip install --python "$UWS_SRC/venv/bin/python" requests beautifulsoup4 2>/dev/null || true
+      # Create wrapper script that uses the venv Python
+      cat > "$UWS_SRC/venv/bin/unwebpack-sourcemap" << 'UWS_EOF'
+#!/usr/bin/env bash
+DIR="$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)"
+exec "$DIR/venv/bin/python" "$DIR/unwebpack_sourcemap.py" "$@"
+UWS_EOF
+      chmod +x "$UWS_SRC/venv/bin/unwebpack-sourcemap"
+      ln -sf "$UWS_SRC/venv/bin/unwebpack-sourcemap" "$UWS_BIN" 2>/dev/null || true
       ok "unwebpack-sourcemap installed"
     else
-      warn "unwebpack-sourcemap — symlink creation failed"
+      warn "unwebpack-sourcemap — clone or setup failed"
     fi
   fi
 

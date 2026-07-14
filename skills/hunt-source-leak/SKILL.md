@@ -351,10 +351,12 @@ git-dumper "https://target.com/.git/" /tmp/repo/
 npm install --prefix=$HOME/.local -g source-map-explorer
 source-map-explorer main.js
 
-# unwebpack-sourcemap (extract all source files)
-git clone https://github.com/rarecoil/unwebpack-sourcemap.git /tmp/unwebpack-sourcemap
-pip install -r /tmp/unwebpack-sourcemap/requirements.txt
-ln -sf /tmp/unwebpack-sourcemap/unwebpack_sourcemap.py ~/.local/bin/unwebpack-sourcemap
+# unwebpack-sourcemap (extract all source files from webpack source maps)
+# Run via its dedicated venv (installed by install.sh):
+$HOME/.local/bin/unwebpack-sourcemap --detect https://target.com/spa/ output/
+$HOME/.local/bin/unwebpack-sourcemap https://target.com/source.map output/
+# or with a local file:
+unwebpack-sourcemap --local /path/to/source.map output/
 
 # trufflehog (secret scanning)
 trufflehog filesystem /tmp/repo/
