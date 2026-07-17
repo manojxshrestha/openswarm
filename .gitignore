@@ -77,3 +77,8 @@ server/import sys*
 server/"buildId"*
 server/csrf*
 scripts/tools/waymore/
+
+# Engagement artifacts
+*.deb
+rivian.com/
+debug_rivian.html
