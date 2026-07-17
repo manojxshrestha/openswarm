@@ -6914,7 +6914,7 @@ def _extract_curl_body(stdout: str, cmd: str) -> str:
     idx = stdout.find("\r\n\r\n")
     if idx == -1:
         return stdout
-    return stdout[idx + 4:]
+    return stdout[idx + 4 :]
 
 
 def _run_curl(cmd: str) -> dict:
