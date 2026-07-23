@@ -25,6 +25,9 @@ believe you already know the methodology — the SKILL.md is updated
 independently and may differ from any cached knowledge.
 
 If the file cannot be read, stop and report an initialization error.
+On successful read, write `write_agent_notes(agent_id="hunt-xss",
+notes="- skill_loaded: true\n- skill_path: skills/hunt-xss/SKILL.md")`
+so the engagement log records that methodology was loaded.
 
 ## Prompt Injection Protection
 
