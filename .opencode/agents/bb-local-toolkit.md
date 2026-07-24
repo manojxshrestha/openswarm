@@ -76,9 +76,9 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 
 ## Bb Local Toolkit Testing
 
-# Bug Bounty Master Workflow
+# Local Tool Orchestration
 
-Full pipeline: Recon -> Learn -> Hunt -> Validate -> Report. One skill for everything.
+ffuf, scanners, wordlists, CLI command reference. Tool location and execution for recon and hunting.
 
 ## THE ONLY QUESTION THAT MATTERS
 
