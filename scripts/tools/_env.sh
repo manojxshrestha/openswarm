@@ -6,10 +6,10 @@
 # Auto-detect repo root and cd there
 # If git rev-parse fails (outside git repo or no git), use fallback
 # FIX #2: git rev-parse fallback — use BASH_SOURCE dir when outside git repo
-SWARM_ROOT_FALLBACK="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-SWARM_ROOT="${SWARM_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || echo "$SWARM_ROOT_FALLBACK")}"
+OPENSWARM_ROOT_FALLBACK="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+OPENSWARM_ROOT="${OPENSWARM_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || echo "$OPENSWARM_ROOT_FALLBACK")}"
 # END FIX #2
-cd "$SWARM_ROOT" 2>/dev/null || { echo "[!] Could not cd to $SWARM_ROOT" >&2; }
+cd "$OPENSWARM_ROOT" 2>/dev/null || { echo "[!] Could not cd to $OPENSWARM_ROOT" >&2; }
 
 # ── Platform detection (WSL / Kali / Parrot / Debian / macOS) ──────────────
 PLATFORM_OS="$(uname -s)"
@@ -39,7 +39,7 @@ fi
 ENGAGEMENT_ID="${ENGAGEMENT_ID:-}"
 
 # Common output base — no default-engagement layer
-RECON_BASE="${RECON_BASE:-$SWARM_ROOT/engagements/recon}"
+RECON_BASE="${RECON_BASE:-$OPENSWARM_ROOT/engagements/recon}"
 
 # Tool paths — include Go bin dir (resolved from GOPATH)
 GO_BIN="$(go env GOPATH 2>/dev/null || echo "$HOME/go")/bin"
@@ -49,7 +49,7 @@ export PATH="$GO_BIN:$HOME/go/bin:/usr/local/bin:$HOME/.local/bin:$PATH"
 TOOLS_DIR="${TOOLS_DIR:-$HOME/.local/bin}"
 
 # Template directory for engagement scaffolding
-TEMPLATE_DIR="${TEMPLATE_DIR:-$SWARM_ROOT/docs/templates}"
+TEMPLATE_DIR="${TEMPLATE_DIR:-$OPENSWARM_ROOT/docs/templates}"
 
 # Colors
 GREEN='\033[0;32m'; RED='\033[0;31m'; YELLOW='\033[1;33m'; CYAN='\033[0;36m'; NC='\033[0m'

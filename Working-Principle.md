@@ -18,7 +18,7 @@ An optional orchestrator exists at `scripts/pipeline.sh` that runs phases sequen
 
 Sourced by every phase script. Provides:
 
-- **Paths:** `SWARM_ROOT`, `RECON_BASE`, `TOOLS_DIR` (`$HOME/.local/bin`), `GO_BIN`
+- **Paths:** `OPENSWARM_ROOT`, `RECON_BASE`, `TOOLS_DIR` (`$HOME/.local/bin`), `GO_BIN`
 - **Logging:** `log_ok`, `log_err`, `log_warn`, `log_info`, `log_step`
 - **Tool checks:** `_have <command>` — returns 0 if command exists
 - **Skip support:** `_skip_check <name>` — returns 0 if tool name is in `$SKIP_LIST`
@@ -583,7 +583,7 @@ Phase 12 (Report)   ──>   final report context
 
 ## Key Conventions
 
-- **Output base:** `$RECON_BASE` = `$SWARM_ROOT/engagements/recon/<domain>/`
+- **Output base:** `$RECON_BASE` = `$OPENSWARM_ROOT/engagements/recon/<domain>/`
 - **Findings database:** `server/data/findings.db` (SQLite), managed via `scripts/findings.sh` CLI
 - **Venv tools:** All Python tools use isolated venvs at `$HOME/.local/bin/<tool>/venv/`, activated via `()` subshells
 - **Background execution:** All long-running tools use `nohup bash -c "bash 'script.sh' '$TARGET'" > log 2>&1 &`

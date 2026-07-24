@@ -35,14 +35,14 @@ RESOLVER_FILE="${RESOLVERS_FILE:-$WORDLIST_DIR/resolvers.txt}"
 # Use local wordlists (pre-downloaded to wordlists/dns/)
 if [ ! -f "$SUB_LIST" ]; then
   log_err "Subdomain wordlist not found: $SUB_LIST"
-  log_err "Place file at: $HOME/swarm/wordlists/dns/subdomains-top1million-20000.txt"
+  log_err "Place file at: $HOME/openswarm/wordlists/dns/subdomains-top1million-20000.txt"
   exit 1
 fi
 log_ok "Subdomain wordlist: $(wc -l < "$SUB_LIST" | tr -d ' ') entries"
 
 if [ ! -f "$RESOLVER_FILE" ]; then
   log_warn "Resolvers file not found: $RESOLVER_FILE"
-  log_warn "Place file at: $HOME/swarm/wordlists/dns/resolvers.txt"
+  log_warn "Place file at: $HOME/openswarm/wordlists/dns/resolvers.txt"
   log_warn "Falling back to built-in defaults (13 resolvers)..."
   RESOLVER_FILE=$(mktemp)
   {

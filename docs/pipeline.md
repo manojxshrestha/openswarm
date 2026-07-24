@@ -53,7 +53,7 @@ The loop: **pipeline.sh → phase script runs tools → AI analyzes results → 
 Each phase has its own script at `scripts/tools/phase-<name>.sh`. Run them individually or use `pipeline.sh` to run them in order.
 
 > **Path note:** the examples below use `$HOME/openswarm` as the repo location. Replace it with
-> wherever you cloned openswarm (the scripts resolve their own root via `$SWARM_ROOT`/git, so running
+> wherever you cloned openswarm (the scripts resolve their own root via `$OPENSWARM_ROOT`/git, so running
 > them from inside the repo works regardless of path).
 
 **Two modes:**

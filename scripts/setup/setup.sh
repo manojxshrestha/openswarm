@@ -300,10 +300,10 @@ detect_shell_rc() {
 }
 SHELL_RC="$(detect_shell_rc)"
 
-SWARM_CONFIG_MARKER="# --- Swarm config ---"
+OPENSWARM_CONFIG_MARKER="# --- openswarm config ---"
 ALIASES="
-$SWARM_CONFIG_MARKER
-export OPENOPENSWARM_HOME=\"$DST\"
+$OPENSWARM_CONFIG_MARKER
+export OPENSWARM_HOME=\"$DST\"
 export PATH="\$HOME/.opencode/bin:\$HOME/go/bin:\$HOME/.local/bin:\$PATH"
 alias openswarm='cd \$OPENSWARM_HOME'
 alias openswarm-server='cd \$OPENSWARM_HOME/server && UV_PROJECT_ENVIRONMENT=venv uv run server.py'
@@ -316,11 +316,11 @@ alias openswarm-browser='\$OPENSWARM_HOME/.venv/bin/python \$OPENSWARM_HOME/scri
 "
 
 if [ -n "$SHELL_RC" ]; then
-  if grep -q "$SWARM_CONFIG_MARKER" "$SHELL_RC" 2>/dev/null; then
-    sed -i "/$SWARM_CONFIG_MARKER/,/^# --- End Swarm/d" "$SHELL_RC"
+  if grep -q "$OPENSWARM_CONFIG_MARKER" "$SHELL_RC" 2>/dev/null; then
+    sed -i "/$OPENSWARM_CONFIG_MARKER/,/^# --- End openswarm/d" "$SHELL_RC"
   fi
   echo "$ALIASES" >> "$SHELL_RC"
-  echo "# --- End Swarm ---" >> "$SHELL_RC"
+  echo "# --- End openswarm ---" >> "$SHELL_RC"
   ok "Aliases added to $SHELL_RC"
 else
   warn "No shell RC found — add these manually:"

@@ -16,15 +16,15 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-SWARM_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+OPENSWARM_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 ENGAGEMENT_ID="${1:?Usage: $0 <engagement_id> <domain> <agent_id> <status>}"
 DOMAIN="${2:?}"
 AGENT_ID="${3:?}"
 STATUS="${4:?}"
 
-MAPPING="$SWARM_ROOT/configs/wstg_mapping.json"
-HUNT_DIR="$SWARM_ROOT/engagements/runtime/${ENGAGEMENT_ID:-default-engagement}/recon/$DOMAIN/hunt"
+MAPPING="$OPENSWARM_ROOT/configs/wstg_mapping.json"
+HUNT_DIR="$OPENSWARM_ROOT/engagements/runtime/${ENGAGEMENT_ID:-default-engagement}/recon/$DOMAIN/hunt"
 mkdir -p "$HUNT_DIR"
 BATCH_FILE="$HUNT_DIR/wstg_tracking_batch.json"
 

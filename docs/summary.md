@@ -295,7 +295,7 @@ Constants: CATEGORIES (WSTG categories), TOOL_REGISTRY (CLI tool metadata), WITN
 
 Located in `scripts/tools/`: wrappers for subdomain enum, DNS bruteforce, web crawling, parameter extraction, directory bruteforce, vhost fuzzing, zone transfer, takeover scanning, cloud recon, secret discovery, cariddi scanning, bypass 403, OSINT (whois, Spoofy, cloud_enum), S3/cloud bucket scanning (cloud_enum + s3scanner + trufflehog), and more.
 
-All domain-mode: accept domain as $1, auto-discover recon output, output to `$SWARM_ROOT/engagements/recon/<domain>/`. ENGAGEMENT_ID is now optional.
+All domain-mode: accept domain as $1, auto-discover recon output, output to `$OPENSWARM_ROOT/engagements/recon/<domain>/`. ENGAGEMENT_ID is now optional.
 
 ---
 
@@ -358,7 +358,7 @@ Browser automation uses **browser-use** `Browser` class imported directly in `se
 ## Key Design Decisions
 
 - **Autopilot as orchestrator, not monolith**: 248-line dispatcher; phases 2-12 via task()
-- **Output to $SWARM_ROOT/engagements/recon/<domain>/**: Flat recon directory, no default-engagement layer, ENGAGEMENT_ID optional
+- **Output to $OPENSWARM_ROOT/engagements/recon/<domain>/**: Flat recon directory, no default-engagement layer, ENGAGEMENT_ID optional
 - **Never install tools**: All tools pre-installed at `scripts/tools/`. Agents have explicit HARD RULES prohibiting `pip install`/`go install`/`apt install` — use wrapper scripts only
 - **No raw tool binaries**: Every tool accessed via `bash $HOME/openswarm/scripts/tools/<name>.sh <target>`, never invoked directly
 - **WAF as JSON at runtime**: 144 vendors loaded from JSON, avoids Python syntax issues

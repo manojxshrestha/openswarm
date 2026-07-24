@@ -31,7 +31,7 @@ import shutil
 import subprocess
 import sys
 
-CDP_PORT = int(os.environ.get("SWARM_CDP_PORT", "9222"))
+CDP_PORT = int(os.environ.get("OPENSWARM_CDP_PORT", "9222"))
 CDP_URL = f"http://127.0.0.1:{CDP_PORT}"
 WS_URL = f"ws://127.0.0.1:{CDP_PORT}/devtools/browser"
 

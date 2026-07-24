@@ -43,7 +43,7 @@ mkdir -p "$EVIDENCE_DIR"
 log_step "Phase 10: Evidence Capture for $TARGET"
 
 # ── Find engagement ID if not provided ────────────────────────────────────
-DB_PATH="${FINDINGS_DB_PATH:-${SWARM_ROOT:-.}/server/data/findings.db}"
+DB_PATH="${FINDINGS_DB_PATH:-${OPENSWARM_ROOT:-.}/server/data/findings.db}"
 
 if [ ! -f "$DB_PATH" ]; then
   log_err "Findings database not found at $DB_PATH"
@@ -80,7 +80,7 @@ fi
 # ── Generate evidence for all findings ────────────────────────────────────
 log_info "Generating evidence for engagement $ENGAGEMENT_ID → $TARGET"
 
-GENERATE_SCRIPT="$SWARM_ROOT/scripts/generate_poc_report.sh"
+GENERATE_SCRIPT="$OPENSWARM_ROOT/scripts/generate_poc_report.sh"
 if [ ! -f "$GENERATE_SCRIPT" ]; then
   log_err "generate_poc_report.sh not found at $GENERATE_SCRIPT"
   exit 1

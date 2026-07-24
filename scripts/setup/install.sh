@@ -643,11 +643,11 @@ if [ -d "$REPO_DIR/.opencode/commands" ]; then
 fi
 
 # Skills symlink (for manual browsing)
-SWARM_SKILLS="$HOME/.openswarm/skills"
+OPENSWARM_SKILLS="$HOME/.openswarm/skills"
 mkdir -p "$HOME/.openswarm"
-[ -L "$SWARM_SKILLS" ] && rm "$SWARM_SKILLS"
-ln -s "$REPO_DIR/skills" "$SWARM_SKILLS"
-ok "Skills linked at $SWARM_SKILLS"
+[ -L "$OPENSWARM_SKILLS" ] && rm "$OPENSWARM_SKILLS"
+ln -s "$REPO_DIR/skills" "$OPENSWARM_SKILLS"
+ok "Skills linked at $OPENSWARM_SKILLS"
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # PHASE 9: OpenCode config (MCP servers)
@@ -767,10 +767,10 @@ detect_shell_rc() {
 }
 SHELL_RC="$(detect_shell_rc)"
 
-SWARM_MARKER="# --- Swarm config ---"
+OPENSWARM_MARKER="# --- openswarm config ---"
 ALIASES="
-$SWARM_MARKER
-export OPENOPENSWARM_HOME=\"$REPO_DIR\"
+$OPENSWARM_MARKER
+export OPENSWARM_HOME=\"$REPO_DIR\"
 export PATH="\$HOME/.opencode/bin:\$HOME/go/bin:\$HOME/.local/bin:\$PATH"
 alias openswarm='cd \$OPENSWARM_HOME'
 alias openswarm-server='cd \$OPENSWARM_HOME/server && UV_PROJECT_ENVIRONMENT=venv uv run server.py'
@@ -783,11 +783,11 @@ alias openswarm-browser='\$OPENSWARM_HOME/.venv/bin/python \$OPENSWARM_HOME/scri
 "
 
 if [ -n "$SHELL_RC" ]; then
-  if grep -q "$SWARM_MARKER" "$SHELL_RC" 2>/dev/null; then
-    sed -i "/$SWARM_MARKER/,/^# --- End Swarm/d" "$SHELL_RC"
+  if grep -q "$OPENSWARM_MARKER" "$SHELL_RC" 2>/dev/null; then
+    sed -i "/$OPENSWARM_MARKER/,/^# --- End openswarm/d" "$SHELL_RC"
   fi
   echo "$ALIASES" >> "$SHELL_RC"
-  echo "# --- End Swarm ---" >> "$SHELL_RC"
+  echo "# --- End openswarm ---" >> "$SHELL_RC"
   ok "Aliases added to $SHELL_RC"
 else
   warn "No shell RC found — add aliases manually:"

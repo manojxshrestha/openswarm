@@ -54,7 +54,7 @@ while [ $# -gt 0 ]; do
 done
 
 # -- Paths --
-REGISTRY="$SWARM_ROOT/agents/registry.yaml"
+REGISTRY="$OPENSWARM_ROOT/agents/registry.yaml"
 OUT_DIR="${RECON_BASE}/${TARGET}"
 HUNT_DIR="$OUT_DIR/hunt"
 DISPATCH_FILE="$HUNT_DIR/dispatch_list.json"

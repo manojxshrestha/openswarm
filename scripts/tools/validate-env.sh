@@ -13,10 +13,10 @@ log_info "Validating environment..."
 REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || true)"
 if [ "$REPO_ROOT" != "$(pwd)" ]; then
     log_err "Not in repo root. Current: $(pwd), Expected: $REPO_ROOT"
-    log_err "Run: cd $SWARM_ROOT"
+    log_err "Run: cd $OPENSWARM_ROOT"
     exit 1
 fi
-log_ok "In repo root: $SWARM_ROOT"
+log_ok "In repo root: $OPENSWARM_ROOT"
 
 # 2. Engagement ID (optional — informational only)
 if [ -n "$ENGAGEMENT_ID" ]; then
@@ -44,11 +44,11 @@ done
 [ $MISSING -eq 0 ] && log_ok "Core tools present" || log_warn "Some tools missing (may be installed on demand)"
 
 # 5. _env.sh sourced correctly
-if [ -z "$SWARM_ROOT" ] || [ -z "$RECON_BASE" ]; then
+if [ -z "$OPENSWARM_ROOT" ] || [ -z "$RECON_BASE" ]; then
     log_err "_env.sh not sourced correctly"
     exit 1
 fi
-log_ok "Environment loaded: SWARM_ROOT=$SWARM_ROOT"
+log_ok "Environment loaded: OPENSWARM_ROOT=$OPENSWARM_ROOT"
 
 log_ok "Environment validation PASSED"
 exit 0

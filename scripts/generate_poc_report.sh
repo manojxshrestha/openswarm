@@ -34,7 +34,7 @@ if [ -z "$DOMAIN" ]; then
   exit 1
 fi
 
-DB_PATH="${SWARM_ROOT:-.}/server/data/findings.db"
+DB_PATH="${OPENSWARM_ROOT:-.}/server/data/findings.db"
 
 if [ ! -f "$DB_PATH" ]; then
   log_err "Findings database not found at $DB_PATH"
@@ -47,10 +47,10 @@ generate_for_finding() {
   export GEN_FID="$FINDING_ID"
   export GEN_DB="$DB_PATH"
   export GEN_DOMAIN="$DOMAIN"
-  export GEN_ROOT="${SWARM_ROOT:-.}"
+  export GEN_ROOT="${OPENSWARM_ROOT:-.}"
 
-  SWARM_VENV_PYTHON="$(dirname "$(dirname "$0")")/server/venv/bin/python3"
-  PYTHON="${SWARM_VENV_PYTHON:-python3}"
+  OPENSWARM_VENV_PYTHON="$(dirname "$(dirname "$0")")/server/venv/bin/python3"
+  PYTHON="${OPENSWARM_VENV_PYTHON:-python3}"
   if [ ! -x "$PYTHON" ]; then
     PYTHON="python3"
   fi
@@ -83,7 +83,7 @@ EID = os.environ['GEN_EID']
 FINDING_REF = os.environ['GEN_FID']
 DB_PATH = os.environ['GEN_DB']
 DOMAIN = os.environ['GEN_DOMAIN']
-SWARM_ROOT = os.environ['GEN_ROOT']
+OPENSWARM_ROOT = os.environ['GEN_ROOT']
 
 conn = sqlite3.connect(DB_PATH)
 conn.row_factory = sqlite3.Row
@@ -127,7 +127,7 @@ def slugify(text, max_len=40):
 title_slug = slugify(finding['title'])
 slug = f"finding-{ref_num:03d}-{title_slug}"
 
-EVIDENCE_DIR = f"{SWARM_ROOT}/engagements/recon/{DOMAIN}/evidence/{slug}"
+EVIDENCE_DIR = f"{OPENSWARM_ROOT}/engagements/recon/{DOMAIN}/evidence/{slug}"
 
 os.makedirs(EVIDENCE_DIR, exist_ok=True)
 

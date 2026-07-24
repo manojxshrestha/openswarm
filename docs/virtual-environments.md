@@ -69,7 +69,7 @@ Each tool auto-detects its venv via `_run_with_timeout_in_venv()` — no manual 
 | **auto_auth.py** | `scripts/tools/auto_auth.py` | Auto-detects: `.venv/` → `server/venv/` → sys default |
 | **browser_use_backend.py** | `server/browser_use_backend.py` | CLI: `.venv/bin/python server/browser_use_backend.py` |
 | **bughunt.py** | `scripts/bughunt.py` | Checks `.venv/bin/python` before sys default |
-| **openswarm-browser alias** | `.bashrc`/`.zshrc` | `$SWARM_HOME/.venv/bin/python $SWARM_HOME/scripts/browser_driver.py` |
+| **openswarm-browser alias** | `.bashrc`/`.zshrc` | `$OPENSWARM_HOME/.venv/bin/python $OPENSWARM_HOME/scripts/browser_driver.py` |
 
 ---
 

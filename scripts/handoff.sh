@@ -14,7 +14,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SERVER_DIR="$(cd "$SCRIPT_DIR/../server" && pwd)"
 DB_PATH="${DST_FINDINGS_DB:-$SERVER_DIR/data/findings.db}"
-PYTHON="${SWARM_PYTHON:-}"
+PYTHON="${OPENSWARM_PYTHON:-}"
 if [ -z "$PYTHON" ]; then
   PYTHON="$SERVER_DIR/venv/bin/python3"
   [ ! -f "$PYTHON" ] && PYTHON="python3"

@@ -127,7 +127,7 @@ rollback_to_checkpoint("eng-001", "cp-1741718400-1")
 All access events are logged per-engagement:
 
 ```bash
-cat $SWARM_ROOT/engagements/eng-001/audit/eng-001_access.log
+cat $OPENSWARM_ROOT/engagements/eng-001/audit/eng-001_access.log
 ```
 
 ## Requirements
