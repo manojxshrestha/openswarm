@@ -374,6 +374,31 @@ with zipfile.ZipFile('/tmp/findomain.zip', 'r') as z:
     warn "cargo or python3 needed to install findomain"
   fi
 
+  # x8 — Rust-based parameter discovery (must be present for param-x8.sh)
+  if command -v x8 &>/dev/null; then
+    ok "x8 — already installed"
+  elif command -v cargo &>/dev/null; then
+    info "Installing x8 (cargo build)..."
+    X8_DIR="$TOOLS_DIR/x8"
+    if [ -d "$X8_DIR/.git" ]; then
+      git -C "$X8_DIR" pull 2>/dev/null || true
+    else
+      git clone "https://github.com/Sh1Yo/x8" "$X8_DIR" 2>/dev/null || true
+    fi
+    if (cd "$X8_DIR" && cargo build --release 2>/dev/null); then
+      cp "$X8_DIR/target/release/x8" "$TOOLS_DIR/x8" 2>/dev/null || true
+      if [ -f "$TOOLS_DIR/x8" ]; then
+        ok "x8 installed to $TOOLS_DIR/x8"
+      else
+        warn "x8 build succeeded but binary copy failed"
+      fi
+    else
+      warn "x8 build failed — try: cargo build --release in $X8_DIR"
+    fi
+  else
+    warn "cargo needed to install x8 — install Rust toolchain first"
+  fi
+
   # GF patterns
   header "Phase 5b: GF patterns"
   GF_PATTERNS_SRC="$REPO_DIR/wordlists/gf-patterns"
