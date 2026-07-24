@@ -251,6 +251,21 @@ class FindingsDB:
             conn.commit()
             current_version = 5
 
+        # Migration 5→6 — Add program_outcome and triage_verdict to vulns
+        if current_version == 5:
+            for col in ["program_outcome", "triage_verdict"]:
+                try:
+                    conn.execute(f"ALTER TABLE vulns ADD COLUMN {col} TEXT")
+                except sqlite3.OperationalError as e:
+                    if "duplicate column" not in str(e).lower():
+                        raise
+            conn.execute(
+                "INSERT INTO schema_version (version, applied_at) VALUES (?, ?)",
+                (6, _now_iso()),
+            )
+            conn.commit()
+            current_version = 6
+
     # ── Helpers ───────────────────────────────────────────────────────────
 
     def _execute(self, sql: str, params: tuple = ()) -> sqlite3.Cursor:
@@ -426,6 +441,8 @@ class FindingsDB:
         baseline_anomaly: bool = False,
         independent_engine: bool = False,
         response_body: str = "",
+        program_outcome: str | None = None,
+        triage_verdict: str | None = None,
     ) -> dict:
         # ── Verification Gate ────────────────────────────────────────────
         if confidence == "confirmed" and not poc_token:
@@ -532,8 +549,9 @@ class FindingsDB:
                    (engagement_id, host_id, finding_ref, title, severity, cvss, cve, mitre_id,
                     test_id, tool_used, status, affected_url, affected_parameter,
                     description, evidence, poc_output, remediation, domain, confidence, poc_token,
+                    program_outcome, triage_verdict,
                     consensus_passed, reproduced, baseline_anomaly, created_at, updated_at)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (
                     engagement_id,
                     host_id or None,
@@ -554,6 +572,8 @@ class FindingsDB:
                     domain,
                     confidence,
                     poc_token,
+                    program_outcome,
+                    triage_verdict,
                     1 if consensus_passed else 0,
                     1 if reproduced else 0,
                     1 if baseline_anomaly else 0,
@@ -686,6 +706,8 @@ class FindingsDB:
             "remediation",
             "confidence",
             "poc_token",
+            "program_outcome",
+            "triage_verdict",
         }
         updates = {k: v for k, v in kwargs.items() if k in allowed and v}
         if not updates:

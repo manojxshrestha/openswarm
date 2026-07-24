@@ -61,6 +61,8 @@ CREATE TABLE IF NOT EXISTS vulns (
     domain TEXT NOT NULL DEFAULT '',
     confidence TEXT NOT NULL DEFAULT 'version_based',
     poc_token TEXT NOT NULL DEFAULT '',
+    program_outcome TEXT,
+    triage_verdict TEXT,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );

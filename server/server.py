@@ -808,6 +808,8 @@ def findings_add_vuln(
     independent_engine: bool = False,
     response_body: str = "",
     confidence: str = "version_based",
+    program_outcome: str = "",
+    triage_verdict: str = "",
 ) -> str:
     """Add a vulnerability finding to the findings database.
     This is the SQLite-backed alternative to log_finding(). Use this for
@@ -836,6 +838,8 @@ def findings_add_vuln(
         independent_engine: Whether found by an independent detection engine
         response_body: Response body for noise classification
         confidence: Evidence confidence: confirmed, version_based, speculative
+        program_outcome: Program disposition: accepted, rejected, pending, n/a
+        triage_verdict: Triage verdict from 7-Question Gate (PASS, KILL-Q1, KILL-Q4, etc.)
     """
     valid_severities = {"Critical", "High", "Medium", "Low", "Informational"}
     if severity not in valid_severities:
@@ -897,6 +901,8 @@ def findings_add_vuln(
         baseline_anomaly=baseline_anomaly,
         independent_engine=independent_engine,
         response_body=response_body,
+        program_outcome=program_outcome or None,
+        triage_verdict=triage_verdict or None,
     )
     _fdb.log_action(
         engagement_id=engagement_id,
@@ -1876,6 +1882,8 @@ def update_finding(
     remediation: str = "",
     evidence: str = "",
     poc_output: str = "",
+    program_outcome: str = "",
+    triage_verdict: str = "",
     notes: str = "",
 ) -> str:
     """Update an existing finding's severity, description, or remediation.
@@ -1889,6 +1897,8 @@ def update_finding(
         remediation: Updated remediation (if changing)
         evidence: Updated evidence with PoC request/response (if changing)
         poc_output: The validated PoC command + response (if changing, output from validate_poc())
+        program_outcome: Program disposition: accepted, rejected, pending, n/a
+        triage_verdict: Triage verdict from 7-Question Gate (PASS, KILL-Q1, KILL-Q4, etc.)
         notes: Reason for the update (e.g., "Upgraded per Final Judge - chaining with FINDING-003")
     """
     vuln = _fdb.get_vuln_by_ref(engagement_id, finding_id.upper())
@@ -1911,6 +1921,10 @@ def update_finding(
         kwargs["evidence"] = evidence
     if poc_output:
         kwargs["poc_output"] = poc_output
+    if program_outcome:
+        kwargs["program_outcome"] = program_outcome
+    if triage_verdict:
+        kwargs["triage_verdict"] = triage_verdict
 
     if kwargs:
         _fdb.update_vuln(vuln["id"], **kwargs)
