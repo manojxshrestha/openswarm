@@ -236,7 +236,7 @@ Pass headers + body through `identify_waf()` MCP tool. If identified, check vend
 # cloud_enum — cloud bucket enumeration
 "$HOME/.local/bin/cloud_enum/venv/bin/python3" \
   "$HOME/.local/bin/cloud_enum/cloud_enum.py" -k keyword -t 20 -qs
-``` |
+```
 
 **Script:** `scripts/tools/phase-intel.sh`
 
