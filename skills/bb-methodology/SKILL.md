@@ -197,7 +197,7 @@ flowchart LR
 | 7 | Save auth context with real tokens | `save_deliverable('auth_analysis', ...)` |
 
 **WAF Detection:**
-```bash
+```
 curl -sI https://<domain>/ 2>&1 | grep -i "server:\|cf-ray\|x-sucuri\|x-iinfo\|x-mod-security\|x-waf"
 ```
 Pass headers + body through `identify_waf()` MCP tool. If identified, check vendor-specific fingerprints and known bypasses at `knowledge/waf/`.
@@ -224,7 +224,7 @@ Pass headers + body through `identify_waf()` MCP tool. If identified, check vend
 | 4 | Cloud storage bucket enumeration (AWS S3, Azure Blob, GCP, DO Spaces) | `cloud_enum` |
 
 **Invocation via venv (installed at `$HOME/.local/bin/<tool>/`):**
-```bash
+```
 # Scopify — scope analysis
 "$HOME/.local/bin/Scopify/venv/bin/python3" \
   "$HOME/.local/bin/Scopify/scopify.py" -c "Company Name"

@@ -391,7 +391,7 @@ test`id`.jpg
 {{7*7}}        → 49 = Jinja2 (Python) or Twig (PHP)
 ${7*7}         → 49 = Freemarker (Java) or Spring EL
 <%= 7*7 %>     → 49 = ERB (Ruby) or EJS (Node.js)
-#{7*7}         → 49 = Mako (Python) or Pebble (Java)
+# {7*7}         → 49 = Mako (Python) or Pebble (Java)
 *{7*7}         → 49 = Spring Thymeleaf
 {{7*'7'}}      → 7777777 = Jinja2 (not Twig — Twig gives 49)
 ${"freemarker.template.utility.Execute"?new()("id")}  → Freemarker RCE

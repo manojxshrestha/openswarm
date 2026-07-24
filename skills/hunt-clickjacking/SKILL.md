@@ -92,13 +92,13 @@ window.onbeforeunload = function() { /* disable unload */ }
 
 ```css
 /* CSS cursorjacking — hide cursor, reposition target element */
-#decoy {
+# decoy {
   position: absolute;
   top: 100px;
   left: 100px;
   opacity: 0;
 }
-#target {
+# target {
   position: fixed;
   pointer-events: none;
 }

@@ -298,7 +298,7 @@ Set up once per target. Alerts you before other hunters.
 ### New Subdomain Alerts (daily cron)
 
 ```bash
-#!/bin/bash
+# !/bin/bash
 TARGET="target.com"
 RECON_BASE="$RECON_BASE/$TARGET"
 KNOWN="/tmp/$TARGET-subs-known.txt"
@@ -321,7 +321,7 @@ fi
 ### GitHub Commit Watch
 
 ```bash
-#!/bin/bash
+# !/bin/bash
 REPO="TargetOrg/target-app"
 LAST_SHA="/tmp/$REPO-last-sha.txt"
 

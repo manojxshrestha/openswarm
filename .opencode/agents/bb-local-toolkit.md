@@ -76,9 +76,9 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 
 ## Bb Local Toolkit Testing
 
-# Local Tool Orchestration
+# General-Purpose Bug Bounty Reference
 
-ffuf, scanners, wordlists, CLI command reference. Tool location and execution for recon and hunting.
+Tool commands, hunter mindset, and methodology spanning all 12 phases — recon, hunting, validation, chaining, and reporting. Use when you need local tool paths (ffuf, x8, wordlists), hunting approach, or cross-phase workflow guidance.
 
 ## THE ONLY QUESTION THAT MATTERS
 

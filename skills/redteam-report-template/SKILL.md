@@ -52,7 +52,7 @@ This is the canonical structure each finding follows:
 <Steps to reproduce, numbered. Include the exact HTTP requests, payloads, tools used.>
 
 **Step 1:** <action>
-```http
+```
 <full HTTP request or curl one-liner>
 ```
 

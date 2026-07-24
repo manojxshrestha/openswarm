@@ -228,7 +228,7 @@ The Scanner tab's Issues panel is generally safe to screenshot — it shows find
 
 ### 6.1 The clean-PoC pattern
 
-```js
+```
 fetch('/api/endpoint', {
   method: 'POST',
   headers: {'content-type': 'application/json'},
@@ -255,7 +255,7 @@ Take the screenshot immediately after the response prints — don't wait for unr
 
 If the response body is too long for a clean screenshot, log a summary instead:
 
-```js
+```
 fetch('/api/endpoint', { /* ... */ })
   .then(r => r.json())
   .then(j => {
@@ -300,7 +300,7 @@ Examples:
 
 In the report body, reference each by filename:
 
-```markdown
+```
 - **Screenshot 1 (`04-step1-verify-true-before.png`)** — verify_password returns true with the current password.
 - **Screenshot 2 (`04-step2-update-password-no-stepup.png`)** — update_password returns User with no StepUpRequiredError. THIS IS THE BUG.
 - **Screenshot 3 (`04-step3-verify-false-after.png`)** — verify_password with old password returns false.

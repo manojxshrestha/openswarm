@@ -91,7 +91,7 @@ Authorization: Bearer ATTACKER_TOKEN_HERE
 
 3. Observe response:
 
-```json
+```
 {
   "orders": [
     {"id": 789, "items": [...], "email": "victim@test.com", "address": "123 Main St..."}
@@ -113,7 +113,7 @@ with a simple loop.
 ## Recommended Fix
 
 Add server-side ownership verification:
-```python
+```
 if order.user_id != current_user.id:
     raise Forbidden()
 ```
@@ -248,7 +248,7 @@ Include numbers where possible: "attacker can drain $X in Y transactions."]
 
 ## Proof of Concept
 
-```solidity
+```
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.0;
 // Foundry PoC — run: forge test --match-test test_exploit -vvvv
