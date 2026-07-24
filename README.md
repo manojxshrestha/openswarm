@@ -1,11 +1,10 @@
-<pre align="center">
-____ ______   ____   ____   ________  _  _______ _______  _____  
- /  _ \\____ \_/ __ \ /    \ /  ___/\ \/ \/ /\__  \\_  __ \/     \ 
-(  <_> )  |_> >  ___/|   |  \\___ \  \     /  / __ \|  | \/  Y Y  \
- \____/|   __/ \___  >___|  /____  >  \/\_/  (____  /__|  |__|_|  /
-       |__|        \/     \/     \/               \/            \/ 
-                        by ~/.manojxshrestha
-</pre>
+<h1 align="center">
+  <br>
+  <img src="gif/openswarm.gif" alt="OpenSwarm" width="600">
+  <br>
+  OpenSwarm
+  <br>
+</h1>
 
 <h4 align="center">Offensive security — OWASP WSTG · OWASP Top 10 · OWASP API Top 10 · OWASP ASI · WAF/CRS · CWE · MITRE ATT&CK · NIST · CVSS — as an MCP server + 118 vulnerability hunting agents</h4>
 

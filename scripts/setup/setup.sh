@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
 # ═══════════════════════════════════════════════════════════════════════════════
-# setup.sh — Swarm config refresh
+#  ____ ______   ____   ____   ________  _  _______ _______  _____
+#  /  _ \\____ \_/ __ \ /    \ /  ___/\ \/ \/ /\__  \\_  __ \/     \
+# (  <_> )  |_> >  ___/|   |  \\___ \  \     /  / __ \|  | \/  Y Y  \
+#  \____/|   __/ \___  >___|  /____  >  \/\_/  (____  /__|  |__|_|  /
+#        |__|        \/     \/     \/               \/            \/
+#                         by ~/.manojxshrestha
+# ═══════════════════════════════════════════════════════════════════════════════
+# setup.sh — openswarm config refresh
 #
 # Lightweight — refreshes agent symlinks, commands, rules, and shell aliases.
 # Run install.sh first for full tool installation + MCP config.
