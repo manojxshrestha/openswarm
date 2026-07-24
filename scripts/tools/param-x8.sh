@@ -74,7 +74,7 @@ fi
 
 log "x8 discovery..."
 
-WL="$SCRIPT_DIR/../wordlists/params.txt"
+WL="$SCRIPT_DIR/../wordlists/dirbust/params.txt"
 [ -f "$WL" ] || WL=""
 
 if [ -n "$URL" ]; then

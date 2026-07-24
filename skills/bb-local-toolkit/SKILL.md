@@ -187,19 +187,19 @@ Client -> CDN -> Load Balancer -> App Server -> Database
 ## FFUF Advanced Techniques
 ```bash
 # THE ONE RULE: Always use -ac (auto-calibrate filters noise automatically)
-ffuf -w wordlist.txt -u https://target.com/FUZZ -ac
+ffuf -w $HOME/openswarm/wordlists/dirbust/common.txt -u https://target.com/FUZZ -ac
 
 # Authenticated raw request file — IDOR testing (save Burp request to req.txt, replace ID with FUZZ)
 seq 1 10000 | ffuf --request req.txt -w - -ac
 
 # Authenticated API endpoint brute
-ffuf -u https://TARGET/api/FUZZ -w wordlist.txt -H "Cookie: session=TOKEN" -ac
+ffuf -u https://TARGET/api/FUZZ -w $HOME/openswarm/wordlists/dirbust/common.txt -H "Cookie: session=TOKEN" -ac
 
 # Parameter discovery
-ffuf -w ~/wordlists/burp-parameter-names.txt -u "https://target.com/api/endpoint?FUZZ=test" -ac -mc 200
+ffuf -w $HOME/openswarm/wordlists/dirbust/burp-parameter-names.txt -u "https://target.com/api/endpoint?FUZZ=test" -ac -mc 200
 
 # Hidden POST parameters
-ffuf -w ~/wordlists/burp-parameter-names.txt -X POST -d "FUZZ=test" -u "https://target.com/api/endpoint" -ac
+ffuf -w $HOME/openswarm/wordlists/dirbust/burp-parameter-names.txt -X POST -d "FUZZ=test" -u "https://target.com/api/endpoint" -ac
 
 # Subdomain scan
 ffuf -w subs.txt -u https://FUZZ.target.com -ac
@@ -254,7 +254,7 @@ done
 ## API Endpoint Discovery
 ```bash
 # ffuf API endpoint brute
-ffuf -u https://TARGET/api/FUZZ -w wordlists/api-endpoints.txt -mc 200,201,301,302,403 -ac
+ffuf -u https://TARGET/api/FUZZ -w $HOME/openswarm/wordlists/dirbust/api-endpoints.txt -mc 200,201,301,302,403 -ac
 ```
 
 ## HackerOne Scope Retrieval

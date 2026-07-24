@@ -291,7 +291,7 @@ grep -rE "(follow_redirects|allow_redirects|followRedirects)\s*=\s*[Tt]rue"
 
 ### ffuf Parameter Discovery
 ```bash
-ffuf -w wordlists/params.txt \
+ffuf -w $HOME/openswarm/wordlists/dirbust/params.txt \
   -u "https://target.com/api/endpoint?FUZZ=https://COLLABORATOR" \
   -fs 0 -mc all
 ```
