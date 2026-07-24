@@ -7,10 +7,15 @@ one through a judge function, and reports precision/recall/confusion matrix
 plus a per-vuln-class breakdown so regressions in a single class don't hide
 behind a good headline number.
 
+The always-PASS baseline runs alongside the real judge on every invocation.
+This measures the eval set's base rate (precision = true_positive prevalence)
+so the judge's metrics can be compared directly against "what if we just
+submitted everything?"
+
 Usage:
     python3 eval_harness.py --cases eval_cases/ --out results/run_001.json
 
-Wire your real judge into `run_judge()`. Everything else is judge-agnostic.
+Wire your real judge into run_judge(). Everything else is judge-agnostic.
 """
 
 import argparse
@@ -23,7 +28,6 @@ from pathlib import Path
 LABELS = ("true_positive", "true_negative", "downgrade")
 VERDICTS = ("PASS", "KILL", "DOWNGRADE", "CHAIN_REQUIRED")
 
-# Verdict considered "equivalent to a pass" for precision/recall purposes.
 POSITIVE_VERDICTS = {"PASS", "CHAIN_REQUIRED"}
 POSITIVE_LABELS = {"true_positive"}
 
@@ -44,30 +48,28 @@ def load_cases(cases_dir: Path):
     return cases
 
 
+def always_pass_judge(evidence: dict) -> str:
+    """Baseline judge that passes every case. Measures the eval set's
+    true_positive base rate — any real judge must beat this precision."""
+    return "PASS"
+
+
+def real_judge_stub(evidence: dict) -> str:
+    """Placeholder for the real judge. Replace this function with a call to
+    your actual judge (model call, gate logic, etc.). Always returns PASS
+    by default — just proves the harness plumbing works."""
+    return "PASS"
+
+
 def run_judge(case: dict, judge_fn) -> str:
-    """
-    Calls the judge under test with only the raw evidence (never the label,
-    never gate0_answers pre-filled by the original hunting agent -- the
-    judge should form its own view, that's the whole point).
-    """
     evidence = case["raw_evidence"]
     verdict = judge_fn(evidence)
     assert verdict in VERDICTS, f"judge returned unknown verdict: {verdict!r}"
     return verdict
 
 
-def stub_judge_fn(evidence: dict) -> str:
-    """
-    Placeholder judge so this script runs standalone before the real judge
-    exists. Replace with a call to your actual judge (model call, gate
-    logic, whatever it ends up being). Always returns PASS -- deliberately
-    useless, just proves the harness plumbing works end to end.
-    """
-    return "PASS"
-
-
 def score(cases, judge_fn):
-    confusion = defaultdict(lambda: defaultdict(int))  # label -> verdict -> count
+    confusion = defaultdict(lambda: defaultdict(int))
     per_class = defaultdict(lambda: {"tp": 0, "fp": 0, "fn": 0, "tn": 0})
     results = []
 
@@ -101,7 +103,7 @@ def score(cases, judge_fn):
     return confusion, per_class, results
 
 
-def summarize(confusion, per_class):
+def compute_summary(confusion, per_class):
     total_tp = sum(c["tp"] for c in per_class.values())
     total_fp = sum(c["fp"] for c in per_class.values())
     total_fn = sum(c["fn"] for c in per_class.values())
@@ -110,28 +112,50 @@ def summarize(confusion, per_class):
     precision = total_tp / (total_tp + total_fp) if (total_tp + total_fp) else float("nan")
     recall = total_tp / (total_tp + total_fn) if (total_tp + total_fn) else float("nan")
 
-    print("\n=== Overall ===")
-    print(f"Precision: {precision:.3f}  (of judge PASS calls, fraction actually real)")
-    print(f"Recall:    {recall:.3f}  (of real findings, fraction judge PASSed)")
-    print(f"TP={total_tp} FP={total_fp} FN={total_fn} TN={total_tn}")
-
-    print("\n=== Confusion matrix (label -> verdict counts) ===")
-    for label in LABELS:
-        row = confusion.get(label, {})
-        print(f"  {label:16s} " + " ".join(f"{v}={row.get(v, 0)}" for v in VERDICTS))
-
-    print("\n=== Per vuln-class ===")
-    for vclass, c in sorted(per_class.items()):
-        p = c["tp"] / (c["tp"] + c["fp"]) if (c["tp"] + c["fp"]) else float("nan")
-        r = c["tp"] / (c["tp"] + c["fn"]) if (c["tp"] + c["fn"]) else float("nan")
-        flag = "  <-- recall below 0.5" if r < 0.5 else ""
-        print(f"  {vclass:20s} precision={p:.2f} recall={r:.2f} n={sum(c.values())}{flag}")
-
     return {
         "precision": precision,
         "recall": recall,
         "totals": {"tp": total_tp, "fp": total_fp, "fn": total_fn, "tn": total_tn},
+        "per_class": dict(per_class),
     }
+
+
+def print_summary(summary, label=""):
+    p = summary["precision"]
+    r = summary["recall"]
+    t = summary["totals"]
+    print(f"\n=== Overall {label}===")
+    print(f"Precision: {p:.3f}  (of PASS calls, fraction actually real)")
+    print(f"Recall:    {r:.3f}  (of real findings, fraction passed)")
+    print(f"TP={t['tp']} FP={t['fp']} FN={t['fn']} TN={t['tn']}")
+
+    if summary.get("confusion"):
+        print(f"\n  Confusion matrix (label -> verdict counts):")
+        for label_name in LABELS:
+            row = summary["confusion"].get(label_name, {})
+            print(f"    {label_name:16s} " + " ".join(f"{v}={row.get(v, 0)}" for v in VERDICTS))
+
+    print(f"\n  Per vuln-class:")
+    for vclass, c in sorted(summary["per_class"].items()):
+        p_cls = c["tp"] / (c["tp"] + c["fp"]) if (c["tp"] + c["fp"]) else float("nan")
+        r_cls = c["tp"] / (c["tp"] + c["fn"]) if (c["tp"] + c["fn"]) else float("nan")
+        flag = "  <-- recall below 0.5" if r_cls < 0.5 else ""
+        print(f"    {vclass:20s} precision={p_cls:.2f} recall={r_cls:.2f} n={sum(c.values())}{flag}")
+
+
+def build_result_payload(n_cases, confusion, summary, verdict_results, judge_version, baseline_summary=None):
+    payload = {
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "judge_version": judge_version,
+        "n_cases": n_cases,
+        "judge": {
+            "summary": summary,
+            "results": verdict_results,
+        },
+    }
+    if baseline_summary is not None:
+        payload["baseline"] = baseline_summary
+    return payload
 
 
 def main():
@@ -142,6 +166,8 @@ def main():
                      help="Where to write the JSON results (default: stdout only)")
     ap.add_argument("--judge-version", default="stub-v0",
                      help="Tag this run with a judge/prompt version for tracking over time")
+    ap.add_argument("--baseline", action="store_true",
+                     help="Run the always-PASS baseline alongside the judge and compare")
     args = ap.parse_args()
 
     if not args.cases.exists():
@@ -156,19 +182,64 @@ def main():
 
     print(f"Loaded {len(cases)} cases across {len(set(c.get('vuln_class') for c in cases))} classes")
 
-    # --- Replace stub_judge_fn with your real judge call ---
-    confusion, per_class, results = score(cases, judge_fn=stub_judge_fn)
-    summary = summarize(confusion, per_class)
+    # --- Run baseline (always-PASS) first ---
+    baseline_summary = None
+    if args.baseline:
+        print("\n════════════════════════════════════════════")
+        print("  BASELINE: always-PASS judge")
+        print("════════════════════════════════════════════")
+        b_confusion, b_per_class, b_results = score(cases, judge_fn=always_pass_judge)
+        b_summary = compute_summary(b_confusion, b_per_class)
+        b_summary["confusion"] = dict(b_confusion)
+        print_summary(b_summary, label="[always-PASS baseline]")
+        baseline_summary = {
+            "name": "always-PASS",
+            "summary": b_summary,
+        }
 
+    # --- Run real judge ---
+    print("\n════════════════════════════════════════════")
+    print(f"  JUDGE: {args.judge_version}")
+    print("════════════════════════════════════════════")
+    confusion, per_class, results = score(cases, judge_fn=real_judge_stub)
+    summary = compute_summary(confusion, per_class)
+    summary["confusion"] = dict(confusion)
+    print_summary(summary, label=f"[{args.judge_version}]")
+
+    # --- Comparison block ---
+    if args.baseline and baseline_summary is not None:
+        b = baseline_summary["summary"]
+        j = summary
+        prec_delta = j["precision"] - b["precision"]
+        rec_delta = j["recall"] - b["recall"]
+        print("\n════════════════════════════════════════════")
+        print("  COMPARISON: judge vs always-PASS baseline")
+        print("════════════════════════════════════════════")
+        print(f"  {'':>20s}  {'Baseline':>10s}  {'Judge':>10s}  {'Delta':>10s}")
+        print(f"  {'Precision':>20s}  {b['precision']:>10.3f}  {j['precision']:>10.3f}  {prec_delta:+>+10.3f}")
+        print(f"  {'Recall':>20s}  {b['recall']:>10.3f}  {j['recall']:>10.3f}  {rec_delta:+>+10.3f}")
+        print(f"  {'TP':>20s}  {b['totals']['tp']:>10d}  {j['totals']['tp']:>10d}")
+        print(f"  {'FP':>20s}  {b['totals']['fp']:>10d}  {j['totals']['fp']:>10d}")
+        print(f"  {'FN':>20s}  {b['totals']['fn']:>10d}  {j['totals']['fn']:>10d}")
+        print(f"  {'TN':>20s}  {b['totals']['tn']:>10d}  {j['totals']['tn']:>10d}")
+
+        target_precision = b["precision"]
+        if j["precision"] >= target_precision:
+            print(f"\n  ✓ Judge precision ({j['precision']:.3f}) meets baseline ({target_precision:.3f})")
+        else:
+            print(f"\n  ✗ Judge precision ({j['precision']:.3f}) below baseline ({target_precision:.3f})")
+
+    # --- Write results ---
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
-        payload = {
-            "timestamp": datetime.now(timezone.utc).isoformat(),
-            "judge_version": args.judge_version,
-            "n_cases": len(cases),
-            "summary": summary,
-            "results": results,
-        }
+        payload = build_result_payload(
+            n_cases=len(cases),
+            confusion=summary.get("confusion"),
+            summary={k: v for k, v in summary.items() if k != "confusion"},
+            verdict_results=results,
+            judge_version=args.judge_version,
+            baseline_summary=baseline_summary,
+        )
         args.out.write_text(json.dumps(payload, indent=2))
         print(f"\nWrote results to {args.out}")
 

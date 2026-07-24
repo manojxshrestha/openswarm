@@ -8,16 +8,31 @@ judgment better or worse?**
 ## Data source
 
 Labeled cases are exported from the findings SQLite database via
-`scripts/tools/export_eval_cases.py`. Two label sources are supported:
+`scripts/tools/export_eval_cases.py`. Two columns on the `vulns` table drive
+the labeling:
 
-| Label | Source | Meaning |
+| Column | Type | Values | Set by |
+|---|---|---|---|
+| `program_outcome` | TEXT (nullable) | `'accepted'`, `'rejected'`, `'pending'`, `'n/a'` | Manually via `update_finding()` or at creation via `findings_add_vuln()` |
+| `triage_verdict` | TEXT (nullable) | `'PASS'`, `'KILL-Q1'`, `'KILL-Q4'`, `'DOWNGRADE'`, `'CHAIN_REQUIRED'` | Manually via `update_finding()` |
+
+Both columns are nullable and empty by default. The `triage-validation` subagent
+does **not** yet persist its verdict to the database automatically — verdicts
+must be set manually via the MCP tool or a script until the subagent prompt is
+updated to call `update_finding()` on kill.
+
+The export script maps:
+
+| Condition | Exported label | Meaning |
 |---|---|---|
-| `true_positive` | `program_outcome = 'accepted'` | Program accepted the finding |
-| `true_negative` | `triage_verdict IN ('KILL-Q1', 'KILL-Q4')` | Finding was killed for clear invalidity (not real / privileged-only) |
+| `program_outcome = 'accepted'` | `true_positive` | Program confirmed the finding |
+| `triage_verdict IN ('KILL-Q1', 'KILL-Q4')` | `true_negative` | Finding killed for clear invalidity |
+| `program_outcome = 'rejected'` with non-Q1/Q4 verdict | **skipped** | Scope/policy kill, not invalidity |
+| No label column set | **skipped** | No ground truth available |
 
-Findings killed on Q2 (out-of-scope), Q3 (wrong asset), Q5 (known/duplicate),
-or Q7 (never-submit class) are **skipped** — those are scope/policy kills, not
-invalidity signals, and would pollute the confusion matrix.
+The first batch of ~30-50 cases should be labeled manually via
+`update_finding(engagement_id, finding_id, program_outcome='accepted')` for
+known-accepted findings from closed engagements.
 
 ## Case format
 
@@ -72,21 +87,27 @@ comprehensive benchmark.
 # Export labeled cases from the findings database
 python3 scripts/tools/export_eval_cases.py --out eval_cases/
 
-# Run the harness against a judge
-python3 scripts/eval_harness.py --cases eval_cases/ --out results/run_001.json --judge-version v1
+# Run the harness against a judge with baseline comparison
+python3 scripts/eval_harness.py --baseline --cases eval_cases/ \
+    --out results/run_001.json --judge-version v1
 ```
 
+The `--baseline` flag runs an always-PASS judge alongside the real judge and
+prints a comparison block. The baseline precision equals the eval set's
+true_positive prevalence — it answers "what if we submitted everything?" A
+real judge must beat this precision to be worth integrating.
+
 The stub judge in `eval_harness.py` always returns `PASS` — replace
-`stub_judge_fn` with a call to the actual judge (model call, gate logic, etc.)
-once implemented.
+`real_judge_stub` with a call to the actual judge (model call, gate logic,
+etc.) once implemented.
 
 ## Success criteria
 
 A judge is ready for live engagements when:
 
-- **Precision ≥ current self-assessment precision** — it must beat the agent
-  grading its own Gate 0 answers. If it doesn't beat that baseline, it isn't
-  adding value.
+- **Precision ≥ baseline precision** — measured by running with `--baseline`.
+  The "always-PASS" baseline answers "what if we submitted every finding?" The
+  judge must match or exceed that precision to be worth integrating.
 - **No single vuln class with recall below ~50%** — catches a judge that is
   blind to an entire category.
 - **Re-run on every judge-prompt change** before going live, not just when
