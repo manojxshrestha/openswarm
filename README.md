@@ -1,6 +1,6 @@
 <h1 align="center">
   <br>
-  <img src="gif/openswarm.gif" alt="OpenSwarm" width="600">
+  <img src="docs/assets/openswarm.gif" alt="OpenSwarm" width="600">
   <br>
   OpenSwarm
   <br>
@@ -381,7 +381,7 @@ openswarm/
 ├── prompts/                         # 12 WSTG category prompts + tool usage instructions
 ├── templates/                       # report templates, source-code-analysis guide
 ├── engagements/                     # engagement working directories ($RECON_BASE)
-├── gif/                             # assets
+├── docs/assets/                      # images and assets
 ├── README.md                        # this file
 └── SECURITY.md                      # authorized-use posture
 ```
