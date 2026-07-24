@@ -71,7 +71,7 @@ For blind and stored XSS — claims require an out-of-band confirmation, the sam
 
 ### What IS confirmation
 
-- A request to your unique Collaborator subdomain (e.g., `bxss-err-<random>.<collab>.oastify.com`) arrives in the OOB listener (Burp Collaborator, `swarm-oob`, or interactsh) after your payload was stored / reflected / queued.
+- A request to your unique Collaborator subdomain (e.g., `bxss-err-<random>.<collab>.oastify.com`) arrives in the OOB listener (Burp Collaborator, `openswarm-oob`, or interactsh) after your payload was stored / reflected / queued.
 - For stored XSS: the request arrives **hours or days later** when an admin views the affected resource. Plant payloads early in the engagement and keep the listener open.
 - The User-Agent of the firing request is a browser (Mozilla/Chrome), not the server's own backend HTTP client.
 
@@ -174,18 +174,18 @@ $(location
 
     ```bash
     # Validate reflected XSS
-    headed swarm-browser \
+    headed openswarm-browser \
       "Go to https://target.com/search?q=<script>alert(document.domain)</script> and \
        check if the JavaScript executes. Report the full URL, whether an alert appears, \
        and what domain it shows."
 
     # Validate stored XSS payload in profile field
-    swarm-browser \
+    openswarm-browser \
       "Go to https://target.com/users/victim-profile and \
        check if my injected payload executes. Extract any evidence of JavaScript execution."
 
     # Validate mXSS payload (math+style mutation)
-    swarm-browser \
+    openswarm-browser \
       "Go to https://target.com/comment/123 and check if the mXSS payload fires. \
        Look for alert() execution or DOM modification."
     ```
@@ -193,7 +193,7 @@ $(location
     For blind XSS, keep the OOB listener running and use browser to simulate victim interaction:
 
     ```bash
-    swarm-browser \
+    openswarm-browser \
       "Go to https://target.com/admin/logs (victim admin session) and check if \
        any of my planted blind-XSS beacons fire. Report any OOB callbacks observed."
     ```

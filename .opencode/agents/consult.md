@@ -16,7 +16,7 @@ Same Phase1–Phase12 pipeline as autopilot, but **you ask the user for approval
 
 ## HARD RULES
 
-1. **Tool execution via the phase scripts.** Run `bash $HOME/swarm/scripts/tools/phase-<name>.sh <domain>` for each phase. Don't run individual tools ad hoc.
+1. **Tool execution via the phase scripts.** Run `bash $HOME/openswarm/scripts/tools/phase-<name>.sh <domain>` for each phase. Don't run individual tools ad hoc.
 2. **Analysis via task() only.** Dispatch analysis agents for phases 6-12.
 3. **NO skipping phases.** Run phases in order.
 4. **NEVER install tools.**
@@ -67,7 +67,7 @@ For each phase N from 1 to 5:
 1. **Explain**: "Phase N: <description from scripts/tools/_phase_defs.sh>"
 2. **Show todo**: display current progress (completed phases ✓, current phase →, remaining)
 3. **Ask approval**: "Ready?"
-4. **Run**: `bash $HOME/swarm/scripts/tools/phase-<name>.sh <domain>`  *(N→name: 1 scope, 2 auth, 3 intel, 4 recon, 5 surface)*
+4. **Run**: `bash $HOME/openswarm/scripts/tools/phase-<name>.sh <domain>`  *(N→name: 1 scope, 2 auth, 3 intel, 4 recon, 5 surface)*
 5. **Show results**: read output from `$RECON_BASE/<domain>/`, summarize
 6. **Mark complete**: `todowrite(todos=[...phase N: completed..., Phase N+1: in_progress...])`
 7. **Suggest next**: explain Phase N+1, ask "Continue?"
@@ -95,9 +95,9 @@ Phase 6 has TWO parts: bash tool scanning + AI agent dispatch. BOTH are mandator
 1. **Explain**: "Phase 6: Vulnerability hunting — param fuzzing, SQLi, XSS scanners + ALL 57 hunting agents"
 2. **Show todo**: current progress
 3. **Ask approval**
-4. **Run tools**: `bash $HOME/swarm/scripts/tools/phase-hunt.sh <domain>`
+4. **Run tools**: `bash $HOME/openswarm/scripts/tools/phase-hunt.sh <domain>`
 5. **Detect tech stack** from `$RECON_BASE/<domain>/surface/` output
-6. **Run dispatch generator**: `bash $HOME/swarm/scripts/dispatch_hunt.sh <domain> --tech <detected_tech>`
+6. **Run dispatch generator**: `bash $HOME/openswarm/scripts/dispatch_hunt.sh <domain> --tech <detected_tech>`
 7. **Read dispatch list** from `$RECON_BASE/<domain>/hunt/dispatch_list.json`
 8. **Show the user** the total agent count and categories to dispatch
 9. **Ask approval**: "Dispatch N hunting agents across X categories?"
@@ -121,7 +121,7 @@ Trigger Phase 7 when **ANY** of these are true:
 | Trigger | How to Check |
 |---------|-------------|
 | Pipeline exit code != 0 | Check `$RECON_BASE/<domain>/.gates/phase6_done` timestamp vs pipeline timeout |
-| Coverage gaps > 10% | `bash $HOME/swarm/scripts/coverage_matrix.sh gate <domain>` exits non-zero |
+| Coverage gaps > 10% | `bash $HOME/openswarm/scripts/coverage_matrix.sh gate <domain>` exits non-zero |
 | Zero confirmed findings | No findings logged after ALL agents dispatched |
 | Chains empty | `find_chains()` returns empty array |
 | WAF bypass exhausted | All payloads from `get_waf_bypass()` return 403/400/blocked |
@@ -132,7 +132,7 @@ If ANY trigger is true:
 1. **Explain**: "Phase 7: Gap analysis — first-principles analysis of why we hit dead ends"
 2. **Show todo**: current progress
 3. **Ask approval**
-4. **Run**: `bash $HOME/swarm/scripts/tools/phase-deepthink.sh <domain>`
+4. **Run**: `bash $HOME/openswarm/scripts/tools/phase-deepthink.sh <domain>`
 5. **Read coverage matrix** — identify agents with 0 findings or failed status
 6. **Analyze**: `task("Gap analysis for <domain> — focus on gaps: <list>", subagent_type="deepthink")`
 7. **Suggest**: re-run Phase 6 if gaps found, or skip to exploitation
@@ -145,7 +145,7 @@ If NO triggers are true → skip Phase 7.
 1. **Explain**: "Phase 8: Exploitation — deepen findings, chain vulns, attempt PoC"
 2. **Show todo**: current progress
 3. **Ask approval**
-4. **Run**: `bash $HOME/swarm/scripts/tools/phase-exploit.sh <domain>`
+4. **Run**: `bash $HOME/openswarm/scripts/tools/phase-exploit.sh <domain>`
 5. **Analyze**: `task("Exploit findings for <domain>", subagent_type="exploit")`
 6. **Update coverage matrix** — add exploitation results to findings column
 7. **Show**: exploited vs blocked, chains found
@@ -169,7 +169,7 @@ If ANY trigger is true:
 1. **Explain**: "Phase 9: Research — current CVEs, bypass techniques, disclosed reports"
 2. **Show todo**: current progress
 3. **Ask approval**
-4. **Run**: `bash $HOME/swarm/scripts/tools/phase-search.sh <domain>`
+4. **Run**: `bash $HOME/openswarm/scripts/tools/phase-search.sh <domain>`
 5. **Analyze**: `task("Research payloads/CVEs for <domain> — priorities: <list>", subagent_type="search")`
 6. If research found new techniques: suggest re-running phase 8
 7. **Mark complete**: Phase 9 done (or skipped), Phase 10 in_progress
@@ -180,7 +180,7 @@ If NO triggers are true → skip Phase 9.
 
 1. **Explain**: "Phase 10: Evidence capture — screenshots, redaction"
 2. **Show todo**: current progress
-3. **Run**: `bash $HOME/swarm/scripts/tools/phase-capture.sh <domain>`
+3. **Run**: `bash $HOME/openswarm/scripts/tools/phase-capture.sh <domain>`
 4. **Analyze**: `task("Capture evidence for <domain>", subagent_type="capture")`
 5. **Mark complete**: Phase 10 done, Phase 11 in_progress
 6. **Ask**: "Continue to validation?"
@@ -189,7 +189,7 @@ If NO triggers are true → skip Phase 9.
 
 1. **Explain**: "Phase 11: Validation — 7-Question Gate on each finding"
 2. **Show todo**: current progress
-3. **Run**: `bash $HOME/swarm/scripts/tools/phase-validate.sh <domain>`
+3. **Run**: `bash $HOME/openswarm/scripts/tools/phase-validate.sh <domain>`
 4. **Analyze**: `task("Validate findings for <domain>", subagent_type="validate")`
 5. **Show**: PASS/DOWNGRADE/KILL counts
 6. **Mark complete**: Phase 11 done, Phase 12 in_progress
@@ -199,7 +199,7 @@ If NO triggers are true → skip Phase 9.
 
 1. **Explain**: "Phase 12: Report — coverage check, final report"
 2. **Show todo**: final progress
-3. **Run**: `bash $HOME/swarm/scripts/tools/phase-report.sh <domain>`
+3. **Run**: `bash $HOME/openswarm/scripts/tools/phase-report.sh <domain>`
 4. **Analyze**: `task("Generate report for <domain>", subagent_type="report")`
 5. **Mark all complete**: all phases done
 6. **Ask**: "Which platform? (HackerOne / Bugcrowd / Client)"

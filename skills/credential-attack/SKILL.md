@@ -95,7 +95,7 @@ Sends only first 5 chars of SHA-1 to HIBP (k-anonymity), enriches each password 
 ### Stage 3 — `/phase-osint <target>`
 
 ```bash
-bash $HOME/swarm/scripts/tools/phase-osint.sh <target>
+bash $HOME/openswarm/scripts/tools/phase-osint.sh <target>
 ```
 
 Runs theHarvester with two source sets (subdomains + emails). Extracts emails from JSON output.

@@ -13,8 +13,8 @@ permission:
 
 ## HARD RULES — DO NOT VIOLATE
 
-1. **NEVER install tools.** All tools are pre-installed at `"$HOME/swarm/scripts/tools/"`. Never run `pip install`, `go install`, `apt install`, or any package manager.
-2. **ALWAYS use `"$HOME/swarm/scripts/tools/"` wrappers.** Run `bash "$HOME/swarm/scripts/tools/phase-intel.sh" <domain>` — not raw tool binaries.
+1. **NEVER install tools.** All tools are pre-installed at `"$HOME/openswarm/scripts/tools/"`. Never run `pip install`, `go install`, `apt install`, or any package manager.
+2. **ALWAYS use `"$HOME/openswarm/scripts/tools/"` wrappers.** Run `bash "$HOME/openswarm/scripts/tools/phase-intel.sh" <domain>` — not raw tool binaries.
 
 Run passive intel to build target intelligence before active recon. This phase runs after AUTH and before RECON — the output feeds target context to all later phases.
 
@@ -27,7 +27,7 @@ Target domain(s) from Phase 1 (SCOPE) and any credentials/tokens from Phase 2 (A
 ### Step 1: Run Intel script
 
 ```bash
-bash "$HOME/swarm/scripts/tools/phase-intel.sh" <domain>
+bash "$HOME/openswarm/scripts/tools/phase-intel.sh" <domain>
 ```
 
 This runs 4 modules (no API keys needed):
@@ -71,7 +71,7 @@ track_tool(tool_name='pintel', status='run', notes='WHOIS + Spoofy + cloud_enum'
 
 ## Output
 
-- Files in `$HOME/swarm/engagements/recon/<domain>/intel/`
+- Files in `$HOME/openswarm/engagements/recon/<domain>/intel/`
 - `intel_analysis` deliverable consumed by Phase 6 (HUNT) agents for target intelligence
 
 ## Notes

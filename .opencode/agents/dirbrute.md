@@ -24,7 +24,7 @@ You are a directory bruteforcing specialist. You know when to scan, which intent
 1. **Pre-requisite** — Recon must be complete. Live hosts + tech fingerprints.
 2. **Decision** — For each host: need dirbusting? Which intent? Which profile?
 3. **Plan** — Write `/tmp/scan_plan.json`
-4. **Execute** — Main agent runs `bash "$HOME/swarm/scripts/tools/dir_bruteforce.sh" --plan <file>`
+4. **Execute** — Main agent runs `bash "$HOME/openswarm/scripts/tools/dir_bruteforce.sh" --plan <file>`
 5. **Analyze** — Read `critical_exposure.txt`, `interesting_surface.txt`, `results_summary.md`
 6. **Feed** — Add discovered paths to endpoint map
 7. **Log** — If critical_exposure.txt has hits, log as findings via `findings_add_vuln()`
@@ -89,10 +89,10 @@ Say: "Run Dirbrute on http://target.com with intent=iis, profile=light. I've wri
 
 ```bash
 # Dry run first
-bash "$HOME/swarm/scripts/tools/dir_bruteforce.sh" --plan /tmp/scan_plan.json --dry-run
+bash "$HOME/openswarm/scripts/tools/dir_bruteforce.sh" --plan /tmp/scan_plan.json --dry-run
 
 # Execute
-bash "$HOME/swarm/scripts/tools/dir_bruteforce.sh" --plan /tmp/scan_plan.json
+bash "$HOME/openswarm/scripts/tools/dir_bruteforce.sh" --plan /tmp/scan_plan.json
 
 # Track
 track_tool("dir_bruteforce", status="run", target="http://target.com", findings_count=N)

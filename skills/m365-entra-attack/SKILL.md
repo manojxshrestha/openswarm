@@ -1,6 +1,6 @@
 ---
 name: m365-entra-attack
-description: Microsoft 365 / Entra ID red-team attack chain — current 2026 reality. AADSTS code reference, user enumeration vectors (with hardening status), Smart Lockout math, Conditional Access bypass options, ROPC + SAML SSO browser flow, Burp/swarm-browser templates. Built from authorized red-team work where ROPC spray surfaced pre-existing lockouts and CA-blocked credentials, plus real-time external attacker activity correlation. Use for any M365/Entra credential attack, password spray, user enumeration, CA-bypass exploration, or active-attacker-detection scenario.
+description: Microsoft 365 / Entra ID red-team attack chain — current 2026 reality. AADSTS code reference, user enumeration vectors (with hardening status), Smart Lockout math, Conditional Access bypass options, ROPC + SAML SSO browser flow, Burp/openswarm-browser templates. Built from authorized red-team work where ROPC spray surfaced pre-existing lockouts and CA-blocked credentials, plus real-time external attacker activity correlation. Use for any M365/Entra credential attack, password spray, user enumeration, CA-bypass exploration, or active-attacker-detection scenario.
 ---
 
 ## When to use this skill
@@ -247,7 +247,7 @@ When ROPC returns AADSTS53003, you've proven the password. To prove it across BO
 
 ```bash
 # Navigate to the SP, sign in with Microsoft Entra credentials, and capture the result
-swarm-browser agent \
+openswarm-browser agent \
   "Task: Navigate to TARGET_SP_URL. Click 'Sign in' or 'Login' button. \
    Enter the username USERNAME and click Next. Enter the password PASSWORD and click Sign in. \
    After the authentication completes, report whether: \

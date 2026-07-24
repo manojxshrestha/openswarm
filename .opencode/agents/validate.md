@@ -64,7 +64,7 @@ update_finding(engagement_id=<eid>, finding_id=<id>, severity=<adjusted>, notes=
 After validation and re-PoC, regenerate the PoC report with the final evidence and poc_output:
 
 ```
-bash $HOME/swarm/scripts/generate_poc_report.sh <engagement-id> <finding-id> --domain <domain>
+bash $HOME/openswarm/scripts/generate_poc_report.sh <engagement-id> <finding-id> --domain <domain>
 ```
 
 This overwrites `poc-report.md` with updated data (validated PoC output, evidence file list, verified severity). The report still has `[add ...]` placeholders for narrative sections — fill those in manually before submission.

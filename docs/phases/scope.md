@@ -151,5 +151,5 @@ Gate passes when:
 ## Script
 
 ```bash
-bash $HOME/swarm/scripts/tools/phase-scope.sh <domain>
+bash $HOME/openswarm/scripts/tools/phase-scope.sh <domain>
 ```

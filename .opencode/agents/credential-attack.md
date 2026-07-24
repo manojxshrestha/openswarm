@@ -52,7 +52,7 @@ This agent works alongside the Swarm MCP server and WSTG methodology:
    d) **Collaborator** — Out-of-band detection:
       - `burp_generate_collaborator_payload()` — get a unique collaborator URL for OOB testing (blind XSS, SSRF, XXE, SQLi)
       - `burp_get_collaborator_interactions(payloadId)` — poll for DNS/HTTP/SMTP callbacks from the target
-      - Also available: `swarm-oob start` / `swarm-oob stop` for standalone OOB listener (scripts/tools/oob_listener.sh)
+      - Also available: `openswarm-oob start` / `openswarm-oob stop` for standalone OOB listener (scripts/tools/oob_listener.sh)
 
    e) **Scanner** — Automated vulnerability scanning:
       - `burp_get_scanner_issues()` — retrieve scan findings (filter by severity)
@@ -169,7 +169,7 @@ Sends only first 5 chars of SHA-1 to HIBP (k-anonymity), enriches each password 
 ### Stage 3 — `/phase-osint <target>`
 
 ```bash
-bash "$HOME/swarm/scripts/tools/phase-osint.sh" <target>
+bash "$HOME/openswarm/scripts/tools/phase-osint.sh" <target>
 ```
 
 Runs theHarvester with two source sets (subdomains + emails). Extracts emails and subdomains from the JSON output.
@@ -245,7 +245,7 @@ RIGHT (spray order, distributes failures):
   ...
 ```
 
-Our `"$HOME/swarm/scripts/tools/_spray_http_form.py"` and `"$HOME/swarm/scripts/tools/_spray_oauth.py"` enforce spray order.
+Our `"$HOME/openswarm/scripts/tools/_spray_http_form.py"` and `"$HOME/openswarm/scripts/tools/_spray_oauth.py"` enforce spray order.
 
 ---
 
@@ -336,7 +336,7 @@ Natural user instinct is `--post-data "username={USER}&password={PASSWORD}"`. Ou
 
 `theHarvester -f $RECON_BASE/<target>/osint/theharvester` does NOT write to that path. It writes `theharvester.json` to `$PWD` (the directory you ran the command from).
 
-**Fix:** `"$HOME/swarm/scripts/tools/phase-osint.sh"` handles this by running theHarvester from its install directory (`~/theHarvester`). If you invoke theHarvester directly, always `cd ~/theHarvester` first.
+**Fix:** `"$HOME/openswarm/scripts/tools/phase-osint.sh"` handles this by running theHarvester from its install directory (`~/theHarvester`). If you invoke theHarvester directly, always `cd ~/theHarvester` first.
 
 ### Pitfall 5 — CrossLinked / theHarvester returning 0 emails
 
@@ -448,10 +448,10 @@ When our default tool fails or you want to swap, here's the practical ladder. To
 ## DEEP DIVE
 
 For the underlying tools' own docs:
-- `"$HOME/swarm/scripts/tools/wordlist_engine.sh" -h`
-- `"$HOME/swarm/scripts/tools/phase-osint.sh" -h`
-- `"$HOME/swarm/scripts/tools/breach_checker.py" -h`
-- `"$HOME/swarm/scripts/tools/spray_orchestrator.sh" -h`
+- `"$HOME/openswarm/scripts/tools/wordlist_engine.sh" -h`
+- `"$HOME/openswarm/scripts/tools/phase-osint.sh" -h`
+- `"$HOME/openswarm/scripts/tools/breach_checker.py" -h`
+- `"$HOME/openswarm/scripts/tools/spray_orchestrator.sh" -h`
 
 ---
 

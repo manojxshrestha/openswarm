@@ -164,13 +164,13 @@ Before confirming exploitability, use the browser to validate in a real browser 
 
 ```bash
 # Verify session fixation by checking cookie before/after login
-swarm-browser "Set document.cookie to a known session value BEFORE logging in at https://target.com/login, then login and check if the session cookie value changed in browser devtools"
+openswarm-browser "Set document.cookie to a known session value BEFORE logging in at https://target.com/login, then login and check if the session cookie value changed in browser devtools"
 
 # Test SameSite cookie behavior across origins
-swarm-browser "From https://evil.com, make a fetch to https://target.com/api/me and check in browser devtools if the session cookie was sent (SameSite enforcement)"
+openswarm-browser "From https://evil.com, make a fetch to https://target.com/api/me and check in browser devtools if the session cookie was sent (SameSite enforcement)"
 
 # Direct extraction (no API key needed)
-swarm-browser extract <url> "<js_expression>"
+openswarm-browser extract <url> "<js_expression>"
 ```
 
 Use direct `navigate`/`extract` commands when no AI agent is needed. Use the AI Agent (requires API key) for autonomous multi-step validation.

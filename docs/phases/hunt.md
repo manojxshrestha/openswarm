@@ -17,7 +17,7 @@
 ## Hard Rules
 
 1. **NEVER install tools.** All tools are pre-installed at `scripts/tools/`. Never run `pip install`, `go install`, `apt install`, or any package manager.
-2. **ALWAYS use `scripts/tools/` wrappers.** Never invoke tool binaries directly. Use `bash $HOME/swarm/scripts/tools/<name>.sh` instead.
+2. **ALWAYS use `scripts/tools/` wrappers.** Never invoke tool binaries directly. Use `bash $HOME/openswarm/scripts/tools/<name>.sh` instead.
 3. **NO independent recon.** Do not re-run subdomain enum or crawl. Use the `endpoint_map` deliverable from Phase 5.
 4. **NEVER install wordlists.** Use `scripts/tools/` wrappers which handle wordlist paths correctly.
 5. **Browser FIRST** — For OAuth flows, SPA testing, and PoC evidence, use browser MCP tools before falling back to curl/Burp.
@@ -112,7 +112,7 @@ Label all findings as `[AUTHENTICATED]` or `[UNAUTHENTICATED]`.
 
 ### 2. API Fuzzing (Hidden Params)
 
-Run `bash "$HOME/swarm/scripts/tools/param_extract.sh" <target>` to discover hidden params.
+Run `bash "$HOME/openswarm/scripts/tools/param_extract.sh" <target>` to discover hidden params.
 Look for: `admin`, `role`, `is_admin`, `is_public`, `user_id`, `debug`, `bypass`, `override`, `test`.
 
 ### 3. HTTP Method Override
@@ -177,16 +177,16 @@ Background preparation that runs in parallel via `nohup`. Produces candidate lis
 
 ```bash
 # Standard — passive param extraction + secrets + vhost + 403
-bash "$HOME/swarm/scripts/tools/phase-hunt.sh" <domain>
+bash "$HOME/openswarm/scripts/tools/phase-hunt.sh" <domain>
 
 # With active parameter discovery (slower, more thorough):
-bash "$HOME/swarm/scripts/tools/phase-hunt.sh" <domain> --active-param
+bash "$HOME/openswarm/scripts/tools/phase-hunt.sh" <domain> --active-param
 
 # Root-only mode — single page crawl (for narrow-scope targets):
-bash "$HOME/swarm/scripts/tools/phase-hunt.sh" <domain> --root-only
+bash "$HOME/openswarm/scripts/tools/phase-hunt.sh" <domain> --root-only
 
 # Skip certain checks:
-bash "$HOME/swarm/scripts/tools/phase-hunt.sh" <domain> --skip vhost
+bash "$HOME/openswarm/scripts/tools/phase-hunt.sh" <domain> --skip vhost
 ```
 
 | Step | Script | Trigger | What it finds | Output |
@@ -237,10 +237,10 @@ vhost/
 
 ```bash
 # Quick: 100 requests per class
-bash "$HOME/swarm/scripts/payloads/hunt.sh" <engagement-id>
+bash "$HOME/openswarm/scripts/payloads/hunt.sh" <engagement-id>
 
 # Deep: 5000 requests per class
-bash "$HOME/swarm/scripts/payloads/hunt.sh" <engagement-id> --deep
+bash "$HOME/openswarm/scripts/payloads/hunt.sh" <engagement-id> --deep
 ```
 
 ### How Layer B Works
@@ -314,7 +314,7 @@ Before loading any `@hunt-*` agent, run the deep testing sequence on every candi
 
 | # | Technique | Command | Time |
 |---|-----------|---------|------|
-| 1 | Parameter fuzzing | `bash $HOME/swarm/scripts/tools/param_extract.sh <target>` | ~2m |
+| 1 | Parameter fuzzing | `bash $HOME/openswarm/scripts/tools/param_extract.sh <target>` | ~2m |
 | 2 | HTTP method mutation | Test all verbs + override headers | ~2m |
 | 3 | Content-Type switching | JSON→XML→form→multipart | ~2m |
 | 4 | IDOR probes | Numeric enumeration + UUID manipulation | ~2m |

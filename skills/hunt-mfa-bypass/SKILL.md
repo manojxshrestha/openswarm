@@ -158,7 +158,7 @@ MFA/2FA flows are inherently browser-based with redirect chains, cookie manageme
 
 ### Test MFA step-skip
 ```bash
-swarm-browser \
+openswarm-browser \
   "Log in to https://target.com with password-only at /login. After login, \
    try to navigate directly to /dashboard or /settings instead of /mfa/verify. \
    Report if the post-login page loads without completing MFA."
@@ -166,7 +166,7 @@ swarm-browser \
 
 ### Test OTP brute-force (with browser cookies)
 ```bash
-swarm-browser \
+openswarm-browser \
   "Navigate to https://target.com/mfa/verify. Submit OTP code 000000, \
    then 000001, then 000002. Report if there is any rate limiting after \
    multiple failed attempts."
@@ -174,7 +174,7 @@ swarm-browser \
 
 ### Test backup code usage
 ```bash
-swarm-browser \
+openswarm-browser \
   "Log in to https://target.com with password. On the MFA challenge page, \
    use a backup/recovery code instead of a time-based OTP. \
    Report if backup codes are accepted without prior setup."
@@ -182,7 +182,7 @@ swarm-browser \
 
 ### Test MFA not enforced on sensitive endpoints
 ```bash
-swarm-browser \
+openswarm-browser \
   "Log in to https://target.com with password (no MFA). Try changing email \
    at /settings/email, changing password at /settings/password, and \
    deleting account at /settings/delete. Report which actions succeed \

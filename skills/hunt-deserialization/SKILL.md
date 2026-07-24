@@ -150,7 +150,7 @@ grep -r "Marshal.load\|Marshal.restore" --include="*.rb" .
 ## Automation
 ```bash
 # OOB listener
-interactsh-client -v -n 5       # or: swarm-oob start
+interactsh-client -v -n 5       # or: openswarm-oob start
 
 # JNDI exploit kit
 git clone https://github.com/pimps/JNDI-Exploit-Kit

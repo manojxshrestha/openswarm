@@ -62,7 +62,7 @@ Before using any `burp_*` tool, verify the Burp MCP server is configured:
 
 ## Workflow Integration with Swarm
 
-1. **Run recon scan** → `bash $HOME/swarm/scripts/payloads/dependency-confusion/test.sh <engagement-id>`
+1. **Run recon scan** → `bash $HOME/openswarm/scripts/payloads/dependency-confusion/test.sh <engagement-id>`
 2. **Check discovered packages** → use `confused` tool against the extracted package list
 3. **Manual registration** → Register a public package with the same name as the private one
 4. **Validate PoC** → `validate_poc(engagement_id, command="$CURL", expected_match="...")` before calling `log_finding()` or `findings_add_vuln()`. Use `confidence="confirmed"` ONLY if PoC passes; otherwise `confidence="version_based`.

@@ -386,7 +386,7 @@ redirect_uri=https://legit.com/logout?next=https://evil.com
 ## Auth Helper
 
 For OAuth flows that require interactive login (social login, federated SSO), use:
-`swarm-browser auth <url> --field ... --cookies save <file>`
+`openswarm-browser auth <url> --field ... --cookies save <file>`
 This automates form-based login, captures session cookies, and persists them for
 subsequent OAuth flow testing. Supports Google OAuth, Microsoft Entra ID, and
 standard form-based authentication.
@@ -507,24 +507,24 @@ Use the headed browser for automated redirect_uri validation:
 
 ```bash
 # Validate redirect_uri bypass — does the browser actually navigate cross-origin?
-swarm-browser \
+openswarm-browser \
   "Task: Go to https://target.com/oauth/authorize?client_id=APP123&redirect_uri=https://target.com/evilcb&response_type=code&state=test123. \
    After the OAuth server responds, check what URL the browser navigates to. Report the final URL \
    and whether the code/token landed on the attacker-controlled page."
 
 # Test URL normalization differences between server and browser
-swarm-browser \
+openswarm-browser \
   "Task: Navigate to https://target.com/oauth/authorize?redirect_uri=https://target.com:443@evil.com/cb. \
    Report the final URL the browser ends up on after the redirect. Check if the URL's host is \
    still target.com or has switched to evil.com."
 
 # Validate open-redirect chain on whitelisted domain
-swarm-browser \
+openswarm-browser \
   "Task: Go to https://target.com/oauth/authorize?client_id=APP123&redirect_uri=https://target.com/logout?next=https://evil.com/cb. \
    Follow the full chain. Report the final URL and whether the OAuth code leaks to evil.com."
 
 # CSRF on OAuth flow — state param validation test
-swarm-browser \
+openswarm-browser \
   "Task: Start a fresh browser session. Navigate to the OAuth authorize endpoint with a fixed \
    state parameter. Complete the flow. Then, in a new tab, try to use the same authorization code \
    with a different state. Report whether the exchange succeeds — this validates if state is \

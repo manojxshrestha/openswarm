@@ -52,14 +52,14 @@ The loop: **pipeline.sh → phase script runs tools → AI analyzes results → 
 
 Each phase has its own script at `scripts/tools/phase-<name>.sh`. Run them individually or use `pipeline.sh` to run them in order.
 
-> **Path note:** the examples below use `$HOME/swarm` as the repo location. Replace it with
+> **Path note:** the examples below use `$HOME/openswarm` as the repo location. Replace it with
 > wherever you cloned Swarm (the scripts resolve their own root via `$SWARM_ROOT`/git, so running
 > them from inside the repo works regardless of path).
 
 **Two modes:**
-- **Automatic** — `bash $HOME/swarm/scripts/pipeline.sh target.com` runs all 12 phases in strict order
-- **Selective** — `bash $HOME/swarm/scripts/pipeline.sh target.com 3-6` runs phases 3 through 6
-- **Manual** — `bash $HOME/swarm/scripts/tools/phase-recon.sh target.com` runs a single phase
+- **Automatic** — `bash $HOME/openswarm/scripts/pipeline.sh target.com` runs all 12 phases in strict order
+- **Selective** — `bash $HOME/openswarm/scripts/pipeline.sh target.com 3-6` runs phases 3 through 6
+- **Manual** — `bash $HOME/openswarm/scripts/tools/phase-recon.sh target.com` runs a single phase
 
 ---
 
@@ -140,15 +140,15 @@ flowchart LR
 
 | Step | Action | Script |
 |------|--------|--------|
-| 1 | Provide credentials / session tokens | manual, or `swarm-browser auth <url> --field ... --cookies save session.json` for login forms |
+| 1 | Provide credentials / session tokens | manual, or `openswarm-browser auth <url> --field ... --cookies save session.json` for login forms |
 | 2 | WAF fingerprint check | `scripts/tools/phase-auth.sh <domain>` |
 | 3 | Save auth context | output in `$RECON_BASE/<domain>/auth/waf_detection.txt` |
-| 4 | Configure API key (AI agent features) | `bash $HOME/swarm/scripts/setup/setup.sh` Phase 0 — auto-detects provider: `sk-or-`→OpenRouter, `sk-ant-`→Anthropic, `sk-`→OpenAI |
+| 4 | Configure API key (AI agent features) | `bash $HOME/openswarm/scripts/setup/setup.sh` Phase 0 — auto-detects provider: `sk-or-`→OpenRouter, `sk-ant-`→Anthropic, `sk-`→OpenAI |
 | 5 | Gate check | `scripts/tools/phase_gate.sh 2 <domain>` |
 
 **CRITICAL:** If Cloudflare detected, redirect 80% effort to API subdomain; use the headed browser for CF pages. Check WAF fingerprints at `knowledge/waf/`.
 
-**Browser auth:** Use `swarm-browser auth <url> --field login=user --field password=pass --cookies save session.json` for login forms, or `swarm-browser auth --cookies load session.json` to reuse saved sessions across phases.
+**Browser auth:** Use `openswarm-browser auth <url> --field login=user --field password=pass --cookies save session.json` for login forms, or `openswarm-browser auth --cookies load session.json` to reuse saved sessions across phases.
 
 **Output:** `$RECON_BASE/<domain>/auth/` — WAF info + auth notes.
 
@@ -163,7 +163,7 @@ flowchart LR
 | 3 | Cloud storage bucket enumeration | auto (manual — not auto-installed) |
 | 4 | Gate check | `scripts/tools/phase_gate.sh 3 <domain>` |
 
-**Script:** `bash $HOME/swarm/scripts/tools/phase-intel.sh <domain>`
+**Script:** `bash $HOME/openswarm/scripts/tools/phase-intel.sh <domain>`
 
 **Output:** `$RECON_BASE/<domain>/intel/` — WHOIS, cloud, spoof data.
 
@@ -198,7 +198,7 @@ flowchart LR
 | 4 | Save ranked endpoint map | `surface/endpoint_map_ranked.txt` |
 | 5 | Gate check | `scripts/tools/phase_gate.sh 5 <domain>` |
 
-**Script:** `bash $HOME/swarm/scripts/tools/phase-surface.sh <domain>`
+**Script:** `bash $HOME/openswarm/scripts/tools/phase-surface.sh <domain>`
 
 **Output:** `$RECON_BASE/<domain>/surface/endpoint_map_ranked.txt`
 
@@ -218,11 +218,11 @@ flowchart LR
 | 8 | **AI-led testing** — call `@hunt` agent | analyzes results, guides per-class testing |
 | 9 | Gate check | `scripts/tools/phase_gate.sh 6 <domain>` |
 
-**Script:** `bash $HOME/swarm/scripts/tools/phase-hunt.sh <domain>` (runs steps 1-7 automatically, dirbust excluded — AI-driven)
+**Script:** `bash $HOME/openswarm/scripts/tools/phase-hunt.sh <domain>` (runs steps 1-7 automatically, dirbust excluded — AI-driven)
 
-**For AI-driven analysis (step 8):** Call `@hunt` agent with the surface map. It loads the per-class tradecraft automatically. For automated browser-based testing (SPA flows, DOM XSS, OAuth), use `swarm-browser agent "<task>"` — describes what to do in natural language.
+**For AI-driven analysis (step 8):** Call `@hunt` agent with the surface map. It loads the per-class tradecraft automatically. For automated browser-based testing (SPA flows, DOM XSS, OAuth), use `openswarm-browser agent "<task>"` — describes what to do in natural language.
 
-**OOB (Out-of-Band) detection:** For blind XSS, SSRF, and XXE, start the OOB listener before testing: `bash $HOME/swarm/scripts/tools/oob_listener.sh start`. Inject the returned callback URL into payloads, then poll with `bash $HOME/swarm/scripts/tools/oob_listener.sh stop` after testing.
+**OOB (Out-of-Band) detection:** For blind XSS, SSRF, and XXE, start the OOB listener before testing: `bash $HOME/openswarm/scripts/tools/oob_listener.sh start`. Inject the returned callback URL into payloads, then poll with `bash $HOME/openswarm/scripts/tools/oob_listener.sh stop` after testing.
 
 | Class | Load with… |
 
@@ -270,7 +270,7 @@ flowchart LR
 | 2 | Call `@deepthink` agent | AI performs first-principles gap analysis |
 | 3 | Gate check | `scripts/tools/phase_gate.sh 7 <domain>` |
 
-**Script:** `bash $HOME/swarm/scripts/tools/phase-deepthink.sh <domain>`
+**Script:** `bash $HOME/openswarm/scripts/tools/phase-deepthink.sh <domain>`
 **Agent:** `@deepthink` — reads gap context, identifies blind spots
 
 ---
@@ -285,7 +285,7 @@ flowchart LR
 | 4 | Exploitation gate | Every finding must have PoC or bypass exhaustion |
 | 5 | Gate check | `scripts/tools/phase_gate.sh 8 <domain>` |
 
-**Script:** `bash $HOME/swarm/scripts/tools/phase-exploit.sh <domain>`
+**Script:** `bash $HOME/openswarm/scripts/tools/phase-exploit.sh <domain>`
 **Agent:** `@exploit` — loads compiled findings, attempts PoC exploitation
 
 ---
@@ -298,7 +298,7 @@ flowchart LR
 | 2 | Call `@search` agent | AI researches payloads, CVEs, bypasses |
 | 3 | Feed results back to EXPLOIT | Findings from research → new exploit attempts |
 
-**Script:** `bash $HOME/swarm/scripts/tools/phase-search.sh <domain>`
+**Script:** `bash $HOME/openswarm/scripts/tools/phase-search.sh <domain>`
 **Agent:** `@search` — researches stale payloads, missing CVEs, WAF bypasses
 
 ---
@@ -311,8 +311,8 @@ flowchart LR
 | 2 | Call `@capture` + `@evidence-hygiene` | AI captures screenshots, redacts PII |
 | 3 | Save sanitized evidence | `$RECON_BASE/<domain>/evidence/<finding-id>/` |
 
-**Script:** `bash $HOME/swarm/scripts/tools/phase-capture.sh <domain>`
-**Browser rules:** Use `swarm-browser screenshot <url> -o <file>` for visual evidence. For blind XSS/SSRF/XXE, use the OOB listener: `bash $HOME/swarm/scripts/tools/oob_listener.sh start` → inject callback URL → `bash $HOME/swarm/scripts/tools/oob_listener.sh stop` to collect interactions.
+**Script:** `bash $HOME/openswarm/scripts/tools/phase-capture.sh <domain>`
+**Browser rules:** Use `openswarm-browser screenshot <url> -o <file>` for visual evidence. For blind XSS/SSRF/XXE, use the OOB listener: `bash $HOME/openswarm/scripts/tools/oob_listener.sh start` → inject callback URL → `bash $HOME/openswarm/scripts/tools/oob_listener.sh stop` to collect interactions.
 
 ---
 
@@ -324,7 +324,7 @@ flowchart LR
 | 2 | Call `@validate` + `@triage-validation` | AI runs 7-Question Gate on each finding |
 | 3 | Assign verdict | PASS / KILL / DOWNGRADE / CHAIN REQUIRED |
 
-**Script:** `bash $HOME/swarm/scripts/tools/phase-validate.sh <domain>`
+**Script:** `bash $HOME/openswarm/scripts/tools/phase-validate.sh <domain>`
 
 **The 7-Question Gate** (run by AI agent):
 ```
@@ -350,7 +350,7 @@ Q7: Not on never-submit list?
 | 3 | Choose platform | HackerOne (`@report-writing`) / Bugcrowd (`@bugcrowd-reporting`) / Client (`@redteam-report-template`) |
 | 4 | Final gate | `scripts/tools/phase_gate.sh 12 <domain>` |
 
-**Script:** `bash $HOME/swarm/scripts/tools/phase-report.sh <engagement_id> <domain>`
+**Script:** `bash $HOME/openswarm/scripts/tools/phase-report.sh <engagement_id> <domain>`
 **Output:** `$RECON_BASE/<domain>/report/report_context.txt` → AI generates final report.
 
 **CVSS scoring:** The PoC report generator (`generate_poc_report.sh`) auto-computes CVSS 3.1 scores. It maps severity (Info/Low/Medium/High/Critical) to a CVSS vector string using the `cvss` Python library via `compute_cvss()`.
@@ -383,7 +383,7 @@ graph TB
 
 **At every phase, the pattern is the same:**
 
-1. Run the phase script: `bash $HOME/swarm/scripts/tools/phase-<name>.sh <domain>`
+1. Run the phase script: `bash $HOME/openswarm/scripts/tools/phase-<name>.sh <domain>`
 2. Script runs automated tools, saves output
 3. Call the appropriate AI agent: `@pintel`, `@recon`, `@surface`, `@hunt`, etc.
 4. Agent reads the output, loads tradecraft from reference libraries
@@ -396,13 +396,13 @@ graph TB
 
 ```bash
 # Run all 12 phases in order
-bash $HOME/swarm/scripts/pipeline.sh target.com
+bash $HOME/openswarm/scripts/pipeline.sh target.com
 
 # Run phases 3-6 only
-bash $HOME/swarm/scripts/pipeline.sh target.com 3-6
+bash $HOME/openswarm/scripts/pipeline.sh target.com 3-6
 
 # Run a single phase
-bash $HOME/swarm/scripts/tools/phase-recon.sh target.com
+bash $HOME/openswarm/scripts/tools/phase-recon.sh target.com
 
 # Call AI agent to analyze results
 # In OpenCode: @recon analyze the recon output for target.com

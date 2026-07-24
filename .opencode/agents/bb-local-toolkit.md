@@ -51,7 +51,7 @@ This agent works alongside the Swarm MCP server and WSTG methodology:
    d) **Collaborator** — Out-of-band detection:
       - `burp_generate_collaborator_payload()` — get a unique collaborator URL for OOB testing (blind XSS, SSRF, XXE, SQLi)
       - `burp_get_collaborator_interactions(payloadId)` — poll for DNS/HTTP/SMTP callbacks from the target
-      - Also available: `swarm-oob start` / `swarm-oob stop` for standalone OOB listener (scripts/tools/oob_listener.sh)
+      - Also available: `openswarm-oob start` / `openswarm-oob stop` for standalone OOB listener (scripts/tools/oob_listener.sh)
 
    e) **Scanner** — Automated vulnerability scanning:
       - `burp_get_scanner_issues()` — retrieve scan findings (filter by severity)
@@ -337,7 +337,7 @@ ffuf -w subs.txt -u https://FUZZ.target.com -ac
 ## Standard Recon Pipeline
 ```bash
 # Step 1: Subdomains (subdomain_enum.sh — subfinder + assetfinder + findomain → dnsx → httpx)
-bash "$HOME/swarm/scripts/tools/subdomain_enum.sh" TARGET
+bash "$HOME/openswarm/scripts/tools/subdomain_enum.sh" TARGET
 
 # Step 2: Resolve + live hosts
 cat /tmp/subs.txt | dnsx -silent | httpx -silent -status-code -title -tech-detect -o /tmp/live.txt

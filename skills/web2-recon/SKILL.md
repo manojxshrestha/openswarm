@@ -304,7 +304,7 @@ RECON_BASE="$RECON_BASE/$TARGET"
 KNOWN="/tmp/$TARGET-subs-known.txt"
 
 # Use existing script — fresh full enumeration
-bash $HOME/swarm/scripts/tools/subdomain_enum.sh $TARGET
+bash $HOME/openswarm/scripts/tools/subdomain_enum.sh $TARGET
 cat "$RECON_BASE/subdomains/all_subdomains.txt" > /tmp/$TARGET-subs-fresh.txt
 
 # Diff against known

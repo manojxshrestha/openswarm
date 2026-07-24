@@ -43,7 +43,7 @@ curl -s "https://crt.sh/?q=%.${TARGET}&output=json" \
   | sort -u > $RECON_BASE/$TARGET/subdomains.txt 2>/dev/null || true
 
 # subdomain_enum.sh — subfinder + assetfinder + findomain + dnsx + httpx
-bash "$HOME/swarm/scripts/tools/subdomain_enum.sh" $TARGET
+bash "$HOME/openswarm/scripts/tools/subdomain_enum.sh" $TARGET
 
 echo "[+] Subdomains: $(find $RECON_BASE/$TARGET/subdomains/ -name '*.txt' -exec cat {} + 2>/dev/null | sort -u | wc -l)"
 ```

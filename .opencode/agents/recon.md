@@ -44,8 +44,8 @@ If you proceed without auth, label every finding `[UNAUTHENTICATED]`.
 
 ## ⚠ Mandatory Setup
 
-**Working directory:** Verify `pwd` == `$HOME/swarm`. If not, `cd "$HOME/swarm"`.
-**CRITICAL:** Use ONLY `"$HOME/swarm/scripts/tools/*.sh"` scripts with full paths. NEVER use relative paths. NEVER install tools. Never invoke tool binaries directly.
+**Working directory:** Verify `pwd` == `$HOME/openswarm`. If not, `cd "$HOME/openswarm"`.
+**CRITICAL:** Use ONLY `"$HOME/openswarm/scripts/tools/*.sh"` scripts with full paths. NEVER use relative paths. NEVER install tools. Never invoke tool binaries directly.
 
 ## ⚠ HARD RULES — NO SKIPPING. ZERO TOLERANCE.
 
@@ -63,13 +63,13 @@ If you proceed without auth, label every finding `[UNAUTHENTICATED]`.
 ### Step 1: Subdomain Enumeration + DNS Bruteforce
 
 ```bash
-bash "$HOME/swarm/scripts/tools/subdomain_enum.sh" <target>
-bash "$HOME/swarm/scripts/tools/dns_bruteforce.sh" <target>
+bash "$HOME/openswarm/scripts/tools/subdomain_enum.sh" <target>
+bash "$HOME/openswarm/scripts/tools/dns_bruteforce.sh" <target>
 ```
 
 Batch (3+ domains):
 ```bash
-bash "$HOME/swarm/scripts/tools/batch_subdomain_enum.sh" -j 3 domain1.com domain2.com domain3.com
+bash "$HOME/openswarm/scripts/tools/batch_subdomain_enum.sh" -j 3 domain1.com domain2.com domain3.com
 ```
 
 **Track:** `track_tool(tool_name='subdomain_enum', status='run', notes='Subdomain enumeration + DNS bruteforce')`
@@ -77,10 +77,10 @@ bash "$HOME/swarm/scripts/tools/batch_subdomain_enum.sh" -j 3 domain1.com domain
 ### Step 2: Web Crawling + Parameter Extraction
 
 ```bash
-bash "$HOME/swarm/scripts/tools/web_waymore.sh" <target>
-bash "$HOME/swarm/scripts/tools/web_gospider.sh" <target>
-bash "$HOME/swarm/scripts/tools/web_katana.sh" <target>
-bash "$HOME/swarm/scripts/tools/param_extract.sh" <target>
+bash "$HOME/openswarm/scripts/tools/web_waymore.sh" <target>
+bash "$HOME/openswarm/scripts/tools/web_gospider.sh" <target>
+bash "$HOME/openswarm/scripts/tools/web_katana.sh" <target>
+bash "$HOME/openswarm/scripts/tools/param_extract.sh" <target>
 ```
 
 **Track:** `track_tool(tool_name='web_crawl', status='run', notes='Web crawling + parameter extraction')`
@@ -88,7 +88,7 @@ bash "$HOME/swarm/scripts/tools/param_extract.sh" <target>
 ### Step 3: Cariddi + Directory Bruteforce
 
 ```bash
-bash "$HOME/swarm/scripts/tools/cariddi_scan.sh" <target>
+bash "$HOME/openswarm/scripts/tools/cariddi_scan.sh" <target>
 ```
 
 **Dispatch `@dirbrute` if ANY host matches ALL:**
@@ -104,8 +104,8 @@ Call `task(subagent_type="dirbrute")` — the subagent writes the scan plan and 
 ### Step 4: 403 Bypass + Vhost Fuzzing
 
 ```bash
-bash "$HOME/swarm/scripts/tools/bypass_403.sh" <target>
-bash "$HOME/swarm/scripts/tools/vhost_fuzz.sh" <target>
+bash "$HOME/openswarm/scripts/tools/bypass_403.sh" <target>
+bash "$HOME/openswarm/scripts/tools/vhost_fuzz.sh" <target>
 ```
 
 **Track:** `track_tool(tool_name='bypass403_vhost', status='run', notes='403 bypass + vhost fuzzing')`
@@ -113,8 +113,8 @@ bash "$HOME/swarm/scripts/tools/vhost_fuzz.sh" <target>
 ### Step 5: Zone Transfer + Takeover Scanner
 
 ```bash
-bash "$HOME/swarm/scripts/tools/zone_transfer.sh" <target>
-bash "$HOME/swarm/scripts/tools/takeover_scanner.sh" <target>
+bash "$HOME/openswarm/scripts/tools/zone_transfer.sh" <target>
+bash "$HOME/openswarm/scripts/tools/takeover_scanner.sh" <target>
 ```
 
 **Track:** `track_tool(tool_name='zone_takeover', status='run', notes='Zone transfer + takeover scanner')`
@@ -122,9 +122,9 @@ bash "$HOME/swarm/scripts/tools/takeover_scanner.sh" <target>
 ### Step 6: Cloud Recon + Secrets Discovery
 
 ```bash
-bash "$HOME/swarm/scripts/tools/cloud_recon.sh" --keyword <target>
-bash "$HOME/swarm/scripts/tools/auto_secrets.sh" <target>
-bash "$HOME/swarm/scripts/tools/s3_buckets.sh" <target>
+bash "$HOME/openswarm/scripts/tools/cloud_recon.sh" --keyword <target>
+bash "$HOME/openswarm/scripts/tools/auto_secrets.sh" <target>
+bash "$HOME/openswarm/scripts/tools/s3_buckets.sh" <target>
 ```
 
 **Track:** `track_tool(tool_name='cloud_cve_secrets', status='run', notes='Cloud recon + secrets discovery')`

@@ -52,7 +52,7 @@ This agent works alongside the Swarm MCP server and WSTG methodology:
    d) **Collaborator** — Out-of-band detection:
       - `burp_generate_collaborator_payload()` — get a unique collaborator URL for OOB testing (blind XSS, SSRF, XXE, SQLi)
       - `burp_get_collaborator_interactions(payloadId)` — poll for DNS/HTTP/SMTP callbacks from the target
-      - Also available: `swarm-oob start` / `swarm-oob stop` for standalone OOB listener (scripts/tools/oob_listener.sh)
+      - Also available: `openswarm-oob start` / `openswarm-oob stop` for standalone OOB listener (scripts/tools/oob_listener.sh)
 
    e) **Scanner** — Automated vulnerability scanning:
       - `burp_get_scanner_issues()` — retrieve scan findings (filter by severity)
@@ -123,16 +123,16 @@ which subfinder httpx dnsx katana waybackurls gau ffuf anew gf interactsh-client
 TARGET="target.com"
 
 # Full auto-recon (Phase 0-3): subdomains → crawl → params → cariddi
-"$HOME/swarm/scripts/tools/phase-recon.sh" $TARGET
+"$HOME/openswarm/scripts/tools/phase-recon.sh" $TARGET
 
 # Or run individual phases:
-"$HOME/swarm/scripts/tools/subdomain_enum.sh" $TARGET    # Phase 0: passive subdomain enum
-"$HOME/swarm/scripts/tools/phase-recon.sh" $TARGET         # Phase 1: multi-engine crawl (or run individually: web_waymore.sh, web_gospider.sh, web_katana.sh)
-"$HOME/swarm/scripts/tools/param_extract.sh" $TARGET     # Phase 2: param URLs + GF filters
-"$HOME/swarm/scripts/tools/cariddi_scan.sh" $TARGET      # Phase 3: secrets + info disclosure
+"$HOME/openswarm/scripts/tools/subdomain_enum.sh" $TARGET    # Phase 0: passive subdomain enum
+"$HOME/openswarm/scripts/tools/phase-recon.sh" $TARGET         # Phase 1: multi-engine crawl (or run individually: web_waymore.sh, web_gospider.sh, web_katana.sh)
+"$HOME/openswarm/scripts/tools/param_extract.sh" $TARGET     # Phase 2: param URLs + GF filters
+"$HOME/openswarm/scripts/tools/cariddi_scan.sh" $TARGET      # Phase 3: secrets + info disclosure
 
 # Skip slow steps:
-"$HOME/swarm/scripts/tools/phase-recon.sh" $TARGET --skip dns,github,vhost,dir,zone
+"$HOME/openswarm/scripts/tools/phase-recon.sh" $TARGET --skip dns,github,vhost,dir,zone
 ```
 
 ### Output structure (auto-managed)
@@ -189,7 +189,7 @@ $RECON_BASE/$TARGET/
 
 ```bash
 # Run param_extract.sh after recon — does all of this automatically:
-"$HOME/swarm/scripts/tools/param_extract.sh" $TARGET
+"$HOME/openswarm/scripts/tools/param_extract.sh" $TARGET
 
 # Output: $RECON_BASE/$TARGET/params/
 #   paramurls.txt     — all URLs with parameters
@@ -378,7 +378,7 @@ RECON_BASE="$RECON_BASE/$TARGET"
 KNOWN="/tmp/$TARGET-subs-known.txt"
 
 # Use existing script — fresh full enumeration
-bash "$HOME/swarm/scripts/tools/subdomain_enum.sh" $TARGET
+bash "$HOME/openswarm/scripts/tools/subdomain_enum.sh" $TARGET
 cat "$RECON_BASE/subdomains/all_subdomains.txt" > /tmp/$TARGET-subs-fresh.txt
 
 # Diff against known

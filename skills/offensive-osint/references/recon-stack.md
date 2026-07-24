@@ -52,7 +52,7 @@ curl -sk "https://api.certspotter.com/v1/issuances?domain=${D}&include_subdomain
 curl -sk "https://crt.calidog.io/?q=${D}" | jq -r '.[].name_value' | sort -u
 
 # 4. Subfinder (via subdomain_enum.sh) — uses 30+ sources (Chaos, Anubis, etc.)
-bash $HOME/swarm/scripts/tools/subdomain_enum.sh "$D"
+bash $HOME/openswarm/scripts/tools/subdomain_enum.sh "$D"
 
 # 5. AlienVault OTX — free, no key
 curl -sk "https://otx.alienvault.com/api/v1/indicators/domain/${D}/passive_dns" | \
@@ -83,7 +83,7 @@ function Get-Subs {
       Start-Sleep -Seconds 5
     }
   }
-  "crt.sh down — pivot to subdomain_enum.sh: bash $HOME/swarm/scripts/tools/subdomain_enum.sh $D" | Out-Host
+  "crt.sh down — pivot to subdomain_enum.sh: bash $HOME/openswarm/scripts/tools/subdomain_enum.sh $D" | Out-Host
   return @()
 }
 ```
@@ -113,8 +113,8 @@ function Get-Subs {
 **Tooling:**
 ```bash
 # Use the automation scripts instead of raw commands:
-bash $HOME/swarm/scripts/tools/subdomain_enum.sh target.example   # subfinder + assetfinder + findomain → dnsx → httpx
-bash $HOME/swarm/scripts/tools/dns_bruteforce.sh target.example    # puredns brute-force with validated resolvers
+bash $HOME/openswarm/scripts/tools/subdomain_enum.sh target.example   # subfinder + assetfinder + findomain → dnsx → httpx
+bash $HOME/openswarm/scripts/tools/dns_bruteforce.sh target.example    # puredns brute-force with validated resolvers
 
 # Content brute-force on alive hosts (post-recon):
 ffuf -u "https://target.example/FUZZ" -w raft-large-words.txt -mc 200,301,403 -t 50 -ac

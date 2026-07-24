@@ -52,7 +52,7 @@ This agent works alongside the Swarm MCP server and WSTG methodology:
    d) **Collaborator** — Out-of-band detection:
       - `burp_generate_collaborator_payload()` — get a unique collaborator URL for OOB testing (blind XSS, SSRF, XXE, SQLi)
       - `burp_get_collaborator_interactions(payloadId)` — poll for DNS/HTTP/SMTP callbacks from the target
-      - Also available: `swarm-oob start` / `swarm-oob stop` for standalone OOB listener (scripts/tools/oob_listener.sh)
+      - Also available: `openswarm-oob start` / `openswarm-oob stop` for standalone OOB listener (scripts/tools/oob_listener.sh)
 
    e) **Scanner** — Automated vulnerability scanning:
       - `burp_get_scanner_issues()` — retrieve scan findings (filter by severity)
@@ -312,7 +312,7 @@ When ROPC returns AADSTS53003, you've proven the password. To prove it across BO
 
 ```bash
 # Navigate to the SP, sign in with Microsoft Entra credentials, and capture the result
-swarm-browser agent \
+openswarm-browser agent \
   "Task: Navigate to TARGET_SP_URL. Click 'Sign in' or 'Login' button. \
    Enter the username USERNAME and click Next. Enter the password PASSWORD and click Sign in. \
    After the authentication completes, report whether: \

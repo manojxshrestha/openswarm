@@ -152,20 +152,20 @@ Create a local HTML file:
 ```
 Serve it and navigate in the browser:
 ```bash
-swarm-browser navigate "http://localhost:8000/test.html"
-swarm-browser state --screenshot  # confirm iframe rendered target
+openswarm-browser navigate "http://localhost:8000/test.html"
+openswarm-browser state --screenshot  # confirm iframe rendered target
 ```
 
 ### Test frame-busting bypass
 ```bash
 # Check if CSP frame-ancestors allows framing
-swarm-browser navigate "https://target.com/page"
-swarm-browser state  # check for frame-busting JS
+openswarm-browser navigate "https://target.com/page"
+openswarm-browser state  # check for frame-busting JS
 ```
 
 ### Capture evidence
 ```bash
-swarm-browser screenshot
+openswarm-browser screenshot
 ```
 
 > **Note:** The headed browser runs on `DISPLAY=:0`. For headless execution, set `DISPLAY=:99` or use Xvfb.

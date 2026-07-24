@@ -23,7 +23,7 @@ Payouts are highest when SSRF reaches: cloud credentials → account takeover, i
 
 **Claims of blind SSRF require an out-of-band (OOB) confirmation. Always. No exceptions.**
 
-OOB means: a Burp Collaborator domain, an `interactsh-client` listener, `swarm-oob` (scripts/tools/oob_listener.sh), a canarytoken, or any DNS+HTTP receiver you control that confirms the server actually made an outbound network connection on your behalf.
+OOB means: a Burp Collaborator domain, an `interactsh-client` listener, `openswarm-oob` (scripts/tools/oob_listener.sh), a canarytoken, or any DNS+HTTP receiver you control that confirms the server actually made an outbound network connection on your behalf.
 
 ### What is NOT confirmation of SSRF
 

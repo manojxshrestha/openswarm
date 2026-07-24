@@ -198,7 +198,7 @@ WebSocket vulnerabilities (especially CSWSH) require a real browser to validate 
 
 ### Test CSWSH (Cross-Site WebSocket Hijacking)
 ```bash
-swarm-browser \
+openswarm-browser \
   "Open a page on https://attacker.com that creates a WebSocket connection to \
    wss://target.com/ws. Check if the WebSocket handshake succeeds and messages \
    from the target's real-time feed are received by the attacker page. \
@@ -207,7 +207,7 @@ swarm-browser \
 
 ### Validate WS message injection
 ```bash
-swarm-browser \
+openswarm-browser \
   "Navigate to https://target.com/chat, send a message via the WebSocket, \
    then inject a crafted message directly on the WS connection. \
    Report if the injected message appears in the chat without proper auth."
@@ -215,7 +215,7 @@ swarm-browser \
 
 ### Multi-tab WS session test
 ```bash
-swarm-browser \
+openswarm-browser \
   "Open https://target.com in tab 1 (authenticated), then open https://target.com in tab 2. \
    Check if WebSocket messages from one tab are visible in the other tab's session. \
    Report the cross-tab message behavior."

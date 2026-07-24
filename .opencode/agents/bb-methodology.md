@@ -74,7 +74,7 @@ This agent works alongside the Swarm MCP server and WSTG methodology:
    d) **Collaborator** — Out-of-band detection:
       - `burp_generate_collaborator_payload()` — get a unique collaborator URL for OOB testing (blind XSS, SSRF, XXE, SQLi)
       - `burp_get_collaborator_interactions(payloadId)` — poll for DNS/HTTP/SMTP callbacks from the target
-      - Also available: `swarm-oob start` / `swarm-oob stop` for standalone OOB listener (scripts/tools/oob_listener.sh)
+      - Also available: `openswarm-oob start` / `openswarm-oob stop` for standalone OOB listener (scripts/tools/oob_listener.sh)
 
    e) **Scanner** — Automated vulnerability scanning:
       - `burp_get_scanner_issues()` — retrieve scan findings (filter by severity)
@@ -319,7 +319,7 @@ Pass headers + body through `identify_waf()` MCP tool. If identified, check vend
 | 3 | SPF/DMARC spoofability check | `Spoofy` |
 | 4 | Cloud storage bucket enumeration (AWS S3, Azure Blob, GCP, DO Spaces) | `cloud_enum` |
 
-**Script:** `"$HOME/swarm/scripts/tools/phase-intel.sh"`
+**Script:** `"$HOME/openswarm/scripts/tools/phase-intel.sh"`
 
 **Output:** Intel data to `$RECON_BASE/<domain>/intel/` — consumed by RECON for target context and by HUNT agents for WAF/cloud/third-party awareness.
 
@@ -329,7 +329,7 @@ Pass headers + body through `identify_waf()` MCP tool. If identified, check vend
 
 | Step | Action | MCP Tools |
 |------|--------|-----------|
-| 1 | Subdomain enumeration | `bash "$HOME/swarm/scripts/tools/subdomain_enum.sh" <domain>` |
+| 1 | Subdomain enumeration | `bash "$HOME/openswarm/scripts/tools/subdomain_enum.sh" <domain>` |
 | 2 | Web crawling, parameter extraction | `track_tool()` |
 | 3 | Cariddi, directory bruteforce | `track_tool()` |
 | 4 | 403 bypass, vhost fuzzing | `track_tool()` |
@@ -341,7 +341,7 @@ Pass headers + body through `identify_waf()` MCP tool. If identified, check vend
 
 **Wide approach** (initial sweep):
 ```
-bash "$HOME/swarm/scripts/tools/subdomain_enum.sh" <domain>
+bash "$HOME/openswarm/scripts/tools/subdomain_enum.sh" <domain>
 ```
 
 **Deep approach** (targeted):

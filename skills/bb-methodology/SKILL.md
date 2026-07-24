@@ -248,7 +248,7 @@ Pass headers + body through `identify_waf()` MCP tool. If identified, check vend
 
 | Step | Action | MCP Tools |
 |------|--------|-----------|
-| 1 | Subdomain enumeration | `bash $HOME/swarm/scripts/tools/subdomain_enum.sh <domain>` |
+| 1 | Subdomain enumeration | `bash $HOME/openswarm/scripts/tools/subdomain_enum.sh <domain>` |
 | 2 | Web crawling, parameter extraction | `track_tool()` |
 | 3 | Cariddi, directory bruteforce | `track_tool()` |
 | 4 | 403 bypass, vhost fuzzing | `track_tool()` |
@@ -260,7 +260,7 @@ Pass headers + body through `identify_waf()` MCP tool. If identified, check vend
 
 **Wide approach** (initial sweep):
 ```
-bash $HOME/swarm/scripts/tools/subdomain_enum.sh <domain>
+bash $HOME/openswarm/scripts/tools/subdomain_enum.sh <domain>
 ```
 
 **Deep approach** (targeted):

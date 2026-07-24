@@ -14,7 +14,7 @@ permission:
 Collect sanitized evidence for each confirmed finding. Each finding gets its own evidence directory.
 
 ## ⚠ Mandatory Setup
-**Working directory:** `cd "$HOME/swarm"`.
+**Working directory:** `cd "$HOME/openswarm"`.
 **Engagement ID:** Always use the engagement_id passed from pipeline/autopilot. Never invent custom IDs.
 
 ## Browser Hygiene (Mandatory)
@@ -107,7 +107,7 @@ save_deliverable(engagement_id='<eid>', deliverable_type='tool_results', content
 After all evidence is collected, generate the per-finding PoC report in the program-submission format:
 
 ```
-bash $HOME/swarm/scripts/generate_poc_report.sh <engagement-id> all
+bash $HOME/openswarm/scripts/generate_poc_report.sh <engagement-id> all
 ```
 
 This creates `$RECON_BASE/<domain>/evidence/<finding-id>/poc-report.md` for every finding, pre-filled with the finding title, description, affected URL, evidence file list, and PoC output. Sections marked `[add ...]` require manual input — fill these in before submission.

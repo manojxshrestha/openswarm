@@ -388,7 +388,7 @@ Before logging a finding, spawn a dedicated subagent to independently confirm ex
 
 1. Pass all evidence (URL, parameters, request/response, payload) to the subagent.
 2. The subagent must independently reproduce the PoC — not just restate the hypothesis.
-3. If blind/OOB is required, the subagent must start an OOB listener (`swarm-oob`, interactsh, or Burp Collaborator) and demonstrate out-of-band callback before the finding is logged.
+3. If blind/OOB is required, the subagent must start an OOB listener (`openswarm-oob`, interactsh, or Burp Collaborator) and demonstrate out-of-band callback before the finding is logged.
 4. Only after validation succeeds, capture evidence, assign severity, and log the finding.
 
 This gate prevents false positives, hallucinated impact, and non-reproducible findings from entering the report.

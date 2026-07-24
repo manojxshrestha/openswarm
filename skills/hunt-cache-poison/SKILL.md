@@ -468,13 +468,13 @@ Before confirming exploitability, use the browser to validate in a real browser 
 
 ```bash
 # Verify poisoned cached response serves XSS/HTML injection to victim
-swarm-browser "Navigate to https://target.com/poisoned-path with browser fetch disabled cache and verify the XSS payload executes (alert box or DOM injection appears)"
+openswarm-browser "Navigate to https://target.com/poisoned-path with browser fetch disabled cache and verify the XSS payload executes (alert box or DOM injection appears)"
 
 # Navigate to cached URL with clean session and check if payload executes
-swarm-browser "Open a completely clean incognito session, navigate to https://target.com/poisoned-path and confirm the attacker-controlled content is served from cache"
+openswarm-browser "Open a completely clean incognito session, navigate to https://target.com/poisoned-path and confirm the attacker-controlled content is served from cache"
 
 # Direct extraction (no API key needed)
-swarm-browser extract <url> "<js_expression>"
+openswarm-browser extract <url> "<js_expression>"
 ```
 
 Use direct `navigate`/`extract` commands when no AI agent is needed. Use the AI Agent (requires API key) for autonomous multi-step validation.

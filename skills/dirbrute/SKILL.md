@@ -173,10 +173,10 @@ Then tells the main agent to execute:
 
 ```bash
 # Dry run first
-bash $HOME/swarm/scripts/tools/dir_bruteforce.sh --plan /tmp/scan_plan.json --dry-run
+bash $HOME/openswarm/scripts/tools/dir_bruteforce.sh --plan /tmp/scan_plan.json --dry-run
 
 # Execute
-bash $HOME/swarm/scripts/tools/dir_bruteforce.sh --plan /tmp/scan_plan.json
+bash $HOME/openswarm/scripts/tools/dir_bruteforce.sh --plan /tmp/scan_plan.json
 ```
 
 Multiple entries = sequential scanning, one at a time, in order. Use this when you have priority-ranked hosts.
@@ -186,7 +186,7 @@ Multiple entries = sequential scanning, one at a time, in order. Use this when y
 For a single host without writing a plan:
 
 ```bash
-bash $HOME/swarm/scripts/tools/dir_bruteforce.sh \
+bash $HOME/openswarm/scripts/tools/dir_bruteforce.sh \
   --url http://target.com \
   --intent api \
   --profile standard \

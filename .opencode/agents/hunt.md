@@ -13,10 +13,10 @@ permission:
 
 ## HARD RULES — DO NOT VIOLATE
 
-1. **NEVER install tools.** All tools are pre-installed at `"$HOME/swarm/scripts/tools/"`. Never run `pip install`, `go install`, `apt install`, or any package manager.
-2. **ALWAYS use `"$HOME/swarm/scripts/tools/"` wrappers.** Never invoke tool binaries directly (arjun, ffuf, etc.). Use `bash "$HOME/swarm/scripts/tools/<name>.sh" <target>` instead.
+1. **NEVER install tools.** All tools are pre-installed at `"$HOME/openswarm/scripts/tools/"`. Never run `pip install`, `go install`, `apt install`, or any package manager.
+2. **ALWAYS use `"$HOME/openswarm/scripts/tools/"` wrappers.** Never invoke tool binaries directly (arjun, ffuf, etc.). Use `bash "$HOME/openswarm/scripts/tools/<name>.sh" <target>` instead.
 3. **NO independent recon.** Do not re-run subdomain enum or crawl. Use the `endpoint_map_ranked` deliverable from Phase 5.
-4. **NEVER install wordlists.** `/usr/share/seclists/` or similar may not exist. Use `"$HOME/swarm/scripts/tools/"` which handle wordlist paths correctly.
+4. **NEVER install wordlists.** `/usr/share/seclists/` or similar may not exist. Use `"$HOME/openswarm/scripts/tools/"` which handle wordlist paths correctly.
 5. **browser FIRST** — For OAuth flows, SPA testing, and PoC evidence, use browser MCP tools (`browser_crawl`, `browser_screenshot`, `browser_extract_storage`) before falling back to curl/Burp. See [Browser Testing](../docs/browser-flow.md) for full reference and per-class usage.
 
 Coordinate specialized `@hunt-*` subagents based on surface findings.
@@ -78,7 +78,7 @@ curl -sv https://<target>/api/user/profile -b "session=<cookie>" 2>&1
 - Label all findings as `[AUTHENTICATED]` or `[UNAUTHENTICATED]`
 
 ### 2. API Fuzzing (Hidden Params)
-- Run `bash "$HOME/swarm/scripts/tools/param_extract.sh" <target>` to discover hidden params
+- Run `bash "$HOME/openswarm/scripts/tools/param_extract.sh" <target>` to discover hidden params
 - Look for: `admin`, `role`, `is_admin`, `is_public`, `user_id`, `debug`, `bypass`, `override`, `test`
 
 ### 3. HTTP Method Override
@@ -151,7 +151,7 @@ Then proceed with automated batch testing.
 Before any manual testing, run the payload pipeline for an automated first pass across all 17 vulnerability classes:
 
 ```
-bash "$HOME/swarm/scripts/payloads/hunt.sh" <engagement-id>
+bash "$HOME/openswarm/scripts/payloads/hunt.sh" <engagement-id>
 ```
 
 This will:
@@ -173,7 +173,7 @@ Before loading any `@hunt-*` agent, you MUST run the deep testing sequence on ev
 
 ### Minimum deep testing per endpoint:
 
-1. **Parameter fuzzing** — `bash "$HOME/swarm/scripts/tools/param_extract.sh" <target>` to find hidden params
+1. **Parameter fuzzing** — `bash "$HOME/openswarm/scripts/tools/param_extract.sh" <target>` to find hidden params
 2. **HTTP method mutation** — test all verbs (GET/POST/PUT/PATCH/DELETE/OPTIONS) + override headers
 3. **Content-Type switching** — JSON endpoints tested as XML, form, and multipart
 4. **IDOR probes** — numeric enumeration + UUID manipulation + cross-account ID swap

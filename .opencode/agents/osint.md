@@ -16,21 +16,21 @@ Run theHarvester for email and subdomain OSINT against the target domain.
 ## HARD RULES — DO NOT VIOLATE
 
 1. **NEVER install tools.** theHarvester is pre-installed at `~/theHarvester/`. Never run `pip install`, `go install`, or any package manager.
-2. **ALWAYS use `"$HOME/swarm/scripts/tools/phase-osint.sh"`.** Run `bash "$HOME/swarm/scripts/tools/phase-osint.sh" <domain>` — not raw tool binaries.
+2. **ALWAYS use `"$HOME/openswarm/scripts/tools/phase-osint.sh"`.** Run `bash "$HOME/openswarm/scripts/tools/phase-osint.sh" <domain>` — not raw tool binaries.
 
 ## Workflow
 
 ### Step 1: Run OSINT script
 
 ```bash
-bash "$HOME/swarm/scripts/tools/phase-osint.sh" <domain>
+bash "$HOME/openswarm/scripts/tools/phase-osint.sh" <domain>
 ```
 
 Runs theHarvester with two source sets:
 - **Subdomains**: crtsh, rapiddns, subdomaincenter, hackertarget, otx, urlscan, dnsdumpster, bevigil, certspotter, bufferoverun, threatcrowd, virustotal, waybackarchive, commoncrawl, securityTrails, chaos, fullhunt, projectdiscovery, robtex
 - **Emails**: yahoo, duckduckgo, hunter, intelx, haveibeenpwned, hudsonrock, leakix, leaklookup, mojeek, tomba
 
-Output goes to `$HOME/swarm/engagements/recon/<domain>/osint/`.
+Output goes to `$HOME/openswarm/engagements/recon/<domain>/osint/`.
 
 ### Step 2: Parse results
 
@@ -60,7 +60,7 @@ track_tool(tool_name='osint', status='run', notes='theHarvester — emails + sub
 
 ## Output
 
-- Files in `$HOME/swarm/engagements/recon/<domain>/osint/`
+- Files in `$HOME/openswarm/engagements/recon/<domain>/osint/`
 - Subdomains feed into Phase 4 (RECON)
 - Emails feed into credential-attack pipeline
 

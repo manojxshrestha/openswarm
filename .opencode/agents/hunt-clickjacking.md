@@ -60,7 +60,7 @@ Before using any `burp_*` tool, verify the Burp MCP server is configured:
 ## Workflow Integration with Swarm
 
 1. **Read methodology** → `get_wstg_test("WSTG-CLNT-08")` for baseline technique guidance
-2. **Run automated test** → `bash $HOME/swarm/scripts/payloads/clickjacking/test.sh <engagement-id>`
+2. **Run automated test** → `bash $HOME/openswarm/scripts/payloads/clickjacking/test.sh <engagement-id>`
 3. **For confirmed findings** → `curl -s -I <url>` to manually verify missing headers
 4. **Validate PoC** → `validate_poc(engagement_id, command="$CURL", expected_match="...")` before calling `log_finding()` or `findings_add_vuln()`. Use `confidence="confirmed"` ONLY if PoC passes; otherwise `confidence="version_based`.
 5. **Log findings** → `findings_add_vuln(engagement_id, title, severity, confidence="confirmed", ..., test_id="...")` (use `confidence="version_based"` if no working PoC) → `findings_add_vuln(engagement_id, title, severity, ..., test_id="WSTG-CLNT-08")`

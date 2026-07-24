@@ -40,14 +40,14 @@ When a Phase 6 run is interrupted (timeout, token limit, API error):
 
 ```bash
 # Generate fresh coverage matrix from dispatch_list.json
-bash $HOME/swarm/scripts/coverage_matrix.sh generate <domain>
+bash $HOME/openswarm/scripts/coverage_matrix.sh generate <domain>
 
 # View current coverage summary
-bash $HOME/swarm/scripts/coverage_matrix.sh status <domain>
+bash $HOME/openswarm/scripts/coverage_matrix.sh status <domain>
 
 # Resume — list pending+failed agents
-bash $HOME/swarm/scripts/coverage_matrix.sh resume <domain>
+bash $HOME/openswarm/scripts/coverage_matrix.sh resume <domain>
 
 # Mark an agent as complete with findings
-bash $HOME/swarm/scripts/coverage_matrix.sh update <domain> <agent-id> complete --findings 3 --targets 12
+bash $HOME/openswarm/scripts/coverage_matrix.sh update <domain> <agent-id> complete --findings 3 --targets 12
 ```

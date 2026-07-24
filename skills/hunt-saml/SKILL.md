@@ -189,7 +189,7 @@ SAML/SSO flows are inherently browser-based. Use the headed browser to validate 
 
 ### Validate redirect_uri navigation
 ```bash
-swarm-browser \
+openswarm-browser \
   "Navigate to https://target.com/sso/saml?SAMLRequest=... and follow the \
    redirect chain. Report the final URL after the SAML assertion is processed. \
    Check if the browser stayed on the legitimate host or was redirected to an attacker URL."
@@ -197,7 +197,7 @@ swarm-browser \
 
 ### Test SAML assertion replay
 ```bash
-swarm-browser \
+openswarm-browser \
   "Log in via SAML at https://target.com/saml/acs and capture the session cookie. \
    Then open a new tab and submit the same SAMLResponse again. \
    Report if a new session is issued (replay accepted) or if the assertion is rejected."
@@ -205,7 +205,7 @@ swarm-browser \
 
 ### Test signature stripping
 ```bash
-swarm-browser \
+openswarm-browser \
   "Capture a valid SAMLResponse from https://target.com/saml/acs. \
    Modify it by removing the ds:Signature element, changing the NameID to admin@target.com, \
    and re-encode as base64. Submit the modified assertion. \
@@ -214,7 +214,7 @@ swarm-browser \
 
 ### Test certificate faking
 ```bash
-swarm-browser \
+openswarm-browser \
   "Log into https://target.com/saml/acs with a valid account. \
    Capture the SAMLResponse, extract the X.509 certificate, generate a new \
    self-signed cert with the same Subject/Issuer, and re-sign the assertion. \
@@ -223,7 +223,7 @@ swarm-browser \
 
 ### Test XSLT injection
 ```bash
-swarm-browser \
+openswarm-browser \
   "Capture a SAMLResponse from https://target.com/saml/acs. \
    Insert the XSLT stylesheet payload inside <ds:Transforms> (before signature \
    verification). Submit the modified assertion. Report if the server makes an \

@@ -503,13 +503,13 @@ Before confirming exploitability, use the browser to validate in a real browser 
 
 ```bash
 # Test SSO/OAuth redirect flow manipulation
-swarm-browser "Go to https://target.com/oauth/callback?code=MANIPULATED&state=REMOVED and verify the browser accepts the manipulated OAuth flow and grants access"
+openswarm-browser "Go to https://target.com/oauth/callback?code=MANIPULATED&state=REMOVED and verify the browser accepts the manipulated OAuth flow and grants access"
 
 # Verify forced browsing to protected routes
-swarm-browser "Navigate directly to https://target.com/admin/users while NOT authenticated and check if server returns 401/403 or leaks admin content"
+openswarm-browser "Navigate directly to https://target.com/admin/users while NOT authenticated and check if server returns 401/403 or leaks admin content"
 
 # Direct extraction (no API key needed)
-swarm-browser extract <url> "<js_expression>"
+openswarm-browser extract <url> "<js_expression>"
 ```
 
 Use direct `navigate`/`extract` commands when no AI agent is needed. Use the AI Agent (requires API key) for autonomous multi-step validation.

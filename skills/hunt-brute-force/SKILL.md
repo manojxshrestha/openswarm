@@ -269,5 +269,5 @@ hydra -l admin@target.com -P ~/wordlists/top-1000.txt $TARGET \
 ## Auth Helper
 
 For brute-force testing on login forms, use:
-`swarm-browser auth <url> --field username --field password --cookies save <file>`
+`openswarm-browser auth <url> --field username --field password --cookies save <file>`
 This automates form-based login to establish a valid session before starting brute-force or rate-limit testing.

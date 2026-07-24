@@ -42,7 +42,7 @@ Phase 7 is **conditional** — it only runs when one or more triggers fire. If a
 
 ```
 If ANY trigger is true:
-  1. bash $HOME/swarm/scripts/tools/phase-deepthink.sh <engagement_id> <domain>
+  1. bash $HOME/openswarm/scripts/tools/phase-deepthink.sh <engagement_id> <domain>
   2. Read $RECON_BASE/<domain>/deepthink/gap_analysis.txt
   3. Read coverage matrix — identify agents with 0 findings or failed status
   4. Dispatch: task(subagent_type="deepthink", prompt="Gap analysis for <domain> — focus on gaps: <list>")
@@ -66,7 +66,7 @@ task(subagent_type="deepthink",
 `scripts/tools/phase-deepthink.sh` prepares the gap analysis context by querying the SQLite findings database:
 
 ```
-bash $HOME/swarm/scripts/tools/phase-deepthink.sh <engagement_id> <domain>
+bash $HOME/openswarm/scripts/tools/phase-deepthink.sh <engagement_id> <domain>
 ```
 
 **Output**: `$RECON_BASE/<domain>/deepthink/gap_analysis.txt`

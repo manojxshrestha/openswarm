@@ -264,7 +264,7 @@ ffuf -w subs.txt -u https://FUZZ.target.com -ac
 - Save auth context deliverable
 
 ## Phase 3: INTEL (passive OSINT)
-Run `"$HOME/swarm/scripts/tools/phase-intel.sh" <domain>` for:
+Run `"$HOME/openswarm/scripts/tools/phase-intel.sh" <domain>` for:
 - WHOIS, M365/Azure tenant discovery
 - SPF/DMARC spoofability check
 - Cloud storage bucket enumeration
@@ -274,7 +274,7 @@ Run `"$HOME/swarm/scripts/tools/phase-intel.sh" <domain>` for:
 ### Standard Recon Pipeline
 ```bash
 # Step 1: Subdomain enumeration (subfinder + assetfinder + findomain → dnsx → httpx)
-bash "$HOME/swarm/scripts/tools/subdomain_enum.sh" TARGET
+bash "$HOME/openswarm/scripts/tools/subdomain_enum.sh" TARGET
 # Output: $RECON_BASE/<target>/subdomains/
 #   all_subdomains.txt   — all discovered subdomains
 #   alive-domains.txt    — DNS-resolved, HTTP-alive domains

@@ -154,12 +154,12 @@ Gate passes when:
 ## Script
 
 ```bash
-bash $HOME/swarm/scripts/tools/phase-auth.sh <domain>
+bash $HOME/openswarm/scripts/tools/phase-auth.sh <domain>
 ```
 
 With pre-set credentials:
 
 ```bash
-BBHUNT_COOKIE="session=abc123" bash $HOME/swarm/scripts/tools/phase-auth.sh <domain>
-BBHUNT_BEARER="eyJ..." bash $HOME/swarm/scripts/tools/phase-auth.sh <domain>
+BBHUNT_COOKIE="session=abc123" bash $HOME/openswarm/scripts/tools/phase-auth.sh <domain>
+BBHUNT_BEARER="eyJ..." bash $HOME/openswarm/scripts/tools/phase-auth.sh <domain>
 ```

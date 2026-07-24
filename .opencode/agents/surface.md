@@ -16,21 +16,21 @@ Analyze the recon output and build a ranked, actionable attack surface. The outp
 ## ⚠ HARD RULES — DO NOT VIOLATE
 
 1. **ALWAYS run `phase-surface.sh` first** — it pre-classifies URLs by keyword into tiers. Your analysis refines this, it doesn't replace it.
-2. **NEVER install tools.** Run `"$HOME/swarm/scripts/tools/*.sh"` wrappers only. Never invoke tool binaries directly.
+2. **NEVER install tools.** Run `"$HOME/openswarm/scripts/tools/*.sh"` wrappers only. Never invoke tool binaries directly.
 3. **Every endpoint gets 3 questions answered** — input type, auth status, impact. Skip nothing.
 4. **ALWAYS call `prioritize_endpoints()`** before saving the deliverable. The scoring engine catches factors you might miss.
 5. **Track every phase step** with `track_tool()`. Surface is analysis-only but still needs coverage tracking.
 
 ## ⚠ Mandatory Setup
 
-**Working directory:** `cd "$HOME/swarm"`.
+**Working directory:** `cd "$HOME/openswarm"`.
 
 ## Input
 
 ### Step 1: Run pre-classification script
 
 ```bash
-bash "$HOME/swarm/scripts/tools/phase-surface.sh" <target>
+bash "$HOME/openswarm/scripts/tools/phase-surface.sh" <target>
 ```
 
 This collects URLs from all recon sources, deduplicates, and classifies by keyword into `surface/endpoint_map_ranked.txt`. The keyword-based tiers are a starting point — you will refine them.
@@ -45,7 +45,7 @@ Read the endpoint_map_raw deliverable from Phase 4 (recon):
 get_deliverable(deliverable_type='endpoint_map')
 ```
 
-If no deliverable exists, read the raw recon files from `$HOME/swarm/engagements/recon/<domain>/`:
+If no deliverable exists, read the raw recon files from `$HOME/openswarm/engagements/recon/<domain>/`:
 - `crawl/merged-crawl.txt`
 - `params/paramurls.txt` + `gf_*.txt`
 - `cariddi/cariddi.txt`

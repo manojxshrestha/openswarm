@@ -79,7 +79,7 @@ Any SSRF on a cloud-hosted target is potentially Critical. The metadata server i
 
 ### Phase 1 — Confirm SSRF exists
 
-1. Set up an out-of-band callback (Burp Collaborator, `swarm-oob`, interactsh)
+1. Set up an out-of-band callback (Burp Collaborator, `openswarm-oob`, interactsh)
 2. Inject your OOB URL into every URL parameter:
 ```bash
 interactsh-client &

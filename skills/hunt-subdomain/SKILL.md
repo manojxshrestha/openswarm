@@ -52,7 +52,7 @@ Subdomain takeover is high-value because it allows an attacker to serve content 
 ## Step-by-Step Hunting Methodology
 
 1. **Enumerate all subdomains** for the target using `subdomain_enum.sh`:
-   - `bash $HOME/swarm/scripts/tools/subdomain_enum.sh target.com`
+   - `bash $HOME/openswarm/scripts/tools/subdomain_enum.sh target.com`
    - Also check Certificate transparency: `crt.sh/?q=%.target.com`
 
 2. **Resolve all subdomains** and flag those with:

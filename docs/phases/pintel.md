@@ -19,7 +19,7 @@ Passive intelligence gathering — no API keys required. Runs after AUTH, before
 ### 1. Run Intel Script
 
 ```bash
-bash $HOME/swarm/scripts/tools/phase-intel.sh <domain>
+bash $HOME/openswarm/scripts/tools/phase-intel.sh <domain>
 ```
 
 Runs 3 modules sequentially with output visible in terminal:
@@ -99,5 +99,5 @@ Intel results are informational, not blocking — proceed to Phase 4 (RECON) reg
 ## Script
 
 ```bash
-bash $HOME/swarm/scripts/tools/phase-intel.sh <domain>
+bash $HOME/openswarm/scripts/tools/phase-intel.sh <domain>
 ```

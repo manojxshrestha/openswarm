@@ -91,7 +91,7 @@ window.location = userControlled  // URL scheme bypass → JS execution
 
 8. **Test OAuth redirect URI and URL scheme handlers.** Mobile apps processing `javascript:` or `intent://` URIs via OAuth redirect may execute JavaScript. Try `javascript:alert(document.cookie)` and custom scheme URIs.
 
-9. **Verify with out-of-band callbacks.** Never rely solely on visible output. Use Burp Collaborator, `swarm-oob`, interactsh, or `canarytokens.org` DNS tokens. Blind RCE is common in backend processors.
+9. **Verify with out-of-band callbacks.** Never rely solely on visible output. Use Burp Collaborator, `openswarm-oob`, interactsh, or `canarytokens.org` DNS tokens. Blind RCE is common in backend processors.
 
 10. **Chain privileges.** A low-severity misconfiguration (editor role, CSRF, path traversal) combined with an RCE primitive equals critical. Always ask: "what can I reach from here?"
 
@@ -487,7 +487,7 @@ Before logging a finding, spawn a dedicated subagent to independently confirm ex
 
 1. Pass all evidence (URL, parameters, request/response, payload) to the subagent.
 2. The subagent must independently reproduce the PoC — not just restate the hypothesis.
-3. If blind/OOB is required, the subagent must start an OOB listener (`swarm-oob`, interactsh, or Burp Collaborator) and demonstrate out-of-band callback before the finding is logged.
+3. If blind/OOB is required, the subagent must start an OOB listener (`openswarm-oob`, interactsh, or Burp Collaborator) and demonstrate out-of-band callback before the finding is logged.
 4. Only after validation succeeds, capture evidence, assign severity, and log the finding.
 
 This gate prevents false positives, hallucinated impact, and non-reproducible findings from entering the report.

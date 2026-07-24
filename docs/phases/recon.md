@@ -18,19 +18,19 @@ Full subdomain enumeration, URL crawling, parameter extraction, secrets discover
 
 ## Pipeline Steps
 
-Run each step in order. Every script uses the full path `"$HOME/swarm/scripts/tools/<script>.sh"`.
+Run each step in order. Every script uses the full path `"$HOME/openswarm/scripts/tools/<script>.sh"`.
 
 ### Step 1: Subdomain Enumeration + DNS Bruteforce
 
 ```bash
 # Passive enumeration (subfinder + assetfinder + amass + crt.sh)
-bash "$HOME/swarm/scripts/tools/subdomain_enum.sh" <target>
+bash "$HOME/openswarm/scripts/tools/subdomain_enum.sh" <target>
 
 # Multiple domains in parallel:
-bash "$HOME/swarm/scripts/tools/batch_subdomain_enum.sh" -j 3 domain1.com domain2.com domain3.com
+bash "$HOME/openswarm/scripts/tools/batch_subdomain_enum.sh" -j 3 domain1.com domain2.com domain3.com
 
 # DNS brute-force (puredns + massdns, MUST run after subdomain_enum)
-bash "$HOME/swarm/scripts/tools/dns_bruteforce.sh" <target>
+bash "$HOME/openswarm/scripts/tools/dns_bruteforce.sh" <target>
 ```
 
 | Script | Tool | What it finds |
@@ -38,17 +38,17 @@ bash "$HOME/swarm/scripts/tools/dns_bruteforce.sh" <target>
 | `subdomain_enum.sh` | subfinder + assetfinder + amass + crt.sh/curl | Passive subdomain discovery from multiple sources |
 | `dns_bruteforce.sh` | puredns + massdns | Brute-force subdomains from wordlist (`wordlists/dns/subdomains-top1million-20000.txt`) |
 
-**Wordlists:** pre-installed at `$HOME/swarm/wordlists/dns/`:
+**Wordlists:** pre-installed at `$HOME/openswarm/wordlists/dns/`:
 - `resolvers.txt` — DNS resolvers for puredns
 - `subdomains-top1million-20000.txt` — top 20K subdomain wordlist
 
 ### Step 2: URL Crawling + Parameter Extraction
 
 ```bash
-bash "$HOME/swarm/scripts/tools/web_waymore.sh" <target>
-bash "$HOME/swarm/scripts/tools/web_gospider.sh" <target>
-bash "$HOME/swarm/scripts/tools/web_katana.sh" <target>
-bash "$HOME/swarm/scripts/tools/param_extract.sh" <target>
+bash "$HOME/openswarm/scripts/tools/web_waymore.sh" <target>
+bash "$HOME/openswarm/scripts/tools/web_gospider.sh" <target>
+bash "$HOME/openswarm/scripts/tools/web_katana.sh" <target>
+bash "$HOME/openswarm/scripts/tools/param_extract.sh" <target>
 ```
 
 | Script | Tool | What it finds |
@@ -63,7 +63,7 @@ bash "$HOME/swarm/scripts/tools/param_extract.sh" <target>
 ### Step 3: URL Extraction + Alive Probing
 
 ```bash
-bash "$HOME/swarm/scripts/tools/extracturls.sh" -f "$RECON_BASE/<target>/crawl" -d <target>
+bash "$HOME/openswarm/scripts/tools/extracturls.sh" -f "$RECON_BASE/<target>/crawl" -d <target>
 ```
 
 | Script | Tool | What it finds |
@@ -79,7 +79,7 @@ bash "$HOME/swarm/scripts/tools/extracturls.sh" -f "$RECON_BASE/<target>/crawl" 
 ### Step 4: Secrets Scan + Directory Bruteforce
 
 ```bash
-bash "$HOME/swarm/scripts/tools/cariddi_scan.sh" <target>
+bash "$HOME/openswarm/scripts/tools/cariddi_scan.sh" <target>
 ```
 
 | Script | Tool | What it finds |
@@ -123,8 +123,8 @@ bash "$HOME/swarm/scripts/tools/cariddi_scan.sh" <target>
 ### Step 5: 403 Bypass + Vhost Fuzzing
 
 ```bash
-bash "$HOME/swarm/scripts/tools/bypass_403.sh" <target>
-bash "$HOME/swarm/scripts/tools/vhost_fuzz.sh" <target>
+bash "$HOME/openswarm/scripts/tools/bypass_403.sh" <target>
+bash "$HOME/openswarm/scripts/tools/vhost_fuzz.sh" <target>
 ```
 
 | Script | Tool | What it finds |
@@ -135,8 +135,8 @@ bash "$HOME/swarm/scripts/tools/vhost_fuzz.sh" <target>
 ### Step 6: Zone Transfer + Takeover Scanner
 
 ```bash
-bash "$HOME/swarm/scripts/tools/zone_transfer.sh" <target>
-bash "$HOME/swarm/scripts/tools/takeover_scanner.sh" <target>
+bash "$HOME/openswarm/scripts/tools/zone_transfer.sh" <target>
+bash "$HOME/openswarm/scripts/tools/takeover_scanner.sh" <target>
 ```
 
 | Script | Tool | What it finds |
@@ -147,9 +147,9 @@ bash "$HOME/swarm/scripts/tools/takeover_scanner.sh" <target>
 ### Step 7: Cloud Recon + Secrets Validation + S3 Buckets
 
 ```bash
-bash "$HOME/swarm/scripts/tools/cloud_recon.sh" --keyword <keyword>
-bash "$HOME/swarm/scripts/tools/auto_secrets.sh" <target>
-bash "$HOME/swarm/scripts/tools/s3_buckets.sh" <target>
+bash "$HOME/openswarm/scripts/tools/cloud_recon.sh" --keyword <keyword>
+bash "$HOME/openswarm/scripts/tools/auto_secrets.sh" <target>
+bash "$HOME/openswarm/scripts/tools/s3_buckets.sh" <target>
 ```
 
 | Script | Tool | What it finds |
@@ -245,7 +245,7 @@ Gate passes when:
 
 ```bash
 # Full pipeline (sequential — prefer running individual scripts per step above)
-bash "$HOME/swarm/scripts/tools/phase-recon.sh" <target>
+bash "$HOME/openswarm/scripts/tools/phase-recon.sh" <target>
 ```
 
 **CRITICAL:** All tools are pre-installed. Never invoke tool binaries directly. Never run `go install`, `pip install`, or `apt install`.

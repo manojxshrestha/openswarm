@@ -278,7 +278,7 @@ for t in threads: t.join()
 '; SELECT 1/0--   → divide by zero confirms SQLi
 
 # automated SQLi scanner
-"$HOME/swarm/scripts/tools/auto_sqli.sh" target.com
+"$HOME/openswarm/scripts/tools/auto_sqli.sh" target.com
 ```
 
 ### Grep for Vulnerable Code

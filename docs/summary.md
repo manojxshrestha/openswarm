@@ -324,9 +324,9 @@ Browser automation uses **browser-use** `Browser` class imported directly in `se
 ## OOB (Out-of-Band) Detection
 
 - `scripts/tools/oob_listener.sh` — interactsh-client wrapper
-- `bash $HOME/swarm/scripts/tools/oob_listener.sh start` → returns callback URL for blind XSS/SSRF/XXE payloads
+- `bash $HOME/openswarm/scripts/tools/oob_listener.sh start` → returns callback URL for blind XSS/SSRF/XXE payloads
 
-- `bash $HOME/swarm/scripts/tools/oob_listener.sh stop` → collects received interactions
+- `bash $HOME/openswarm/scripts/tools/oob_listener.sh stop` → collects received interactions
 ## CVSS Scoring
 
 - `generate_poc_report.sh` auto-computes CVSS 3.1 scores via `compute_cvss()`
@@ -360,7 +360,7 @@ Browser automation uses **browser-use** `Browser` class imported directly in `se
 - **Autopilot as orchestrator, not monolith**: 248-line dispatcher; phases 2-12 via task()
 - **Output to $SWARM_ROOT/engagements/recon/<domain>/**: Flat recon directory, no default-engagement layer, ENGAGEMENT_ID optional
 - **Never install tools**: All tools pre-installed at `scripts/tools/`. Agents have explicit HARD RULES prohibiting `pip install`/`go install`/`apt install` — use wrapper scripts only
-- **No raw tool binaries**: Every tool accessed via `bash $HOME/swarm/scripts/tools/<name>.sh <target>`, never invoked directly
+- **No raw tool binaries**: Every tool accessed via `bash $HOME/openswarm/scripts/tools/<name>.sh <target>`, never invoked directly
 - **WAF as JSON at runtime**: 144 vendors loaded from JSON, avoids Python syntax issues
 - **Skills drive per-agent methodology**: Load relevant skill via `skill()` MCP tool for each vulnerability class
 - **Browser cleanup**: Browser closed after every operation to prevent context leaks

@@ -25,11 +25,11 @@ You don't "learn" the bundle. You install it once, then describe what you're tes
 3. **The Swarm MCP server running** — see README.md for setup.
 4. **Headed browser (Playwright)** — for client-side testing, screenshot capture, and auth flows. See [`docs/browser-flow.md`](docs/browser-flow.md) for setup and usage. Quick install:
    ```bash
-   bash $HOME/swarm/scripts/setup/install.sh
+   bash $HOME/openswarm/scripts/setup/install.sh
    ```
-   Browser auth helpers are available via: `swarm-browser auth <url> --field name=value --cookies save session.json`. This fills login forms, submits, and saves session cookies for reuse. Use `swarm-browser extract <url> <js>` for DOM analysis.
+   Browser auth helpers are available via: `openswarm-browser auth <url> --field name=value --cookies save session.json`. This fills login forms, submits, and saves session cookies for reuse. Use `openswarm-browser extract <url> <js>` for DOM analysis.
 
-6. **OOB listener** — for blind XSS, SSRF, and XXE testing. Pre-configured at `scripts/tools/oob_listener.sh`. Start with `bash $HOME/swarm/scripts/tools/oob_listener.sh start`, get a callback URL, then check with `bash $HOME/swarm/scripts/tools/oob_listener.sh stop`.
+6. **OOB listener** — for blind XSS, SSRF, and XXE testing. Pre-configured at `scripts/tools/oob_listener.sh`. Start with `bash $HOME/openswarm/scripts/tools/oob_listener.sh start`, get a callback URL, then check with `bash $HOME/openswarm/scripts/tools/oob_listener.sh stop`.
 
 ### What you DON'T need
 
@@ -191,7 +191,7 @@ You get back **PASS**, **KILL**, **DOWNGRADE**, or **CHAIN REQUIRED**. If KILL �
 
 The `evidence-hygiene` agent loads. You get the cookie redaction protocol, PII black-bar rules, HAR sanitization filters, and the screenshot capture order.
 
-- **OOB (Out-of-Band) detection**: For blind XSS, SSRF, and XXE findings, use the OOB listener instead of screenshots. Start with `bash $HOME/swarm/scripts/tools/oob_listener.sh start`, inject the callback URL into your payload, then check callbacks with `bash $HOME/swarm/scripts/tools/oob_listener.sh stop`.
+- **OOB (Out-of-Band) detection**: For blind XSS, SSRF, and XXE findings, use the OOB listener instead of screenshots. Start with `bash $HOME/openswarm/scripts/tools/oob_listener.sh start`, inject the callback URL into your payload, then check callbacks with `bash $HOME/openswarm/scripts/tools/oob_listener.sh stop`.
 - **CVSS scoring**: When generating the PoC report, `generate_poc_report.sh` auto-computes CVSS 3.1 severity. It maps severity (Info/Low/Medium/High/Critical) to a CVSS vector string using the `cvss` Python library.
 
 ### Step 6 — Draft and submit

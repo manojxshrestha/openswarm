@@ -58,8 +58,8 @@ ORCHESTRATOR(0) → SCOPE(1) → AUTH(2) → INTEL(3) → RECON(4) → SURFACE(5
 
 | Step | Action | What Happens |
 |------|--------|--------------|
-| 1 | `@pintel` or `bash $HOME/swarm/scripts/tools/phase-intel.sh <target>` | WHOIS lookup, M365/Azure tenant discovery, Scopify scope analysis |
-| 2 | `@osint` or `bash $HOME/swarm/scripts/tools/phase-osint.sh <target>` | theHarvester email + subdomain enumeration (20+ sources) |
+| 1 | `@pintel` or `bash $HOME/openswarm/scripts/tools/phase-intel.sh <target>` | WHOIS lookup, M365/Azure tenant discovery, Scopify scope analysis |
+| 2 | `@osint` or `bash $HOME/openswarm/scripts/tools/phase-osint.sh <target>` | theHarvester email + subdomain enumeration (20+ sources) |
 | 3 | Inspect results | SPF/DMARC spoofability, cloud storage buckets, domain registration data |
 
 **Output:** `intel/domain_info_general.txt`, `intel/spoof.txt`, `intel/cloud_enum.txt`, `osint/subdomains.txt`, `osint/emails.txt`
@@ -72,7 +72,7 @@ ORCHESTRATOR(0) → SCOPE(1) → AUTH(2) → INTEL(3) → RECON(4) → SURFACE(5
 
 | Step | Action | What Happens |
 |------|--------|--------------|
-| 1 | `@recon` or `bash $HOME/swarm/scripts/tools/phase-recon.sh <target>` | Full recon pipeline: subdomain_enum → dns_bruteforce → gospider/katana/waymore crawl → merge → param_extract → cariddi → vhost_fuzz → zone_transfer → github_dork → s3_buckets |
+| 1 | `@recon` or `bash $HOME/openswarm/scripts/tools/phase-recon.sh <target>` | Full recon pipeline: subdomain_enum → dns_bruteforce → gospider/katana/waymore crawl → merge → param_extract → cariddi → vhost_fuzz → zone_transfer → github_dork → s3_buckets |
 | 3 | Inspect results | Attack surface understood |
 | 4 | For deeper recon | `@web2-recon`, `@offensive-osint`, `@osint-methodology` |
 

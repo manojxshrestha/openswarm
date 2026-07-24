@@ -20,7 +20,7 @@ Step 6: gate check              — phase_gate_check(phase_completed=5)
 ## Step 1: `phase-surface.sh` (Keyword Pre-Classification)
 
 ```bash
-bash "$HOME/swarm/scripts/tools/phase-surface.sh" <domain>
+bash "$HOME/openswarm/scripts/tools/phase-surface.sh" <domain>
 ```
 
 Collects URLs from 7 recon sources, deduplicates, then classifies by keyword:

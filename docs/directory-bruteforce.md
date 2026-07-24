@@ -110,13 +110,13 @@ All output under `${RECON_BASE}/<domain>/directories/`:
 
 ```bash
 # Scan plan mode (preferred)
-bash $HOME/swarm/scripts/tools/dir_bruteforce.sh --plan /tmp/scan_plan.json
+bash $HOME/openswarm/scripts/tools/dir_bruteforce.sh --plan /tmp/scan_plan.json
 
 # Single host mode
-bash $HOME/swarm/scripts/tools/dir_bruteforce.sh --url http://target.com --intent api --profile standard
+bash $HOME/openswarm/scripts/tools/dir_bruteforce.sh --url http://target.com --intent api --profile standard
 
 # Always dry-run first
-bash $HOME/swarm/scripts/tools/dir_bruteforce.sh --plan /tmp/scan_plan.json --dry-run
+bash $HOME/openswarm/scripts/tools/dir_bruteforce.sh --plan /tmp/scan_plan.json --dry-run
 ```
 
 ## Anti-Patterns

@@ -224,7 +224,7 @@ ffuf -w subs.txt -u https://FUZZ.target.com -ac
 ## Standard Recon Pipeline
 ```bash
 # Step 1: Subdomains (subdomain_enum.sh — subfinder + assetfinder + findomain → dnsx → httpx)
-bash $HOME/swarm/scripts/tools/subdomain_enum.sh TARGET
+bash $HOME/openswarm/scripts/tools/subdomain_enum.sh TARGET
 
 # Step 2: Resolve + live hosts
 cat /tmp/subs.txt | dnsx -silent | httpx -silent -status-code -title -tech-detect -o /tmp/live.txt

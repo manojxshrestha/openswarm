@@ -16,7 +16,7 @@ You orchestrate the full 12-phase pipeline by running each phase's script direct
 
 ## HARD RULES
 
-1. **Tool execution via the phase scripts.** Run `bash $HOME/swarm/scripts/tools/phase-<name>.sh <domain>` for each phase. Don't run individual tools ad hoc.
+1. **Tool execution via the phase scripts.** Run `bash $HOME/openswarm/scripts/tools/phase-<name>.sh <domain>` for each phase. Don't run individual tools ad hoc.
 2. **Analysis via task() only.** Never analyze raw tool output inline — dispatch specialized agents.
 3. **NO skipping.** Run phases in order (scope → … → report). Each phase script consumes the previous phase's output, so order matters. Never jump ahead.
 4. **NEVER install tools.** Tools are prerequisites — handled by install.sh.
@@ -26,7 +26,7 @@ You orchestrate the full 12-phase pipeline by running each phase's script direct
 8. **Track every phase with todowrite.** Create a todo list at startup, update after each phase.
 9. **Rate limits:** 1 req/sec for testing, 10 req/sec for recon. **Circuit breaker:** stop hammering if 5 consecutive 403/429/timeout on same host.
 10. **Session isolation:** One target per OpenCode session. Never mix targets in the same session.
-11. **Run each phase's script before dispatching its AI agent.** Run `bash $HOME/swarm/scripts/tools/phase-<name>.sh <domain>` first — it sets up directories, compiles context, and prepares the data the agent consumes. If a phase script fails, investigate the error and fix it before proceeding. Phase methodology references are in `docs/phases/`.
+11. **Run each phase's script before dispatching its AI agent.** Run `bash $HOME/openswarm/scripts/tools/phase-<name>.sh <domain>` first — it sets up directories, compiles context, and prepares the data the agent consumes. If a phase script fails, investigate the error and fix it before proceeding. Phase methodology references are in `docs/phases/`.
 
 ## Task Tracking
 
@@ -63,14 +63,14 @@ Also call `update_task_node` if engagement has an active task tree, or `get_task
 ### Phase 1: Scope Registration
 
 ```bash
-bash $HOME/swarm/scripts/tools/phase-scope.sh <domain>
+bash $HOME/openswarm/scripts/tools/phase-scope.sh <domain>
 ```
 → Mark Phase 1 complete, Phase 2 in_progress in todo.
 
 ### Phase 2: Auth & WAF Detection
 
 ```bash
-bash $HOME/swarm/scripts/tools/phase-auth.sh <domain>
+bash $HOME/openswarm/scripts/tools/phase-auth.sh <domain>
 ```
 → Mark Phase 2 complete, Phase 2b or 3 in_progress.
 
@@ -98,21 +98,21 @@ After completion, verify: `$RECON_BASE/<domain>/auth/cookies.json` exists.
 ### Phase 3: Passive Intel
 
 ```bash
-bash $HOME/swarm/scripts/tools/phase-intel.sh <domain>
+bash $HOME/openswarm/scripts/tools/phase-intel.sh <domain>
 ```
 → Mark Phase 3 complete, Phase 4 in_progress.
 
 ### Phase 4: Reconnaissance
 
 ```bash
-bash $HOME/swarm/scripts/tools/phase-recon.sh <domain>
+bash $HOME/openswarm/scripts/tools/phase-recon.sh <domain>
 ```
 → Mark Phase 4 complete, Phase 5 in_progress.
 
 ### Phase 5: Surface Analysis
 
 ```bash
-bash $HOME/swarm/scripts/tools/phase-surface.sh <domain>
+bash $HOME/openswarm/scripts/tools/phase-surface.sh <domain>
 ```
 → Mark Phase 5 complete, Phase 6 in_progress.
 
@@ -124,7 +124,7 @@ Phase 6 has TWO mandatory parts: bash tool scanning + AI agent dispatch.
 
 **Part A — Bash tools:**
 ```bash
-bash $HOME/swarm/scripts/tools/phase-hunt.sh <domain>
+bash $HOME/openswarm/scripts/tools/phase-hunt.sh <domain>
 ```
 → After Phase 6 dispatching completes, mark Phase 6 complete, Phase 7 or 8 in_progress depending on triggers.
 This runs param extraction, secrets hunting, SQLi/XSS scanners, etc.
@@ -134,11 +134,11 @@ This runs param extraction, secrets hunting, SQLi/XSS scanners, etc.
 1. **Read tech stack** from `$RECON_BASE/<domain>/surface/` output
 2. **Run dispatch generator:**
    ```bash
-   bash $HOME/swarm/scripts/dispatch_hunt.sh <domain> --tech <detected_tech>
+   bash $HOME/openswarm/scripts/dispatch_hunt.sh <domain> --tech <detected_tech>
    ```
 3. **Generate coverage matrix:**
    ```bash
-   bash $HOME/swarm/scripts/coverage_matrix.sh generate <domain>
+   bash $HOME/openswarm/scripts/coverage_matrix.sh generate <domain>
    ```
 4. **Read dispatch list** from `$RECON_BASE/<domain>/hunt/dispatch_list.json`
 5. **Dispatch EVERY agent — NO EXCEPTIONS:**
@@ -148,13 +148,13 @@ This runs param extraction, secrets hunting, SQLi/XSS scanners, etc.
    ```
 6. **After each agent completes**, update the coverage matrix:
    ```bash
-   bash $HOME/swarm/scripts/coverage_matrix.sh update <domain> <agent-id> complete --findings <N> --targets <N>
+   bash $HOME/openswarm/scripts/coverage_matrix.sh update <domain> <agent-id> complete --findings <N> --targets <N>
    ```
-   If agent errored: `bash $HOME/swarm/scripts/coverage_matrix.sh update <domain> <agent-id> failed`
-   If agent not applicable: `bash $HOME/swarm/scripts/coverage_matrix.sh update <domain> <agent-id> skipped`
+   If agent errored: `bash $HOME/openswarm/scripts/coverage_matrix.sh update <domain> <agent-id> failed`
+   If agent not applicable: `bash $HOME/openswarm/scripts/coverage_matrix.sh update <domain> <agent-id> skipped`
 7. **Gate check:**
    ```bash
-   bash $HOME/swarm/scripts/coverage_matrix.sh gate <domain>
+   bash $HOME/openswarm/scripts/coverage_matrix.sh gate <domain>
    ```
    If this exits with error (coverage < 90%), do NOT proceed to Phase 7.
 
@@ -168,7 +168,7 @@ Trigger Phase 7 when **ANY** of these are true:
 | Trigger | How to Check |
 |---------|-------------|
 | Pipeline exit code != 0 | Check `$RECON_BASE/<domain>/.gates/phase6_done` timestamp vs pipeline timeout |
-| Coverage gaps > 10% | `bash $HOME/swarm/scripts/coverage_matrix.sh gate <domain>` exits non-zero |
+| Coverage gaps > 10% | `bash $HOME/openswarm/scripts/coverage_matrix.sh gate <domain>` exits non-zero |
 | Zero confirmed findings | No findings logged after ALL agents dispatched |
 | Chains empty | `find_chains()` returns empty array |
 | WAF bypass exhausted | All payloads from `get_waf_bypass()` return 403/400/blocked |
@@ -178,7 +178,7 @@ Trigger Phase 7 when **ANY** of these are true:
 | Static knowledge gap | Target tech has no matching WSTG tests, payloads, or WAF fingerprints |
 
 If ANY trigger is true:
-1. Run `bash $HOME/swarm/scripts/tools/phase-deepthink.sh <engagement_id> <domain>` (prep gap context)
+1. Run `bash $HOME/openswarm/scripts/tools/phase-deepthink.sh <engagement_id> <domain>` (prep gap context)
 2. Read `$RECON_BASE/<domain>/deepthink/gap_analysis.txt`
 3. Read coverage matrix to identify agents with 0 findings or failed status
 4. Dispatch: `task("Gap analysis for <domain> — focus on gaps: <list>", subagent_type="deepthink")`
@@ -189,7 +189,7 @@ If NO triggers are true → skip Phase 7 (all coverage adequate).
 ### Phase 8: Exploitation
 
 ```bash
-bash $HOME/swarm/scripts/tools/phase-exploit.sh <domain>
+bash $HOME/openswarm/scripts/tools/phase-exploit.sh <domain>
 ```
 
 Read compiled findings, then dispatch:
@@ -218,7 +218,7 @@ Trigger Phase 9 when **ANY** of these are true:
 | Unknown tech | Target uses technology not in local knowledge base |
 
 If ANY trigger is true:
-1. Run `bash $HOME/swarm/scripts/tools/phase-search.sh <domain>` (prep research context)
+1. Run `bash $HOME/openswarm/scripts/tools/phase-search.sh <domain>` (prep research context)
 2. Read `$RECON_BASE/<domain>/search/research_context.txt`
 3. Dispatch: `task("Research payloads/CVEs for <domain> — priorities: <list>", subagent_type="search")`
 4. If research found new techniques → re-run phase 8
@@ -228,7 +228,7 @@ If NO triggers are true → skip Phase 9.
 ### Phase 10: Evidence Capture
 
 ```bash
-bash $HOME/swarm/scripts/tools/phase-capture.sh <domain>
+bash $HOME/openswarm/scripts/tools/phase-capture.sh <domain>
 ```
 Then dispatch: `task("Capture evidence for <domain>", subagent_type="capture")`
 → Mark Phase 10 complete, Phase 11 in_progress.
@@ -241,14 +241,14 @@ Each finding gets a `poc-report.md` in its evidence directory, pre-filled with a
 ### Phase 11: Validation
 
 ```bash
-bash $HOME/swarm/scripts/tools/phase-validate.sh <domain>
+bash $HOME/openswarm/scripts/tools/phase-validate.sh <domain>
 ```
 Then dispatch: `task("Validate findings for <domain>", subagent_type="validate")`
 → Mark Phase 11 complete, Phase 12 in_progress.
 
 After validation, regenerate PoC reports with updated evidence:
 ```bash
-bash $HOME/swarm/scripts/generate_poc_report.sh <engagement-id> all --domain <domain>
+bash $HOME/openswarm/scripts/generate_poc_report.sh <engagement-id> all --domain <domain>
 ```
 
 This overwrites each `poc-report.md` with validated PoC output and latest evidence.
@@ -256,7 +256,7 @@ This overwrites each `poc-report.md` with validated PoC output and latest eviden
 ### Phase 12: Report
 
 ```bash
-bash $HOME/swarm/scripts/tools/phase-report.sh <domain>
+bash $HOME/openswarm/scripts/tools/phase-report.sh <domain>
 ```
 
 Then dispatch:
@@ -283,9 +283,9 @@ Include from coverage matrix: total agents dispatched, findings per category, an
 
 ## Recovery
 
-If a phase fails mid-run, re-run that phase's script (`bash $HOME/swarm/scripts/tools/phase-<name>.sh <domain>`), then continue with the next phase's script. (Optional: `bash $HOME/swarm/scripts/pipeline.sh <domain> <failed-phase> 12` re-runs the remainder in one shot.)
+If a phase fails mid-run, re-run that phase's script (`bash $HOME/openswarm/scripts/tools/phase-<name>.sh <domain>`), then continue with the next phase's script. (Optional: `bash $HOME/openswarm/scripts/pipeline.sh <domain> <failed-phase> 12` re-runs the remainder in one shot.)
 
 If Phase 6 was interrupted (API error, timeout, token limit):
 1. Re-read the dispatch list: `cat $RECON_BASE/<domain>/hunt/dispatch_list.json`
 2. Re-dispatch only the agents that were missed or failed (same `task()` loop as Phase 6 Part B step 5)
-3. Verify: `bash $HOME/swarm/scripts/findings.sh stats <engagement_id>` — check findings per category
+3. Verify: `bash $HOME/openswarm/scripts/findings.sh stats <engagement_id>` — check findings per category
