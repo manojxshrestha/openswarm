@@ -91,7 +91,7 @@ This agent provides **orchestration and dispatch** only. For the full methodolog
 
 | Resource | Location |
 |----------|----------|
-| Skill (dispatch tables, phases, rules) | `skills/bug-bounty/SKILL.md` — load via `skill()` tool |
+| Skill (dispatch tables, phases, rules) | `skills/bug-bounty/SKILL.md` — load as first step |
 | Methodology (full encyclopedia) | `docs/methodology.md` |
 | 12-phase pipeline | `docs/pipeline.md` |
 | WSTG test cases | `get_wstg_test(test_id)` |
