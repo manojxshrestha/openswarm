@@ -291,10 +291,10 @@ openswarm-browser \
 
 ## Validation
 
-✅ DOM Clobbering: HTML injection overwrites app variable, changes behavior
-✅ PostMessage: `event.data` contains session token or sensitive data from target
-✅ CSS exfil: HTTP request received for each correct token character
-✅ SW abuse: service worker registered, fetch events intercepted
+- ✅ **DOM Clobbering:** HTML injection overwrites app variable, changes behavior
+- ✅ **PostMessage:** `event.data` contains session token or sensitive data from target
+- ✅ **CSS exfil:** HTTP request received for each correct token character
+- ✅ **SW abuse:** service worker registered, fetch events intercepted
 
 **Severity:**
 - PostMessage session theft: High/Critical
