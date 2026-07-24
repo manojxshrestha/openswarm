@@ -107,7 +107,7 @@ If page reflects template error / executes command → critical. Stop and report
 | Aria Operations | `admin` | `vmware` (legacy) |
 | Workspace ONE | `admin` | `<set>` |
 
-⚠ **Do not spray vCenter — `administrator@vsphere.local` has VERY low lockout threshold** (often 3 attempts → 60s lockout, configurable to permanent). One attempt with high-confidence guess only. Use creds discovered in breach corpora.
+- ⚠ **Do not spray vCenter — `administrator@vsphere.local` has VERY low lockout threshold** (often 3 attempts → 60s lockout, configurable to permanent). One attempt with high-confidence guess only. Use creds discovered in breach corpora.
 
 ---
 

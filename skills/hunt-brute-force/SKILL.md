@@ -253,9 +253,9 @@ hydra -l admin@target.com -P ~/wordlists/top-1000.txt $TARGET \
 
 ## Validation
 
-✅ OTP brute: 100 attempts submitted without lockout, response differs at valid code
-✅ Enumeration: clearly different response for valid vs invalid accounts
-✅ Rate limit bypass: X-Forwarded-For header rotation bypasses IP-based rate limit
+- ✅ OTP brute: 100 attempts submitted without lockout, response differs at valid code
+- ✅ Enumeration: clearly different response for valid vs invalid accounts
+- ✅ Rate limit bypass: X-Forwarded-For header rotation bypasses IP-based rate limit
 
 **Severity:**
 - No rate limit on OTP/MFA: High/Critical

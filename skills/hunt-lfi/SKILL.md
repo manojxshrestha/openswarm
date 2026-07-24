@@ -202,8 +202,8 @@ dotdotpwn.pl -m http -h $TARGET -o unix
 
 ## Validation
 
-✅ Confirmed LFI: You see content of /etc/passwd or other target file in response
-✅ Confirmed RCE chain: `id` / `whoami` output visible in response
+- ✅ Confirmed LFI: You see content of /etc/passwd or other target file in response
+- ✅ Confirmed RCE chain: `id` / `whoami` output visible in response
 
 **Severity:**
 - File read only (non-secret): Medium

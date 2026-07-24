@@ -323,15 +323,15 @@ curl -s https://target.com/.well-known/jwks.json | jq .
 
 ## Validation
 
-✅ **Confirmed bypass:** Forged token returns 200 with admin/other user's data
+- ✅ **Confirmed bypass:** Forged token returns 200 with admin/other user's data
 
-✅ **Confirmed confusion:** Server accepts HS256-signed token using public key as secret
+- ✅ **Confirmed confusion:** Server accepts HS256-signed token using public key as secret
 
-✅ **Confirmed none bypass:** Unsigned token with empty signature string is accepted
+- ✅ **Confirmed none bypass:** Unsigned token with empty signature string is accepted
 
-✅ **Confirmed kid injection:** Response varies based on injected kid value (SQL error, different data)
+- ✅ **Confirmed kid injection:** Response varies based on injected kid value (SQL error, different data)
 
-✅ **Confirmed weak secret:** hashcat cracks the signing secret from a valid token
+- ✅ **Confirmed weak secret:** hashcat cracks the signing secret from a valid token
 
 ### Severity assessment
 

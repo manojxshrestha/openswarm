@@ -206,9 +206,9 @@ curl -s "https://$TARGET/api/file?path=/proc/self/cwd"       # working directory
 
 ## Validation
 
-✅ Prototype pollution: key appears in subsequent API responses without being sent
-✅ RCE chain: OOB callback received OR `id` output in response
-✅ Trust proxy: spoofed IP accepted, bypasses rate limit or allowlist
+- ✅ Prototype pollution: key appears in subsequent API responses without being sent
+- ✅ RCE chain: OOB callback received OR `id` output in response
+- ✅ Trust proxy: spoofed IP accepted, bypasses rate limit or allowlist
 
 **Severity:**
 - Prototype pollution → RCE: Critical

@@ -241,13 +241,13 @@ ffuf -u "https://target.com/api/fetch?url=FUZZ" -w cloud_metadata_paths.txt -fc 
 
 ## Validation
 
-✅ **Confirmed SSRF to metadata:** Response contains `"Code" : "Success"` with `AccessKeyId` field
+- ✅ **Confirmed SSRF to metadata:** Response contains `"Code" : "Success"` with `AccessKeyId` field
 
-✅ **Confirmed IAM key validity:** `aws sts get-caller-identity` returns an ARN
+- ✅ **Confirmed IAM key validity:** `aws sts get-caller-identity` returns an ARN
 
-✅ **Confirmed GCP token:** Response contains `"access_token"` and `"token_type": "Bearer"`
+- ✅ **Confirmed GCP token:** Response contains `"access_token"` and `"token_type": "Bearer"`
 
-✅ **Confirmed K8s token:** `/api/v1/namespaces` returns namespace list
+- ✅ **Confirmed K8s token:** `/api/v1/namespaces` returns namespace list
 
 ### Severity assessment
 

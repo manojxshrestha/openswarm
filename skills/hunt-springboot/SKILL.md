@@ -199,10 +199,10 @@ curl -s "https://$TARGET/jolokia/exec/com.sun.management:type=DiagnosticCommand/
 
 ## Validation
 
-✅ Heap dump: strings command extracts readable passwords/tokens from .hprof file
-✅ Actuator/env: secrets visible in JSON response
-✅ SpEL: arithmetic expression evaluates (7*7=49) or OOB callback received
-✅ H2 console: SQL executed, `id` output returned
+- ✅ Heap dump: strings command extracts readable passwords/tokens from .hprof file
+- ✅ Actuator/env: secrets visible in JSON response
+- ✅ SpEL: arithmetic expression evaluates (7*7=49) or OOB callback received
+- ✅ H2 console: SQL executed, `id` output returned
 
 **Severity:**
 - Heapdump with credentials: Critical

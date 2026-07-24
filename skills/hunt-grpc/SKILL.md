@@ -201,9 +201,9 @@ grpcui -plaintext $TARGET:50051
 
 ## Validation
 
-✅ Reflection: `grpcurl list` returns service catalog without auth
-✅ No auth: method returns data without authentication metadata
-✅ IDOR: different user_id values return different users' data
+- ✅ Reflection: `grpcurl list` returns service catalog without auth
+- ✅ No auth: method returns data without authentication metadata
+- ✅ IDOR: different user_id values return different users' data
 
 **Severity:**
 - Admin method no auth: Critical

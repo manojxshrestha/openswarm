@@ -177,10 +177,10 @@ Use direct `navigate`/`extract` commands when no AI agent is needed. Use the AI 
 
 ## Validation
 
-✅ Session fixation: pre-set session ID gives authenticated access after victim login
-✅ No logout invalidation: old session token returns 200 after logout
-✅ Password change: old session survives password change, still returns user data
-✅ Predictable: sequential or timestamp-based tokens confirmed
+- ✅ Session fixation: pre-set session ID gives authenticated access after victim login
+- ✅ No logout invalidation: old session token returns 200 after logout
+- ✅ Password change: old session survives password change, still returns user data
+- ✅ Predictable: sequential or timestamp-based tokens confirmed
 
 **Severity:**
 - Session fixation → admin access: Critical/High

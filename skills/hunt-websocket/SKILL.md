@@ -225,9 +225,9 @@ openswarm-browser \
 
 ## Validation
 
-✅ CSWSH: PoC HTML on evil.com receives victim's WS messages via browser auto-send cookies
-✅ No auth: WS message processed without valid session
-✅ Channel bypass: received messages from another user's private channel
+- ✅ CSWSH: PoC HTML on evil.com receives victim's WS messages via browser auto-send cookies
+- ✅ No auth: WS message processed without valid session
+- ✅ Channel bypass: received messages from another user's private channel
 
 **Severity:**
 - CSWSH → session data theft: High

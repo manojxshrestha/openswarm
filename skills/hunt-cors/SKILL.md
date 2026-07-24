@@ -176,8 +176,8 @@ Use direct `navigate`/`extract` commands when no AI agent is needed. Use the AI 
 
 ## Validation
 
-✅ Confirmed: `Access-Control-Allow-Origin` echoes attacker origin AND `Access-Control-Allow-Credentials: true`
-✅ PoC: JavaScript on attacker domain reads authenticated API response with victim's data
+- ✅ Confirmed: `Access-Control-Allow-Origin` echoes attacker origin AND `Access-Control-Allow-Credentials: true`
+- ✅ PoC: JavaScript on attacker domain reads authenticated API response with victim's data
 
 **Severity:**
 - Reflects any origin + credentials + sensitive data: High

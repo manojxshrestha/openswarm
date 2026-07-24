@@ -238,10 +238,10 @@ trufflehog docker --image TARGET_ORG/TARGET_IMAGE:latest 2>/dev/null
 
 ## Validation
 
-✅ Jenkins: Groovy `"id".execute().text` returns `uid=xxx`
-✅ Actions injection: COLLAB receives `GITHUB_TOKEN` from malicious PR
-✅ Terraform state: JSON file contains resource passwords/API keys in plaintext
-✅ Docker image: layer inspection or trufflehog reveals embedded secrets
+- ✅ Jenkins: Groovy `"id".execute().text` returns `uid=xxx`
+- ✅ Actions injection: COLLAB receives `GITHUB_TOKEN` from malicious PR
+- ✅ Terraform state: JSON file contains resource passwords/API keys in plaintext
+- ✅ Docker image: layer inspection or trufflehog reveals embedded secrets
 
 **Severity:**
 - Jenkins script console: Critical

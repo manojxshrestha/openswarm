@@ -231,7 +231,7 @@ Look for:
 | F5 Big-IP | admin | admin | Common alternate |
 | SonicWall | admin | password | Factory |
 
-⚠ Most enterprise targets have changed these. Test ≤2 attempts per account to avoid lockout.
+- ⚠ Most enterprise targets have changed these. Test ≤2 attempts per account to avoid lockout.
 
 ---
 

@@ -364,10 +364,10 @@ trufflehog filesystem /tmp/repo/
 
 ## Validation
 
-✅ Source map: reconstructed TypeScript source contains API endpoints or hardcoded secrets
-✅ Swagger: JSON contains internal endpoints not visible in UI
-✅ .git exposed: git-dumper successfully clones repo, secrets in history
-✅ .env exposed: DATABASE_URL, API_KEY, SECRET_KEY visible in plaintext
+- ✅ Source map: reconstructed TypeScript source contains API endpoints or hardcoded secrets
+- ✅ Swagger: JSON contains internal endpoints not visible in UI
+- ✅ .git exposed: git-dumper successfully clones repo, secrets in history
+- ✅ .env exposed: DATABASE_URL, API_KEY, SECRET_KEY visible in plaintext
 
 **Severity:**
 - .env with credentials: Critical

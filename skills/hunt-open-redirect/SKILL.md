@@ -193,8 +193,8 @@ Use direct `navigate`/`extract` commands when no AI agent is needed. Use the AI 
 
 ## Validation
 
-✅ Location header in response points to evil.com (your controlled domain)
-✅ Browser follows redirect to attacker-controlled page
+- ✅ Location header in response points to evil.com (your controlled domain)
+- ✅ Browser follows redirect to attacker-controlled page
 
 **Severity:**
 - Redirect alone: Low (most programs)

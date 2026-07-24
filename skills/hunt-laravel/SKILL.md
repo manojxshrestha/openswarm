@@ -213,10 +213,10 @@ php phpggc Laravel/RCE5 system 'id' | base64
 
 ## Validation
 
-✅ Ignition RCE: `id` command output returned in response
-✅ Telescope: API responses contain DB queries with credentials or user tokens
-✅ APP_KEY: Forged session cookie accepted, returns another user's profile
-✅ Mass assignment: `is_admin: true` accepted, account now has admin privileges
+- ✅ Ignition RCE: `id` command output returned in response
+- ✅ Telescope: API responses contain DB queries with credentials or user tokens
+- ✅ APP_KEY: Forged session cookie accepted, returns another user's profile
+- ✅ Mass assignment: `is_admin: true` accepted, account now has admin privileges
 
 **Severity:**
 - Ignition RCE: Critical

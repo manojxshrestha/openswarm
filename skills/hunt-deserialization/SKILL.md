@@ -160,8 +160,8 @@ git clone https://github.com/pimps/JNDI-Exploit-Kit
 
 ## Validation
 
-✅ DNS/HTTP callback from COLLAB host: blind deserialization confirmed
-✅ Command output in response: full RCE confirmed
+- ✅ DNS/HTTP callback from COLLAB host: blind deserialization confirmed
+- ✅ Command output in response: full RCE confirmed
 
 **Severity:** Almost always **Critical** — RCE with server process privileges.
 - CVSS 3.1: Critical (9.8 AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H) — RCE via deserialization

@@ -174,9 +174,9 @@ curl "https://$TARGET/fetch?url=gopher://127.0.0.1:6379/_*1%0d%0a%248%0d%0aflush
 
 ## Validation
 
-✅ Auth bypass: logged in without valid credentials, received valid session token
-✅ Data dump: returned users/documents you shouldn't have access to
-✅ Blind injection: confirmed via time-delay (>4 seconds consistent)
+- ✅ Auth bypass: logged in without valid credentials, received valid session token
+- ✅ Data dump: returned users/documents you shouldn't have access to
+- ✅ Blind injection: confirmed via time-delay (>4 seconds consistent)
 
 **Severity:**
 - Auth bypass as admin: Critical

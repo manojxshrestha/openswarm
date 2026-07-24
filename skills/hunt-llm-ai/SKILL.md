@@ -313,15 +313,15 @@ curl -s -X POST https://target.com/api/chat \
 
 ## Validation
 
-✅ **Confirmed injection:** AI output contains content from your injected instruction
+- ✅ **Confirmed injection:** AI output contains content from your injected instruction
 
-✅ **Confirmed system prompt leak:** Response contains operational instructions not part of your input
+- ✅ **Confirmed system prompt leak:** Response contains operational instructions not part of your input
 
-✅ **Confirmed SSRF via agent:** Response contains content from `169.254.169.254` or internal host
+- ✅ **Confirmed SSRF via agent:** Response contains content from `169.254.169.254` or internal host
 
-✅ **Confirmed exfil:** Your listener receives a callback with target data
+- ✅ **Confirmed exfil:** Your listener receives a callback with target data
 
-✅ **Confirmed IDOR:** Account B sees data from Account A's session
+- ✅ **Confirmed IDOR:** Account B sees data from Account A's session
 
 ### Severity assessment
 

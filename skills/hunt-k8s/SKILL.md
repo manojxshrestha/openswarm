@@ -208,10 +208,10 @@ curl -sk "https://$TARGET:8443/api/v1/namespace/default/pod" | head -5
 
 ## Validation
 
-✅ API anon: `kubectl get pods` works without credentials
-✅ Kubelet: command output returned from `/exec` endpoint
-✅ etcd: K8s secret values (tokens, passwords) readable
-✅ docker.sock: container list returned, privileged container creation succeeds
+- ✅ API anon: `kubectl get pods` works without credentials
+- ✅ Kubelet: command output returned from `/exec` endpoint
+- ✅ etcd: K8s secret values (tokens, passwords) readable
+- ✅ docker.sock: container list returned, privileged container creation succeeds
 
 **Severity:**
 - All findings above: Critical

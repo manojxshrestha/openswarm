@@ -204,9 +204,9 @@ Use direct `navigate`/`extract` commands when no AI agent is needed. Use the AI 
 
 ## Validation
 
-✅ Password reset: evil.com appears in reset URL in your own test account's email
-✅ Cache poison: fresh browser receives response with attacker-controlled content
-✅ SSRF: cloud metadata or internal service response returned
+- ✅ Password reset: evil.com appears in reset URL in your own test account's email
+- ✅ Cache poison: fresh browser receives response with attacker-controlled content
+- ✅ SSRF: cloud metadata or internal service response returned
 
 **Severity:**
 - Password reset → ATO for any user: High/Critical

@@ -234,9 +234,9 @@ curl -s "https://dmarcian.com/dmarc-inspector/?domain=$TARGET" 2>/dev/null
 
 ## Validation
 
-✅ SPF spoofing: swaks or sendmail can send email as @target.com without authentication
-✅ AXFR: zone transfer returns internal hostnames and IPs
-✅ HSTS missing: HTTP request to auth domain returns 200 (no redirect to HTTPS)
+- ✅ SPF spoofing: swaks or sendmail can send email as @target.com without authentication
+- ✅ AXFR: zone transfer returns internal hostnames and IPs
+- ✅ HSTS missing: HTTP request to auth domain returns 200 (no redirect to HTTPS)
 
 **Severity:**
 - Missing DMARC + spoofing confirmed: Medium-High (most programs)

@@ -74,7 +74,7 @@ curl -sk -X POST "https://<tenant>.okta.com/api/v1/authn" \
 #   200 + "status":"SUCCESS" → full auth (rare in modern setups)
 ```
 
-⚠ Okta has hardened against direct user-existence enum via `/api/v1/authn` — error message is typically uniform "Authentication failed". User enumeration via this endpoint is unreliable in 2024+.
+- ⚠ Okta has hardened against direct user-existence enum via `/api/v1/authn` — error message is typically uniform "Authentication failed". User enumeration via this endpoint is unreliable in 2024+.
 
 ### Method 2 — `/api/v1/users/me/factors` timing
 Some flows expose user existence via response time differential. Less reliable than M365 OneDrive technique.
@@ -175,7 +175,7 @@ Discipline:
 
 If a valid password is obtained and `push` factor is available, the classic attack: hammer the push factor until the user accepts out of fatigue.
 
-⚠ **OUT OF SCOPE in most red-team engagements** (counts as social engineering / phishing — e.g. phishing was explicitly OOS for authorized-engagement). Document the vector existence but do not execute without explicit sign-off.
+- ⚠ **OUT OF SCOPE in most red-team engagements** (counts as social engineering / phishing — e.g. phishing was explicitly OOS for authorized-engagement). Document the vector existence but do not execute without explicit sign-off.
 
 ### Detection-only check (does target allow it?)
 ```bash

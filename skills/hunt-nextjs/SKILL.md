@@ -204,10 +204,10 @@ if m:
 
 ## Validation
 
-✅ Server Action: action executes without valid session, returns data or mutates state
-✅ SSRF: DNS/HTTP callback received from `/_next/image` SSRF
-✅ Middleware bypass: 200 response on protected route without auth cookie
-✅ Data leak: `__NEXT_DATA__` contains non-public secrets or other users' PII
+- ✅ Server Action: action executes without valid session, returns data or mutates state
+- ✅ SSRF: DNS/HTTP callback received from `/_next/image` SSRF
+- ✅ Middleware bypass: 200 response on protected route without auth cookie
+- ✅ Data leak: `__NEXT_DATA__` contains non-public secrets or other users' PII
 
 **Severity:**
 - Server Action auth bypass → data mutation: High/Critical

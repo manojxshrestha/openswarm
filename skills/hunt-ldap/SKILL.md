@@ -156,9 +156,9 @@ curl -s -X POST https://$TARGET/api/directory/search \
 
 ## Validation
 
-✅ Auth bypass: logged in without correct credentials via LDAP injection
-✅ AD enumeration: able to list users/groups from directory
-✅ XPath bypass: authentication succeeded with `' or '1'='1` payload
+- ✅ Auth bypass: logged in without correct credentials via LDAP injection
+- ✅ AD enumeration: able to list users/groups from directory
+- ✅ XPath bypass: authentication succeeded with `' or '1'='1` payload
 
 **Severity:**
 - Auth bypass as admin: Critical
