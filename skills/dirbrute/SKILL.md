@@ -345,7 +345,7 @@ Output base: `${RECON_BASE}/<domain>/directories/`
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
 | `RECON_BASE` | Yes | — | Base directory for all recon output. Must be set in `_env.sh` |
-| `SWARM_ROOT` | No | auto-detected | Project root directory |
+| `OPENSWARM_ROOT` | No | auto-detected | Project root directory |
 
 ### Dependencies
 

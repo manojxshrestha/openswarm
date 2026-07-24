@@ -52,7 +52,7 @@ _SERVER_DIR = Path(__file__).parent
 _REPO_ROOT = _SERVER_DIR.parent
 _ENGAGEMENTS_DIR = _REPO_ROOT / "engagements"
 
-HEADLESS_DEFAULT = os.environ.get("SWARM_BROWSER_HEADLESS", "true").lower() == "true"
+HEADLESS_DEFAULT = os.environ.get("OPENSWARM_BROWSER_HEADLESS", "true").lower() == "true"
 
 # --- Chromium process management (same pattern as browser_driver.py) ---
 
@@ -62,7 +62,7 @@ if os.path.isdir(_LIB_PATH):
     if _LIB_PATH not in existing:
         os.environ["LD_LIBRARY_PATH"] = f"{_LIB_PATH}:{existing}" if existing else _LIB_PATH
 
-CDP_PORT = int(os.environ.get("SWARM_CDP_PORT", "9222"))
+CDP_PORT = int(os.environ.get("OPENSWARM_CDP_PORT", "9222"))
 STATE_FILE = "/tmp/browser-use-backend-state.json"
 
 
@@ -715,7 +715,7 @@ def browser_auto_auth(
         engagement_id: The engagement identifier
         url: The signup/login page URL
         email: Optional email override (auto-generated if empty)
-        headless: Whether to run headless (defaults to SWARM_BROWSER_HEADLESS env or true)
+        headless: Whether to run headless (defaults to OPENSWARM_BROWSER_HEADLESS env or true)
     """
     from urllib.parse import urlparse
 

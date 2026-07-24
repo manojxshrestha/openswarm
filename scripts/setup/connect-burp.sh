@@ -57,12 +57,12 @@ start_wstg_server() {
   fi
   info "Starting Swarm WSTG MCP server (background)..."
   nohup bash -c "cd '$DST/server' && UV_PROJECT_ENVIRONMENT=venv WSTG_TRANSPORT=sse exec uv run server.py" \
-    > "$HOME/.swarm/server.log" 2>&1 < /dev/null &
+    > "$HOME/.openswarm/server.log" 2>&1 < /dev/null &
   sleep 2
   if kill -0 $! 2>/dev/null; then
     ok "WSTG server started (PID $!)"
   else
-    warn "WSTG server failed — check: cat ~/.swarm/server.log"
+    warn "WSTG server failed — check: cat ~/.openswarm/server.log"
   fi
 }
 
@@ -340,12 +340,12 @@ PYEOF
 # ── Step 6: Restart WSTG server ──────────────────────────────────────────────
 info "Starting Swarm WSTG MCP server (background)..."
 nohup bash -c "cd '$DST/server' && UV_PROJECT_ENVIRONMENT=venv WSTG_TRANSPORT=sse exec uv run server.py" \
-  > "$HOME/.swarm/server.log" 2>&1 < /dev/null &
+  > "$HOME/.openswarm/server.log" 2>&1 < /dev/null &
 sleep 2
 if kill -0 $! 2>/dev/null; then
   ok "WSTG server started (PID $!)"
 else
-  warn "WSTG server failed — check: cat ~/.swarm/server.log"
+  warn "WSTG server failed — check: cat ~/.openswarm/server.log"
 fi
 
 # ── Done ──────────────────────────────────────────────────────────────────────

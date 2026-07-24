@@ -48,7 +48,7 @@ if os.path.isdir(_lib_path):
     if _lib_path not in existing:
         os.environ["LD_LIBRARY_PATH"] = f"{_lib_path}:{existing}" if existing else _lib_path
 
-CDP_PORT = int(os.environ.get("SWARM_CDP_PORT", "9222"))
+CDP_PORT = int(os.environ.get("OPENSWARM_CDP_PORT", "9222"))
 STATE_FILE = "/tmp/browser-use-backend-state.json"
 
 

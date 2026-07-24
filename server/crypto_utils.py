@@ -1,8 +1,8 @@
 """Fernet encryption for credential secrets at rest.
 
 Key resolution priority (highest to lowest):
-1. SWARM_ENCRYPTION_KEY env var (raw base64-encoded Fernet key)
-2. SWARM_ENCRYPTION_KEY_PATH env var (path to key file)
+1. OPENSWARM_ENCRYPTION_KEY env var (raw base64-encoded Fernet key)
+2. OPENOPENSWARM_ENCRYPTION_KEY_PATH env var (path to key file)
 3. Default: data/encryption.key alongside the findings database
 """
 
@@ -24,7 +24,7 @@ except ImportError:
 
 
 def _get_key_path() -> Path:
-    env_path = os.environ.get("SWARM_ENCRYPTION_KEY_PATH")
+    env_path = os.environ.get("OPENOPENSWARM_ENCRYPTION_KEY_PATH")
     if env_path:
         p = Path(env_path)
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -35,14 +35,14 @@ def _get_key_path() -> Path:
 
 
 def _load_or_create_key() -> bytes:
-    env_key = os.environ.get("SWARM_ENCRYPTION_KEY")
+    env_key = os.environ.get("OPENSWARM_ENCRYPTION_KEY")
     if env_key:
         try:
             key = env_key.encode()
             Fernet(key)
             return key
         except Exception as e:
-            logger.warning("SWARM_ENCRYPTION_KEY is invalid, falling back to file: %s", e)
+            logger.warning("OPENSWARM_ENCRYPTION_KEY is invalid, falling back to file: %s", e)
 
     key_path = _get_key_path()
     if key_path.exists():

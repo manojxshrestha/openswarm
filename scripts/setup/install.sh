@@ -21,8 +21,8 @@
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-BACKUP_DIR="$HOME/.swarm/backups/$(date +%Y%m%d-%H%M%S)"
-LOG_FILE="$HOME/.swarm/install.log"
+BACKUP_DIR="$HOME/.openswarm/backups/$(date +%Y%m%d-%H%M%S)"
+LOG_FILE="$HOME/.openswarm/install.log"
 
 # ── Parse flags ──────────────────────────────────────────────────────────────
 QUICK=false
@@ -40,7 +40,7 @@ err(){  echo -e "${R}[✗]${N} $*"; }
 info(){ echo -e "${C}[*]${N} $*"; }
 header(){ echo -e "\n${BOLD}${B}════════════════════════════════════════${N}"; echo -e "${BOLD}$*${N}"; echo -e "${B}════════════════════════════════════════${N}"; }
 
-mkdir -p "$HOME/.swarm" "$HOME/.config/opencode"
+mkdir -p "$HOME/.openswarm" "$HOME/.config/opencode"
 exec > >(tee -a "$LOG_FILE") 2>&1
 
 # ── Platform detection ──────────────────────────────────────────────────────
@@ -642,8 +642,8 @@ if [ -d "$REPO_DIR/.opencode/commands" ]; then
 fi
 
 # Skills symlink (for manual browsing)
-SWARM_SKILLS="$HOME/.swarm/skills"
-mkdir -p "$HOME/.swarm"
+SWARM_SKILLS="$HOME/.openswarm/skills"
+mkdir -p "$HOME/.openswarm"
 [ -L "$SWARM_SKILLS" ] && rm "$SWARM_SKILLS"
 ln -s "$REPO_DIR/skills" "$SWARM_SKILLS"
 ok "Skills linked at $SWARM_SKILLS"
@@ -769,16 +769,16 @@ SHELL_RC="$(detect_shell_rc)"
 SWARM_MARKER="# --- Swarm config ---"
 ALIASES="
 $SWARM_MARKER
-export SWARM_HOME=\"$REPO_DIR\"
+export OPENOPENSWARM_HOME=\"$REPO_DIR\"
 export PATH="\$HOME/.opencode/bin:\$HOME/go/bin:\$HOME/.local/bin:\$PATH"
-alias swarm='cd \$SWARM_HOME'
-alias swarm-server='cd \$SWARM_HOME/server && UV_PROJECT_ENVIRONMENT=venv uv run server.py'
-alias swarm-browser-use='\$SWARM_HOME/server/venv/bin/python \$SWARM_HOME/server/browser_use_backend.py'
-alias swarm-update='cd \$SWARM_HOME && git pull'
-alias swarm-recon='bash \$SWARM_HOME/scripts/tools/auto_recon.sh'
-alias connect-burp='bash \$SWARM_HOME/scripts/connect-burp.sh'
+alias openswarm='cd \$OPENSWARM_HOME'
+alias openswarm-server='cd \$OPENSWARM_HOME/server && UV_PROJECT_ENVIRONMENT=venv uv run server.py'
+alias openswarm-browser-use='\$OPENSWARM_HOME/server/venv/bin/python \$OPENSWARM_HOME/server/browser_use_backend.py'
+alias openswarm-update='cd \$OPENSWARM_HOME && git pull'
+alias openswarm-recon='bash \$OPENSWARM_HOME/scripts/tools/auto_recon.sh'
+alias connect-burp='bash \$OPENSWARM_HOME/scripts/connect-burp.sh'
 # full-hunt removed — legacy auto-scan script. Use AI-driven pipeline instead.
-alias swarm-browser='\$SWARM_HOME/.venv/bin/python \$SWARM_HOME/scripts/browser_driver.py'
+alias openswarm-browser='\$OPENSWARM_HOME/.venv/bin/python \$OPENSWARM_HOME/scripts/browser_driver.py'
 "
 
 if [ -n "$SHELL_RC" ]; then
@@ -881,7 +881,7 @@ echo -e "${BOLD}${G}
   ║          Swarm Installation Complete!                 ║
   ╚══════════════════════════════════════════════════════╝${N}"
 echo ""
-echo "  Commands:   swarm, swarm-server, swarm-update, swarm-recon, swarm-browser"
+echo "  Commands:   openswarm, swarm-server, swarm-update, swarm-recon, swarm-browser"
 echo "  OpenCode:   opencode  (launches with Swarm pre-configured)"
   echo "  Agents:     87 OpenCode agents"
   echo "  Tools:      $($QUICK && echo 'skipped (re-run without --quick)' || echo '25 essential tools')"

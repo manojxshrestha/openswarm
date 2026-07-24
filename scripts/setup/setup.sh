@@ -26,8 +26,8 @@ set -euo pipefail
 
 DST="$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd | tr -d '\n')"
 OPENCODE_CONFIG="$HOME/.config/opencode/opencode.json"
-BACKUP_DIR="$HOME/.swarm/backups/$(date +%Y%m%d-%H%M%S)"
-LOG_FILE="$HOME/.swarm/install.log"
+BACKUP_DIR="$HOME/.openswarm/backups/$(date +%Y%m%d-%H%M%S)"
+LOG_FILE="$HOME/.openswarm/install.log"
 
 # ── Color output ──────────────────────────────────────────────────────────────
 R='\033[0;31m'; G='\033[0;32m'; Y='\033[1;33m'; B='\033[0;34m'; C='\033[0;36m'; N='\033[0m'; BOLD='\033[1m'
@@ -37,7 +37,7 @@ err(){  echo -e "${R}[✗]${N} $*"; }
 info(){ echo -e "${C}[*]${N} $*"; }
 header(){ echo -e "\n${BOLD}${B}════════════════════════════════════════${N}"; echo -e "${BOLD}$*${N}"; echo -e "${B}════════════════════════════════════════${N}"; }
 
-mkdir -p "$HOME/.swarm" "$HOME/.config/opencode"
+mkdir -p "$HOME/.openswarm" "$HOME/.config/opencode"
 
 exec > >(tee -a "$LOG_FILE") 2>&1
 
@@ -263,8 +263,8 @@ if [ -d "$DST/.opencode/commands" ]; then
 fi
 
 # Skills symlink (for manual browse)
-SKILLS_LINK="$HOME/.swarm/skills"
-mkdir -p "$HOME/.swarm"
+SKILLS_LINK="$HOME/.openswarm/skills"
+mkdir -p "$HOME/.openswarm"
 [ -L "$SKILLS_LINK" ] && rm "$SKILLS_LINK"
 ln -s "$DST/skills" "$SKILLS_LINK"
 
@@ -303,16 +303,16 @@ SHELL_RC="$(detect_shell_rc)"
 SWARM_CONFIG_MARKER="# --- Swarm config ---"
 ALIASES="
 $SWARM_CONFIG_MARKER
-export SWARM_HOME=\"$DST\"
+export OPENOPENSWARM_HOME=\"$DST\"
 export PATH="\$HOME/.opencode/bin:\$HOME/go/bin:\$HOME/.local/bin:\$PATH"
-alias swarm='cd \$SWARM_HOME'
-alias swarm-server='cd \$SWARM_HOME/server && UV_PROJECT_ENVIRONMENT=venv uv run server.py'
-alias swarm-browser-use='\$SWARM_HOME/server/venv/bin/python \$SWARM_HOME/server/browser_use_backend.py'
-alias swarm-update='cd \$SWARM_HOME && git pull'
-alias swarm-recon='bash \$SWARM_HOME/scripts/tools/auto_recon.sh'
-alias connect-burp='bash \$SWARM_HOME/scripts/connect-burp.sh'
+alias openswarm='cd \$OPENSWARM_HOME'
+alias openswarm-server='cd \$OPENSWARM_HOME/server && UV_PROJECT_ENVIRONMENT=venv uv run server.py'
+alias openswarm-browser-use='\$OPENSWARM_HOME/server/venv/bin/python \$OPENSWARM_HOME/server/browser_use_backend.py'
+alias openswarm-update='cd \$OPENSWARM_HOME && git pull'
+alias openswarm-recon='bash \$OPENSWARM_HOME/scripts/tools/auto_recon.sh'
+alias connect-burp='bash \$OPENSWARM_HOME/scripts/connect-burp.sh'
 # full-hunt removed — legacy auto-scan script. Use AI-driven pipeline instead.
-alias swarm-browser='\$SWARM_HOME/.venv/bin/python \$SWARM_HOME/scripts/browser_driver.py'
+alias openswarm-browser='\$OPENSWARM_HOME/.venv/bin/python \$OPENSWARM_HOME/scripts/browser_driver.py'
 "
 
 if [ -n "$SHELL_RC" ]; then
@@ -373,13 +373,13 @@ echo -e "${BOLD}${G}
   ╚══════════════════════════════════════════════════════╝${N}"
 echo ""
 echo "  Aliases refreshed:"
-echo "    swarm              — cd to project root"
-echo "    swarm-server       — Start the WSTG MCP server"
-echo "    swarm-recon        — Run auto_recon.sh"
+echo "    openswarm              — cd to project root"
+echo "    openswarm-server — Start the WSTG MCP server"
+echo "    openswarm-recon — Run auto_recon.sh"
 echo "    connect-burp        — Connect/reconnect Burp MCP bridge"
 # echo "    full-hunt <target>  — (removed — legacy, use AI-driven pipeline)"
-    echo "    swarm-browser      — Run browser_driver.py (legacy headed Chromium CLI)"
-    echo "    swarm-browser-use  — Run browser_use_backend.py (browser-use debug CLI)"
+    echo "    openswarm-browser — Run browser_driver.py (legacy headed Chromium CLI)"
+    echo "    openswarm-browser-use — Run browser_use_backend.py (browser-use debug CLI)"
 echo ""
 echo "  OpenCode:"
 echo "    opencode            — Launch OpenCode with Swarm"

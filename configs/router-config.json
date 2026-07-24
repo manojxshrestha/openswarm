@@ -1,6 +1,6 @@
 {
   "HOST": "0.0.0.0",
-  "APIKEY": "swarm-router-key",
+  "APIKEY": "openswarm-router-key",
   "LOG": true,
   "LOG_LEVEL": "info",
   "NON_INTERACTIVE_MODE": true,
