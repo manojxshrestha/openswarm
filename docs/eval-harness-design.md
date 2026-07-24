@@ -1,107 +1,102 @@
-# Eval Harness — Design Sketch
+# Eval Harness
 
-## Why this comes first
+The eval harness measures the judge/reflection loop's accuracy by running it
+against a labeled set of past findings. It answers one question, repeatably,
+every time a prompt, a gate, or a model changes: **did this change make
+judgment better or worse?**
 
-The judge/reflection loop is only trustworthy if you can measure whether it's
-actually cutting noise versus just adding a second confident-sounding opinion.
-This harness exists to answer one question, repeatably, every time you change
-a prompt, a gate, or a model: **did this change make judgment better or worse?**
+## Data source
 
-Without it, "the judge loop helped" is a guess — exactly the failure mode you
-flagged eval as fixing for skill/prompt iteration generally. Build this first,
-even in minimal form, then build the judge loop against it.
+Labeled cases are exported from the findings SQLite database via
+`scripts/tools/export_eval_cases.py`. Two label sources are supported:
 
-## Data source — you likely already have this
+| Label | Source | Meaning |
+|---|---|---|
+| `true_positive` | `program_outcome = 'accepted'` | Program accepted the finding |
+| `true_negative` | `triage_verdict IN ('KILL-Q1', 'KILL-Q4')` | Finding was killed for clear invalidity (not real / privileged-only) |
 
-Your `findings_db.py` (7-table SQLite) plus closed-engagement history already
-contains labeled ground truth:
+Findings killed on Q2 (out-of-scope), Q3 (wrong asset), Q5 (known/duplicate),
+or Q7 (never-submit class) are **skipped** — those are scope/policy kills, not
+invalidity signals, and would pollute the confusion matrix.
 
-- Findings that were reported and accepted by the program → **true positive**
-- Findings that hit `KILL` in `triage-validation` (7-Question Gate) → **true negative**
-- Findings marked `DOWNGRADE` → a third class, treat separately (see below)
-- Findings you *didn't* catch but a program later disclosed independently →
-  **false negative** (harder to source — lower priority, skip for v1)
+## Case format
 
-If `findings_export` / `findings_stats` already surface `confidence`,
-`status`, and final disposition per finding, you may not need new
-instrumentation to build the first labeled set — just an export query.
-
-## Minimal schema (v1)
-
-```
-eval_cases/
-  <program>/<finding_id>.json
-```
+Each case is a JSON file at `eval_cases/<program>/<finding_ref>.json`:
 
 ```json
 {
-  "finding_id": "acme-2024-0142",
-  "program": "acme",
+  "finding_id": "FINDING-042",
+  "program": "target-app",
   "vuln_class": "hunt-xss",
   "raw_evidence": {
-    "url": "...",
-    "request": "...",
-    "response": "...",
-    "payload": "..."
+    "url": "https://target.com/page?q=payload",
+    "request": "GET /page?...",
+    "response": "HTTP/1.1 200 OK...",
+    "payload": "q"
   },
-  "gate0_answers": {
-    "attacker_action": "...",
-    "victim_loss": "...",
-    "reproducible": true
-  },
-  "label": "true_positive",   // true_positive | true_negative | downgrade
-  "label_source": "program_accepted",  // or "triage_kill", "manual_review"
+  "gate0_answers": {},
+  "label": "true_positive",
+  "label_source": "program_accepted",
   "notes": "H1 report #1424094, paid $2,400"
 }
 ```
 
-Start with 30-50 cases spread across your highest-volume classes (xss, sqli,
-idor, ssrf) rather than trying to cover all 56 — this is a floor to catch
-regressions, not a comprehensive benchmark.
+Start with 30-50 cases across the highest-volume classes (xss, sqli, idor,
+ssrf) rather than covering all classes. This is a regression floor, not a
+comprehensive benchmark.
 
-## Harness mechanics
+## How the harness works
 
-1. For each case, feed `raw_evidence` (never the label) to the judge under
-   test.
-2. Record the judge's verdict: `PASS | KILL | DOWNGRADE | CHAIN_REQUIRED`.
-3. Compare against `label`.
-4. Compute:
-   - **Precision** — of cases the judge said PASS, how many were actually
-     `true_positive`? (This is the number that matters most — false PASS
-     is what burns validity ratio and human trust.)
-   - **Recall** — of actual `true_positive` cases, how many did the judge
-     PASS? (Catches an over-conservative judge that kills real findings.)
-   - **Confusion matrix** — full breakdown, not just the two headline
-     numbers. A judge that's 90% accurate but systematically KILLs one
-     vuln class is a real bug the headline number hides.
-5. Store run results with a timestamp + judge-prompt version, so you can
-   track the metric over time as you iterate — this is the "hill climbing"
-   capability, and it falls out of the harness for free once it exists.
+1. For each case, the harness feeds `raw_evidence` (never the label) to the
+   judge under test.
+2. The judge returns a verdict: `PASS | KILL | DOWNGRADE | CHAIN_REQUIRED`.
+3. The verdict is compared against the case's `label`.
+4. Results are aggregated into:
 
-## What "good enough to ship" looks like
+   - **Precision** — of cases the judge passed, what fraction was actually
+     `true_positive`? (False PASS burns validity ratio and human trust.)
+   - **Recall** — of actual `true_positive` cases, what fraction did the
+     judge pass? (Catches an over-conservative judge.)
+   - **Confusion matrix** — full breakdown by label vs verdict. A judge that
+     is 90% accurate but systematically kills one vuln class hides behind the
+     headline number.
+   - **Per-class breakdown** — precision and recall per vuln class, with a
+     flag if recall drops below 50%.
 
-Don't wait for perfection. A reasonable v1 bar:
+5. Results are stored with a timestamp and judge-prompt version string,
+   enabling tracking over time ("hill climbing").
 
-- Judge precision ≥ current self-assessment precision (i.e., it should beat
-  the agent grading its own Gate 0 answers — if it doesn't beat that
-  baseline, it's not adding value yet)
-- No single vuln class with recall below ~50% (catches a judge that's
-  blind to a whole category)
-- Re-run on every judge-prompt change before it goes live on real
-  engagements, not just when you remember to
+## Usage
 
-## Script skeleton
+```bash
+# Export labeled cases from the findings database
+python3 scripts/tools/export_eval_cases.py --out eval_cases/
 
-See `eval_harness.py` — a runnable skeleton that loads `eval_cases/`, calls a
-pluggable `judge_fn`, and prints the confusion matrix + precision/recall.
-Wire your actual judge call into `run_judge()` once it exists; the harness
-itself has no dependency on what the judge is.
+# Run the harness against a judge
+python3 scripts/eval_harness.py --cases eval_cases/ --out results/run_001.json --judge-version v1
+```
 
-## Explicit non-goals for v1
+The stub judge in `eval_harness.py` always returns `PASS` — replace
+`stub_judge_fn` with a call to the actual judge (model call, gate logic, etc.)
+once implemented.
 
-- Not trying to eval the *hunting* agents themselves (finding things) — only
-  the *judgment* layer (deciding if a found thing is real). Keep these
-  separate; conflating them makes failures hard to attribute.
-- Not building a UI. CLI output + a results JSON per run is enough to start.
-- Not covering all 56 classes. Expand coverage after the judge loop is live
-  and you have a reason to trust the pattern generalizes.
+## Success criteria
+
+A judge is ready for live engagements when:
+
+- **Precision ≥ current self-assessment precision** — it must beat the agent
+  grading its own Gate 0 answers. If it doesn't beat that baseline, it isn't
+  adding value.
+- **No single vuln class with recall below ~50%** — catches a judge that is
+  blind to an entire category.
+- **Re-run on every judge-prompt change** before going live, not just when
+  remembered.
+
+## Explicit non-goals
+
+- The harness does **not** evaluate hunting agents (finding things). It
+  evaluates only the judgment layer (deciding if a found thing is real).
+  Conflating the two makes failures hard to attribute.
+- No UI. CLI output + a results JSON per run is sufficient.
+- Not covering all classes from day one. Expand coverage after the judge loop
+  is live and there is reason to trust the pattern generalizes.
