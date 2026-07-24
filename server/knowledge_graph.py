@@ -7,7 +7,7 @@ relationships (authenticates-to, reflects-in, redirects-to, trusts-origin).
 Enables automated chaining queries: "find all paths from unauthenticated
 input to admin functionality."
 
-Inspired by Swarm-DRL's graph-based attack modeling.
+Inspired by openswarm-DRL's graph-based attack modeling.
 
 Roadmap Tier 2.4.
 """

@@ -1,5 +1,5 @@
 [project]
-name = "swarm-server"
+name = "openswarm-server"
 version = "0.1.0"
 description = "OWASP WSTG knowledge base MCP server for AI-driven penetration testing"
 requires-python = ">=3.11"

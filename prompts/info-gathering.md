@@ -1,4 +1,4 @@
-# Information Gathering — Swarm Workflow
+# Information Gathering — openswarm Workflow
 
 ## MCP Tools
 - `get_wstg_test(category="info")` — Information gathering test cases (WSTG-INFO-*)

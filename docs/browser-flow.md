@@ -1,6 +1,6 @@
 # Browser Flow — Headed Chromium Automation
 
-Swarm uses **browser-use** (`Browser` class) for browser-based testing via `server/browser_tools.py`. The browser runs headed on DISPLAY=:0 and persists across calls via CDP port 9222.
+openswarm uses **browser-use** (`Browser` class) for browser-based testing via `server/browser_tools.py`. The browser runs headed on DISPLAY=:0 and persists across calls via CDP port 9222.
 
 ## Available MCP Tools
 
@@ -35,7 +35,7 @@ The browser is shared across all commands — MCP tools reuse the same persisten
 
 Autonomous signup → email verification → login for any platform. Uses `scripts/tools/auto_auth.py` with:
 
-1. **Email**: Auto-generated via Guerrilla Mail (swarm-NNNNNNNN@guerrillamailblock.com)
+1. **Email**: Auto-generated via Guerrilla Mail (openswarm-NNNNNNNN@guerrillamailblock.com)
 2. **Password/Username**: Randomly generated per run
 3. **Browser**: Playwright via project venv (auto-detected, falls back to system python)
 4. **Email verification**: Polls Guerrilla Mail inbox for verification links or OTP codes

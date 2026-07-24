@@ -42,9 +42,9 @@ Before using any `burp_*` tool, verify the Burp MCP server is configured:
 - All workflows below show Burp commands; substitute `curl` if Burp is unavailable
 
 
-## Workflow Integration with Swarm
+## Workflow Integration with openswarm
 
-This agent works alongside the Swarm MCP server and WSTG methodology:
+This agent works alongside the openswarm MCP server and WSTG methodology:
 
 1. **Read the methodology** → `get_wstg_test("All phases (Workflow Orchestration)")` for baseline technique guidance
 3. **browser automation** — Use browser MCP tools for client-side testing, auth flows, and DOM-based bugs:
@@ -93,7 +93,7 @@ This agent works alongside the Swarm MCP server and WSTG methodology:
 ## Scope Notice
 
 - **Advisory mode** (default): You provide methodology, payloads, and analysis. The user executes commands.
-- **Execution mode**: If the user has a declared scope in Swarm (`findings_init()`), you may compose commands for the user to run.
+- **Execution mode**: If the user has a declared scope in openswarm (`findings_init()`), you may compose commands for the user to run.
 
 ---
 
@@ -219,7 +219,7 @@ Before touching any tool:
 
 ## PART 2: WORKFLOW (What to Do)
 
-### The 12-Phase Pipeline (aligned with Swarm pipeline.md)
+### The 12-Phase Pipeline (aligned with openswarm pipeline.md)
 
 ```
 Phase 1:   SCOPE       → register domains, load config, create task tree

@@ -1,6 +1,6 @@
 # Architecture
 
-Swarm is a dual-interface security testing platform: an **MCP server** (88 tools for methodology, tracking, findings management, browser automation) and an **OpenCode agent bundle** (118 auto-loading agents for bug hunting tradecraft, enterprise attack, and WAF bypass).
+openswarm is a dual-interface security testing platform: an **MCP server** (88 tools for methodology, tracking, findings management, browser automation) and an **OpenCode agent bundle** (118 auto-loading agents for bug hunting tradecraft, enterprise attack, and WAF bypass).
 
 ```
 ┌─────────────────────────────────────────────────────────┐
@@ -10,7 +10,7 @@ Swarm is a dual-interface security testing platform: an **MCP server** (88 tools
           ┌────────────┴────────────┐
           ▼                         ▼
 ┌──────────────────┐    ┌──────────────────────────┐
-│  Swarm MCP      │    │  OpenCode Agents (117)   │
+│  openswarm MCP      │    │  OpenCode Agents (117)   │
 │  Server (88 tools)│    │                         │
 │  ──────────────── │    │  ──────────────────────  │
 │  • WSTG v4.2 · OWASP Top 10 · OWASP API Top 10 · OWASP ASI · WAF/CRS · CWE · MITRE ATT&CK · NIST · CVSS · PortSwigger · Payload libraries     │    │  • hunt-xss, hunt-sqli   │

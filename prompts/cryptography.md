@@ -1,4 +1,4 @@
-# Cryptography Testing — Swarm Workflow
+# Cryptography Testing — openswarm Workflow
 
 ## MCP Tools
 - `get_wstg_test(category="crypto")` — Cryptographic test cases (WSTG-CRYP-*)

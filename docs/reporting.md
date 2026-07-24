@@ -1,6 +1,6 @@
 # Reporting Pipeline
 
-Phase 12 of Swarm's 12-phase methodology. All data collected across Phases 0-11 (findings, test coverage, tool tracking, gate results, judge review) is assembled into a structured markdown report.
+Phase 12 of openswarm's 12-phase methodology. All data collected across Phases 0-11 (findings, test coverage, tool tracking, gate results, judge review) is assembled into a structured markdown report.
 
 ---
 

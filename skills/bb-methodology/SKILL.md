@@ -123,7 +123,7 @@ Before touching any tool:
 
 ## PART 2: WORKFLOW (What to Do)
 
-### The 12-Phase Pipeline (aligned with Swarm pipeline.md)
+### The 12-Phase Pipeline (aligned with openswarm pipeline.md)
 
 ```
 Phase 1:   SCOPE       → register domains, load config, create task tree

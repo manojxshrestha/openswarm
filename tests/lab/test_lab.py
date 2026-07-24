@@ -1,4 +1,4 @@
-"""End-to-end lab test (Phase 1): run the REAL Swarm verification engine against
+"""End-to-end lab test (Phase 1): run the REAL openswarm verification engine against
 a live vulnerable app (vuln) and a benign control (httpbin).
 
 Skips cleanly when docker is unavailable, so the unit suite stays green. In CI

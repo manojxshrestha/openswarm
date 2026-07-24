@@ -1,4 +1,4 @@
-# Session Management Testing — Swarm Workflow
+# Session Management Testing — openswarm Workflow
 
 ## MCP Tools
 - `get_wstg_test(category="session")` — Session management test cases (WSTG-SESS-*)

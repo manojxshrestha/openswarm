@@ -1,4 +1,4 @@
-# API Testing — Swarm Workflow
+# API Testing — openswarm Workflow
 
 ## MCP Tools
 - `get_wstg_test(category="api")` — OWASP API Security Top 10 test procedures

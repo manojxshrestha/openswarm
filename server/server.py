@@ -143,7 +143,7 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
 )
-logger = logging.getLogger("swarm-server")
+logger = logging.getLogger("openswarm-server")
 
 mcp = FastMCP(
     "wstg-pentest",
@@ -680,7 +680,7 @@ def findings_init(
     )
     _fdb.log_action(
         engagement_id=engagement_id,
-        agent="swarm-server",
+        agent="openswarm-server",
         action="engagement_init",
         summary=f"Engagement {engagement_id} initialized",
         detail=f"Client: {client}, Type: {etype}, Scope: {scope}",
@@ -720,7 +720,7 @@ def findings_add_host(
     )
     _fdb.log_action(
         engagement_id=engagement_id,
-        agent="swarm-server",
+        agent="openswarm-server",
         action="add_host",
         summary=f"Host {ip or hostname} added",
         detail=f"OS: {os}, Role: {role}",
@@ -900,7 +900,7 @@ def findings_add_vuln(
     )
     _fdb.log_action(
         engagement_id=engagement_id,
-        agent="swarm-server",
+        agent="openswarm-server",
         action="findings_add_vuln",
         summary=f"Vuln #{vuln['id']}: {title} ({severity})",
         detail=f"URL: {affected_url}, Test: {test_id}",
@@ -923,7 +923,7 @@ def findings_add_vuln(
         if chains:
             _fdb.log_action(
                 engagement_id=engagement_id,
-                agent="swarm-server",
+                agent="openswarm-server",
                 action="auto_chain_detection",
                 summary=f"Detected {len(chains)} attack chain(s) from {vuln['finding_ref']}",
                 detail=f"Chains: {', '.join(c['name'] for c in chains)}",
@@ -1463,7 +1463,7 @@ def findings_add_credential(
     )
     _fdb.log_action(
         engagement_id=engagement_id,
-        agent="swarm-server",
+        agent="openswarm-server",
         action="add_credential",
         summary=f"Credential for {username} ({secret_type})",
         detail=f"Domain: {domain}, Access: {access_level}",
@@ -4700,7 +4700,7 @@ def save_checkpoint(engagement_id: str, description: str = "") -> str:
 @mcp.tool()
 def resume_engagement(engagement_id: str) -> str:
     """Resume an engagement from its latest checkpoint.
-    Returns the checkpoint state so OpenCode/Swarm can pick up where it left off.
+    Returns the checkpoint state so OpenCode/openswarm can pick up where it left off.
 
     Args:
         engagement_id: The engagement identifier
@@ -4816,7 +4816,7 @@ def resume_engagement(engagement_id: str) -> str:
 def _generate_resume_prompt_content(engagement_id: str) -> str:
     """Internal: build a complete, self-contained resume prompt.
 
-    This prompt contains everything a fresh Swarm session needs
+    This prompt contains everything a fresh openswarm session needs
     to continue the pentest automatically — target, auth, phase state,
     remaining tests, endpoint map, and rules.
     """
@@ -5051,7 +5051,7 @@ def _write_resume_prompt_file(engagement_id: str) -> None:
     """Write the resume prompt to engagements/runtime/<eid>/resume-prompt.md.
 
     Called automatically on every checkpoint and phase gate pass.
-    The user can paste this file's contents into a new Swarm session
+    The user can paste this file's contents into a new openswarm session
     to continue the pentest automatically.
     """
     try:
@@ -5068,7 +5068,7 @@ def _write_resume_prompt_file(engagement_id: str) -> None:
 def generate_resume_prompt(engagement_id: str) -> str:
     """Generate a complete, self-contained resume prompt for an interrupted engagement.
 
-    Returns a ready-to-paste prompt that contains everything a fresh Swarm
+    Returns a ready-to-paste prompt that contains everything a fresh openswarm
     session needs to continue the pentest: target URL, auth credentials, current
     phase, remaining tests, endpoint map references, and rules.
 

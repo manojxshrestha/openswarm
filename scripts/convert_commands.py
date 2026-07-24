@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert BH commands to OpenCode commands for Swarm."""
+"""Convert BH commands to OpenCode commands for openswarm."""
 
 from pathlib import Path
 
@@ -111,7 +111,7 @@ def _rewrite_refs(body: str) -> str:
     body = body.replace("`triage-validation`", "`@triage-validator`")
     body = body.replace("`hunt-dispatch`", "`@hunt-dispatcher`")
     body = body.replace("`report-writing`", "`@report-writer`")
-    body = body.replace("Claude-BugHunter", "Swarm")
+    body = body.replace("Claude-BugHunter", "openswarm")
     return body
 
 
@@ -122,7 +122,7 @@ def _fix_tool_refs(body: str) -> str:
 
 
 def _fix_browser_refs(body: str) -> str:
-    """Replace outdated browser tool refs with current Swarm browser tools."""
+    """Replace outdated browser tool refs with current openswarm browser tools."""
     body = body.replace("playwright_browser_navigate(", "_run_driver(\"navigate\", ")
     body = body.replace("playwright_browser_click(", "_run_driver(\"click\", ")
     body = body.replace("playwright_browser_type(", "_run_driver(\"type\", ")

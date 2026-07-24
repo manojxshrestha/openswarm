@@ -914,7 +914,7 @@ Complete list of every tool in the project that depends on a Python virtual envi
 | 5 | theHarvester | `$HOME/theHarvester/.venv/` | (direct binary) | `$venv/bin/theHarvester -d $TARGET -b $sources` | none | `$OSINT_DIR` | `phase-osint.sh` |
 | 6 | waymore | `$REPO_DIR/tools/waymore/venv/` | (direct binary) | `$venv/bin/waymore -i $TARGET -mode U` | none | none | `web_waymore.sh` |
 | 7 | Server Python | `$REPO_DIR/server/venv/` | `source "$venv/bin/activate"` | `$venv/bin/python3` (with `findings_db` module) | none | none | `findings.sh`, `handoff.sh`, `generate_poc_report.sh` |
-| 8 | Swarm Python | `$REPO_DIR/.venv/` | `source "$venv/bin/activate"` | `$venv/bin/python` (with Playwright) | none | none | `auto_auth.py`, `browser_driver.py` |
+| 8 | openswarm Python | `$REPO_DIR/.venv/` | `source "$venv/bin/activate"` | `$venv/bin/python` (with Playwright) | none | none | `auto_auth.py`, `browser_driver.py` |
 | 9 | sqlmap | `$TOOLS_DIR/sqlmap/venv/` | `source "$venv/bin/activate"` | `python3 $venv/../sqlmap.py [args]` | none | none | `auto_sqli.sh` (direct) |
 | 10 | commix | `$TOOLS_DIR/commix/venv/` | `source "$venv/bin/activate"` | `python3 $venv/../commix.py [args]` | none | none | (direct invocation) |
 | 11 | sstimap | `$TOOLS_DIR/sstimap/venv/` | `source "$venv/bin/activate"` | `python3 $venv/../sstimap.py [args]` | none | none | (direct invocation) |

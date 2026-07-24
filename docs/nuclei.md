@@ -1,6 +1,6 @@
 # Nuclei Integration
 
-Swarm uses [ProjectDiscovery's nuclei](https://github.com/projectdiscovery/nuclei) as an **independent PoC validation engine** for false-positive reduction. When Swarm's consensus oracles flag a vulnerability, nuclei provides a second-opinion scan using curated YAML templates — if nuclei also finds it, the confidence level upgrades to `confirmed` with `independent_engine=True`.
+openswarm uses [ProjectDiscovery's nuclei](https://github.com/projectdiscovery/nuclei) as an **independent PoC validation engine** for false-positive reduction. When openswarm's consensus oracles flag a vulnerability, nuclei provides a second-opinion scan using curated YAML templates — if nuclei also finds it, the confidence level upgrades to `confirmed` with `independent_engine=True`.
 
 ---
 
@@ -127,7 +127,7 @@ Then create `wordlists/nuclei-templates/my-directory/` with your `.yaml` templat
 
 ## Output & Evidence
 
-When nuclei finds a match, Swarm:
+When nuclei finds a match, openswarm:
 
 1. Generates a `poc_token` (32-char hex) via `secrets.token_hex(16)`
 2. Saves the full nuclei JSON output to `engagements/<eid>/evidence/nuclei-<poc_token>.json`

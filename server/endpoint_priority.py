@@ -4,7 +4,7 @@ Scores endpoints by attack surface characteristics and sorts them
 so that highest-risk endpoints are tested first. This avoids spending
 time on low-value static endpoints when high-value API endpoints exist.
 
-Inspired by Swarm-DRL's CVSS-weighted reward signals.
+Inspired by openswarm-DRL's CVSS-weighted reward signals.
 """
 
 import json

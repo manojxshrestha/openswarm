@@ -7,7 +7,7 @@ description: AI-driven directory bruteforcing — NOT an auto-scanner. Uses ffuf
 
 ## Pipeline Integration
 
-Dirbrute is a **Recon & Surface Mapping** tool. It fits into two phases of the Swarm 12-phase pipeline:
+Dirbrute is a **Recon & Surface Mapping** tool. It fits into two phases of the openswarm 12-phase pipeline:
 
 ### Phase 4 — Recon (Primary)
 

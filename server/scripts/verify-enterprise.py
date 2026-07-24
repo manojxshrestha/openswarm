@@ -23,7 +23,7 @@ def check(description: str, condition: bool, fix: str = "") -> bool:
 
 
 def main() -> int:
-    print("Swarm Enterprise Verification\n")
+    print("openswarm Enterprise Verification\n")
     print("─" * 50)
 
     # 1. Python version
@@ -71,7 +71,7 @@ def main() -> int:
             configure as ac_configure,
         )
 
-        ac_configure(Path("/tmp/swarm-verify"))
+        ac_configure(Path("/tmp/openswarm-verify"))
         validate_role("admin")
         rbac_ok = check("validate_role() works", True)
 
@@ -104,7 +104,7 @@ def main() -> int:
         from state_manager import configure as sm_configure
         from state_manager import create_checkpoint, list_checkpoints
 
-        sm_configure(Path("/tmp/swarm-verify"))
+        sm_configure(Path("/tmp/openswarm-verify"))
         cp = create_checkpoint("verify-eng", "tester", "Verification checkpoint")
         sm_ok = check("create_checkpoint() works", "checkpoint_id" in cp)
 
@@ -120,7 +120,7 @@ def main() -> int:
     try:
         from findings_db import FindingsDB
 
-        db = FindingsDB("/tmp/swarm-verify/findings.db")
+        db = FindingsDB("/tmp/openswarm-verify/findings.db")
         eng = db.init_engagement("verify-eng", "Verify Client", "web")
         db_ok = check("init_engagement() works", eng["status"] == "active")
 

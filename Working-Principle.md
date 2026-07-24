@@ -1,8 +1,8 @@
-# Swarm Working Principle
+# openswarm Working Principle
 
 ## Overview
 
-Swarm runs 13 phases (0-12, with Phase 2b as an optional browser auth sub-phase) sequentially as standalone bash scripts under `scripts/tools/`. Each phase is invoked directly:
+openswarm runs 13 phases (0-12, with Phase 2b as an optional browser auth sub-phase) sequentially as standalone bash scripts under `scripts/tools/`. Each phase is invoked directly:
 
 ```bash
 bash $HOME/openswarm/scripts/tools/phase-<name>.sh target.com

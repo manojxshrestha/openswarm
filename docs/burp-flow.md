@@ -1,6 +1,6 @@
-# Burp Suite Flow — Testing with Swarm
+# Burp Suite Flow — Testing with openswarm
 
-Swarm pairs with [Burp Suite's MCP Server](https://github.com/PortSwigger/burp-mcp) for HTTP request execution. The agents tell you what to test, MCP tracks everything, Burp fires the requests. This doc covers the per-phase Burp workflow and all available `burp_*` MCP tools.
+openswarm pairs with [Burp Suite's MCP Server](https://github.com/PortSwigger/burp-mcp) for HTTP request execution. The agents tell you what to test, MCP tracks everything, Burp fires the requests. This doc covers the per-phase Burp workflow and all available `burp_*` MCP tools.
 
 ---
 

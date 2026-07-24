@@ -5,7 +5,7 @@ Agents must follow this pipeline; each phase depends on outputs from the previou
 
 ---
 
-## How Swarm Pieces Fit Together
+## How openswarm Pieces Fit Together
 
 ```mermaid
 graph TD

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert BH skills to OpenCode agents for Swarm.
+"""Convert BH skills to OpenCode agents for openswarm.
 
 Usage:
     python3 convert_skills.py <phase> [--dry-run]
@@ -704,7 +704,7 @@ def _fix_acronyms(text: str) -> str:
         text = text.replace(wrong, correct)
     return text
 
-# Maps old BH skill references to Swarm equivalents
+# Maps old BH skill references to openswarm equivalents
 BH_TO_SWARM = {
     "hunt-xss": "xss-hunter",
     "hunt-sqli": "sqli-hunter",
@@ -812,9 +812,9 @@ permission:
 
 You are an expert {short_name} for penetration testing.
 
-## Workflow Integration with Swarm
+## Workflow Integration with openswarm
 
-This agent works alongside the Swarm MCP server and WSTG methodology:
+This agent works alongside the openswarm MCP server and WSTG methodology:
 
 1. **Read the methodology** → `get_wstg_test("{wstg_test_id}")` for baseline technique guidance
 {swarm_prompt_line}3. **Browser automation** — Use browser tools for auth flows, screenshots, crawling, and client-side testing:
@@ -869,7 +869,7 @@ This agent works alongside the Swarm MCP server and WSTG methodology:
 ## Scope Notice
 
 - **Advisory mode** (default): You provide methodology, payloads, and analysis. The user executes commands.
-- **Execution mode**: If the user has a declared scope in Swarm (`findings_init()`), you may compose commands for the user to run.
+- **Execution mode**: If the user has a declared scope in openswarm (`findings_init()`), you may compose commands for the user to run.
 
 ---
 
@@ -922,7 +922,7 @@ def convert_skill(skill_dir: str, config: dict, dry_run: bool = False) -> str:
     wstg_test_id = WSTG_TESTS.get(agent_name, wstg_first)
 
     # Build header
-    prompt_line = f"2. **Check related prompt** → read `prompts/{swarm_prompt}` for Swarm-specific workflow\n" if swarm_prompt else ""
+    prompt_line = f"2. **Check related prompt** → read `prompts/{swarm_prompt}` for openswarm-specific workflow\n" if swarm_prompt else ""
     header = HEADER_TEMPLATE.format(
         description=description,
         short_name=short_name,
@@ -934,7 +934,7 @@ def convert_skill(skill_dir: str, config: dict, dry_run: bool = False) -> str:
     # Rewrite cross-references in the body
     body = _rewrite_refs(body)
 
-    # Fix Swarm MCP tool references
+    # Fix openswarm MCP tool references
     body = _fix_tool_refs(body)
 
     # Fix outdated browser tool references
@@ -955,11 +955,11 @@ def convert_skill(skill_dir: str, config: dict, dry_run: bool = False) -> str:
 
 
 def _rewrite_refs(body: str) -> str:
-    """Rewrite BH cross-references to Swarm agent names."""
+    """Rewrite BH cross-references to openswarm agent names."""
     for old_ref, new_ref in sorted(BH_TO_SWARM.items(), key=lambda x: -len(x[0])):
         body = body.replace(f"`{old_ref}`", f"`{new_ref}`")
         body = body.replace(f"[{old_ref}]", f"[{new_ref}]")
-    body = body.replace("Claude-BugHunter", "Swarm")
+    body = body.replace("Claude-BugHunter", "openswarm")
     body = body.replace("triage-validation", "triage-validator")
     body = body.replace("hunt-dispatch", "hunt-dispatcher")
     body = body.replace("bb-methodology", "bb-methodology")
@@ -967,14 +967,14 @@ def _rewrite_refs(body: str) -> str:
 
 
 def _fix_tool_refs(body: str) -> str:
-    """Replace old tool refs with Swarm MCP equivalents."""
+    """Replace old tool refs with openswarm MCP equivalents."""
     body = body.replace("`claude`", "`opencode`")
     body = body.replace("Claude Code", "OpenCode")
     return body
 
 
 def _fix_browser_refs(body: str) -> str:
-    """Replace outdated browser tool refs with current Swarm browser tools."""
+    """Replace outdated browser tool refs with current openswarm browser tools."""
     body = body.replace("playwright_browser_navigate(", "_run_driver(\"navigate\", ")
     body = body.replace("playwright_browser_click(", "_run_driver(\"click\", ")
     body = body.replace("playwright_browser_type(", "_run_driver(\"type\", ")

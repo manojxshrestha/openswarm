@@ -369,7 +369,7 @@ which fails silently (error swallowed by `2>/dev/null`).
 Install Playwright into a project-level virtual environment instead of system packages:
 
 ```bash
-cd /home/pwn/swarm
+cd /home/pwn/openswarm
 uv venv .venv --python 3.13
 uv pip install --python .venv/bin/python playwright
 .venv/bin/python -m playwright install chromium
@@ -421,7 +421,7 @@ state file) and via `fuser -k PORT/tcp` as fallback.
 
 ```bash
 # 0. Ensure project venv exists with Playwright
-cd /home/pwn/swarm
+cd /home/pwn/openswarm
 uv venv .venv --python 3.13
 uv pip install --python .venv/bin/python playwright
 .venv/bin/python -m playwright install chromium

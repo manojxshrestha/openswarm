@@ -1,4 +1,4 @@
-# End-to-end lab targets for Swarm (Phase 1).
+# End-to-end lab targets for openswarm (Phase 1).
 #   vuln   → intentionally vulnerable server (planted bugs to find)
 #   httpbin → benign control (must yield zero false positives)
 services:

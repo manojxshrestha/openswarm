@@ -64,7 +64,7 @@ Before using any `burp_*` tool, verify the Burp MCP server is configured:
 - All workflows below show Burp commands; substitute `curl` if Burp is unavailable
 
 
-## Workflow Integration with Swarm
+## Workflow Integration with openswarm
 
 1. **Read methodology** → see PAT reference for background
 2. **Run automated test** → `bash $HOME/openswarm/scripts/payloads/mass-assignment/test.sh <engagement-id>`

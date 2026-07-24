@@ -1,4 +1,4 @@
-"""Static data used by the Swarm MCP server.
+"""Static data used by the openswarm MCP server.
 
 Extracted from server.py to reduce the monolithic file size.
 Contains WSTG payloads, evidence checklists, phase configs, etc.

@@ -60,7 +60,7 @@ Before using any `burp_*` tool, verify the Burp MCP server is configured:
 - All workflows below show Burp commands; substitute `curl` if Burp is unavailable
 
 
-## Workflow Integration with Swarm
+## Workflow Integration with openswarm
 
 1. **Run recon scan** → `bash $HOME/openswarm/scripts/payloads/dependency-confusion/test.sh <engagement-id>`
 2. **Check discovered packages** → use `confused` tool against the extracted package list
@@ -74,7 +74,7 @@ Before using any `burp_*` tool, verify the Burp MCP server is configured:
 ## Scope Notice
 
 - **Advisory mode** (default): You provide methodology, payloads, and analysis. The user executes commands.
-- **Execution mode**: If the user has a declared scope in Swarm (`findings_init()`), you may compose commands for the user to run.
+- **Execution mode**: If the user has a declared scope in openswarm (`findings_init()`), you may compose commands for the user to run.
 
 ## Load SKILL.md
 

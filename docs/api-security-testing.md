@@ -1,6 +1,6 @@
 # API Security Testing
 
-Swarm has dedicated hunt agents for API security testing spanning OWASP WSTG (APIT-01 through APIT-03) and OWASP API Security Top 10. This doc is the master reference.
+openswarm has dedicated hunt agents for API security testing spanning OWASP WSTG (APIT-01 through APIT-03) and OWASP API Security Top 10. This doc is the master reference.
 
 ## Agent Index
 
@@ -69,7 +69,7 @@ Key techniques:
 
 ## OWASP API Security Top 10 — 2023
 
-| # | Category | Swarm Agent | Detection Pattern |
+| # | Category | openswarm Agent | Detection Pattern |
 |---|----------|-------------|-------------------|
 | API1 | Broken Object Level Authorization | `hunt-api-misconfig`, `hunt-idor` | Substitute object ID across users/tenants |
 | API2 | Broken Authentication | `hunt-brute-force`, `hunt-auth-bypass` | Weak JWT, no rate limit on login, enum |

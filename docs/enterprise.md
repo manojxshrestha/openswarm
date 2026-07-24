@@ -1,6 +1,6 @@
 # Enterprise Deployment
 
-Multi-user, multi-team deployment architecture for Swarm.
+Multi-user, multi-team deployment architecture for openswarm.
 
 ## Architecture
 
@@ -19,9 +19,9 @@ graph TB
         O3["Operator N<br/>(Admin)"]:::operator
     end
 
-    subgraph SWARM ["Swarm Platform"]
+    subgraph SWARM ["openswarm Platform"]
         direction TB
-        MCP["Swarm MCP Server<br/>88 tools · single instance"]:::core
+        MCP["openswarm MCP Server<br/>88 tools · single instance"]:::core
         RBAC["RBAC Layer<br/>access_control.py"]:::security
         LOCK["Locking Layer<br/>state_manager.py"]:::security
         AUDIT["Audit Trail<br/>per-engagement event log"]:::security
@@ -79,7 +79,7 @@ pip install -e server/
 ### 2. Configure data directory
 
 ```bash
-export SWARM_DATA=/opt/swarm/data
+export OPENSWARM_DATA=/opt/openswarm/data
 ```
 
 ### 3. Verify deployment

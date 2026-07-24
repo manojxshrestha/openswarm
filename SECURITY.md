@@ -2,7 +2,7 @@
 
 ## Scope and authorized-use posture
 
-Swarm is a methodology-and-tools framework for web application security testing. It contains WSTG-aligned test procedures, MCP server tooling, findings database infrastructure, and technique references derived from publicly disclosed bug-bounty reports and authorized engagements.
+openswarm is a methodology-and-tools framework for web application security testing. It contains WSTG-aligned test procedures, MCP server tooling, findings database infrastructure, and technique references derived from publicly disclosed bug-bounty reports and authorized engagements.
 
 The framework is intended for use against assets you **own** or have **written authorization to assess**:
 
@@ -20,7 +20,7 @@ The system includes structured validation workflows:
 
 ## What this framework explicitly excludes
 
-Swarm does **not** include and is **not intended for**:
+openswarm does **not** include and is **not intended for**:
 
 - Weaponizing 0-day exploits against unauthorized targets
 - Post-exploitation tooling, persistence, or lateral-movement techniques
@@ -32,7 +32,7 @@ Swarm does **not** include and is **not intended for**:
 
 ## Supported attack surface
 
-By design, Swarm covers the **external web application attack surface**. It does not cover:
+By design, openswarm covers the **external web application attack surface**. It does not cover:
 
 - Internal AD attacks (BloodHound, Kerberoasting, Pass-the-Hash, AD CS abuse)
 - C2 tradecraft (Cobalt Strike, Sliver)
@@ -52,7 +52,7 @@ Do **not** post issues with unauthorized exploitation evidence.
 
 ## Disclosure of findings found using this framework
 
-When Swarm helps you find a vulnerability in an authorized target:
+When openswarm helps you find a vulnerability in an authorized target:
 
 1. **Validate first** — run triage/validate workflows
 2. **Capture evidence with hygiene** — redact cookies, credentials, and PII
@@ -62,7 +62,7 @@ When Swarm helps you find a vulnerability in an authorized target:
 
 ## Responsible-use commitments
 
-By using Swarm, you acknowledge:
+By using openswarm, you acknowledge:
 
 - You are responsible for ensuring authorization to test any target
 - You will respect program scope, RoE, and the spirit of bug-bounty rules

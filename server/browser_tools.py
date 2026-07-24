@@ -1,4 +1,4 @@
-"""Swarm browser automation MCP tools.
+"""openswarm browser automation MCP tools.
 
 Uses **browser-use** (Browser class) for browser operations and **opencode AI**
 as the decision-maker (via browser-auth subagent). The browser persists across

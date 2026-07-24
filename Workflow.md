@@ -1,4 +1,4 @@
-# Work Flow — Mastering Swarm
+# Work Flow — Mastering openswarm
 
 All interactions use `@agent-name` — no `/commands`. 18 pipeline agents on Tab: `@autopilot` → `@consult` → `@scope` → `@pintel` → `@recon` → `@surface` → `@hunt` → `@deepthink` → `@exploit` → `@search` → `@capture` → `@validate` → `@report` → `@auth` → `@browser-auth` → `@bug-bounty` → `@osint` → `@web2-vuln-classes`. 57 `@hunt-*` agents + 43 specialty agents (118 total) via `@`.
 
@@ -271,7 +271,7 @@ Runs the entire Phase1–Phase12 pipeline **autonomously** — no prompts at eac
 
 ## Offensive Security & Red Teaming Capabilities
 
-Swarm covers the full red-team kill chain — from perimeter recon through exploitation to client-facing deliverable.
+openswarm covers the full red-team kill chain — from perimeter recon through exploitation to client-facing deliverable.
 
 ### Recon & OSINT
 | Agent | Capability |

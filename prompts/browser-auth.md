@@ -1,4 +1,4 @@
-# Browser Authentication — Swarm Workflow
+# Browser Authentication — openswarm Workflow
 
 ## MCP Tools
 - `browser_login(engagement_id, agent_id, url, username, password)` — Login form with auto-detected fields

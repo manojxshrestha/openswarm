@@ -1,5 +1,5 @@
 # ============================================================================
-# Swarm Agent Registry — Ground-truth inventory of all hunt-* subagents
+# openswarm Agent Registry — Ground-truth inventory of all hunt-* subagents
 #
 # This file is the SINGLE source of truth for Phase 6 dispatch.
 # The AI MUST read this file before dispatching hunters.

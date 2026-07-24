@@ -92,4 +92,4 @@ Testing was performed using the following WSTG categories:
 
 ---
 
-*Report generated using Swarm with OWASP WSTG methodology.*
+*Report generated using openswarm with OWASP WSTG methodology.*

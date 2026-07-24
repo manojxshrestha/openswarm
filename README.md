@@ -1,6 +1,6 @@
 <h1 align="center">
   <br>
-  <img src="gif/swarm.gif" alt="OpenSwarm" width="600">
+  <img src="gif/openswarm.gif" alt="OpenSwarm" width="600">
   <br>
   OpenSwarm
   <br>
@@ -38,7 +38,7 @@
 
 OpenSwarm is an OpenCode agent bundle + MCP server for offensive security testing, built from real-world bug bounty and red-team experience. It provides the complete OWASP Web Security Testing Guide methodology + OWASP Top 10 · OWASP API Security Top 10 · OWASP ASI · WAF/CRS bypass · CWE · MITRE ATT&CK · NIST · CVSS as an MCP server — 109 WSTG test cases across 12 categories, payload libraries, and the full pentest lifecycle. It pairs with Burp Suite's MCP server for request execution, or runs standalone as a reference knowledge base.
 
-If you're looking for the **Swarm CLI** (Bun/Node frontend that routes through 9Router), see [github.com/manojxshrestha/swarm](https://github.com/manojxshrestha/swarm).
+If you're looking for the **openswarm CLI** (Bun/Node frontend that routes through 9Router), see [github.com/manojxshrestha/swarm](https://github.com/manojxshrestha/swarm).
 
 OpenSwarm works with any LLM provider that OpenCode supports — OpenAI GPT-4o/5.x, Anthropic Claude, OpenRouter, GitHub Copilot, Cloudflare Workers AI, DeepSeek, local models via Ollama, and more. The model is configured in OpenCode, not in OpenSwarm.
 
@@ -90,7 +90,7 @@ If you're running an internal red team that includes domain-takeover chains via 
 
 118 agents group into 18 pipeline agents + 57 `@hunt-*` + 43 specialty (enterprise attack, OSINT, red-team ops, reporting, WAF bypass, auth-session, browser). Agents auto-load when their description keywords match what you're describing to OpenCode.
 
-> **OpenCode vs Swarm:** `/plan` and `/build` are OpenCode's built-in modes. Swarm adds 12 pipeline phases below — invoke via `@agent-name` or let `@autopilot`/`@consult` run them sequentially.
+> **OpenCode vs openswarm:** `/plan` and `/build` are OpenCode's built-in modes. openswarm adds 12 pipeline phases below — invoke via `@agent-name` or let `@autopilot`/`@consult` run them sequentially.
 
 | # | Phase | Agent | What it does |
 |---|-------|-------|-------------|
@@ -290,7 +290,7 @@ flowchart TD
 
 ## How agents work
 
-Swarm agents are flat `.md` files invoked via `@agent-name`. **18 pipeline agents**: `@bug-bounty` → `@autopilot` → `@consult` → `@scope` → `@auth` → `@browser-auth` → `@pintel` → `@osint` → `@recon` → `@surface` → `@hunt` → `@deepthink` → `@exploit` → `@search` → `@capture` → `@validate` → `@report` → `@web2-vuln-classes`. **57 `@hunt-*` agents** for per-class tradecraft. **43 specialty agents** for enterprise attack, OSINT, red-team ops, reporting, and WAF bypass.
+openswarm agents are flat `.md` files invoked via `@agent-name`. **18 pipeline agents**: `@bug-bounty` → `@autopilot` → `@consult` → `@scope` → `@auth` → `@browser-auth` → `@pintel` → `@osint` → `@recon` → `@surface` → `@hunt` → `@deepthink` → `@exploit` → `@search` → `@capture` → `@validate` → `@report` → `@web2-vuln-classes`. **57 `@hunt-*` agents** for per-class tradecraft. **43 specialty agents** for enterprise attack, OSINT, red-team ops, reporting, and WAF bypass.
 
 | How to invoke | What happens |
 |---|---|---|
@@ -365,7 +365,7 @@ openswarm/
 │   ├── bughunt.py                   # terminal-native CLI
 │   ├── hunt.sh                      # engagement-folder scaffolder
 │   ├── install.sh                   # tool installer (Go/Python/pipx/Cargo)
-│   ├── setup.sh                     # Swarm + OpenCode config
+│   ├── setup.sh                     # openswarm + OpenCode config
 │   ├── convert_skills.py            # agent-conversion utility
 │   ├── convert_commands.py          # command-conversion utility
 │   ├── connect-burp.sh             # Burp MCP connection
@@ -614,11 +614,11 @@ One NO = KILL. Move on. This single discipline separates productive researchers 
 
 ```
 MCP client (OpenCode / Claude Desktop / etc.)
-  ├── swarm (this server) — WSTG methodology, engagement management, reporting
+  ├── openswarm (this server) — WSTG methodology, engagement management, reporting
   └── burp MCP server      — request sending, scanning, intruder, proxy history
 ```
 
-Swarm provides the methodology ("what to test and how to exploit it"), Burp provides execution ("send the request and observe the response").
+openswarm provides the methodology ("what to test and how to exploit it"), Burp provides execution ("send the request and observe the response").
 
 ### 3-layer stack
 
@@ -671,7 +671,7 @@ bash $HOME/openswarm/scripts/setup.sh
 
 ### Burp Suite Setup
 
-Swarm works best paired with Burp Suite's MCP server:
+openswarm works best paired with Burp Suite's MCP server:
 
 1. Install the [Burp MCP Server](https://github.com/PortSwigger/burp-mcp) extension
 2. Enable it from Extensions → MCP → Server
@@ -715,7 +715,7 @@ cd server && python3 -m pytest tests/ -v --tb=short
 Once installed, open OpenCode in the project directory and describe your target:
 
 ```text
-> Swarm engagement on [target] — HackerOne program with web app, API, mobile, and cloud.
+> openswarm engagement on [target] — HackerOne program with web app, API, mobile, and cloud.
   Run full 12-phase workflow: scope → auth → intel → recon → surface → hunt → deepthink → exploit → search → capture → validate → report.
 ```
 
@@ -824,7 +824,7 @@ Full tool reference: `index.json` — tools are auto-discovered by OpenCode.
 
 ## Exploitation Workflow
 
-Swarm supports inline exploitation via the **Phase 8 `@exploit` agent** or an ad-hoc pipeline:
+openswarm supports inline exploitation via the **Phase 8 `@exploit` agent** or an ad-hoc pipeline:
 
 1. **Detect** — Run WSTG test via Burp, log finding
 2. **Queue** — `create_exploitation_queue()` by vulnerability class
@@ -839,7 +839,7 @@ Results are classified: exploited, potential, failed, or false_positive.
 
 ## False-Positive Reduction System
 
-Swarm uses a **multi-layer deterministic FP reduction** pipeline — no LLM calls required for validation:
+openswarm uses a **multi-layer deterministic FP reduction** pipeline — no LLM calls required for validation:
 
 ### Layer 1: Consensus Payloads
 Every injectable vulnerability class has 2–3 witness payloads with `min_success: 1`. A finding needs at least one payload to succeed before it's logged. Defined in `CONSENSUS_RULES` for: XSS, SQLi, SSTI, CMDi, SSRF, path traversal, open redirect, NoSQLi, XXE, LDAP injection, GraphQL abuse.
@@ -974,7 +974,7 @@ The per-class `@hunt-*` agents address gap-zero (*"what should I look for in web
 | [`README.md`](README.md) | This file — capability map, structure, quick start |
 | [`docs/architecture.md`](docs/architecture.md) | 12-phase architecture · skill-to-phase mapping · engagement composition |
 | [`docs/pipeline.md`](docs/pipeline.md) | 12-phase pipeline · script-driven · Mermaid diagrams · WSTG walkthrough |
-| [`USAGE.md`](USAGE.md) | Full engagement walkthrough · hunt class table · Swarm-specific prompts |
+| [`USAGE.md`](USAGE.md) | Full engagement walkthrough · hunt class table · openswarm-specific prompts |
 | [`SECURITY.md`](SECURITY.md) | Authorized-use posture · responsible disclosure · what's excluded |
 
 ---

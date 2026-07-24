@@ -1,4 +1,4 @@
-# Error Handling Testing — Swarm Workflow
+# Error Handling Testing — openswarm Workflow
 
 ## MCP Tools
 - `get_wstg_test(category="error")` — Error handling test cases (WSTG-ERRH-*)

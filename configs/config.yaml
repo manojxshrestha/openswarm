@@ -1,4 +1,4 @@
-# Swarm Engagement Configuration
+# openswarm Engagement Configuration
 # Fill in values for your target before each engagement.
 # Load it with: load_engagement_config(engagement_id, config_yaml)
 

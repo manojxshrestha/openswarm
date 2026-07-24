@@ -1,4 +1,4 @@
-# Authorization Testing — Swarm Workflow
+# Authorization Testing — openswarm Workflow
 
 ## MCP Tools
 - `get_wstg_test(category="authz")` — AuthZ test cases (WSTG-ATHZ-*)

@@ -57,7 +57,7 @@ Before using any `burp_*` tool, verify the Burp MCP server is configured:
 - If absent: use standard curl-based request execution (no Burp integration)
 - All workflows below show Burp commands; substitute `curl` if Burp is unavailable
 
-## Workflow Integration with Swarm
+## Workflow Integration with openswarm
 
 1. **Read methodology** → see PAT reference for parsing tables
 2. **Run automated test** → `bash $HOME/openswarm/scripts/payloads/http-param-pollution/test.sh <engagement-id>`
@@ -71,4 +71,4 @@ Before using any `burp_*` tool, verify the Burp MCP server is configured:
 ## Scope Notice
 
 - **Advisory mode** (default): You provide methodology. The user executes commands.
-- **Execution mode**: If the user has a declared scope in Swarm (`findings_init()`), you may compose commands for the user to run.
+- **Execution mode**: If the user has a declared scope in openswarm (`findings_init()`), you may compose commands for the user to run.

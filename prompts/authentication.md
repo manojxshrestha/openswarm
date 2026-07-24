@@ -1,4 +1,4 @@
-# Authentication Testing — Swarm Workflow
+# Authentication Testing — openswarm Workflow
 
 ## MCP Tools
 - `get_wstg_test(category="auth")` — AuthN test cases (WSTG-ATHN-*)

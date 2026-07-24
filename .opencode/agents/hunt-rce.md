@@ -59,12 +59,12 @@ Before using any `burp_*` tool, verify the Burp MCP server is configured:
 - If absent: use standard curl-based request execution (no Burp integration)
 - All workflows below show Burp commands; substitute `curl` if Burp is unavailable
 
-## Workflow Integration with Swarm
+## Workflow Integration with openswarm
 
-This agent works alongside the Swarm MCP server and WSTG methodology:
+This agent works alongside the openswarm MCP server and WSTG methodology:
 
 1. **Read the methodology** → `get_wstg_test("WSTG-INPV-12")` for baseline technique guidance
-2. **Check related prompt** → read `prompts/input-validation.md` for Swarm-specific workflow
+2. **Check related prompt** → read `prompts/input-validation.md` for openswarm-specific workflow
 3. **browser automation** — Use browser MCP tools for client-side testing, auth flows, and DOM-based bugs:
    - `browser_login()` — login form automation with auto-detected fields
    - `browser_screenshot()` — capture evidence screenshots
@@ -112,4 +112,4 @@ This agent works alongside the Swarm MCP server and WSTG methodology:
 ## Scope Notice
 
 - **Advisory mode** (default): You provide methodology, payloads, and analysis. The user executes commands.
-- **Execution mode**: If the user has a declared scope in Swarm (`findings_init()`), you may compose commands for the user to run.
+- **Execution mode**: If the user has a declared scope in openswarm (`findings_init()`), you may compose commands for the user to run.

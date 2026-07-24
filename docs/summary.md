@@ -1,8 +1,8 @@
-# Swarm Project — Complete Summary
+# openswarm Project — Complete Summary
 
 ## Overview
 
-Swarm is a self-contained OpenCode agent bundle + WSTG MCP server for offensive security: bug hunting, external red-team engagements, and authorized penetration tests. It provides the complete OWASP Web Security Testing Guide methodology as an MCP server with 88 tools, paired with 118 autonomous agents covering vulnerability hunting, enterprise platform attacks, WAF bypass, and full engagement lifecycle management.
+openswarm is a self-contained OpenCode agent bundle + WSTG MCP server for offensive security: bug hunting, external red-team engagements, and authorized penetration tests. It provides the complete OWASP Web Security Testing Guide methodology as an MCP server with 88 tools, paired with 118 autonomous agents covering vulnerability hunting, enterprise platform attacks, WAF bypass, and full engagement lifecycle management.
 
 **Goal:** Turn an LLM into an autonomous, methodical, reference-informed bug hunter that can run a full penetration test from scope to report — discovering subdomains, crawling endpoints, fingerprinting WAFs, dispatching per-class exploit agents, validating PoCs, capturing redacted evidence, and generating a submission-ready report — without human intervention between phases. The pipeline is modeled on real bug bounty workflows: triage by attack surface, read disclosed reports for technique guidance, bypass WAFs before exploiting, and run every finding through a 7-Question Gate before drafting.
 
@@ -33,7 +33,7 @@ Layer 4: Validation + Reporting      — how to ship it (7-Question Gate, VRT, r
 ### System Layout
 
 ```
-~/swarm/
+~/openswarm/
 ├── server/                     MCP server (Python + FastMCP)
 │   ├── server.py               88 tool definitions (6443 lines)
 │   ├── waf_evasion.py          WAF identification + bypass engine
@@ -63,7 +63,7 @@ Layer 4: Validation + Reporting      — how to ship it (7-Question Gate, VRT, r
 ├── Workflow.md                 Agent workflow guide
 ├── docs/
 │   ├── pipeline.md             12-phase pipeline reference
-│   ├── (reports moved to ~/swarm-reports/)
+│   ├── (reports moved to ~/openswarm-reports/)
 │   ├── verification/           Verification artifacts
 │   ├── architecture.md         Server architecture
 │   └── ...                     ENGAGEMENTS, deep-testing, agent-reference
@@ -73,7 +73,7 @@ Layer 4: Validation + Reporting      — how to ship it (7-Question Gate, VRT, r
 │   └── tools/                  46 CLI tool wrapper scripts (+12 phase-*.sh)
 ├── prompts/                    13 per-category prompt templates
 ├── templates/                  Report templates, quality gates, guides
-├── skills/                     70+ Swarm tradecraft skills
+├── skills/                     70+ openswarm tradecraft skills
 ├── engagements/                Active engagement directories (gitignored)
 │   └── runtime/                Runtime data (findings, evidence cache)
 └── configs/                    Config examples (anthropic, router, schema)

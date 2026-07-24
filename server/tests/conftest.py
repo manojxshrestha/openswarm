@@ -1,4 +1,4 @@
-"""Shared fixtures for Swarm server tests."""
+"""Shared fixtures for openswarm server tests."""
 
 import os
 import tempfile

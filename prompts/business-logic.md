@@ -1,4 +1,4 @@
-# Business Logic Testing — Swarm Workflow
+# Business Logic Testing — openswarm Workflow
 
 ## MCP Tools
 - `get_wstg_test(category="business")` — Business logic test cases

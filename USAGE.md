@@ -1,6 +1,6 @@
-# Swarm — Usage Guide
+# openswarm — Usage Guide
 
-A practical guide to using the 118-agent Swarm bundle + WSTG MCP server for bug hunting (bounty programs, authorized pentesting, CTFs, vuln research) **and external red-team engagements** against enterprise targets. This document covers how the agents compose, and how to use them on a real engagement from intake through paid bounty (or final client deliverable).
+A practical guide to using the 118-agent openswarm bundle + WSTG MCP server for bug hunting (bounty programs, authorized pentesting, CTFs, vuln research) **and external red-team engagements** against enterprise targets. This document covers how the agents compose, and how to use them on a real engagement from intake through paid bounty (or final client deliverable).
 
 > Built and validated through authorized red-team and bug-bounty engagements — exposed four bug-bounty capability gaps and five additional gaps around platform attack chains, mid-engagement IR detection, and client-facing reporting. The final stack documented here addresses both modes.
 
@@ -22,7 +22,7 @@ You don't "learn" the bundle. You install it once, then describe what you're tes
 
 1. **OpenCode installed** — the CLI app, not a browser chat.
 2. **A target you're authorized to test** — meaning either: (a) you own it, (b) it's on a bug bounty program's in-scope list, (c) you have a signed pentest engagement letter, or (d) it's a deliberately-vulnerable practice site (OWASP Juice Shop, Vulnweb, HackTheBox, etc.).
-3. **The Swarm MCP server running** — see README.md for setup.
+3. **The openswarm MCP server running** — see README.md for setup.
 4. **Headed browser (Playwright)** — for client-side testing, screenshot capture, and auth flows. See [`docs/browser-flow.md`](docs/browser-flow.md) for setup and usage. Quick install:
    ```bash
    bash $HOME/openswarm/scripts/setup/install.sh
@@ -52,7 +52,7 @@ If this is your first time, **do not point this at a real bug bounty program yet
 
 ```bash
 # Start an engagement
-cd /path/to/swarm
+cd /path/to/openswarm
 opencode
 ```
 
@@ -119,7 +119,7 @@ Beyond the agents themselves, the stack enforces three habits that separate prod
 
 Start OpenCode in the project directory and describe your target:
 
-> *"Starting Swarm engagement on [target] — enterprise bug bounty program with web, API, mobile, and cloud in scope. Run scope intake, register assets via MCP."*
+> *"Starting openswarm engagement on [target] — enterprise bug bounty program with web, API, mobile, and cloud in scope. Run scope intake, register assets via MCP."*
 
 The `bug-bounty` agent loads and walks through the program rules, identifying in-scope assets, OOS items, focus areas, and bounty bands. Use MCP's `register_scope()` to log domains.
 
@@ -210,7 +210,7 @@ Once submitted, use the MCP server to log the finding via `log_finding()` and ap
 
 ## 4. MCP Server Integration
 
-Swarm's WSTG MCP server provides 88 tools for methodology, tracking, and engagement management alongside the OpenCode agents.
+openswarm's WSTG MCP server provides 88 tools for methodology, tracking, and engagement management alongside the OpenCode agents.
 
 ### Typical workflow with MCP + agents
 

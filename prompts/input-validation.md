@@ -1,4 +1,4 @@
-# Input Validation Testing — Swarm Workflow
+# Input Validation Testing — openswarm Workflow
 
 ## MCP Tools
 - `get_wstg_test(category="input")` — Input validation test cases (WSTG-INPV-*)

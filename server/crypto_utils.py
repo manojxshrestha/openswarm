@@ -10,7 +10,7 @@ import logging
 import os
 from pathlib import Path
 
-logger = logging.getLogger("swarm-crypto")
+logger = logging.getLogger("openswarm-crypto")
 
 try:
     from cryptography.fernet import Fernet, InvalidToken
@@ -20,7 +20,7 @@ except ImportError:
     Fernet = None  # type: ignore[assignment]
     InvalidToken = Exception  # type: ignore[assignment]
     HAS_CRYPTO = False
-    raise ImportError("cryptography package is required. " "Install with: pip install swarm-server[encrypt] or pip install cryptography") from None
+    raise ImportError("cryptography package is required. " "Install with: pip install openswarm-server[encrypt] or pip install cryptography") from None
 
 
 def _get_key_path() -> Path:

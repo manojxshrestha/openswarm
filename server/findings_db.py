@@ -22,7 +22,7 @@ from typing import Any
 
 from crypto_utils import decrypt_secret, encrypt_secret
 
-logger = logging.getLogger("swarm-findings-db")
+logger = logging.getLogger("openswarm-findings-db")
 
 # Cross-process file locking — POSIX (fcntl) or Windows (msvcrt), with a
 # graceful no-op fallback when neither is available. The in-process

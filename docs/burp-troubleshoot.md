@@ -50,7 +50,7 @@ SUCCESS: The process with PID 4768 has been terminated.
 
 ## 4. Run the Connection Script
 
-Navigate to your Swarm scripts directory and run:
+Navigate to your openswarm scripts directory and run:
 
 ```bash
 ./connect-burp.sh

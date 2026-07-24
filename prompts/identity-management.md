@@ -1,4 +1,4 @@
-# Identity Management Testing — Swarm Workflow
+# Identity Management Testing — openswarm Workflow
 
 ## MCP Tools
 - `get_wstg_test(category="identity")` — Identity test cases (WSTG-IDNT-*)

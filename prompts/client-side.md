@@ -1,4 +1,4 @@
-# Client-Side Testing — Swarm Workflow
+# Client-Side Testing — openswarm Workflow
 
 ## MCP Tools
 - `get_wstg_test(category="client")` — Client-side test cases (WSTG-CLNT-*)

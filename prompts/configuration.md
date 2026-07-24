@@ -1,4 +1,4 @@
-# Configuration Testing — Swarm Workflow
+# Configuration Testing — openswarm Workflow
 
 ## MCP Tools
 - `get_wstg_test(category="config")` — Configuration test cases (WSTG-CONF-*)
