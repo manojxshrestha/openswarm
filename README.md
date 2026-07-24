@@ -954,11 +954,13 @@ The per-class `@hunt-*` agents address gap-zero (*"what should I look for in web
 ## Roadmap
 
 - [x] FP reduction system — consensus payloads, independent engine (nuclei/tool output), per-class verification gates
+- [x] Eval harness for judge/reflection loop — baseline comparison, case export from findings DB, column schema (`program_outcome`/`triage_verdict`)
 - [x] SQLite findings database — cross-session persistence with structured vuln/host/credential/chain tables
 - [x] Scout scanner tools — 25 Go+Python scanners installed via git+venv (no sudo), direct venv activation
 - [x] Hunt prompt template updates — tool usage sections in 5 prompt categories (input-validation, exploitation, api-testing, configuration, client-side)
 - [ ] HackerOne MCP integration (currently only Burp MCP wired in)
 - [ ] Per-engagement memory layer — pattern recall across targets
+- [ ] Per-finding judge loop — auto-score and retract low-confidence findings after detection
 - [ ] Industry-specific hunt agents — `hunt-fintech-graphql`, `hunt-healthcare-fhir`, `hunt-gov-compliance`
 - [ ] Program-rules-parser agent — auto-generate structured `scope.md` from program text
 - [ ] Refresh `hunt-*` agents with newer disclosed reports
@@ -974,6 +976,7 @@ The per-class `@hunt-*` agents address gap-zero (*"what should I look for in web
 | [`README.md`](README.md) | This file — capability map, structure, quick start |
 | [`docs/architecture.md`](docs/architecture.md) | 12-phase architecture · skill-to-phase mapping · engagement composition |
 | [`docs/pipeline.md`](docs/pipeline.md) | 12-phase pipeline · script-driven · Mermaid diagrams · WSTG walkthrough |
+| [`docs/eval-harness-design.md`](docs/eval-harness-design.md) | Judge/reflection loop eval harness · baseline comparison · case format |
 | [`USAGE.md`](USAGE.md) | Full engagement walkthrough · hunt class table · openswarm-specific prompts |
 | [`SECURITY.md`](SECURITY.md) | Authorized-use posture · responsible disclosure · what's excluded |
 
