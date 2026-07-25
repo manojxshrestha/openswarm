@@ -167,7 +167,7 @@ for entry in "${PHASES[@]}"; do
         local _s="$1"; shift
         info "  Recon module: $_s"
         if [ -f "$TOOLS_DIR/$_s" ]; then
-          bash "$TOOLS_DIR/$_s" "$TARGET" "$OUT_DIR" 2>&1 | tee -a "$OUT_DIR/recon-modules.log" || warn "  $_s: exit code $?"
+          bash "$TOOLS_DIR/$_s" "$TARGET" 2>&1 | tee -a "$OUT_DIR/recon-modules.log" || warn "  $_s: exit code $?"
         else
           warn "  $_s not found — skipping"
         fi
