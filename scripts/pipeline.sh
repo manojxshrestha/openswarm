@@ -161,6 +161,48 @@ for entry in "${PHASES[@]}"; do
         continue
       fi
     fi
+    # ── Phase 4 special handling: run individual scripts instead of phase-recon.sh ──
+    if [ "$num" -eq 4 ]; then
+      _recon_step() {
+        local _s="$1"; shift
+        info "  Recon module: $_s"
+        if [ -f "$TOOLS_DIR/$_s" ]; then
+          bash "$TOOLS_DIR/$_s" "$TARGET" "$OUT_DIR" 2>&1 | tee -a "$OUT_DIR/recon-modules.log" || warn "  $_s: exit code $?"
+        else
+          warn "  $_s not found — skipping"
+        fi
+      }
+      step "4" "recon — Individual module scripts"
+      _recon_step "subdomain_enum.sh"
+      _recon_step "dns_bruteforce.sh"
+      _recon_step "web_waymore.sh"
+      _recon_step "web_gospider.sh"
+      _recon_step "web_katana.sh"
+      # extracturls.sh needs special args
+      info "  Recon module: extracturls.sh"
+      if [ -f "$TOOLS_DIR/extracturls.sh" ]; then
+        mkdir -p "$OUT_DIR/crawl"
+        bash "$TOOLS_DIR/extracturls.sh" -f "$OUT_DIR/crawl" -d "$TARGET" 2>&1 | tee -a "$OUT_DIR/recon-modules.log" || warn "  extracturls.sh: exit code $?"
+      else
+        warn "  extracturls.sh not found — skipping"
+      fi
+      _recon_step "param_extract.sh"
+      _recon_step "github_dork.sh"
+      _recon_step "s3_buckets.sh"
+      _recon_step "cariddi_scan.sh"
+      _recon_step "vhost_fuzz.sh"
+      _recon_step "zone_transfer.sh"
+      ok "Phase 4 (recon) completed — all individual modules finished"
+      mark_checkpoint "4"
+      if [ -n "${ENGAGEMENT_ID:-}" ]; then
+        bash "$SCRIPT_DIR/findings.sh" log "$ENGAGEMENT_ID" "pipeline" "phase_4_recon" "completed" 2>/dev/null || true
+      fi
+      if [ -f "$TOOLS_DIR/phase_gate.sh" ]; then
+        bash "$TOOLS_DIR/phase_gate.sh" "4" "$TARGET" || err "Phase 4 gate failed"
+      fi
+      continue
+    fi
+
     # ── Run phase ────────────────────────────────────────────────
     # NOTE: this loop runs at top level (not inside a function), so `local`
     # is invalid here and aborts the script under `set -e`. Use a plain var.
