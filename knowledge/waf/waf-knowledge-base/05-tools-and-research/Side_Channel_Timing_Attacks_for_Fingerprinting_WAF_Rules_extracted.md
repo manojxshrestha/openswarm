@@ -12,7 +12,6 @@ source_file: papers/Side Channel (Timing) Attacks for Fingerprinting WAF Rules.p
 **File:** papers/Side Channel (Timing) Attacks for Fingerprinting WAF Rules.pdf
 
 
-1
 WAFFle: Fingerprinting Filter Rules of Web
 Application Firewalls
 Isabell Schmitt
@@ -108,15 +107,14 @@ unsuspecting web users perform the attack, thus hiding the
 identity of the actual attacker. The attack was implemented in
 the tool “WAF Fingerprinting utilizing timing side channels”
 (WAFFle). We make the following contributions:
-• We describe a timing side channel attack against WAFs
+- We describe a timing side channel attack against WAFs
 that directly distinguishes passed requests from blocked
 requests without relying on ambiguous error messages.
-2
-• We combine our timing attack with Cross Site Request
+- We combine our timing attack with Cross Site Request
 Forgeries, which hides the attacker’s identity and prevents
 the WAF from blocking the attack assuming that the
 attacker distributes the attack to many other users.
-• We test the attack over an Internet connection against
+- We test the attack over an Internet connection against
 three common WAF deployment setups and show that
 the attack is highly practical.
 The paper is structured as follows. In the following, we
@@ -224,7 +222,6 @@ able for an attacker that analyzes the responses.
 A. Filter Rules
 WAFs detect rogue requests from a set of ﬁlter rules. Al-
 though the rule languages differ from product to product, they
-3
 basically consist of regular expression and an action. The WAF
 executes the action if the regular expression matches a request.
 There are a variety of actions that common WAFs support and
@@ -234,20 +231,20 @@ interested in those actions that pass a request on to the web
 application and in those that block a request, i.e. that do not
 pass the request to the web application.
 Examples for Passing Actions:
-• log - This action causes ModSecurity to log a match in
+- log - This action causes ModSecurity to log a match in
 the apache error log.
-• pass - This action is mostly used together with the log
+- pass - This action is mostly used together with the log
 action if someone only wants to log a match but does not
 want to take further actions.
-• allow - In contrast to the pass action the allow action
+- allow - In contrast to the pass action the allow action
 will not only let a request pass a particular match but will
 allow it though the whole ﬁlter set. This action could for
 example be used to provide whitelisting for a particular
 IP address.
 Examples for Blocking Actions:
-• deny - This action stops further processing immediately
+- deny - This action stops further processing immediately
 and returns a HTTP 500 error to the client.
-• block - This action stops further processing immediately
+- block - This action stops further processing immediately
 and terminates the TCP connection of the client by
 sending a TCP FIN packet.
 It is important to note that the default rule set of WAFs often
@@ -322,7 +319,6 @@ this behavior. (a) The WAF removed the malicious part
 of the rogue request, thus passing the equivalent to
 a normal request to the web application. (b) Another
 option is that the WAF passed the rogue request but
-4
 the web application ignored the malicious part of the
 request. (c) Lastly, the WAF could have passed the
 rogue request and the malicious part was executed, but
@@ -448,25 +444,6 @@ cloud computing provider OVH. We used a host in the network
 of the University of Mannheim in Germany to perform the tim-
 ing attack against the WAF. This intracontinental measurement
 setup reﬂects that our attack is highly practical. Our client-side
-5
- 0
- 50
- 100
- 150
- 200
- 250
- 300
- 0
- 10
- 20
- 30
- 40
- 50
- 60
- 70
- 80
- 90
- 100
 Milliseconds
 Requests
 Blocked requests
@@ -549,7 +526,6 @@ the network connection in the standalone WAF scenario is
 negligible compared to the delay induced by the WAF ﬁltering
 engine. In summary, our timing attack correctly detected
 passed and blocked requests in more than 95 % of all cases
-6
 Fig. 6.
 Measuring the response time for each request in the WAF as
 Programming Library scenario.
@@ -618,31 +594,20 @@ WAF
 Fig. 7.
 Overview of the cross site timing attack.
 1 <s c r i p t >
-2
 var
 time ;
-3
 var img = document . createElement (’img’) ;
-4
 img . o n e r r o r = function ( )
 {
-5
 var end = new Date ( ) ;
-6
 time = end −s t a r t ;
-7
 sendResult ( time ) ; // send result to attacker
-8
 }
-9
 img . s t y l e . d i s p l a y = ’none’ ;
-10
 document . body . appendChild ( img ) ;
-11
 var
 s t a r t
 = new Date ( ) ;
-12
 img . s r c = "http://domain.tld/path?" + parameter
 + "=" + e x p l o i t ;
 13 </ s c r i p t >
@@ -678,7 +643,6 @@ VI. CONCLUSION
 We present a new ﬁngerprinting attack that allows to re-
 motely distinguish requests that were blocked by the WAF or
 passed by the WAF. The attack extends existing tools in a way
-7
 Fig. 9.
 Results of the cross site timing attack.
 that it does not rely on error messages in the responses of the
@@ -715,14 +679,14 @@ Exposing private
 information by timing web applications.
 In Carey L. Williamson,
 Mary Ellen Zurko, Peter F. Patel-Schneider, and Prashant J. Shenoy,
-editors, WWW, pages 621–628. ACM, 2007.
+editors, WWW, pages 621-628. ACM, 2007.
 [3] David Brumley and Dan Boneh. Remote timing attacks are practical.
-Computer Networks (Amsterdam, Netherlands: 1999), 48(5):701–716,
+Computer Networks (Amsterdam, Netherlands: 1999), 48(5):701-716,
 August 2005.
 [4] Scott A. Crosby and Dan S. Wallach. Denial of service via algorithmic
 complexity attacks.
 In Proceedings of the 12th USENIX Security
-Symposium, pages 29–44. USENIX, August 2003.
+Symposium, pages 29-44. USENIX, August 2003.
 [5] Scott A. Crosby, Dan S. Wallach, and Rudolf H. Riedi. Opportunities
 and limits of remote timing attacks. ACM Transactions on Information
 and System Security, 12(3), 2009.
@@ -765,20 +729,20 @@ Reference Manual#Actions.
 [17] Darren Mutz, Christopher Kruegel, William Robertson, Giovanni Vigna,
 and Richard A. Kemmerer. Reverse engineering of network signatures.
 In IN PROCEEDINGS OF THE AUSCERT ASIA PACIFIC INFORMA-
-TION TECHNOLOGY SECURITY CONFERENCE, GOLD, pages 1–
+TION TECHNOLOGY SECURITY CONFERENCE, GOLD, pages 1-
 86499, 2005.
 [18] Yoshitaka Nagami, Daisuke Miyamoto, Hiroaki Hazeyama, and Youki
 Kadobayashi.
 An independent evaluation of web timing attack and
 its countermeasure. In Third International Conference an Availability,
-Reliability and Security (ARES), pages 1319–1324. IEEE Computer
+Reliability and Security (ARES), pages 1319-1324. IEEE Computer
 Society, 2008.
 [19] Robert “RSnake” Hansen. Xss (cross site scripting) cheat sheet, 2012.
 http://ha.ckers.org/xss.html.
 [20] Taghrid Samak, Adel El-Atawy, and Ehab Al-Shaer.
 Firecracker: A
 framework for inferring ﬁrewall policies using smart probing. In ICNP,
-pages 294–303. IEEE, 2007.
+pages 294-303. IEEE, 2007.
 [21] Sandro Gauci and Wendel G. Henrique. Wafw00f - web application
 ﬁrewall detection tool (svn r33), 2012. http://code.google.com/p/wafﬁt/.
 [22] Sebastian Schinzel.

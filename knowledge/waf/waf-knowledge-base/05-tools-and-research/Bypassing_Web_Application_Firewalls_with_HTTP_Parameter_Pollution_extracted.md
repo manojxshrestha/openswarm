@@ -21,7 +21,6 @@ www.lavakumar.com
 9th June, 2009
  
 Split and Join 
-1 
  
 Abstract: 
  
@@ -56,7 +55,6 @@ to ASP/ASP.NET applications running on IIS 6.
  
  
 Split and Join 
-2 
  
 ASP/ASP.Net’s behavior: 
  
@@ -99,7 +97,6 @@ In ASP/ASP.NET the values of the request parameters are stored in the properties
   a=3&a=4 
  
 Split and Join 
-3 
  
 The following properties get the request parameters values: 
  
@@ -156,7 +153,6 @@ ASP and ASP.NET
 Table 1.0:  Value formations of the different properties of ‘request’ object 
  
 Split and Join 
-4 
  
 ModSecurity’s Behavior: 
  
@@ -177,7 +173,6 @@ ways and the meaning on the parameter's values are also completely different in 
 case. 
  
 Split and Join 
-5 
  
 Filter Bypass: 
  
@@ -221,7 +216,6 @@ q= password from users 
  http://www.example.com/search.aspx?q=select name,password from users 
  
 Split and Join 
-6 
  
 This attack can be carried out on a POST variable in a similar way: 
  
@@ -260,7 +254,6 @@ Content‐Length: 35 
 q=select name&q=password from users 
  
 Split and Join 
-7 
  
  
 Request 1.4: SQL Injection payload with inline comments 
@@ -300,7 +293,6 @@ http://www.example.com/search.aspx?q=select/*&q=*/name&q=password/*&q
 =*/from/*&q=*/users 
  
 Split and Join 
-8 
  
 ModSecurity's interpretation of request 1.5 is: 
  
@@ -332,7 +324,6 @@ q=select/* 
  q=*/users 
  
 Split and Join 
-9 
  
 Mitigation: 
  
@@ -364,7 +355,6 @@ in table 1.0
  
  
 Split and Join 
-10 
  
 Notes and Credit: 
  
@@ -388,9 +378,9 @@ WAF bypass.
  
 References: 
  
-• ModSecurity (Core Rules) HPP Filter Bypass Vulnerability 
+- ModSecurity (Core Rules) HPP Filter Bypass Vulnerability 
 http://www.lavakumar.com/modsecurity_hpp.txt 
-• HTTP Parameter Pollution 
+- HTTP Parameter Pollution 
 http://www.owasp.org/images/b/ba/AppsecEU09_CarettoniDiPaola_v0.8.pdf  
-• DFLabs PTK Local Command Execution Vulnerability                                               
+- DFLabs PTK Local Command Execution Vulnerability                                               
 http://www.ikkisoft.com/stuff/LC-2008-07.txt

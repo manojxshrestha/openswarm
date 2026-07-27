@@ -30,7 +30,6 @@ University of Amsterdam
 System & Network Engineering MSc 
  
 June 1, 2014 
-2 
  
 Abstract 
 In order to overcome the security vulnerabilities of web applications 
@@ -44,30 +43,47 @@ vulnerabilities, and the techniques used by WAF solutions for detection
 and prevention of those attacks. 
  
  
-3 
  
 Contents 
-1 Introduction ........................................................................................................................................................ 4 
-1.1 Research Questions ............................................................................................................................................. 4 
-1.2 Related work ....................................................................................................................................................... 4 
-2 Open Source WAFs .............................................................................................................................................. 5 
-2.1 ModSecurity ........................................................................................................................................................ 5 
-2.2 AQTronix WebKnight ........................................................................................................................................... 6 
-3 OWASP Top Ten - 2013 ....................................................................................................................................... 7 
-4 Approach and Scope ........................................................................................................................................... 9 
-4.1 Experimental Environment .................................................................................................................................. 9 
-4.2 Approach ........................................................................................................................................................... 10 
-5 Results & Evaluation ......................................................................................................................................... 13 
-5.1 A1 – Injection ..................................................................................................................................................... 13 
-5.2 A2 – Broken Authentication and Session Management .................................................................................... 14 
-5.3 A3 – Cross-Site Scripting (stored) ...................................................................................................................... 15 
-5.4 A4 – Insecure Direct Object References ............................................................................................................. 15 
-5.5 A5 – Security Misconfiguration ......................................................................................................................... 15 
-5.6 A6 – Sensitive Data Exposure ............................................................................................................................ 16 
-5.7 A8 – Cross-Site Request Forgery ........................................................................................................................ 16 
-6 Conclusion ........................................................................................................................................................ 17 
+- 1 Introduction
+
+- 1.1 Research Questions
+
+- 1.2 Related work
+
+- 2 Open Source WAFs
+
+- 2.1 ModSecurity
+
+- 2.2 AQTronix WebKnight
+
+- 3 OWASP Top Ten - 2013
+
+- 4 Approach and Scope
+
+- 4.1 Experimental Environment
+
+- 4.2 Approach
+
+- 5 Results & Evaluation
+
+- 5.1 A1 – Injection
+
+- 5.2 A2 – Broken Authentication and Session Management
+
+- 5.3 A3 – Cross-Site Scripting (stored)
+
+- 5.4 A4 – Insecure Direct Object References
+
+- 5.5 A5 – Security Misconfiguration
+
+- 5.6 A6 – Sensitive Data Exposure
+
+- 5.7 A8 – Cross-Site Request Forgery
+
+- 6 Conclusion
+
  
-4 
  
 1 Introduction 
 As the world of Internet is continuously evolving, the number of hosted web applications is 
@@ -106,7 +122,6 @@ has defined a list of categories that has to be taken into account when evaluati
 Among these categories the detection and prevention techniques importance is discussed and the 
 most widely used techniques are listed. 
  
-5 
  
 2 Open Source WAFs 
 Through our research we came across various open source WAFs. Some of them were outdated 
@@ -153,7 +168,6 @@ generic default configuration regardless of the web application.
  
                                                              
 1 https://www.owasp.org/index.php/Category:OWASP_ModSecurity_Core_Rule_Set_Project 
-6 
  
 2.2 AQTronix WebKnight 
 WebKnight is installed as a global filter on the server and comes with a default configuration 
@@ -178,7 +192,6 @@ matched or when an option provides a threshold. In that case, for example the al
 number of unique occurrences of SQL keywords in a request’s parameters, until the threshold is 
 reached only WARNING log messages are spawned. 
  
-7 
  
 3 OWASP Top Ten - 2013 
 The Open Web Application Security Project (OWASP) is a free and open community which main 
@@ -228,7 +241,6 @@ A5 – Security Misconfiguration: Default security settings and unupdated softwa
 application server, web server and database server which leaves backdoors for the attacker. 
                                                              
 2 https://www.owasp.org/index.php/Web_Application_Firewall 
-8 
  
  
 A6 – Sensitive Data Exposure: Sensitive data exposure occurs when security critical data such as 
@@ -260,7 +272,6 @@ we focused on evaluating and analyzing the effectiveness of ModSecurity and WebK
 the-box defenses against well-known attacks on web application security risks defined in the 
 OWASP Top 10 -2013.     
  
-9 
  
 4 Approach and Scope 
 4.1 Experimental Environment 
@@ -287,7 +298,6 @@ environment that was not accessible by third parties. Specifically, for the depl
 webservers we used two virtual machines running on a server provided to us from OS3 and 
 accessible only from the desktop machines from which the attacks were performed. 
  
-10 
  
 4.2 Approach 
  
@@ -341,7 +351,6 @@ were conducted against the WAFs along with any tool that may be used are aggrega
 and explained in detail in the following sections. 
  
  
-11 
  
 OWASP Top 10 - 2013 
 Attack performed 
@@ -407,7 +416,6 @@ Upload and execute php file: Using metasploit we created a php/meterpreter/rever
 payload. We uploaded and executed it on the server (the directory of the uploaded files was 
 exposed to the users) in order to create a reverse tcp connection and gain shell access. 
  
-12 
  
 Cross Site Request Forgery: For this type of attack we used an authenticated cookie along with a 
 URL GET request in order to imitate a CSRF attack where the victim would click on a given URL 
@@ -417,7 +425,6 @@ password on the logged in site.
 Evaluating and analyzing the results of the above attacks gave us insights of the effectiveness and 
 the methods/mechanisms each WAF uses for detecting/preventing the aforementioned attacks.  
  
-13 
  
 5 Results & Evaluation 
 In this chapter, we present and analyze the results of our attacks described in the previous chapter. 
@@ -489,7 +496,6 @@ SQLi list to be uniquely present in the request, sqlmap successfully gained acce
 An example of a successfully bypassed SQLi attempt follows: 
 Normal SQLi: ’ or ‘1’=’1 
 Apostrophenullencode SQLi:  %00%27 or %00%271%00%27=%00%271 
-14 
  
 In this attempt WebKnight detects the use of ‘or’ but the double Unicode encoding for the 
 apostrophe goes undetected. 
@@ -538,7 +544,6 @@ on WebKnight but it is only effective on pages using HTTP Authentication methods
 ‘401 – Unauthorized’ status code when authorization fails. However, most web applications use 
 GET and POST requests in order to pass login credentials and check them against stored values in 
 the database instead of relying on the web server’s configuration. 
-15 
  
 5.3 A3 – Cross-Site Scripting (stored) 
  
@@ -582,7 +587,6 @@ kind of attacks but as mentioned before a rule that could detect and prevent thi
 along with Apache’s ‘Location’ tags to scope the rule in certain upload forms and directories 
 where these uploads could be found.  
  
-16 
  
 WebKnight: WebKnight managed to block uploading a possible malicious file to the host server. It 
 filters the contents of the file that it is uploaded and if it matches a list of keywords (e.g., <?php) 
@@ -625,7 +629,6 @@ which the administrator can add the domains (FQDN) or IP addresses that are not 
 the HTTP Referer field of the HTTP request.  However, this is not a full proof countermeasure as the 
 Referer HTTP header can easily be spoofed. 
  
-17 
  
 6 Conclusion 
 In this research project we looked at open source Web Application Firewalls and the effectiveness 
@@ -652,7 +655,6 @@ Based on these observations we conclude that a WAF should be used as a last step
 and should not be regarded as the main security net for the underlying web application. Security 
 concerns should be addressed as best as possible during the development phase of a web 
 application. 
-18 
  
 References 
  

@@ -80,17 +80,14 @@ HMM
 Regular expression… 
 …is a sequence of characters that define a search pattern 
 (?i)(<script[^>]*>.*?) 
-1 
-2 
-3 
 Sources 
 500+ regular expressions: 
-• OWASP CRS2 (modsecurity) 
-• OWASP CRS3dev (modsecurity) 
-• OWASP CRS3rc1 (modsecurity) 
-• PHPIDS 
-• Comodo WAF 
-• QuickDefense 
+- OWASP CRS2 (modsecurity) 
+- OWASP CRS3dev (modsecurity) 
+- OWASP CRS3rc1 (modsecurity) 
+- PHPIDS 
+- Comodo WAF 
+- QuickDefense 
 43.3% 
 43.8% 
 12.8% 
@@ -181,9 +178,9 @@ REGEXP-SECURITY-CHEATSHEET
 Target audience 
 Not only WAFs use Reg Exp Detection Logic: 
  
-• XSS Auditors 
-• Backend parsers 
-• Front-end analyzers 
+- XSS Auditors 
+- Backend parsers 
+- Front-end analyzers 
  
 Developers, security auditors, bughunters 
 DEMO 
@@ -292,22 +289,22 @@ libinjection
 libinjection 
 https://github.com/attackercan/ 
 CPP-SQL-FUZZER 
-•  Receive SQL query as input 
-•  Fuzz it (mysql.h, SQLAPI.h, ODBC?) 
-•  Record every query except syntax errors 
-•  Parse output! 
+-  Receive SQL query as input 
+-  Fuzz it (mysql.h, SQLAPI.h, ODBC?) 
+-  Record every query except syntax errors 
+-  Parse output! 
  
  
-•  Current MySQL.h perfomance: 21M symbols in <1 hour; 
+-  Current MySQL.h perfomance: 21M symbols in <1 hour; 
     speed = 9k queries per second (QPS). 
-•  Up to 1.6M QPS! 
+-  Up to 1.6M QPS! 
 SQL fuzzer 
 SQL fuzzer: Examples 
 SQL Fuzzer: Results 
 Contribution 
-• Regexp security cheatsheet + SAST 
-• Blacklist improvement 
-• SQL Fuzzer: Classified tables 
+- Regexp security cheatsheet + SAST 
+- Blacklist improvement 
+- SQL Fuzzer: Classified tables 
  
 https://github.com/attackercan 
 TODO 

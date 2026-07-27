@@ -17,21 +17,36 @@ Poking a Hole In Whitelist For Bypassing Firewalls
 Page 2 
  
 Table of Contents 
-Abstract ........................................................................................................................................... 3 
-1. Content Delivery Networks Explained .................................................................................................. 3 
-1.1 Domain Fronting ............................................................................................................... 4 
-1.2 Server Name Indication .................................................................................................... 5 
-1.3 Frontless Fronting ............................................................................................................. 7 
-2. DNS Encryption and Domain Fronting .................................................................................................. 7 
-3. Captive Portals ...................................................................................................................................... 8 
-3.1 Passthroughs/Whitelists ................................................................................................... 8 
-3.2 Bypassing Captive Portals Using Domain Fronting ........................................................... 8 
-4. Psiphon Analysis .................................................................................................................................. 10 
-5. Bypassing DPI’s & Captive Portals Using Poorly Used Regex .............................................................. 13 
-6. Using Cross Site Scripting For Bypassing Captive Portals.................................................................... 15 
-7. Whitelist Auditor ................................................................................................................................. 15 
-Acknowledgements ....................................................................................................................... 16 
-References .............................................................................................................................................. 16 
+- Abstract
+
+- 1. Content Delivery Networks Explained
+
+- 1.1 Domain Fronting
+
+- 1.2 Server Name Indication
+
+- 1.3 Frontless Fronting
+
+- 2. DNS Encryption and Domain Fronting
+
+- 3. Captive Portals
+
+- 3.1 Passthroughs/Whitelists
+
+- 3.2 Bypassing Captive Portals Using Domain Fronting
+
+- 4. Psiphon Analysis
+
+- 5. Bypassing DPI’s & Captive Portals Using Poorly Used Regex
+
+- 6. Using Cross Site Scripting For Bypassing Captive Portals
+
+- 7. Whitelist Auditor
+
+- Acknowledgements
+
+- References
+
  
  
  

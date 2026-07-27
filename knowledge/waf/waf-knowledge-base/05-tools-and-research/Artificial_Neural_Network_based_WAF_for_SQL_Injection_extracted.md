@@ -115,7 +115,6 @@ T
 World Academy of Science, Engineering and Technology
 International Journal of Computer and Information Engineering
  Vol:4, No:4, 2010 
-610
 International Scholarly and Scientific Research & Innovation 4(4) 2010
 ISNI:0000000091950263
 Open Science Index, Computer and Information Engineering Vol:4, No:4, 2010 waset.org/Publication/1001
@@ -236,7 +235,6 @@ concatenation, allows the attacker to achieve SQL injections
 World Academy of Science, Engineering and Technology
 International Journal of Computer and Information Engineering
  Vol:4, No:4, 2010 
-611
 International Scholarly and Scientific Research & Innovation 4(4) 2010
 ISNI:0000000091950263
 Open Science Index, Computer and Information Engineering Vol:4, No:4, 2010 waset.org/Publication/1001
@@ -356,7 +354,6 @@ On the other hand, another approach that is based on SQL
 World Academy of Science, Engineering and Technology
 International Journal of Computer and Information Engineering
  Vol:4, No:4, 2010 
-612
 International Scholarly and Scientific Research & Innovation 4(4) 2010
 ISNI:0000000091950263
 Open Science Index, Computer and Information Engineering Vol:4, No:4, 2010 waset.org/Publication/1001
@@ -378,9 +375,9 @@ the previous two approaches. This approach is used by
 ModSecurity web application firewall, the most deployed 
 WAF according to a research in 2006 [8]. However, the third 
 solution also has some limitations: 
-• It is quite complex to write a regular expression like the one 
+- It is quite complex to write a regular expression like the one 
 above. 
-• With the new evasion SQL injection techniques like the 
+- With the new evasion SQL injection techniques like the 
 ones described in Section III, some SQL injection patterns can 
 still go through ModSecurity WAF. To prove this drawback 
 with ModSecurity WAF, some tests have been performed 
@@ -393,10 +390,10 @@ evasion techniques like string concatenation (Section III) or
 variations on theme (e.g. instead of using “…OR 1 = 1 ”, “ 
 ‘…OR ‘Simple’ LIKE ‘Sim%’ ” is used) can also penetrate 
 ModSecurity. 
-• It might be even more complex to update/modify the 
+- It might be even more complex to update/modify the 
 regular expression set than incorporating new signatures like 
 the ones above. 
-• The number of regular expressions probably has to 
+- The number of regular expressions probably has to 
 dramatically increase when more and more bad patterns are 
 devised by hackers (e.g. according to N-Stalker WAS [23], 
 the database of negative signatures at the time of this writing 
@@ -483,7 +480,6 @@ propagation function as its input and generates the output of
 World Academy of Science, Engineering and Technology
 International Journal of Computer and Information Engineering
  Vol:4, No:4, 2010 
-613
 International Scholarly and Scientific Research & Innovation 4(4) 2010
 ISNI:0000000091950263
 Open Science Index, Computer and Information Engineering Vol:4, No:4, 2010 waset.org/Publication/1001
@@ -587,7 +583,6 @@ discussing and evaluating the results.
 World Academy of Science, Engineering and Technology
 International Journal of Computer and Information Engineering
  Vol:4, No:4, 2010 
-614
 International Scholarly and Scientific Research & Innovation 4(4) 2010
 ISNI:0000000091950263
 Open Science Index, Computer and Information Engineering Vol:4, No:4, 2010 waset.org/Publication/1001
@@ -711,7 +706,6 @@ validation data.
 World Academy of Science, Engineering and Technology
 International Journal of Computer and Information Engineering
  Vol:4, No:4, 2010 
-615
 International Scholarly and Scientific Research & Innovation 4(4) 2010
 ISNI:0000000091950263
 Open Science Index, Computer and Information Engineering Vol:4, No:4, 2010 waset.org/Publication/1001
@@ -839,7 +833,6 @@ keywords to be HTML tags or the JavaScript/VBScript
 World Academy of Science, Engineering and Technology
 International Journal of Computer and Information Engineering
  Vol:4, No:4, 2010 
-616
 International Scholarly and Scientific Research & Innovation 4(4) 2010
 ISNI:0000000091950263
 Open Science Index, Computer and Information Engineering Vol:4, No:4, 2010 waset.org/Publication/1001
@@ -884,7 +877,7 @@ of an HTTP request with GET method, or from the body of
 the request in case of an HTTP request with POST method. 
 For each parameter entered by the user, there are two phases 
 of processing: 
-• In the first phase, the ANNbWAF first needs to examine 
+- In the first phase, the ANNbWAF first needs to examine 
 if the parameter is required to be checked for SQL injection 
 attacks (first phase). If it is required, then the ANNbWAF 
 preprocesses the content of the input parameter using the 
@@ -898,7 +891,7 @@ request. On the other hand, if the classification result indicates
 that the content of the parameter is legitimate or the 
 configuration indicates the parameter does not require a check 
 for SQL injection the second phase is performed. 
-• In the second phase, a similar process is carried out but 
+- In the second phase, a similar process is carried out but 
 this time for XSS attacks, in which both the preprocessing 
 algorithm and the ANN for XSS are used. If the classification 
 output of the ANN finds the content of the parameter is an 
@@ -908,7 +901,6 @@ Fig. 4 General Processing Flowchart of ANNbWAF
 World Academy of Science, Engineering and Technology
 International Journal of Computer and Information Engineering
  Vol:4, No:4, 2010 
-617
 International Scholarly and Scientific Research & Innovation 4(4) 2010
 ISNI:0000000091950263
 Open Science Index, Computer and Information Engineering Vol:4, No:4, 2010 waset.org/Publication/1001
@@ -1029,7 +1021,6 @@ be extended by accepting more inputs that represent the
 World Academy of Science, Engineering and Technology
 International Journal of Computer and Information Engineering
  Vol:4, No:4, 2010 
-618
 International Scholarly and Scientific Research & Innovation 4(4) 2010
 ISNI:0000000091950263
 Open Science Index, Computer and Information Engineering Vol:4, No:4, 2010 waset.org/Publication/1001
@@ -1197,7 +1188,6 @@ Whale Communications, 2007.
 World Academy of Science, Engineering and Technology
 International Journal of Computer and Information Engineering
  Vol:4, No:4, 2010 
-619
 International Scholarly and Scientific Research & Innovation 4(4) 2010
 ISNI:0000000091950263
 Open Science Index, Computer and Information Engineering Vol:4, No:4, 2010 waset.org/Publication/1001

@@ -17,21 +17,20 @@ Criteria
 Version 1.0 (January 16, 2006)
 Copyright © 2005,2006 Web Application Security Consortium (http://www.webappsec.org)
 Table of Contents
-Introduction .............................................................................................................................2
-Contributors .....................................................................................................................2
-Contact ............................................................................................................................3
-Categories ................................................................................................................................4
-Section 1 - Deployment Architecture .................................................................................4
-Section 2 - HTTP and HTML Support ................................................................................7
-Section 3 - Detection Techniques .....................................................................................10
-Section 4 - Protection Techniques ....................................................................................12
-Section 5 - Logging ........................................................................................................13
-Section 6 - Reporting ......................................................................................................15
-Section 7 - Management ..................................................................................................16
-Section 8 - Performance ..................................................................................................20
-Section 9 - XML .............................................................................................................21
-A. Licence .............................................................................................................................21
-1
+- Introduction
+- Contributors
+- Contact
+- Categories
+- Section 1 - Deployment Architecture
+- Section 2 - HTTP and HTML Support
+- Section 3 - Detection Techniques
+- Section 4 - Protection Techniques
+- Section 5 - Logging
+- Section 6 - Reporting
+- Section 7 - Management
+- Section 8 - Performance
+- Section 9 - XML
+- A. Licence
 Introduction
 Web Application Firewalls (WAF) represent a new breed of information security technology that is de-
 signed to protect web sites (web applications) from attack. WAF solutions are capable of preventing at-
@@ -68,75 +67,73 @@ Performance
 9.
 XML
 We expect to cover the following categories in the subsequent releases:
-•
+-
 Compliance, certifications, and interoperability.
-•
+-
 Increase coverage of performance issues (especially on the network level).
-•
+-
 Increase coverage of the XML-related functionality.
 Contributors
 This document is a result of team effort. The following people have contributed their time and expertise
 to the project:
-•
+-
 Robert Auger (SPI Dynamics)
-•
+-
 Ryan C. Barnett (EDS)
 Web Application Firewall Evaluation Criteria
-2
-•
+-
 Charlie Cano (F5)
-•
+-
 Anton Chuvakin (netForensics)
-•
+-
 Matthieu Estrade (Bee Ware)
-•
+-
 Sagar Golla (Secureprise)
-•
+-
 Jeremiah Grossman (WhiteHat Security)
-•
+-
 Achim Hoffmann (Individual)
-•
+-
 Amit Klein (Individual)
-•
+-
 Mark Kraynak (Imperva)
-•
+-
 Vidyaranya Maddi (Cisco Systems)
-•
+-
 Ofer Maor (Hacktics)
-•
+-
 Cyrill Osterwalder (Seclutions AG)
-•
+-
 Sylvain Maret (e-Xpert Solutions)
-•
+-
 Gunnar Peterson (Arctec Group)
-•
+-
 Pradeep Pillai (Cisco Systems)
-•
+-
 Kurt R. Roemer (NetContinuum)
-•
+-
 Kenneth Salchow (F5)
-•
+-
 Rafael San Miguel (daVinci Consulting)
-•
+-
 Greg Smith (Citrix Systems)
-•
+-
 David Movshovitz (F5)
-•
+-
 Ivan Ristic (Thinking Stone) [Project Leader]
-•
+-
 Ory Segal (Watchfire)
-•
+-
 Ofer Shezaf (Breach Security)
-•
+-
 Andrew Stern (F5)
-•
+-
 Bob Walder (NSS Group)
 Contact
 Participation in the Web Application Firewall Evaluation Criteria project is open to all. If you wish to
 comment on the evaluation criteria or join the team mailing list please contact Ivan Ristic via email
 (<ivanr@webkreator.com>).
 Web Application Firewall Evaluation Criteria
-3
 Categories
 Section 1 - Deployment Architecture
 This section highlights the questions key to determining the feasibility of web application firewall deploy-
@@ -181,7 +178,6 @@ Are client certificates supported in passive mode?
 2.
 Are client certificates supported in active mode?
 Web Application Firewall Evaluation Criteria
-4
 3.
 In termination mode, can the content from client certificates be sent to the application using
 some alternative transport method (e.g. request headers).
@@ -236,7 +232,6 @@ friendly, meaningful, message? Can a unique transaction ID be presented to the u
 For a WAF that supports blocking, is it possible to turn blocking off (completely, or for certain types of
 requests only - determined dynamically for every request)?
 Web Application Firewall Evaluation Criteria
-5
 1.4 Method of Delivery
 Describe how WAF is delivered:
 1.
@@ -290,7 +285,6 @@ Sessions.
 2.
 Does the WAF support HTML (response) rewriting to change URIs after virtualisation takes
 Web Application Firewall Evaluation Criteria
-6
 place?
 3.
 Is access to the HTML rewriting functionality given to the user? Which parts of the traffic can
@@ -349,7 +343,6 @@ Supports multipart/form-data encoding
 3.
 Supports v0 cookies
 Web Application Firewall Evaluation Criteria
-7
 4.
 Supports v1 cookies
 5.
@@ -408,7 +401,6 @@ Can restrict request body length
 10. Can restrict cookie name length
 11. Can restrict cookie value length
 Web Application Firewall Evaluation Criteria
-8
 12. Can restrict the number of cookies
 2.4 HTML Restrictions
 1.
@@ -460,7 +452,6 @@ Client SSL certificates
 5.
 Two-factor authentication
 Web Application Firewall Evaluation Criteria
-9
 Note
 More details on support for SSL client certificates are available in Section 1.2.
 Can authentication be integrated with any kind of backend authentication scheme? Is there built-in sup-
@@ -510,7 +501,6 @@ Conversion of IIS-specific Unicode encoding (%uXXYY)
 10. Decode HTML entities (e.g. &#99;, &quot;, &#xAA;)
 11. Escaped characters (e.g. \t, \001, \xAA, \uAABB)
 Web Application Firewall Evaluation Criteria
-10
 3.2 Negative security model
 When negative security model is used transactions are allowed by default. Only those transactions that
 contain attacks are rejected. The success of this model depends on the WAF being able to detect bad re-
@@ -556,7 +546,6 @@ Is the database cross-referenced to operating systems, applications, and version
 administrator to apply only the applicable signatures?
 3.5 Extension APIs
 Web Application Firewall Evaluation Criteria
-11
 Extension APIs allows programmers to build plug-ins. Plug-ins can contain custom logic to evaluate re-
 quests.
 Section 4 - Protection Techniques
@@ -608,7 +597,6 @@ Can session IDs be tied in to the authentication mechanism?
 4.
 Is it possible to configure protective measures per application or otherwise control where they
 Web Application Firewall Evaluation Criteria
-12
 are applied?
 4.4 Hidden Form Fields Protection
 Is there a mechanism to (optionally) protect certain hidden form fields from changing?
@@ -651,7 +639,6 @@ OPSEC Event Logging API (ELA - http://www.opsec.com/intro/sdk_overview.html#ela)
 5.
 Notification via HTTP(S) push.
 Web Application Firewall Evaluation Criteria
-13
 6.
 Periodic event log upload via one of the supported upload mechanisms (see 5.2).
 It is also important to note the format in which the events are imported. Is the format:
@@ -703,7 +690,6 @@ When SSL is used, client and server certificates can be specified for additional
 5.7 Log retention
 Log retention refers to the ability of the device to preserve the important logs in accordance with the or-
 Web Application Firewall Evaluation Criteria
-14
 ganisational policies, and to prevent the system from overflowing.
 1.
 Maximum age of the logs can be specified. Logs older than the specified age are deleted.
@@ -757,7 +743,6 @@ PDF
 5.
 XML (for further, custom, processing)
 Web Application Firewall Evaluation Criteria
-15
 6.3 Report presentation
 The goal of customisation is for reports to appear as most other documents produced in the organisation:
 1.
@@ -798,7 +783,6 @@ security policy. This task shouldn't be harder than clicking on a log entry and 
 WAF device.
 7.1.3 Ability to define different policies for different applications
 Web Application Firewall Evaluation Criteria
-16
 This is very self-descriptive. Newer applications probably need a learning-mode phase that shouldn't ap-
 ply to the rest of applications for which a stable policy has been already built.
 Also see Section 2.2.4 for more requirements for the policy granularity.
@@ -833,7 +817,6 @@ only legitimate traffic.
 7.2.2 Ability to learn about the application without human intervention
 There must exist some built-in mechanism that lets the WAF learn application logic without the need for
 Web Application Firewall Evaluation Criteria
-17
 users to manually browse the website. This can be a spider, scanner or crawler that automatically visits
 every link on every page and behaves as a human user, making use of all the services in the website. The
 spider must be accurate enough and fully integrated with the policy editor. Also, it may be useful to
@@ -872,7 +855,6 @@ It’s recommended that WAF devices communicate with management systems over a d
 ment network. This enables administrators to securely perform maintenance and configuration tasks.
 Also, communications between the management systems and WAF devices must be simple enough to tra-
 Web Application Firewall Evaluation Criteria
-18
 verse firewalls and secure enough (that is, encrypted with strong algorithms) to avoid eavesdropping or
 other types of attacks based on protocol analysis.
 7.4 Logs and Monitoring
@@ -888,17 +870,17 @@ this entry was registered. Criteria used for joining entries are user-defined.
 Statistics can help an administrator check if the WAF device is performing as expected. Also, it provides
 hints about the protected servers’ activity and performance. The following is basic statistical data that
 must be available in the ligament tool:
-•
+-
 number of requests/connections/sessions per second
-•
+-
 percentage of malicious requests
-•
+-
 percentage of blocked requests (when combining detection and prevention)
-•
+-
 number of errors over time
-•
+-
 types of browsers identified (through User-Agent header)
-•
+-
 most accessed URLs
 This data should be available in readily-accessed logs, or even displayed on the device itself (with the re-
 cognition that advanced user behaviour reporting is not the primary function of a WAF).
@@ -913,7 +895,6 @@ of attacks it protects of. This includes common techniques like SQL Injection or
 but also advanced forms of exploitation.
 7.5.2 Management User Interface Implementation
 Web Application Firewall Evaluation Criteria
-19
 Is the management interface implemented as:
 1.
 Native application?
@@ -964,7 +945,6 @@ Performance measurement with SSL enabled (but disabled at the backend):
 1.
 Maximum new (not resumed) SSL connections per second.
 Web Application Firewall Evaluation Criteria
-20
 2.
 Maximum SSL session resumptions per second.
 3.
@@ -1002,10 +982,8 @@ Does the WAF perform validation for both Web Services RPC communications?
 Does the WAF perform validation for Web Services XML Documents?
 Describe additional XML Web Services functionality.
 Web Application Firewall Evaluation Criteria
-21
 A. Licence
 This work is licensed under the Creative Commons Attribution License. To view a copy of this license,
 visit http://creativecommons.org/licenses/by/2.5/ [http://creativecommons.org/ licenses/by/2.5/] or send a
 letter to: Creative Commons, 559 Nathan Abbott Way, Stanford, California 94305, USA.
 Web Application Firewall Evaluation Criteria
-22

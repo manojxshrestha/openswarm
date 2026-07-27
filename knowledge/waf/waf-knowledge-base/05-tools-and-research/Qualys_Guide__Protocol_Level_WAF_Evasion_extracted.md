@@ -18,7 +18,6 @@ Ivan Ristic
 version 1.1 (18 July 2012)
 Copyright © 2012 Qualys
 www.qualys.com
-2
 Introduction
 Web application firewalls (WAFs) are security tools designed to provide an independent
 security layer for web applications. Implemented as appliances, network sniffers, proxies, or
@@ -57,7 +56,6 @@ technical comparison of WAFs? Or, rather, have you ever seen a good technical co
 The answer here is a clear no. The concept behind WAFs is sound, but we still have a long
 way to go.
 1PCI Data Security Standard (PCI DSS): Application Reviews and Web Application Firewalls Clarified (2008)
-3
 In terms of protection, we should accept WAFs for what they really are: a method of increasing
 the cost of attacks, but not necessarily one that might repel every attacker. I have a feeling that
 WAFs could be much more useful if more organizations stopped treating them as specialized
@@ -93,7 +91,6 @@ with traps and problems. WAFs have the luxury of more available CPU cycles to pe
 parsing and analysis, but the smarter you get in your parsing, the easier it is for the complexity
 to overwhelm you, and then you become a victim of evasion.
 2One of the first researchers to discuss this topic was Rain Forest Puppy in 1999, with his seminal work A look at whisker’s anti-IDS tactics.
-4
 On one end is a simple byte stream inspection, in which you treat a TCP stream or some major
 part of a HTTP transaction as a series of bytes and try to match your signatures against that.
 This approach is powerful, as it can treat any data (no protocol parsing is necessary), but it
@@ -134,7 +131,6 @@ GET /index.php?p=SOME_SQLI_PAYLOAD_HERE HTTP/1.0
 4 https://www.owasp.org/index.php/Category:OWASP_ModSecurity_Core_Rule_Set_Project
 5ModSecurity and ModSecurity Core Rule Set Bypasses, by Ivan Ristic (2012)
 6External Web Application Protection: Impedance Mismatch, by Ivan Ristic (2005)
-5
 Host: www.example.com.
 User-Agent: Whatever/1.0
 To make this request bypass the WAF, I added a single dot character to the end of the Host
@@ -172,7 +168,6 @@ going to show you how bad decisions can be used to evade detection for any attac
 I don’t want to even try to enumerate all possible techniques, in part because doing so would
 make a terribly long and boring talk. I am focusing on only the principles and a few selected
 interesting approaches that worked reliably.
-6
 However, as part of this talk, I am releasing a catalog of evasion techniques, and there the goal
 is to enumerate everything. In addition, I am also releasing a number of tests along with a
 simple tool that you can use to test these things yourselves. All these things are now part of
@@ -212,13 +207,12 @@ Broadly speaking, virtual patches generally consist of two steps:
 should be enforced. The site is vulnerable in only one location, so you need to ensure
 that your patch runs only there and does not interfere with the rest of your site.
 7 https://https://github.com/ironbee/waf-research
-7
 2. Inspection, in which you examine the vulnerable parameter(s) to determine whether
 they are safe to allow through.
 Looking at these two steps, ask yourselves:
-• What if I manipulate the path so that the patch is not activated but the request is still
+- What if I manipulate the path so that the patch is not activated but the request is still
 delivered to the correct location in the backend?
-• What if I manipulate parameters so that my attack payload is missed by the WAF, but
+- What if I manipulate parameters so that my attack payload is missed by the WAF, but
 the request is still normally processed by the backend?
 Let’s take a look.
 Attacking Patch Activation
@@ -247,7 +241,6 @@ supplied there is treated as a prefix.
 Not all web servers support PATH_INFO, or at least not in all situations. In such cases, a similar
 feature called path parameters (there’s only a vague mention of this feature in section 3.3 of
 the URI RFC) may come in handy. Consider the following URL:
-8
 /myapp/admin.php;param=value?userid=1PAYLOAD
 In both cases, the operation of this evasion technique is the same: we alter the path so that it
 is not matched correctly by the WAF but still works in the backend.
@@ -285,7 +278,6 @@ In addition, the updated version of the rule uses @beginsWith, which is safer (@
 a good choice, too) to counter PATH_INFO attacks.
 8ModSecurity 2 Reference Manual: Transformation Functions [http://sourceforge.net/apps/mediawiki/mod-security/index.php?
 title=Reference_Manual#Transformation_functions] (2006)
-9
 Variations in underlying web server platforms
 Let’s complicate things further. Imagine that your Apache installation is actually a reverse
 proxy designed to protect applications running on a Windows-based web server. Several
@@ -323,7 +315,6 @@ SecRule ARGS:userid "!^[0-9]+$"
 The first transformation converts input to lowercase. The second normalizes the path,
 first converting backslashes to forward slashes and then performing path normalization as
 normalizePath does.
-10
 Path parameters again
 Path parameters are actually path segment parameters, which means that any segment of a
 path can have them. The following works against Tomcat:
@@ -356,19 +347,18 @@ Further problems with older IIS versions
 The point at which come close to admitting defeat, at least when it comes to performing
 virtual patching in an elegant way, is when IIS 5.1 gets involved. The rich path handling and
 normalization features of IIS 5.1 allow many other evasion techniques:
-11
-• Overlong two- or three-byte UTF-8 characters9 representing either / (%c0%af and
+- Overlong two- or three-byte UTF-8 characters9 representing either / (%c0%af and
 %e0%80%af) or \ (%c1%9c and %e0%81%9c); in fact, any overlong UTF-8 character
 facilitates evasion
-• Best-fit mapping10 of UTF-8; for example, U+0107 becomes c
-• Best-fit mapping of %u-encoded characters
-• Full-width mapping11 with UTF-8 encoded characters; for example, U+FF0F becomes /
-• Full-width mapping of %u encoding
-• Terminate URL path using a URL-encoded NUL byte (%00)
+- Best-fit mapping10 of UTF-8; for example, U+0107 becomes c
+- Best-fit mapping of %u-encoded characters
+- Full-width mapping11 with UTF-8 encoded characters; for example, U+FF0F becomes /
+- Full-width mapping of %u encoding
+- Terminate URL path using a URL-encoded NUL byte (%00)
 Against both IIS 5 and IIS 6:
-• Encode slashes using %u encoding
+- Encode slashes using %u encoding
 Against some very old IIS installations:
-• Bypass patch activation using Alternate Data Streams12 (e.g., append ::$DATA to the
+- Bypass patch activation using Alternate Data Streams12 (e.g., append ::$DATA to the
 path)
 Fortunately, most of these issues were addressed in newer IIS releases (IIS7+). Unfortunately,
 WAFs are often deployed to protect legacy systems that no one knows how to upgrade, so
@@ -390,7 +380,6 @@ some mechanisms may implement case-sensitive name detection.
 11 GS07-01 Full-Width and Half-Width Unicode Encoding IDS/IPS/WAF Bypass Vulnerability [http://www.gamasec.net/english/
 gs07-01.html] (GamaTEAM, april 2007)
 12 CVE-1999-0278 [http://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-1999-0278] (1999)
-12
 PHP’s treatment of cookies as parameters
 In PHP, configuration can dictate that request parameters are extracted not only from the
 query string and request body, but also from cookies. This setting used to be the default,
@@ -433,7 +422,6 @@ Because same-name parameters are often used by applications (selecting more than
 option in a list will produce them), HPP is difficult to detect without some knowledge of the
 application.
 13HTTP Parameter Pollution (Luca Carettoni and Stefano di Paola, 2009)
-13
 To counter HPP, virtual patches should be written to restrict the number of same-name
 parameters submitted to the application (there’s an example later in this text). Assuming
 individual parameter values are properly validated, it is difficult to use HPP for protocol-level
@@ -466,7 +454,6 @@ But with an incorrectly implemented decode function, %}9 might work just the sam
 /myapp/admin.php?user%}9d=1PAYLOAD
 14PHP Peculiarities for ModSecurity Users [http://www.modsecurity.org/blog/archives/2007/02/php_pecularitie.html] (Ivan Ristic, 2007)
 15URL Embedded Attacks [http://www.technicalinfo.net/papers/URLEmbeddedAttacks.html] (Gunter Ollmann, 2002)
-14
 In this section, I am assuming the WAF knows how to handle the non-standard %u encoding,
 which was reported as an evasion technique back in 200116. For a good coverage of URL
 encoding evasion attacks, I recommend Daniel J. Roelker’s paper17.
@@ -499,7 +486,6 @@ opportunity for evasion.
 16%u encoding IDS bypass vulnerability [http://www.eeye.com/Resources/Security-Center/Research/Security-Advisories/AD20010705] (eEye
 Digital Security, 2001)
 17HTTP IDS Evasions Revisited (Daniel J. Roelker, 2003)
-15
 If you cannot identify the encoding, the best you can do is treat the request body as a stream
 of bytes, and inspect that. That approach is actually an excellent second line of defense, but
 it does not work very well in all cases—particularly virtual patching.
@@ -536,7 +522,6 @@ By default, ModSecurity has only a small number of rules in its default configur
 purpose of these rules is to check whether processing has been performed correctly. These
 rules do not check whether the supplied MIME type is valid, or known, so using multipart/
 18 http://commons.apache.org/fileupload/
-16
 whatever against ModSecurity will work when it is used to protect applications relying on the
 FileUpload library.
 If you are using ModSecurity, but not the separate Core Rule Set package (see below), you need
@@ -572,7 +557,6 @@ Multipart processing flow works as follows:
 2. Extract boundary
 3. Process request body data
 a. Extract parts
-17
 b. Determine part type
 c. Extract part name
 d. Extract part value
@@ -584,12 +568,12 @@ source code of the library or framework used by the target website. This is the 
 approach, because you are going to expose yourself to a number of common programming
 mistakes and corner-cutting errors.
 There are several very common types of problem:
-• Partial implementations that cover only what is commonly used by major browsers, but
+- Partial implementations that cover only what is commonly used by major browsers, but
 leave the edge cases unimplemented (e.g., HTTP request header folding)
-• Lack of proper parsing, relying instead on crude substring matching or regular
+- Lack of proper parsing, relying instead on crude substring matching or regular
 expressions
-• Not detecting invalid or ambiguous submissions
-• Trying to recover from serious problems, in the name of interoperability
+- Not detecting invalid or ambiguous submissions
+- Trying to recover from serious problems, in the name of interoperability
 Let’s now look at all processing steps, one at a time.
 Content-Type evasion
 As already discussed, the goal with this approach is to trick the WAF into treating a
@@ -607,7 +591,6 @@ Boundary evasion
 The goal of this evasion technique is to get the backend application to use one value for the
 boundary while tricking the WAF to use another value. Once that’s possible, you can craft an
 19Bypassing Content Filtering Software (3APA3A, 2002)
-18
 attack payload in such a way that it can be correctly processed no matter what boundary value
 is used. The end result is that the WAF misses the attack payload.
 Examples include the following:
@@ -642,7 +625,6 @@ There are two types of parameter. Normal parameters are equivalent to those in t
 urlencoded format. File parameters are files. Some WAFs treat the contents of the files
 20Shocking News in PHP Exploitation (by Stefan Esser, 2009)
 21BIG-IP Application Security Manager [http://www.f5.com/products/big-ip/application-security-manager.html]
-19
 differently. In ModSecurity, for example, the file content is not inspected. So, if you can trick
 ModSecurity into believing something is a file when it is not, you can evade it.
 This is what the Content-Disposition header of a file part looks like:
@@ -653,7 +635,7 @@ There was already a bypass in this area, which Stefan Esser discovered20 in 2009
 I had left the project, and I was not involved in the patching effort). It applied to a deployment
 of ModSecurity protecting a PHP application. Stefan determined that PHP supported single
 quotes for escaping in the Content-Disposition header, whereas ModSecurity supported
-only double quotes. ModSecurity was subsequently patched to add support for single quote–
+only double quotes. ModSecurity was subsequently patched to add support for single quote-
 escaping, and all was well.
 Earlier this year, when I started researching evasion, I decided to revisit all historic evasion
 issues and double-check them. The logic is simple: where you discover one unusual behavior,
@@ -680,7 +662,6 @@ filename = ';name=userid
 The evasion messes up the parameter names as observed by ModSecurity. That issue alone can
 interfere with any virtual patches that may be deployed. More important, the part is treated
 as a file and bypasses all inspection.
-20
 Future Work
 This document is not a complete guide to protocol-level evasion of web application firewalls.
 It’s only a starting point. There’s a lot of work that I could not fit into a single document,
@@ -688,13 +669,13 @@ manifested as a pile of notes that are still waiting to be processed. Further, a
 needed to examine the behavior of the many libraries and frameworks that are used to build
 web applications.
 Further topics include:
-• HTTP message parsing
-• Request line parsing
-• Request header parsing
-• Hostname parsing
-• Cookie parsing
-• Unicode issues
-• Character encoding handling
+- HTTP message parsing
+- Request line parsing
+- Request header parsing
+- Hostname parsing
+- Cookie parsing
+- Unicode issues
+- Character encoding handling
 Acknowledgments
 Thanks to Johannes Dahse, Mario Heiderich, Krzysztof Kotowicz, Marc Stern, and Josh Zlatin
 for providing feedback on the draft versions of this paper.
