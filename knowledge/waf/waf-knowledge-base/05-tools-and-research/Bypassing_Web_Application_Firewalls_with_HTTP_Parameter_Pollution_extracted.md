@@ -3,7 +3,7 @@ id: PAPERS-Bypassing_Web_Application_Fire
 title: Bypassing Web Application Firewalls with HTTP Parameter Pollution
 category: Research Papers
 severity_range: Informational
-source_file: papers/Bypassing Web Application Firewalls with HTTP Parameter Pollution.pdf
+source_file: (archived) papers/Bypassing Web Application Firewalls with HTTP Parameter Pollution.pdf
 ---
 
 # Bypassing Web Application Firewalls with HTTP Parameter Pollution

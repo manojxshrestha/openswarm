@@ -3,13 +3,13 @@ id: PRESENTATIONS-WEb_Application_Firewall_Bypas
 title: WEb Application Firewall Bypassing (How to Defeat the Blue Team)
 category: Conference Presentations
 severity_range: Informational
-source_file: presentations/WEb Application Firewall Bypassing (How to Defeat the Blue Team).pdf
+source_file: (archived) presentations/WEb Application Firewall Bypassing (How to Defeat the Blue Team).pdf
 ---
 
 # Web Application Firewall Bypassing - How to Defeat the Blue Team
 
 **Category:** Conference Presentation
-**File:** presentations/WEb Application Firewall Bypassing (How to Defeat the Blue Team).pdf
+**Original file:** (archived) presentations/WEb Application Firewall Bypassing (How to Defeat the Blue Team).pdf
 
 **Author:** Khalil Bijjou, Cyber Risk Services, Deloitte
 **Date:** 29th October 2015

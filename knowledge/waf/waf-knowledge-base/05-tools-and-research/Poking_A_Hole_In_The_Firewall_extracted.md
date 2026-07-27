@@ -3,13 +3,13 @@ id: PAPERS-Poking_A_Hole_In_The_Firewall
 title: Poking A Hole In The Firewall
 category: Research Papers
 severity_range: Informational
-source_file: papers/Poking A Hole In The Firewall.pdf
+source_file: (archived) papers/Poking A Hole In The Firewall.pdf
 ---
 
 # Poking A Hole In The Firewall
 
 **Category:** Research Paper
-**File:** papers/Poking A Hole In The Firewall.pdf
+**Original file:** (archived) papers/Poking A Hole In The Firewall.pdf
 
 ## Abstract
 

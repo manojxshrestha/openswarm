@@ -3,13 +3,13 @@ id: PAPERS-Web_Application_Firewalls__Eva
 title: Web Application Firewalls - Evaluation and Analysis
 category: Research Papers
 severity_range: Informational
-source_file: papers/Web Application Firewalls - Evaluation and Analysis.pdf
+source_file: (archived) papers/Web Application Firewalls - Evaluation and Analysis.pdf
 ---
 
 # Web Application Firewalls - Evaluation and Analysis
 
 **Category:** Research Paper
-**File:** papers/Web Application Firewalls - Evaluation and Analysis.pdf
+**Original file:** (archived) papers/Web Application Firewalls - Evaluation and Analysis.pdf
 
 **Authors:** Andreas Karakannas, George Thessalonikefs
 **Affiliation:** University of Amsterdam, System & Network Engineering MSc

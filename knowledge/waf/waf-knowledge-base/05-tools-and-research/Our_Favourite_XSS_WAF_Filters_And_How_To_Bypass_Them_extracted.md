@@ -3,13 +3,13 @@ id: PRESENTATIONS-Our_Favourite_XSS_WAF_Filters_
 title: Our Favourite XSS WAF Filters And How To Bypass Them
 category: Conference Presentations
 severity_range: Informational
-source_file: presentations/Our Favourite XSS WAF Filters And How To Bypass Them.pdf
+source_file: (archived) presentations/Our Favourite XSS WAF Filters And How To Bypass Them.pdf
 ---
 
 # Our Favourite XSS WAF Filters And How To Bypass Them
 
 **Category:** Conference Presentation
-**File:** presentations/Our Favourite XSS WAF Filters And How To Bypass Them.pdf
+**Original file:** (archived) presentations/Our Favourite XSS WAF Filters And How To Bypass Them.pdf
 
 Most recent version of slides can be obtained from BlackHat's website or http://p42.us/favxss/
 

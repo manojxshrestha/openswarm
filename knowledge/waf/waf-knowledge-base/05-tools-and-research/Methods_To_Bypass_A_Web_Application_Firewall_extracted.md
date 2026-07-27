@@ -3,7 +3,7 @@ id: PRESENTATIONS-Methods_To_Bypass_A_Web_Applic
 title: Methods To Bypass A Web Application Firewall
 category: Conference Presentations
 severity_range: Informational
-source_file: presentations/Methods To Bypass A Web Application Firewall.pdf
+source_file: (archived) presentations/Methods To Bypass A Web Application Firewall.pdf
 ---
 
 # Methods To Bypass A Web Application Firewall

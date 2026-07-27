@@ -3,7 +3,7 @@ id: PRESENTATIONS-A_Forgotten_HTTP_Invisibility_
 title: A Forgotten HTTP Invisibility Cloak
 category: Conference Presentations
 severity_range: Informational
-source_file: presentations/A Forgotten HTTP Invisibility Cloak.pdf
+source_file: (archived) presentations/A Forgotten HTTP Invisibility Cloak.pdf
 ---
 
 # A Forgotten HTTP Invisibility Cloak

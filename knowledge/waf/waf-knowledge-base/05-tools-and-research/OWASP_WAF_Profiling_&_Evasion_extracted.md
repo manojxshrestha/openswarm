@@ -3,7 +3,7 @@ id: PRESENTATIONS-OWASP_WAF_Profiling_&_Evasion
 title: OWASP WAF Profiling & Evasion
 category: Conference Presentations
 severity_range: Informational
-source_file: presentations/OWASP WAF Profiling & Evasion.pdf
+source_file: (archived) presentations/OWASP WAF Profiling & Evasion.pdf
 ---
 
 # OWASP WAF Profiling & Evasion

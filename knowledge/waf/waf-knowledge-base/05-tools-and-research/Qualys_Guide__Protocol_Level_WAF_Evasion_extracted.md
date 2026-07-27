@@ -3,13 +3,13 @@ id: PAPERS-Qualys_Guide__Protocol_Level_W
 title: Qualys Guide - Protocol-Level WAF Evasion
 category: Research Papers
 severity_range: Informational
-source_file: papers/Qualys Guide - Protocol-Level WAF Evasion.pdf
+source_file: (archived) papers/Qualys Guide - Protocol-Level WAF Evasion.pdf
 ---
 
 # Qualys Guide - Protocol-Level WAF Evasion
 
 **Category:** Research Paper
-**File:** papers/Qualys Guide - Protocol-Level WAF Evasion.pdf
+**Original file:** (archived) papers/Qualys Guide - Protocol-Level WAF Evasion.pdf
 
 **Author:** Ivan Ristic
 **Version:** 1.1 (18 July 2012)

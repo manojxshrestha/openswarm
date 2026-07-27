@@ -3,13 +3,13 @@ id: PAPERS-WASC_WAF_Evaluation_Criteria
 title: WASC WAF Evaluation Criteria
 category: Research Papers
 severity_range: Informational
-source_file: papers/WASC WAF Evaluation Criteria.pdf
+source_file: (archived) papers/WASC WAF Evaluation Criteria.pdf
 ---
 
 # WASC WAF Evaluation Criteria
 
 **Category:** Research Paper
-**File:** papers/WASC WAF Evaluation Criteria.pdf
+**Original file:** (archived) papers/WASC WAF Evaluation Criteria.pdf
 **Version:** 1.0 (January 16, 2006)
 **Copyright:** 2005,2006 Web Application Security Consortium (http://www.webappsec.org)
 

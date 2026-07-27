@@ -3,7 +3,7 @@ id: PAPERS-Bypassing_WAF_XSS_Detection_Me
 title: Bypassing WAF XSS Detection Mechanisms
 category: Research Papers
 severity_range: Informational
-source_file: papers/Bypassing WAF XSS Detection Mechanisms.pdf
+source_file: (archived) papers/Bypassing WAF XSS Detection Mechanisms.pdf
 ---
 
 # Bypassing WAF XSS Detection Mechanisms

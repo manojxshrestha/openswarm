@@ -3,7 +3,7 @@ id: PRESENTATIONS-BlackHat_US_16__Analysis_of_At
 title: BlackHat US 16 - Analysis of Attack Detection Logic
 category: Conference Presentations
 severity_range: Informational
-source_file: presentations/BlackHat US 16 - Analysis of Attack Detection Logic.pdf
+source_file: (archived) presentations/BlackHat US 16 - Analysis of Attack Detection Logic.pdf
 ---
 
 # BlackHat US 16 - Analysis of Attack Detection Logic

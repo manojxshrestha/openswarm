@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/MITRE%20ATT%26CK-mapping-red" alt="MITRE ATT&CK">
   <img src="https://img.shields.io/badge/CWE-mapping-blue" alt="CWE">
   <img src="https://img.shields.io/badge/CVSS-3.1%2F4.0-orange" alt="CVSS">
-  <img src="https://img.shields.io/badge/MCP%20tools-93-orange" alt="93 MCP Tools">
+  <img src="https://img.shields.io/badge/MCP%20tools-99-orange" alt="99 MCP Tools">
   <img src="https://img.shields.io/badge/engagements-3%20real%20%7C%2025%20findings-blue" alt="3 Verified Engagements">
   <img src="https://img.shields.io/badge/agents-118-blueviolet" alt="118 Agents">
 
@@ -23,7 +23,7 @@
 
 <p align="center">
   OpenSwarm is a self-contained OpenCode agent bundle + MCP server for bug hunting,
-  external red-team work, and authorized pentests — <b>118 agents</b> · <b>88 MCP tools</b> ·
+  external red-team work, and authorized pentests — <b>118 agents</b> · <b>99 MCP tools</b> ·
   OWASP WSTG v4.2 · OWASP Top 10 · OWASP API Security Top 10 · OWASP ASI ·
   OWASP CRS/WAF bypass · CWE · MITRE ATT&CK · NIST · CVSS 3.1/4.0 ·
   PortSwigger Academy · custom payload libraries ·
@@ -349,7 +349,7 @@ openswarm/
 │   │   └── web2-vuln-classes.md       # 22 bug class reference
 │   └── opencode.json                # OpenCode configuration
 ├── server/
-│   ├── server.py                    # MCP server (88 tools) + 14 server modules
+│   ├── server.py                    # MCP server (99 tools) + 14 server modules
 │   ├── findings_db.py               # 7-table SQLite findings database
 │   ├── endpoint_priority.py         # Risk-based endpoint prioritization
 │   ├── knowledge_graph.py           # Vulnerability chaining graph
@@ -656,7 +656,7 @@ cd openswarm
 bash $HOME/openswarm/scripts/install.sh
 
 # Step 2 — Set up OpenSwarm with OpenCode (symlink agents/rules, build opencode.json, add aliases)
-bash $HOME/openswarm/scripts/setup.sh
+bash $HOME/openswarm/scripts/setup/setup.sh
 
 # Step 3 (optional) — Configure Burp Suite MCP and run reconnect helper
 bash $HOME/openswarm/scripts/connect-burp.sh
@@ -666,7 +666,7 @@ Or for a quick config-only install (skip tools):
 
 ```bash
 bash $HOME/openswarm/scripts/install.sh --quick
-bash $HOME/openswarm/scripts/setup.sh
+bash $HOME/openswarm/scripts/setup/setup.sh
 ```
 
 ### Burp Suite Setup
@@ -766,7 +766,7 @@ Each category has a dedicated prompt file (`prompts/<category>.md`) with test li
 
 ---
 
-## MCP Tools (93 total)
+## MCP Tools (99 total)
 
 Full tool reference: `index.json` — tools are auto-discovered by OpenCode.
 

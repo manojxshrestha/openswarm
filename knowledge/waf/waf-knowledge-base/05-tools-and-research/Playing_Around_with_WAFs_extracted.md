@@ -3,7 +3,7 @@ id: PRESENTATIONS-Playing_Around_with_WAFs
 title: Playing Around with WAFs
 category: Conference Presentations
 severity_range: Informational
-source_file: presentations/Playing Around with WAFs.pdf
+source_file: (archived) presentations/Playing Around with WAFs.pdf
 ---
 
 # Playing Around with WAFs

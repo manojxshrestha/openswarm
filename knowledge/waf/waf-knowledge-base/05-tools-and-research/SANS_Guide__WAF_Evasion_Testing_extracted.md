@@ -3,7 +3,7 @@ id: PAPERS-SANS_Guide__WAF_Evasion_Testin
 title: SANS Guide - WAF Evasion Testing
 category: Research Papers
 severity_range: Informational
-source_file: papers/SANS Guide - WAF Evasion Testing.pdf
+source_file: (archived) papers/SANS Guide - WAF Evasion Testing.pdf
 ---
 
 # SANS Guide - WAF Evasion Testing

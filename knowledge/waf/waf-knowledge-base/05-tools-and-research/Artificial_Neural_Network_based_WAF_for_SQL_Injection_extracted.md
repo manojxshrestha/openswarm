@@ -3,7 +3,7 @@ id: PAPERS-Artificial_Neural_Network_base
 title: Artificial Neural Network based WAF for SQL Injection
 category: Research Papers
 severity_range: Informational
-source_file: papers/Artificial Neural Network based WAF for SQL Injection.pdf
+source_file: (archived) papers/Artificial Neural Network based WAF for SQL Injection.pdf
 ---
 
 # Artificial Neural Network based WAF for SQL Injection

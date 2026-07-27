@@ -3,7 +3,7 @@ id: PRESENTATIONS-BlackHat_US_12__Protocol_Level
 title: BlackHat US 12 - Protocol Level WAF Evasion (Slides)
 category: Conference Presentations
 severity_range: Informational
-source_file: presentations/BlackHat US 12 - Protocol Level WAF Evasion (Slides).pdf
+source_file: (archived) presentations/BlackHat US 12 - Protocol Level WAF Evasion (Slides).pdf
 ---
 
 # BlackHat US 12 - Protocol Level WAF Evasion (Slides)

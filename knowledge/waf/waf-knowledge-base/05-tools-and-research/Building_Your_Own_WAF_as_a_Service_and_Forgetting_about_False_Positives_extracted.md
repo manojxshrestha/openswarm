@@ -3,7 +3,7 @@ id: PRESENTATIONS-Building_Your_Own_WAF_as_a_Ser
 title: Building Your Own WAF as a Service and Forgetting about False Positives
 category: Conference Presentations
 severity_range: Informational
-source_file: presentations/Building Your Own WAF as a Service and Forgetting about False Positives.pdf
+source_file: (archived) presentations/Building Your Own WAF as a Service and Forgetting about False Positives.pdf
 ---
 
 # Building Your Own WAF as a Service and Forgetting about False Positives

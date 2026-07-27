@@ -3,13 +3,13 @@ id: PAPERS-Side_Channel_Timing_Attacks_fo
 title: Side Channel (Timing) Attacks for Fingerprinting WAF Rules
 category: Research Papers
 severity_range: Informational
-source_file: papers/Side Channel (Timing) Attacks for Fingerprinting WAF Rules.pdf
+source_file: (archived) papers/Side Channel (Timing) Attacks for Fingerprinting WAF Rules.pdf
 ---
 
 # Side Channel (Timing) Attacks for Fingerprinting WAF Rules
 
 **Category:** Research Paper
-**File:** papers/Side Channel (Timing) Attacks for Fingerprinting WAF Rules.pdf
+**Original file:** (archived) papers/Side Channel (Timing) Attacks for Fingerprinting WAF Rules.pdf
 
 **Authors:** Isabell Schmitt, Sebastian Schinzel
 **Affiliation:** University of Erlangen-Nuremberg, Chair for IT Security Infrastructures

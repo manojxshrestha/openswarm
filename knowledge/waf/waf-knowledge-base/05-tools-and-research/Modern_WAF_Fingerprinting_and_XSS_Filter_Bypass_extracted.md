@@ -3,7 +3,7 @@ id: PAPERS-Modern_WAF_Fingerprinting_and_
 title: Modern WAF Fingerprinting and XSS Filter Bypass
 category: Research Papers
 severity_range: Informational
-source_file: papers/Modern WAF Fingerprinting and XSS Filter Bypass.pdf
+source_file: (archived) papers/Modern WAF Fingerprinting and XSS Filter Bypass.pdf
 ---
 
 # Modern WAF Fingerprinting and XSS Filter Bypass

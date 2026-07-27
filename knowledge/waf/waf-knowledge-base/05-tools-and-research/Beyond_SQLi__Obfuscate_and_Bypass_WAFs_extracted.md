@@ -3,7 +3,7 @@ id: PAPERS-Beyond_SQLi__Obfuscate_and_Byp
 title: Beyond SQLi - Obfuscate and Bypass WAFs
 category: Research Papers
 severity_range: Informational
-source_file: papers/Beyond SQLi - Obfuscate and Bypass WAFs.txt
+source_file: (archived) papers/Beyond SQLi - Obfuscate and Bypass WAFs.txt
 ---
 
 # Beyond SQLi: Obfuscate and Bypass WAFs

@@ -3,7 +3,7 @@ id: PRESENTATIONS-Side_Channel_Attacks_for_Finge
 title: Side Channel Attacks for Fingerprinting WAF Filter Rules
 category: Conference Presentations
 severity_range: Informational
-source_file: presentations/Side Channel Attacks for Fingerprinting WAF Filter Rules.pdf
+source_file: (archived) presentations/Side Channel Attacks for Fingerprinting WAF Filter Rules.pdf
 ---
 
 # Side Channel Attacks for Fingerprinting WAF Filter Rules
