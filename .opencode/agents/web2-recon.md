@@ -157,7 +157,7 @@ $RECON_BASE/$TARGET/
 ├── params/gf_xss.txt                   # GF-filtered XSS candidates
 ├── params/gf_sqli.txt                  # GF-filtered SQLi candidates
 ├── params/gf_ssrf.txt                  # GF-filtered SSRF candidates
-├── params/gf_*.txt                     # other GF classes (12 total)
+├── params/gf_*.txt                     # other GF classes (27 more)
 ├── cariddi/cariddi.txt                 # secrets + info disclosure findings
 ├── cariddi/cariddi.html               # findings in HTML
 ├── dns/                                # puredns brute-force results
@@ -186,7 +186,7 @@ $RECON_BASE/$TARGET/
 | 1 | `phase-recon.sh` | waymore + gospider + katana → uro | live crawled URLs |
 | 1 | `dir_bruteforce.sh` | ffuf | hidden directories |
 | 1 | `vhost_fuzz.sh` | ffuf | virtual hosts |
-| 2 | `param_extract.sh` | gf (20 patterns) | param URLs + classified vuln candidates |
+| 2 | `param_extract.sh` | gf (30 patterns) | param URLs + classified vuln candidates |
 | 3 | `cariddi_scan.sh` | cariddi (2-pass) | secrets, info disclosure, high-value paths |
 
 ---
@@ -214,6 +214,16 @@ $RECON_BASE/$TARGET/
 #   gf_xxe.txt        — XXE candidates
 #   gf_debug_logic.txt— Debug endpoint candidates
 #   gf_interestingparams.txt — Interesting param candidates
+#   gf_graphql.txt            — GraphQL introspection/discovery
+#   gf_file-upload.txt        — File upload endpoints
+#   gf_source-leak.txt        — Source/secret exposure (.git, .env, config)
+#   gf_springboot.txt         — Spring Boot actuators/debug endpoints
+#   gf_laravel.txt            — Laravel debug endpoints
+#   gf_aspnet.txt              — ASP.NET info disclosure
+#   gf_websocket.txt           — WebSocket endpoints
+#   gf_nosqli.txt              — NoSQL injection operators
+#   gf_oauth.txt               — OAuth/OIDC flows
+#   gf_saml.txt                — SAML SSO endpoints
 ```
 
 ### Manual Quick Classification (if param_extract not yet run)

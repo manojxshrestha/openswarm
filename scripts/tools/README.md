@@ -113,6 +113,16 @@ graph TD
 | `xxe` | XML external entity | `gf_xxe.txt` | Test XML-parsing endpoints |
 | `debug_logic` | Debug endpoints | `gf_debug_logic.txt` | Test for debug/info leakage |
 | `interestingparams` | Misc interesting params | `gf_interestingparams.txt` | Review manually |
+| `graphql` | GraphQL introspection/discovery (`/graphql`, `/graphiql`, `query=`) | `gf_graphql.txt` | Test GraphQL API endpoints |
+| `file-upload` | File upload endpoints (multipart, `upload=`, `/avatar`, `/import`) | `gf_file-upload.txt` | Test unrestricted file upload |
+| `source-leak` | Source/secret exposure (`.git`, `.env`, `backup`, `config`, `credentials`) | `gf_source-leak.txt` | Check for code/secret leaks |
+| `springboot` | Spring Boot actuators (`/actuator/*`, `/heapdump`, `/env`, `/jolokia`) | `gf_springboot.txt` | Test Spring Boot debug endpoints |
+| `laravel` | Laravel debug (`_debug_bar`, `_ignition`, `telescope`, `horizon`) | `gf_laravel.txt` | Test Laravel debug/info leakage |
+| `aspnet` | ASP.NET (`__VIEWSTATE`, `.aspx`, `.asmx`, `.svc`, `web.config`, `Trace.axd`) | `gf_aspnet.txt` | Test ASP.NET info disclosure |
+| `websocket` | WebSocket endpoints (`ws://`, `wss://`, `/socket.io`, `/signalr`) | `gf_websocket.txt` | Test WebSocket security |
+| `nosqli` | NoSQL injection operators (`$where`, `$regex`, `$ne`, mongoose/mongo) | `gf_nosqli.txt` | Test NoSQL injection |
+| `oauth` | OAuth/OIDC flows (`/authorize`, `/token`, `client_id`, `redirect_uri`) | `gf_oauth.txt` | Test OAuth misconfigurations |
+| `saml` | SAML SSO (`SAMLResponse`, `AssertionConsumer`, `/adfs/`, `shibboleth`) | `gf_saml.txt` | Test SAML injection/bypass |
 
 ---
 
