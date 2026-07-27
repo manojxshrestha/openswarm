@@ -260,6 +260,8 @@ def _is_false_positive(tool_name):
         "fetch", "eval", "t", "Image", "simplexml_load_string",
         "attempt", "transfer", "phpinfo", "program", "claimRedemption",
         "vote", "poke", "harvest",
+        # browser JS / PHP / Python functions in code examples
+        "alert", "confirm", "prompt", "getimagesize", "render_template_string",
     }
     return tool_name in false_positives
 
