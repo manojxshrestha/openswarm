@@ -8129,25 +8129,19 @@ def extract_reproduction_steps(evidence: str, poc_output: str) -> list[str]:
     combined = (evidence + "\n" + poc_output).strip()
 
     # Look for curl commands
-    curl_matches = re.findall(r'curl\s+[^\n]+', combined)
+    curl_matches = re.findall(r"curl\s+[^\n]+", combined)
     for cmd in curl_matches[:5]:  # Limit to 5 commands
         steps.append(f"Execute: {cmd.strip()}")
 
     # Look for numbered steps in text
-    step_matches = re.findall(r'\d+\.\s*([^\n]+)', combined)
+    step_matches = re.findall(r"\d+\.\s*([^\n]+)", combined)
     for step in step_matches[:5]:
         if len(step.strip()) > 10:
             steps.append(step.strip())
 
     # If no steps found, create generic ones
     if not steps:
-        steps = [
-            "Identify target endpoint with vulnerability",
-            "Craft malicious payload/request",
-            "Submit request with malicious input",
-            "Observe vulnerability behavior",
-            "Verify impact/exploitation"
-        ]
+        steps = ["Identify target endpoint with vulnerability", "Craft malicious payload/request", "Submit request with malicious input", "Observe vulnerability behavior", "Verify impact/exploitation"]
 
     return steps[:7]  # Limit to 7 steps
 
@@ -8158,10 +8152,19 @@ def extract_impacts(description: str, evidence: str) -> list[str]:
 
     # Look for impact-related keywords
     impact_keywords = [
-        "account takeover", "unauthorized access", "data breach", "data leak",
-        "privilege escalation", "remote code execution", "information disclosure",
-        "authentication bypass", "authorization bypass", "data exfiltration",
-        "denial of service", "session hijack", "credential theft"
+        "account takeover",
+        "unauthorized access",
+        "data breach",
+        "data leak",
+        "privilege escalation",
+        "remote code execution",
+        "information disclosure",
+        "authentication bypass",
+        "authorization bypass",
+        "data exfiltration",
+        "denial of service",
+        "session hijack",
+        "credential theft",
     ]
 
     combined = (description + "\n" + evidence).lower()
@@ -8172,11 +8175,7 @@ def extract_impacts(description: str, evidence: str) -> list[str]:
 
     # Add generic impacts based on vulnerability type
     if not impacts:
-        impacts = [
-            "Unauthorized access to sensitive data or functionality",
-            "Potential compromise of user accounts or systems",
-            "Violation of data confidentiality and integrity"
-        ]
+        impacts = ["Unauthorized access to sensitive data or functionality", "Potential compromise of user accounts or systems", "Violation of data confidentiality and integrity"]
 
     return impacts[:5]  # Limit to 5 impacts
 
@@ -8191,7 +8190,7 @@ def extract_fixes(remediation: str) -> list[str]:
         for line in lines:
             line = line.strip()
             # Remove numbering/markers
-            line = re.sub(r'^[\d\-\*\•]+\.?\s*', '', line)
+            line = re.sub(r"^[\d\-\*\•]+\.?\s*", "", line)
             if line and len(line) > 5:
                 fixes.append(line)
 
@@ -8201,19 +8200,14 @@ def extract_fixes(remediation: str) -> list[str]:
             "Apply security patches and updates",
             "Implement proper access controls and authentication",
             "Enable security headers and CSP",
-            "Conduct regular security testing"
+            "Conduct regular security testing",
         ]
 
     return fixes[:7]
 
 
 @mcp.tool()
-def generate_bug_bounty_reports(
-    engagement_id: str,
-    output_subdir: str = "bug-reports",
-    min_severity: str = "Informational",
-    confidence_filter: str = "all"
-) -> str:
+def generate_bug_bounty_reports(engagement_id: str, output_subdir: str = "bug-reports", min_severity: str = "Informational", confidence_filter: str = "all") -> str:
     """
     Generate individual bug bounty PoC reports for each finding.
 
@@ -8266,17 +8260,12 @@ def generate_bug_bounty_reports(
         report = generate_bug_report(finding, i)
         # Sanitize filename
         title = finding.get("title", "Unknown")
-        safe_title = re.sub(r'[^\w\s-]', '', title).strip().replace(' ', '_')
-        safe_title = re.sub(r'[_\s]+', '_', safe_title)[:60]
+        safe_title = re.sub(r"[^\w\s-]", "", title).strip().replace(" ", "_")
+        safe_title = re.sub(r"[_\s]+", "_", safe_title)[:60]
         filename = f"BUG-{str(i).zfill(3)}_{safe_title}.txt"
         filepath = output_dir / filename
         filepath.write_text(report, encoding="utf-8")
-        generated.append({
-            "id": i,
-            "title": finding.get("title", "Unknown"),
-            "severity": finding.get("severity", "Medium"),
-            "file": str(filepath)
-        })
+        generated.append({"id": i, "title": finding.get("title", "Unknown"), "severity": finding.get("severity", "Medium"), "file": str(filepath)})
 
     # Create index
     index_content = generate_index(engagement_id, filtered, output_dir)
@@ -8308,16 +8297,18 @@ def generate_index(engagement_id: str, findings: list[dict], output_dir: Path) -
     for i, finding in enumerate(findings, 1):
         title = finding.get("title", "Unknown")
         severity = finding.get("severity", "Medium")
-        safe_title = re.sub(r'[^\w\s-]', '', title).strip().replace(' ', '_')
-        safe_title = re.sub(r'[_\s]+', '_', safe_title)[:60]
+        safe_title = re.sub(r"[^\w\s-]", "", title).strip().replace(" ", "_")
+        safe_title = re.sub(r"[_\s]+", "_", safe_title)[:60]
         filename = f"BUG-{str(i).zfill(3)}_{safe_title}.txt"
         lines.append(f"| {i} | {title} | {severity} | [{filename}]({filename}) |")
 
-    lines.extend([
-        "",
-        "## Summary by Severity",
-        "",
-    ])
+    lines.extend(
+        [
+            "",
+            "## Summary by Severity",
+            "",
+        ]
+    )
 
     sev_counts = {}
     for f in findings:
@@ -8455,6 +8446,7 @@ def read_waf_file(category: str, filename: str) -> str:
 
 
 # Backward compat aliases — waf-research:// → waf-knowledge://tools-and-research/
+
 
 @mcp.resource("waf-research://list")
 def list_research_papers() -> str:
