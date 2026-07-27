@@ -163,7 +163,7 @@ graph TB
         H7["Framework<br/>@hunt-laravel · @hunt-springboot · @hunt-nextjs · @hunt-nodejs · @hunt-aspnet"]:::hunt
     end
 
-    subgraph PLATFORM ["Enterprise Attack (7)"]
+    subgraph PLATFORM ["Enterprise Attack (8)"]
         direction TB
         P1["Identity Fabric<br/>@m365-entra-attack · @okta-attack"]:::platform
         P2["Cloud IAM<br/>@cloud-iam-deep"]:::platform
@@ -258,18 +258,18 @@ flowchart TD
     StaleCheck -->|"no"| Validate
 
     SearchAgent["9. SEARCH<br/>Research CVEs<br/>Find bypass techniques<br/>Document persistent gaps<br/>agent: @search"]:::phase
-    SearchAgent --> Validate
+    SearchAgent --> Capture
 
-    Validate["10. VALIDATE<br/>Run the 7-Question Gate<br/>Q1: real HTTP request?<br/>Q2: accepted-impact list?<br/>Q3: in scope?<br/>Q4: no admin-only assumption?<br/>Q5: not already known?<br/>Q6: concrete impact, not 'technically possible'?<br/>Q7: not on never-submit list?<br/>agent: @triage-validation"]:::phase
+    Capture["10. CAPTURE<br/>Cookie redaction · PII black-bar<br/>HAR sanitization · screenshot order<br/>agent: evidence-hygiene"]:::phase
+    Capture --> Validate
+
+    Validate["11. VALIDATE<br/>Run the 7-Question Gate<br/>Q1: real HTTP request?<br/>Q2: accepted-impact list?<br/>Q3: in scope?<br/>Q4: no admin-only assumption?<br/>Q5: not already known?<br/>Q6: concrete impact, not 'technically possible'?<br/>Q7: not on never-submit list?<br/>agent: @triage-validation"]:::phase
     Validate --> Verdict{"Gate verdict"}:::gate
 
-    Verdict -->|"PASS (all 7)"| Capture
-    Verdict -->|"DOWNGRADE (Q2 or Q5 fail)"| Capture
+    Verdict -->|"PASS (all 7)"| Report
+    Verdict -->|"DOWNGRADE (Q2 or Q5 fail)"| Report
     Verdict -->|"CHAIN REQUIRED (needs another primitive)"| Hunt
     Verdict -->|"KILL (any other failure)"| Hunt
-
-    Capture["11. CAPTURE<br/>Cookie redaction · PII black-bar<br/>HAR sanitization · screenshot order<br/>agent: evidence-hygiene"]:::phase
-    Capture --> Report
 
     Report["12. REPORT<br/>Draft per platform template<br/>H1 / Bugcrowd VRT / Intigriti / Immunefi<br/>or client-facing DOCX (red-team)<br/>agents: @report-writing, @bugcrowd-reporting,<br/>@redteam-report-template"]:::phase
     Report --> Submit(["Submit"]):::terminal
