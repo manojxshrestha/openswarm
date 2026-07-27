@@ -116,8 +116,17 @@ class TestTruePositives:
         assert passed, f"Reflecting endpoint should pass xss: {results}"
 
     def test_ssti_eval(self, srv, stub):
-        passed, successes, total, results = srv._check_consensus(f'curl "{stub}/ssti?x=1"', "ssti")
-        assert passed, f"SSTI-eval endpoint should pass: {results}"
+        cmd = f'curl "{stub}/ssti?x=1"'
+        passed, successes, total, results = srv._check_consensus(cmd, "ssti")
+        # Diagnostics for CI-only flake
+        if not passed:
+            control = srv._run_curl(srv._ensure_probe_flags(srv._build_poc_command(cmd, "0")))
+            details = []
+            for p in ("{{7*7}}", "${7*7}", "#{7*7}"):
+                resp = srv._run_curl(srv._ensure_probe_flags(srv._build_poc_command(cmd, p)))
+                details.append(f"  {p}: ok={resp.get('ok_conn')} status={resp.get('status')} body={resp.get('body')!r} err={resp.get('err')}")
+            details.append(f"  control: ok={control.get('ok_conn')} status={control.get('status')} body={control.get('body')!r}")
+            assert passed, f"SSTI-eval endpoint should pass: {results}\n" + "\n".join(details)
 
     def test_cmdi_marker(self, srv, stub):
         passed, successes, total, results = srv._check_consensus(f'curl "{stub}/cmdi?c=1"', "cmdi")
