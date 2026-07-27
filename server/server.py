@@ -221,6 +221,7 @@ GRAPH_DIR = DATA_DIR / "knowledge-graphs"
 QA_TRACKING_DIR = DATA_DIR / "qa-tracking"
 ENGAGEMENTS_DIR = Path(__file__).parent.parent / "engagements"
 NUCLEI_TEMPLATES_DIR = Path(__file__).parent.parent / "wordlists" / "nuclei-templates"
+WAF_RESEARCH_DIR = Path(__file__).parent.parent / "knowledge" / "waf" / "waf-knowledge-base" / "05-tools-and-research"
 
 # Vuln class → nuclei template subdirectory mapping
 VULN_TO_NUCLEI_DIR: dict[str, str] = {
@@ -8396,6 +8397,41 @@ def burp_send_request(
         response += f"\n... (truncated, {len(stdout)} total chars)"
 
     return f"## burp_send_request: {status}\n\n" f"**{method} {url}**\n\n" f"### Response\n```\n{response}\n```\n" + (f"\n### Stderr\n```\n{stderr[:500]}\n```" if stderr else "")
+
+
+# ── WAF Research Resources ────────────────────────────────────────
+
+
+@mcp.resource("waf-research://list")
+def list_research_papers() -> str:
+    """List all available WAF research papers and presentations in the knowledge base."""
+    if not WAF_RESEARCH_DIR.exists():
+        return "No research directory found."
+    files = sorted(WAF_RESEARCH_DIR.iterdir())
+    result = ["# WAF Research & Tools — Available Resources\n"]
+    for f in files:
+        if f.is_dir():
+            result.append(f"- **{f.name}/** (directory)")
+        elif f.suffix == ".md":
+            result.append(f"- {f.stem}  — `waf-research://{f.name}`")
+    return "\n".join(result)
+
+
+@mcp.resource("waf-research://05-tools-and-research/{filename}")
+def read_research_paper(filename: str) -> str:
+    """Read a research paper, presentation, or tool listing from the WAF knowledge base.
+    
+    Use `waf-research://list` first to see available files.
+    """
+    # Security: prevent path traversal
+    if ".." in filename or "/" in filename:
+        return "Error: Invalid filename"
+    file_path = WAF_RESEARCH_DIR / filename
+    if not file_path.exists() or not file_path.is_file():
+        return f"Error: File '{filename}' not found. Use `waf-research://list` to see available files."
+    if file_path.suffix != ".md":
+        return "Error: Only .md files can be read via this resource."
+    return file_path.read_text(encoding="utf-8")
 
 
 # ── Entry Point ────────────────────────────────────────────────────
