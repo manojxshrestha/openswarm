@@ -221,7 +221,16 @@ GRAPH_DIR = DATA_DIR / "knowledge-graphs"
 QA_TRACKING_DIR = DATA_DIR / "qa-tracking"
 ENGAGEMENTS_DIR = Path(__file__).parent.parent / "engagements"
 NUCLEI_TEMPLATES_DIR = Path(__file__).parent.parent / "wordlists" / "nuclei-templates"
-WAF_RESEARCH_DIR = Path(__file__).parent.parent / "knowledge" / "waf" / "waf-knowledge-base" / "05-tools-and-research"
+WAF_KB_DIR = Path(__file__).parent.parent / "knowledge" / "waf" / "waf-knowledge-base"
+
+WAF_CATEGORIES: dict[str, dict[str, str]] = {
+    "detection-methodology": {"code": "DETECT", "title": "Detection Methodology", "dir": "01-detection-methodology"},
+    "waf-fingerprints": {"code": "FP", "title": "WAF Fingerprints", "dir": "02-waf-fingerprints"},
+    "evasion-techniques": {"code": "EVASION", "title": "Evasion Techniques", "dir": "03-evasion-techniques"},
+    "known-bypasses": {"code": "BYPASS", "title": "Known Bypasses", "dir": "04-known-bypasses"},
+    "tools-and-research": {"code": "TOOLS", "title": "Tools and Research", "dir": "05-tools-and-research"},
+    "tech-specific-bypasses": {"code": "TECH", "title": "Tech-Specific Bypasses", "dir": "06-tech-specific-bypasses"},
+}
 
 # Vuln class → nuclei template subdirectory mapping
 VULN_TO_NUCLEI_DIR: dict[str, str] = {
@@ -8399,39 +8408,81 @@ def burp_send_request(
     return f"## burp_send_request: {status}\n\n" f"**{method} {url}**\n\n" f"### Response\n```\n{response}\n```\n" + (f"\n### Stderr\n```\n{stderr[:500]}\n```" if stderr else "")
 
 
-# ── WAF Research Resources ────────────────────────────────────────
+# ── WAF Knowledge Base Resources ──────────────────────────────────
 
+
+def _list_category(cat_id: str, cat: dict[str, str]) -> list[str]:
+    lines: list[str] = []
+    cat_dir = WAF_KB_DIR / cat["dir"]
+    if not cat_dir.exists():
+        return []
+    files = sorted(cat_dir.iterdir())
+    for f in files:
+        if f.is_dir():
+            lines.append(f"  - **{f.name}/**")
+        elif f.suffix == ".md":
+            lines.append(f"  - {f.stem}  — `waf-knowledge://{cat_id}/{f.name}`")
+    return lines
+
+
+@mcp.resource("waf-knowledge://list")
+def list_waf_knowledge_base() -> str:
+    """List all WAF knowledge base categories and their files."""
+    result = ["# WAF Knowledge Base\n"]
+    for cat_id, cat in WAF_CATEGORIES.items():
+        cat_dir = WAF_KB_DIR / cat["dir"]
+        md_files = list(cat_dir.glob("*.md")) if cat_dir.exists() else []
+        result.append(f"## {cat['title']}  ({len(md_files)} files)")
+        result.append(f"  Code: `{cat['code']}`  |  URI scheme: `waf-knowledge://{cat_id}/`")
+        result.append("")
+        result.extend(_list_category(cat_id, cat))
+        result.append("")
+    result.append("---")
+    result.append("**Config:** `waf-knowledge://config`")
+    return "\n".join(result)
+
+
+@mcp.resource("waf-knowledge://config")
+def read_waf_config() -> str:
+    """Read the WAF knowledge base configuration file (waf-config.yaml)."""
+    config_path = WAF_KB_DIR.parent / "configs" / "waf-config.yaml"
+    if not config_path.exists():
+        return "Error: Config file not found."
+    return config_path.read_text(encoding="utf-8")
+
+
+@mcp.resource("waf-knowledge://{category}/{filename}")
+def read_waf_file(category: str, filename: str) -> str:
+    """Read a file from any WAF knowledge base category.
+    
+    Use `waf-knowledge://list` to browse available categories and files.
+    """
+    if ".." in category or "/" in category or ".." in filename or "/" in filename:
+        return "Error: Invalid path"
+    cat = WAF_CATEGORIES.get(category)
+    if not cat:
+        cats = ", ".join(WAF_CATEGORIES)
+        return f"Error: Unknown category '{category}'. Available: {cats}"
+    file_path = WAF_KB_DIR / cat["dir"] / filename
+    if not file_path.exists() or not file_path.is_file():
+        return f"Error: File '{filename}' not found in category '{category}'. Use `waf-knowledge://list` to see available files."
+    if file_path.suffix != ".md":
+        return "Error: Only .md files can be read via this resource."
+    return file_path.read_text(encoding="utf-8")
+
+
+# Backward compat aliases — waf-research:// → waf-knowledge://tools-and-research/
 
 @mcp.resource("waf-research://list")
 def list_research_papers() -> str:
-    """List all available WAF research papers and presentations in the knowledge base."""
-    if not WAF_RESEARCH_DIR.exists():
-        return "No research directory found."
-    files = sorted(WAF_RESEARCH_DIR.iterdir())
-    result = ["# WAF Research & Tools — Available Resources\n"]
-    for f in files:
-        if f.is_dir():
-            result.append(f"- **{f.name}/** (directory)")
-        elif f.suffix == ".md":
-            result.append(f"- {f.stem}  — `waf-research://{f.name}`")
-    return "\n".join(result)
+    """[Deprecated] Use `waf-knowledge://list` instead."""
+    return read_waf_knowledge_base()
 
 
 @mcp.resource("waf-research://05-tools-and-research/{filename}")
 def read_research_paper(filename: str) -> str:
-    """Read a research paper, presentation, or tool listing from the WAF knowledge base.
-    
-    Use `waf-research://list` first to see available files.
-    """
-    # Security: prevent path traversal
-    if ".." in filename or "/" in filename:
-        return "Error: Invalid filename"
-    file_path = WAF_RESEARCH_DIR / filename
-    if not file_path.exists() or not file_path.is_file():
-        return f"Error: File '{filename}' not found. Use `waf-research://list` to see available files."
-    if file_path.suffix != ".md":
-        return "Error: Only .md files can be read via this resource."
-    return file_path.read_text(encoding="utf-8")
+    """[Deprecated] Use `waf-knowledge://tools-and-research/{filename}` instead."""
+    return read_waf_file("tools-and-research", filename)
 
 
 # ── Entry Point ────────────────────────────────────────────────────
