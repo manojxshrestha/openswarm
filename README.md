@@ -6,7 +6,7 @@
   <br>
 </h1>
 
-<h4 align="center">Offensive security — OWASP WSTG · OWASP Top 10 · OWASP API Top 10 · OWASP ASI · WAF/CRS · CWE · MITRE ATT&CK · NIST · CVSS — as an MCP server + 118 vulnerability hunting agents</h4>
+<h4 align="center">Offensive security — OWASP WSTG · OWASP Top 10 · OWASP API Top 10 · OWASP ASI · WAF/CRS · CWE · MITRE ATT&CK · CVSS — as an MCP server + 118 vulnerability hunting agents</h4>
 
 <p align="center">
   <img src="https://img.shields.io/badge/python-3.11%2B-blue" alt="Python 3.11+">
@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/WSTG-v4.2-purple" alt="WSTG v4.2">
   <img src="https://img.shields.io/badge/MITRE%20ATT%26CK-mapping-red" alt="MITRE ATT&CK">
   <img src="https://img.shields.io/badge/CWE-mapping-blue" alt="CWE">
-  <img src="https://img.shields.io/badge/CVSS-3.1%2F4.0-orange" alt="CVSS">
+  <img src="https://img.shields.io/badge/CVSS-scoring-orange" alt="CVSS">
   <img src="https://img.shields.io/badge/MCP%20tools-99-orange" alt="99 MCP Tools">
   <img src="https://img.shields.io/badge/engagements-3%20real%20%7C%2025%20findings-blue" alt="3 Verified Engagements">
   <img src="https://img.shields.io/badge/agents-118-blueviolet" alt="118 Agents">
@@ -25,8 +25,8 @@
   OpenSwarm is a self-contained OpenCode agent bundle + MCP server for bug hunting,
   external red-team work, and authorized pentests — <b>118 agents</b> · <b>99 MCP tools</b> ·
   OWASP WSTG v4.2 · OWASP Top 10 · OWASP API Security Top 10 · OWASP ASI ·
-  OWASP CRS/WAF bypass · CWE · MITRE ATT&CK · NIST · CVSS 3.1/4.0 ·
-  PortSwigger Academy · custom payload libraries ·
+  OWASP CRS/WAF bypass · CWE · MITRE ATT&CK · CVSS ·
+  custom payload libraries ·
   enterprise identity + infrastructure attack matrices ·
   engagement management · Burp MCP integration ·
   <b>20 GF patterns</b> for parameter discovery.
@@ -36,7 +36,7 @@
 
 ## What is this?
 
-OpenSwarm is an OpenCode agent bundle + MCP server for offensive security testing, built from real-world bug bounty and red-team experience. It provides the complete OWASP Web Security Testing Guide methodology + OWASP Top 10 · OWASP API Security Top 10 · OWASP ASI · WAF/CRS bypass · CWE · MITRE ATT&CK · NIST · CVSS as an MCP server — 109 WSTG test cases across 12 categories, payload libraries, and the full pentest lifecycle. It pairs with Burp Suite's MCP server for request execution, or runs standalone as a reference knowledge base.
+OpenSwarm is an OpenCode agent bundle + MCP server for offensive security testing, built from real-world bug bounty and red-team experience. It provides the complete OWASP Web Security Testing Guide methodology + OWASP Top 10 · OWASP API Security Top 10 · OWASP ASI · WAF/CRS bypass · CWE · MITRE ATT&CK · CVSS as an MCP server — 109 WSTG test cases across 12 categories, payload libraries, and the full pentest lifecycle. It pairs with Burp Suite's MCP server for request execution, or runs standalone as a reference knowledge base.
 
 If you're looking for the **openswarm CLI** (Bun/Node frontend that routes through 9Router), see [github.com/manojxshrestha/swarm](https://github.com/manojxshrestha/swarm).
 
@@ -552,7 +552,7 @@ If none of the above match: tell the LLM *"I want to test for X"* (where X is th
 | `@bugcrowd-reporting` | Bugcrowd VRT category fallback · severity-request paragraph · OOS rebuttals · chained-finding patterns | original |
 | `@evidence-hygiene` | Cookie redaction · PII black-bar · HAR sanitization · screenshot hygiene | original |
 | `@redteam-report-template` | Client-facing red-team deliverable — Subject / Observations / Description / Impact / Recommendation / PoC, MD + DOCX packaging | authorized-engagement |
-| `@report-writing` | H1 / Bugcrowd / Intigriti / Immunefi templates · CVSS 3.1 + 4.0 | original |
+| `@report-writing` | H1 / Bugcrowd / Intigriti / Immunefi templates · CVSS scoring | original |
 
 ### Specialized (3 agents)
 
