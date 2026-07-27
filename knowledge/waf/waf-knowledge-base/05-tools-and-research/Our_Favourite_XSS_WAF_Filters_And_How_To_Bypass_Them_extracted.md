@@ -1,17 +1,16 @@
 ---
 id: PRESENTATIONS-Our_Favourite_XSS_WAF_Filters_
-title: Our Favourite XSS WAF Filters And How To Bypass Them.pdf
+title: Our Favourite XSS WAF Filters And How To Bypass Them
 category: Conference Presentations
 severity_range: Informational
 source_file: presentations/Our Favourite XSS WAF Filters And How To Bypass Them.pdf
 ---
 
-# Our Favourite XSS WAF Filters And How To Bypass Them.pdf
+# Our Favourite XSS WAF Filters And How To Bypass Them
 
 **Category:** Conference Presentation
 **File:** presentations/Our Favourite XSS WAF Filters And How To Bypass Them.pdf
 
-## Extracted Content
 
 Our Favorite XSS Filters/IDS 
 and how to Attack Them 

@@ -150,10 +150,10 @@ nohup bash -c "python3 '<phase-script-dir>/auto_auth.py' '$TARGET' --output-dir 
 **Doc:** `$OPENSWARM_HOME/docs/phases/pintel.md`
 
 ### Sub-tool scripts called
-- `/home/pwn/.local/bin/msftrecon/msftrecon/msftrecon.py` (via venv) — M365/Azure tenant discovery
-- `/home/pwn/.local/bin/Scopify/scopify.py` (via venv) — scope domain analysis
-- `/home/pwn/.local/bin/Spoofy/spoofy.py` (via venv) — SPF/DMARC spoof check
-- `/home/pwn/.local/bin/cloud_enum/cloud_enum.py` (via venv) — multi-cloud bucket enumeration
+- `$HOME/.local/bin/msftrecon/msftrecon/msftrecon.py` (via venv) — M365/Azure tenant discovery
+- `$HOME/.local/bin/Scopify/scopify.py` (via venv) — scope domain analysis
+- `$HOME/.local/bin/Spoofy/spoofy.py` (via venv) — SPF/DMARC spoof check
+- `$HOME/.local/bin/cloud_enum/cloud_enum.py` (via venv) — multi-cloud bucket enumeration
 
 ### External binaries invoked
 - `whois` (WHOIS lookup)

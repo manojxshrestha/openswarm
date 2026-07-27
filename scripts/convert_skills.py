@@ -16,12 +16,15 @@ Phases:
 Output: .opencode/agents/<agent-dir>/SKILL.md
 """
 
+import os
 import re
 import sys
 import yaml
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent.parent
+HOME = Path.home()
+OPENSWARM_ROOT = Path(os.environ.get("OPENSWARM_ROOT", SCRIPT_DIR))
 HOME = Path.home()
 BH_SKILLS = SCRIPT_DIR / "skills"
 AGENTS_DIR = SCRIPT_DIR / ".opencode/agents"
@@ -864,6 +867,12 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 8. **Chain findings** → `findings_add_chain()` to record multi-step attack paths
 9. **Generate report** → `findings_handoff()` for cross-session handoff or `generate_report()` for final output
 
+**Payload Loader** — Use to fetch WAF-specific bypass payloads:
+   - `python3 scripts/tools/load_payloads.py --class xss --vendor cloudflare`
+   - `python3 scripts/tools/load_payloads.py --class sqli --vendor modsecurity`
+   - `python3 scripts/tools/load_payloads.py --list-vendors`
+   - Returns JSON array of payloads from `knowledge/waf/waf-knowledge-base/04-known-bypasses/`
+
 **Documentation**: See `docs/browser-flow.md` for browser automation reference, `docs/pipeline.md` for OOB detection workflow.
 
 ## Scope Notice
@@ -879,7 +888,7 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 
 
 def convert_skill(skill_dir: str, config: dict, dry_run: bool = False) -> str:
-    """Convert a single BH skill to OpenCode agent."""
+    """Convert a single BH skill to OpenCode agent, inlining full skill methodology."""
     skill_path = BH_SKILLS / skill_dir / "SKILL.md"
     if not skill_path.exists():
         print(f"  [SKIP] {skill_path} not found")
@@ -887,13 +896,12 @@ def convert_skill(skill_dir: str, config: dict, dry_run: bool = False) -> str:
 
     content = skill_path.read_text(encoding="utf-8")
 
-    # Parse YAML frontmatter - handle problematic descriptions with colons
+    # Parse YAML frontmatter
     parts = content.split("---", 2)
     frontmatter = {}
     try:
         frontmatter = yaml.safe_load(parts[1]) or {}
     except yaml.YAMLError:
-        # Fallback: extract fields manually using regex
         fm_text = parts[1]
         name_m = re.search(r'^name:\s*(.+)$', fm_text, re.MULTILINE)
         desc_m = re.search(r'^description:\s*(.+)$', fm_text, re.MULTILINE)
@@ -901,14 +909,14 @@ def convert_skill(skill_dir: str, config: dict, dry_run: bool = False) -> str:
             frontmatter['name'] = name_m.group(1).strip()
         if desc_m:
             frontmatter['description'] = desc_m.group(1).strip()
-    body = parts[2].strip()
+    skill_body = parts[2].strip()
 
     agent_name = config["agent"]
     description = config["description"]
     wstg = config.get("wstg", "")
     swarm_prompt = config.get("swarm_prompt", "")
 
-    # Get a human-readable title from the skill name
+    # Human-readable title
     title_parts = skill_dir.replace("hunt-", "").replace("-", " ").title()
     if title_parts.startswith("Hunt "):
         title_parts = title_parts[5:]
@@ -917,12 +925,10 @@ def convert_skill(skill_dir: str, config: dict, dry_run: bool = False) -> str:
 
     short_name = agent_name.replace("-hunter", "").replace("-auditor", "").replace("-analyzer", "").replace("-attacker", "").replace("-reporter", "").replace("-detector", "").replace("-gatherer", "").replace("-recon", "").replace("-dispatcher", "").replace("-validator", "").replace("-writer", "").replace("-smuggler", "").replace("-methodology", "")
 
-    # Build WSTG test ID reference
     wstg_first = wstg.split(",")[0].strip() if wstg else "WSTG"
     wstg_test_id = WSTG_TESTS.get(agent_name, wstg_first)
 
-    # Build header
-    prompt_line = f"2. **Check related prompt** → read `prompts/{swarm_prompt}` for openswarm-specific workflow\n" if swarm_prompt else ""
+    prompt_line = f"2. **Check related prompt** -> read `prompts/{swarm_prompt}` for openswarm-specific workflow\n" if swarm_prompt else ""
     header = HEADER_TEMPLATE.format(
         description=description,
         short_name=short_name,
@@ -931,22 +937,21 @@ def convert_skill(skill_dir: str, config: dict, dry_run: bool = False) -> str:
         title=title,
     )
 
-    # Rewrite cross-references in the body
-    body = _rewrite_refs(body)
+    # Rewrite cross-refs, tool refs, browser refs
+    skill_body = _rewrite_refs(skill_body)
+    skill_body = _fix_tool_refs(skill_body)
+    skill_body = _fix_browser_refs(skill_body)
 
-    # Fix openswarm MCP tool references
-    body = _fix_tool_refs(body)
+    # Remove "Step 0 - Load Methodology" (generic pattern)
+    skill_body = re.sub(r'^## Step 0.*?(?=## Step |$)', '', skill_body, flags=re.MULTILINE | re.DOTALL)
 
-    # Fix outdated browser tool references
-    body = _fix_browser_refs(body)
-
-    agent_content = header + body
+    # Inject skill body after header
+    agent_content = header + "\n\n## Skill Methodology (Inlined from skills/" + skill_dir + "/SKILL.md)\n\n" + skill_body
 
     if dry_run:
         print(f"  [OK] {agent_name} (would write to {AGENTS_DIR}/{skill_dir}.md)")
         return ""
 
-    # Write to flat file using skill directory name
     agent_path = AGENTS_DIR / f"{skill_dir}.md"
     agent_path.write_text(agent_content, encoding="utf-8")
     lines = len(agent_content.splitlines())

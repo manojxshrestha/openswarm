@@ -1,17 +1,16 @@
 ---
 id: PRESENTATIONS-WEb_Application_Firewall_Bypas
-title: WEb Application Firewall Bypassing (How to Defeat the Blue Team).pdf
+title: WEb Application Firewall Bypassing (How to Defeat the Blue Team)
 category: Conference Presentations
 severity_range: Informational
 source_file: presentations/WEb Application Firewall Bypassing (How to Defeat the Blue Team).pdf
 ---
 
-# WEb Application Firewall Bypassing (How to Defeat the Blue Team).pdf
+# WEb Application Firewall Bypassing (How to Defeat the Blue Team)
 
 **Category:** Conference Presentation
 **File:** presentations/WEb Application Firewall Bypassing (How to Defeat the Blue Team).pdf
 
-## Extracted Content
 
 Web 
 Web Application

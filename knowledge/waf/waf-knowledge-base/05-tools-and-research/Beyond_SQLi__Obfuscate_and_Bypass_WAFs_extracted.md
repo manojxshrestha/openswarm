@@ -11,7 +11,6 @@ source_file: papers/Beyond SQLi - Obfuscate and Bypass WAFs.txt
 **Category:** Research Paper
 **File:** papers/Beyond SQLi - Obfuscate and Bypass WAFs.txt
 
-## Extracted Content
 
 |=--------------------------------------------------------------------=|
 		|=--------------=[ Beyond SQLi: Obfuscate and Bypass ]=---------------=|
@@ -210,7 +209,6 @@ This means that filter evasion relies heavily upon how storing a black list or r
 	Bypassed injection:		1 union select 1, table_name from information_schema.tables where table_name between 0x61 and 0x7a
 	Bypassed Injection:		1 union select 1, table_name from information_schema.tables where table_name like 0x7573657273
 	[End Code]----------------------------------------------------------- 
-
 
 
 ########################################

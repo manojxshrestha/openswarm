@@ -1,17 +1,16 @@
 ---
 id: PAPERS-Qualys_Guide__Protocol_Level_W
-title: Qualys Guide - Protocol-Level WAF Evasion.pdf
+title: Qualys Guide - Protocol-Level WAF Evasion
 category: Research Papers
 severity_range: Informational
 source_file: papers/Qualys Guide - Protocol-Level WAF Evasion.pdf
 ---
 
-# Qualys Guide - Protocol-Level WAF Evasion.pdf
+# Qualys Guide - Protocol-Level WAF Evasion
 
 **Category:** Research Paper
 **File:** papers/Qualys Guide - Protocol-Level WAF Evasion.pdf
 
-## Extracted Content
 
 Protocol-Level Evasion of
 Web Application Firewalls

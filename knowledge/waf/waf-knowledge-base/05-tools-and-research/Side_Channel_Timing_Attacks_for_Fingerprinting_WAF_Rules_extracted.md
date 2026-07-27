@@ -1,17 +1,16 @@
 ---
 id: PAPERS-Side_Channel_Timing_Attacks_fo
-title: Side Channel (Timing) Attacks for Fingerprinting WAF Rules.pdf
+title: Side Channel (Timing) Attacks for Fingerprinting WAF Rules
 category: Research Papers
 severity_range: Informational
 source_file: papers/Side Channel (Timing) Attacks for Fingerprinting WAF Rules.pdf
 ---
 
-# Side Channel (Timing) Attacks for Fingerprinting WAF Rules.pdf
+# Side Channel (Timing) Attacks for Fingerprinting WAF Rules
 
 **Category:** Research Paper
 **File:** papers/Side Channel (Timing) Attacks for Fingerprinting WAF Rules.pdf
 
-## Extracted Content
 
 1
 WAFFle: Fingerprinting Filter Rules of Web

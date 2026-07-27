@@ -1,16 +1,15 @@
-# Penetration Test Report
+# Bug Bounty Report
 
 | Field | Value |
 |-------|-------|
 | **Target** | {target} |
 | **Engagement ID** | {engagement_id} |
-| **Tester** | {tester} |
 | **Date** | {date} |
 | **Methodology** | OWASP WSTG v4.2 |
 
 ## Executive Summary
 
-A penetration test was conducted against **{target}** following the OWASP Web Security Testing Guide (WSTG) methodology. This report documents all identified security findings with their severity, evidence, and remediation guidance.
+A bug bounty assessment was conducted against **{target}** following the OWASP Web Security Testing Guide (WSTG) methodology combined with bug bounty-specific techniques. This report documents all identified security findings with their severity, evidence, and remediation guidance.
 
 ### Finding Summary
 
@@ -25,7 +24,7 @@ A penetration test was conducted against **{target}** following the OWASP Web Se
 ## Scope
 
 - **Target Application**: {target}
-- **Testing Type**: Web Application Penetration Test
+- **Testing Type**: Bug Bounty Assessment
 - **Methodology**: OWASP Web Security Testing Guide (WSTG) v4.2
 - **Testing Period**: {date}
 

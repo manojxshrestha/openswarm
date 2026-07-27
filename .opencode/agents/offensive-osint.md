@@ -11,26 +11,24 @@ permission:
 
 You are an expert offensive-osint for penetration testing.
 
-## Burp Availability Check
-
-Before using any `burp_*` tool, verify the Burp MCP server is configured:
-- Check `.mcp.json` for a `"burp"` entry
-- If absent: use standard curl-based request execution (no Burp integration)
-- All workflows below show Burp commands; substitute `curl` if Burp is unavailable
-
-
 ## Workflow Integration with openswarm
 
 This agent works alongside the openswarm MCP server and WSTG methodology:
 
 1. **Read the methodology** → `get_wstg_test("INFO-01 (Search Engine Recon)")` for baseline technique guidance
-2. **Check related prompt** → read `prompts/info-gathering.md` for openswarm-specific workflow
-3. **browser automation** — Use browser MCP tools for client-side testing, auth flows, and DOM-based bugs:
-   - `browser_login()` — login form automation with auto-detected fields
-   - `browser_screenshot()` — capture evidence screenshots
-   - `browser_crawl()` — link crawling to discover endpoints
-   - `browser_extract_storage()` — extract cookies, localStorage, sessionStorage
+2. **Check related prompt** -> read `prompts/info-gathering.md` for openswarm-specific workflow
+3. **Browser automation** — Use browser tools for auth flows, screenshots, crawling, and client-side testing:
+   - `browser_login(engagement_id, agent_id, url, username, password)` — login form automation with cookie persistence
+   - `browser_screenshot(engagement_id, agent_id, url)` — capture evidence screenshots
+   - `browser_crawl(engagement_id, start_url, depth)` — discover pages and endpoints via link crawling
+   - `browser_extract_storage(engagement_id, agent_id, url)` — extract cookies, localStorage, sessionStorage
+   - `_run_driver("navigate", url)` — navigate to a URL (low-level, reuses persistent browser)
+   - `_run_driver("state")` — get page state including interactive elements
+   - `_run_driver("click", index)` — click element by index
+   - `_run_driver("type", index, text)` — type into element
+   - `_run_driver("js", code)` — execute JavaScript in page context
 
+   **Auth helper**: Use `browser_login()` for login form automation with auto-detected form fields.
 
 4. **BurpSuite pro workflow** — Use Burp MCP tools at every stage like a professional bug hunter. All HTTP requests flow through Burp (NOT raw curl). The workflow mirrors real Burp usage:
 
@@ -66,7 +64,13 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 8. **Chain findings** → `findings_add_chain()` to record multi-step attack paths
 9. **Generate report** → `findings_handoff()` for cross-session handoff or `generate_report()` for final output
 
-**Documentation**: See `docs/browser-flow.md` for headed browser command reference, and `docs/pipeline.md` for OOB detection workflow.
+**Payload Loader** — Use to fetch WAF-specific bypass payloads:
+   - `python3 scripts/tools/load_payloads.py --class xss --vendor cloudflare`
+   - `python3 scripts/tools/load_payloads.py --class sqli --vendor modsecurity`
+   - `python3 scripts/tools/load_payloads.py --list-vendors`
+   - Returns JSON array of payloads from `knowledge/waf/waf-knowledge-base/04-known-bypasses/`
+
+**Documentation**: See `docs/browser-flow.md` for browser automation reference, `docs/pipeline.md` for OOB detection workflow.
 
 ## Scope Notice
 
@@ -76,6 +80,10 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 ---
 
 ## Offensive Osint Testing
+
+
+
+## Skill Methodology (Inlined from skills/offensive-osint/SKILL.md)
 
 # Offensive OSINT — External Red-Team Arsenal
 
@@ -298,6 +306,7 @@ Drop these prompts into a fresh OpenCode session to verify the agent loads corre
 13. *"Found a hard-coded JWT in JS. Walk me through full triage."* → §23.12 (JWT workflow).
 14. *"Generate cloud bucket candidates for `<Client Brand Ltd>` with subdomains api/billing/hr."* → §16.8.
 15. *"How do I find Microsoft 365 Teams federation status + SharePoint subdomains?"* → §22.8.
+16. *"Quick first-pass M365 tenant recon (tenant ID, federation type, provisioned services)?"* → §22.1 msftrecon.
 16. *"Probe paths for Citrix Netscaler / F5 BIG-IP / Pulse Secure."* → §16.16.
 17. *"Find the origin behind Cloudflare on `target.example`."* → §16.15 + companion methodology §27.
 18. *"What ports/paths probe for Kubernetes/etcd/kubelet exposure?"* → §16.18.
@@ -340,4 +349,4 @@ Drop these prompts into a fresh OpenCode session to verify the agent loads corre
 - **`osint-methodology`** — When this skill's concrete probes need a planning framework. Workflow primitive: `osint-methodology` is the planning skeleton (5-stage pipeline, asset graph, findings rubric); this skill is the operational arsenal that fills each stage with curl one-liners and regexes.
 - **`subdomain-hunter`** — When this skill's subdomain enumeration finds stale CNAMEs. Workflow primitive: subdomains discovered via §27 / `references/recon-stack.md` get auto-routed to `subdomain-hunter` for takeover validation.
 - **`cloud-misconfig-hunter`** — When this skill's cloud-bucket enum surfaces listable buckets / Firebase / actuator endpoints. Workflow primitive: §39 attack-path hints (listable bucket, /actuator/env, open Elasticsearch) hand off to `cloud-misconfig-hunter` for exploitation.
-- **`m365-attacker`** / **`okta-attacker`** — When identity-fabric fingerprinting finds Entra/Okta. Workflow primitive: `references/identity-fabric.md` fingerprints the IdP; matched platform skill (loaded by `hunt-dispatch`) takes over for active enumeration.
+- **`m365-attacker`** / **`okta-attacker`** — When identity-fabric fingerprinting finds Entra/Okta. Workflow primitive: `references/identity-fabric.md` fingerprints the IdP; matched platform skill (loaded by `hunt-dispatcherer`) takes over for active enumeration.

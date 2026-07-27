@@ -1,17 +1,16 @@
 ---
 id: PRESENTATIONS-BlackHat_US_16__Analysis_of_At
-title: BlackHat US 16 - Analysis of Attack Detection Logic.pdf
+title: BlackHat US 16 - Analysis of Attack Detection Logic
 category: Conference Presentations
 severity_range: Informational
 source_file: presentations/BlackHat US 16 - Analysis of Attack Detection Logic.pdf
 ---
 
-# BlackHat US 16 - Analysis of Attack Detection Logic.pdf
+# BlackHat US 16 - Analysis of Attack Detection Logic
 
 **Category:** Conference Presentation
 **File:** presentations/BlackHat US 16 - Analysis of Attack Detection Logic.pdf
 
-## Extracted Content
 
 Web Application Firewalls: 
 Attacking detection logic 
@@ -239,7 +238,7 @@ Basic SQLi is given:
  
 All SQLi Regexp bypass: 
  
-​-1'OR#foo 
+-1'OR#foo 
 id=IF#foo 
 (ASCII#foo 
 ((SELECT-version()/1.))<250,1,0) # 

@@ -11,26 +11,24 @@ permission:
 
 You are an expert web2 for penetration testing.
 
-## Burp Availability Check
-
-Before using any `burp_*` tool, verify the Burp MCP server is configured:
-- Check `.mcp.json` for a `"burp"` entry
-- If absent: use standard curl-based request execution (no Burp integration)
-- All workflows below show Burp commands; substitute `curl` if Burp is unavailable
-
-
 ## Workflow Integration with openswarm
 
 This agent works alongside the openswarm MCP server and WSTG methodology:
 
 1. **Read the methodology** → `get_wstg_test("INFO-03 through INFO-10 (Recon Techniques)")` for baseline technique guidance
-2. **Check related prompt** → read `prompts/info-gathering.md` for openswarm-specific workflow
-3. **browser automation** — Use browser MCP tools for client-side testing, auth flows, and DOM-based bugs:
-   - `browser_login()` — login form automation with auto-detected fields
-   - `browser_screenshot()` — capture evidence screenshots
-   - `browser_crawl()` — link crawling to discover endpoints
-   - `browser_extract_storage()` — extract cookies, localStorage, sessionStorage
+2. **Check related prompt** -> read `prompts/info-gathering.md` for openswarm-specific workflow
+3. **Browser automation** — Use browser tools for auth flows, screenshots, crawling, and client-side testing:
+   - `browser_login(engagement_id, agent_id, url, username, password)` — login form automation with cookie persistence
+   - `browser_screenshot(engagement_id, agent_id, url)` — capture evidence screenshots
+   - `browser_crawl(engagement_id, start_url, depth)` — discover pages and endpoints via link crawling
+   - `browser_extract_storage(engagement_id, agent_id, url)` — extract cookies, localStorage, sessionStorage
+   - `_run_driver("navigate", url)` — navigate to a URL (low-level, reuses persistent browser)
+   - `_run_driver("state")` — get page state including interactive elements
+   - `_run_driver("click", index)` — click element by index
+   - `_run_driver("type", index, text)` — type into element
+   - `_run_driver("js", code)` — execute JavaScript in page context
 
+   **Auth helper**: Use `browser_login()` for login form automation with auto-detected form fields.
 
 4. **BurpSuite pro workflow** — Use Burp MCP tools at every stage like a professional bug hunter. All HTTP requests flow through Burp (NOT raw curl). The workflow mirrors real Burp usage:
 
@@ -66,7 +64,13 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 8. **Chain findings** → `findings_add_chain()` to record multi-step attack paths
 9. **Generate report** → `findings_handoff()` for cross-session handoff or `generate_report()` for final output
 
-**Documentation**: See `docs/browser-flow.md` for headed browser command reference, and `docs/pipeline.md` for OOB detection workflow.
+**Payload Loader** — Use to fetch WAF-specific bypass payloads:
+   - `python3 scripts/tools/load_payloads.py --class xss --vendor cloudflare`
+   - `python3 scripts/tools/load_payloads.py --class sqli --vendor modsecurity`
+   - `python3 scripts/tools/load_payloads.py --list-vendors`
+   - Returns JSON array of payloads from `knowledge/waf/waf-knowledge-base/04-known-bypasses/`
+
+**Documentation**: See `docs/browser-flow.md` for browser automation reference, `docs/pipeline.md` for OOB detection workflow.
 
 ## Scope Notice
 
@@ -76,6 +80,10 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 ---
 
 ## Web2 Recon Testing
+
+
+
+## Skill Methodology (Inlined from skills/web2-recon/SKILL.md)
 
 # WEB2 RECON PIPELINE
 
@@ -123,16 +131,16 @@ which subfinder httpx dnsx katana waybackurls gau ffuf anew gf interactsh-client
 TARGET="target.com"
 
 # Full auto-recon (Phase 0-3): subdomains → crawl → params → cariddi
-"$HOME/openswarm/scripts/tools/phase-recon.sh" $TARGET
+./scripts/tools/phase-recon.sh $TARGET
 
 # Or run individual phases:
-"$HOME/openswarm/scripts/tools/subdomain_enum.sh" $TARGET    # Phase 0: passive subdomain enum
-"$HOME/openswarm/scripts/tools/phase-recon.sh" $TARGET         # Phase 1: multi-engine crawl (or run individually: web_waymore.sh, web_gospider.sh, web_katana.sh)
-"$HOME/openswarm/scripts/tools/param_extract.sh" $TARGET     # Phase 2: param URLs + GF filters
-"$HOME/openswarm/scripts/tools/cariddi_scan.sh" $TARGET      # Phase 3: secrets + info disclosure
+./scripts/tools/subdomain_enum.sh $TARGET    # Phase 0: passive subdomain enum
+./scripts/tools/phase-recon.sh $TARGET         # Phase 1: multi-engine crawl (or run individually: web_waymore.sh, web_gospider.sh, web_katana.sh)
+./scripts/tools/param_extract.sh $TARGET     # Phase 2: param URLs + GF filters
+./scripts/tools/cariddi_scan.sh $TARGET      # Phase 3: secrets + info disclosure
 
 # Skip slow steps:
-"$HOME/openswarm/scripts/tools/phase-recon.sh" $TARGET --skip dns,github,vhost,dir,zone
+./scripts/tools/phase-recon.sh $TARGET --skip dns,github,vhost,dir,zone
 ```
 
 ### Output structure (auto-managed)
@@ -175,7 +183,7 @@ $RECON_BASE/$TARGET/
 | 0 | `dns_bruteforce.sh` | puredns + massdns | DNS-resolved subs |
 | 0 | `zone_transfer.sh` | dig | AXFR test |
 | 0 | `github_dork.sh` | gh CLI | secret leaks |
-| 1 | `auto_recon.sh` | waymore + gospider + katana → uro | live crawled URLs |
+| 1 | `phase-recon.sh` | waymore + gospider + katana → uro | live crawled URLs |
 | 1 | `dir_bruteforce.sh` | ffuf | hidden directories |
 | 1 | `vhost_fuzz.sh` | ffuf | virtual hosts |
 | 2 | `param_extract.sh` | gf (20 patterns) | param URLs + classified vuln candidates |
@@ -188,8 +196,8 @@ $RECON_BASE/$TARGET/
 ### Automated GF Classification (preferred)
 
 ```bash
-# Run param_extract.sh after recon — does all of this automatically:
-"$HOME/openswarm/scripts/tools/param_extract.sh" $TARGET
+# Run param_extract.sh after auto_recon.sh — does all of this automatically:
+./scripts/tools/param_extract.sh $TARGET
 
 # Output: $RECON_BASE/$TARGET/params/
 #   paramurls.txt     — all URLs with parameters
@@ -372,13 +380,13 @@ Set up once per target. Alerts you before other hunters.
 ### New Subdomain Alerts (daily cron)
 
 ```bash
-#!/bin/bash
+# !/bin/bash
 TARGET="target.com"
 RECON_BASE="$RECON_BASE/$TARGET"
 KNOWN="/tmp/$TARGET-subs-known.txt"
 
 # Use existing script — fresh full enumeration
-bash "$HOME/openswarm/scripts/tools/subdomain_enum.sh" $TARGET
+bash $HOME/openswarm/scripts/tools/subdomain_enum.sh $TARGET
 cat "$RECON_BASE/subdomains/all_subdomains.txt" > /tmp/$TARGET-subs-fresh.txt
 
 # Diff against known
@@ -395,7 +403,7 @@ fi
 ### GitHub Commit Watch
 
 ```bash
-#!/bin/bash
+# !/bin/bash
 REPO="TargetOrg/target-app"
 LAST_SHA="/tmp/$REPO-last-sha.txt"
 
@@ -431,7 +439,6 @@ cat /tmp/live.txt | awk '{print $1}' | naabu -port 80,443,8080,8443,3000,4000,50
 ```bash
 # trufflehog — high-signal secret detection with entropy analysis
 # Scans JS files and git repos
-pip install trufflehog3 2>/dev/null || true
 trufflehog filesystem --only-verified $RECON_BASE/$TARGET/ 2>/dev/null
 
 # SecretFinder — manual JS bundle scan (already in tools/)

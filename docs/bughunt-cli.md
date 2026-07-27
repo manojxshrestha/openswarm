@@ -52,7 +52,7 @@ Apply the 7-Question Gate to each finding: real request? accepted impact? in-sco
 
 ### `bughunt report [target]`
 
-Generate a markdown penetration test report from findings database. Same output as `generate_report()` but from the CLI.
+Generate a markdown bug bounty report from findings database. Same output as `generate_report()` but from the CLI.
 
 ### `bughunt validate [finding-id]`
 

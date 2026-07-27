@@ -1,17 +1,16 @@
 ---
 id: PAPERS-Poking_A_Hole_In_The_Firewall
-title: Poking A Hole In The Firewall.pdf
+title: Poking A Hole In The Firewall
 category: Research Papers
 severity_range: Informational
 source_file: papers/Poking A Hole In The Firewall.pdf
 ---
 
-# Poking A Hole In The Firewall.pdf
+# Poking A Hole In The Firewall
 
 **Category:** Research Paper
 **File:** papers/Poking A Hole In The Firewall.pdf
 
-## Extracted Content
 
 Poking a Hole In Whitelist For Bypassing Firewalls 
  

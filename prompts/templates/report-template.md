@@ -1,16 +1,15 @@
-# Penetration Test Report
+# Bug Bounty Report
 
 | Field | Value |
 |-------|-------|
 | **Target** | {target} |
 | **Engagement ID** | {engagement_id} |
-| **Tester** | {tester} |
 | **Date** | {date} |
-| **Methodology** | OWASP WSTG v4.2 |
+| **Methodology** | OWASP WSTG v4.2 + Bug Bounty Methodology |
 
 ## Executive Summary
 
-A penetration test was conducted against **{target}** following the OWASP Web Security Testing Guide (WSTG) methodology. This report documents all identified security findings with their severity, evidence, and remediation guidance.
+A bug bounty assessment was conducted against **{target}** following the OWASP Web Security Testing Guide (WSTG) methodology combined with bug bounty-specific techniques. This report documents all identified security findings with their severity, evidence, and remediation guidance.
 
 ### Finding Summary
 
@@ -25,13 +24,13 @@ A penetration test was conducted against **{target}** following the OWASP Web Se
 ## Scope
 
 - **Target Application**: {target}
-- **Testing Type**: Web Application Penetration Test
-- **Methodology**: OWASP Web Security Testing Guide (WSTG) v4.2
+- **Testing Type**: Bug Bounty Assessment
+- **Methodology**: OWASP Web Security Testing Guide (WSTG) v4.2 + Bug Bounty Methodology
 - **Testing Period**: {date}
 
 ## Methodology
 
-Testing was performed using the following WSTG categories:
+Testing was performed using the following WSTG categories combined with bug bounty-specific techniques:
 
 1. Information Gathering (WSTG-INFO)
 2. Configuration and Deployment Management (WSTG-CONF)
@@ -41,8 +40,17 @@ Testing was performed using the following WSTG categories:
 6. Session Management (WSTG-SESS)
 7. Input Validation (WSTG-INPV)
 8. Error Handling (WSTG-ERRH)
-9. Cryptography (WSTG-CRYP)
+8. Cryptography (WSTG-CRYP)
 10. Client-Side (WSTG-CLNT)
+11. API Testing (WSTG-APIT)
+12. Business Logic (WSTG-BUSL)
+
+Plus bug bounty-specific techniques:
+- Recon automation & subdomain enumeration
+- Attack surface mapping & prioritization
+- Chained vulnerability exploitation
+- Bypass techniques (WAF, auth, rate limits)
+- Chaining to maximize impact
 
 ## Test Coverage
 
@@ -92,4 +100,4 @@ Testing was performed using the following WSTG categories:
 
 ---
 
-*Report generated using openswarm with OWASP WSTG methodology.*
+*Report generated using openswarm with OWASP WSTG + Bug Bounty methodology.*

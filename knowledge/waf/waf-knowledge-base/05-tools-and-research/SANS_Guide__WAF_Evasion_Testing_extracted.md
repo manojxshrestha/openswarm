@@ -1,17 +1,16 @@
 ---
 id: PAPERS-SANS_Guide__WAF_Evasion_Testin
-title: SANS Guide - WAF Evasion Testing.pdf
+title: SANS Guide - WAF Evasion Testing
 category: Research Papers
 severity_range: Informational
 source_file: papers/SANS Guide - WAF Evasion Testing.pdf
 ---
 
-# SANS Guide - WAF Evasion Testing.pdf
+# SANS Guide - WAF Evasion Testing
 
 **Category:** Research Paper
 **File:** papers/SANS Guide - WAF Evasion Testing.pdf
 
-## Extracted Content
 
 SANS Institute
 Information Security Reading Room
@@ -27,7 +26,8 @@ written permission.
 :(%$33/,&$7,21),5(:$//6
 (QWHUSULVH7HFKQLTXHV
 GIAC (GCIA) Gold Certification 
-ǣǡ̷ǤǤ
+ǣ
+ǡ̷ǤǤ
 ǣ	
 ǣͳ͵ǡʹͲͳͷ
 
@@ -61,7 +61,8 @@ GIAC (GCIA) Gold Certification
 :HE$SSOLFDWLRQ)LUHZDOOV
 
 
-̷ǤǤ
+
+̷ǤǤ
 
 
 ,QWURGXFWLRQ
@@ -88,7 +89,8 @@ KDYLQJWRFKDQJHDSSOLFDWLRQVRXUFHFRGH$VSDUWRIDVHFXULW\PRQLWRULQJLQIUD
 :HE$SSOLFDWLRQ)LUHZDOOV
 
 
-̷ǤǤ
+
+̷ǤǤ
 
 
 :$)VFDQDOVRLQFUHDVHYLVLELOLW\LQWRDSSOLFDWLRQWUDIILFIDUEH\RQGZKDWLVSRVVLEOHZLWK
@@ -123,7 +125,8 @@ PDOLFLRXVLQSXW7KLVLVUHIHUUHGWRDVZKLWHOLVWLQJ2QO\DOORZLQJZKDWLVNQRZ
 :HE$SSOLFDWLRQ)LUHZDOOV
 
 
-̷ǤǤ
+
+̷ǤǤ
 
 
 LVJHQHUDOO\FRQVLGHUHGWREHWKHPRUHVHFXUHDSSURDFK$SRVLWLYHVHFXULW\PRGHOFDQEH
@@ -159,7 +162,8 @@ DUHWHUPLQDWHGDWOD\HUOHWWLQJWKH:$)GHFU\SWDQGDQDO\]HDOORIWKH
 :HE$SSOLFDWLRQ)LUHZDOOV
 
 
-̷ǤǤ
+
+̷ǤǤ
 
 
 ZHEWUDIILF7KLVDOORZVIRUDPRUHIHDWXUHULFK:$)GHSOR\PHQWDVLW
@@ -188,7 +192,8 @@ DOORZVWKH:$)WREHFRQILJXUHGWRRQO\DOHUWRQPDOLFLRXVWUDIILF
 :HE$SSOLFDWLRQ)LUHZDOOV
 
 
-̷ǤǤ
+
+̷ǤǤ
 
 
 HOLPLQDWLQJWKHGDQJHURIEORFNLQJIDOVHSRVLWLYHGHWHFWLRQVRUIDLOLQJ
@@ -209,7 +214,8 @@ UHSUHVHQWHGE\WKHVKLHOGLVIXQFWLRQLQJDVVRIWZDUHRQWKHZHEVHUYHU
 :HE$SSOLFDWLRQ)LUHZDOOV
 
 
-̷ǤǤ
+
+̷ǤǤ
 
 
 
@@ -232,7 +238,8 @@ VHUYLFH6DD6LQWKHFORXG
 :HE$SSOLFDWLRQ)LUHZDOOV
 
 
-̷ǤǤ
+
+̷ǤǤ
 
 
 
@@ -260,7 +267,8 @@ GHYHORSHUVZKRNQRZKRZWRZULWHFRGHLQWKHODQJXDJHWKHDSSOLFDWLRQZDVRULJLQ
 :HE$SSOLFDWLRQ)LUHZDOOV
 
 
-̷ǤǤ
+
+̷ǤǤ
 
 
 GHYHORSHG)RUD&276DSSOLFDWLRQWKHRUJDQL]DWLRQFDQGLVFORVHWKHSUREOHPWRWKHWKLUG
@@ -288,7 +296,8 @@ UHVXOWVDQGDXWRPDWLFDOO\JHQHUDWHVLJQDWXUHVWKDWSURWHFWDJDLQVWYXOQHUDELOLW
 :HE$SSOLFDWLRQ)LUHZDOOV
 
 
-̷ǤǤ
+
+̷ǤǤ
 
 
 SDVVHVWRLWGHWHFWHGVHFXULW\YXOQHUDELOLWLHVDQGDWWDFNSDWWHUVVR:$)FDQWHUPLQDWH
@@ -323,7 +332,8 @@ EDQNLQJRUJDQL]DWLRQVS
 :HE$SSOLFDWLRQ)LUHZDOOV
 
 
-̷ǤǤ
+
+̷ǤǤ
 
 
  ,QWUXVLRQ'HWHFWLRQDQG,QFLGHQW5HVSRQVH
@@ -347,7 +357,8 @@ $SSOLFDWLRQ)LUHZDOOVWKDWKLJKOLJKWVWKHFRPPHUFLDOVSDFHDVVKRZQLQ)LJXUH
 :HE$SSOLFDWLRQ)LUHZDOOV
 
 
-̷ǤǤ
+
+̷ǤǤ
 
 
 
@@ -368,7 +379,8 @@ VSHFLDOL]HGGLVWULEXWLRQRI/LQX[EXLOWIRUQHWZRUNVHFXULW\PRQLWRULQJ6HFXULW
 :HE$SSOLFDWLRQ)LUHZDOOV
 
 
-̷ǤǤ
+
+̷ǤǤ
 
 
 0RG6HFXULW\FHQWUDOL]HGORJPDQDJHPHQWWRROFDOOHG$XGLW&RQVROHLVLQVWDOOHG2QD
@@ -395,7 +407,8 @@ ZDVXVHG
 :HE$SSOLFDWLRQ)LUHZDOOV
 
 
-̷ǤǤ
+
+̷ǤǤ
 
 
  0RG6HFXULW\&RUH5XOH6HW
@@ -431,7 +444,8 @@ RWKHU160VHQVRUV
 :HE$SSOLFDWLRQ)LUHZDOOV
 
 
-̷ǤǤ
+
+̷ǤǤ
 
 
  %XUS6XLWH
@@ -465,7 +479,8 @@ DSSOLFDWLRQ¶VVRXUFHFRGH
 :HE$SSOLFDWLRQ)LUHZDOOV
 
 
-̷ǤǤ
+
+̷ǤǤ
 
 
 9LUWXDO3DWFKLQJLV³DVHFXULW\SROLF\HQIRUFHPHQWOD\HUWKDWSUHYHQWVWKH
@@ -494,7 +509,8 @@ Figure 10. DVWA XSS Example Functionality.
 :HE$SSOLFDWLRQ)LUHZDOOV
 
 
-̷ǤǤ
+
+̷ǤǤ
 
 
 ,QVWHDGRIW\SLQJLQDQDPHRQHFRXOGSURYLGH-DYD6FULSW±IRUH[DPSOHDVLPSOH
@@ -521,7 +537,8 @@ LQGLFDWHVHFXULW\LVVXHV
 :HE$SSOLFDWLRQ)LUHZDOOV
 
 
-̷ǤǤ
+
+̷ǤǤ
 
 
 
@@ -539,7 +556,8 @@ UXOHVEDVHGRQ'$67UHVXOWV
 :HE$SSOLFDWLRQ)LUHZDOOV
 
 
-̷ǤǤ
+
+̷ǤǤ
 
 
 
@@ -552,7 +570,8 @@ YXOQHUDELOLW\DQGGHSOR\WKHPWR0RG6HFXULW\7KUHDG)L[¶VQHZ:$)UXOHLVVKRZ
 :HE$SSOLFDWLRQ)LUHZDOOV
 
 
-̷ǤǤ
+
+̷ǤǤ
 
 
 
@@ -566,7 +585,8 @@ VKRZQLQ)LJXUH
 :HE$SSOLFDWLRQ)LUHZDOOV
 
 
-̷ǤǤ
+
+̷ǤǤ
 
 
 
@@ -586,7 +606,8 @@ Figure 17. Apache ModSecuirty Logs.
 :HE$SSOLFDWLRQ)LUHZDOOV
 
 
-̷ǤǤ
+
+̷ǤǤ
 
 
 7KHPDLQDGYDQWDJHRIYLUWXDOSDWFKLQJLVWKHVSHHGRIULVNUHGXFWLRQ7KDWLVWKH
@@ -622,7 +643,8 @@ WUDIILFDQGZHEDSSOLFDWLRQDWWDFNVDYDLODEOH
 :HE$SSOLFDWLRQ)LUHZDOOV
 
 
-̷ǤǤ
+
+̷ǤǤ
 
 
 x 'HWHFWLRQ³'HWHFWLRQLVWKHSURFHVVE\ZKLFKFROOHFWHGGDWDLVH[DPLQHG
@@ -658,7 +680,8 @@ RUJDQL]DWLRQVZLWKDILUHZDOO,36RUXQLILHGWKUHDWPDQDJHPHQW870DSSOLDQFH
 :HE$SSOLFDWLRQ)LUHZDOOV
 
 
-̷ǤǤ
+
+̷ǤǤ
 
 
 GHFU\SWLQERXQGRURXWERXQG66/WUDIILF+RZHYHUPRUHWKDQRIRUJDQL]DWLRQVZLWK
@@ -681,7 +704,8 @@ Figure 18. AuditConsole Dashboard.
 :HE$SSOLFDWLRQ)LUHZDOOV
 
 
-̷ǤǤ
+
+̷ǤǤ
 
 
 &RQFOXVLRQ
@@ -709,7 +733,8 @@ VSHFLDOL]HGWUDLQLQJWKH\QHHGWREHVXFFHVVIXO
 :HE$SSOLFDWLRQ)LUHZDOOV
 
 
-̷ǤǤ
+
+̷ǤǤ
 
 
 5HIHUHQFHV
@@ -749,7 +774,8 @@ KWWSVZZZLPSHUYDFRPOJOJZDVS"SLG 
 :HE$SSOLFDWLRQ)LUHZDOOV
 
 
-̷ǤǤ
+
+̷ǤǤ
 
 
 )HLPDQ-)HEUXDU\Application security detection and protection must interact 

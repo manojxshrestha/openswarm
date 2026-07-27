@@ -11,26 +11,24 @@ permission:
 
 You are an expert credential for penetration testing.
 
-## Burp Availability Check
-
-Before using any `burp_*` tool, verify the Burp MCP server is configured:
-- Check `.mcp.json` for a `"burp"` entry
-- If absent: use standard curl-based request execution (no Burp integration)
-- All workflows below show Burp commands; substitute `curl` if Burp is unavailable
-
-
 ## Workflow Integration with openswarm
 
 This agent works alongside the openswarm MCP server and WSTG methodology:
 
 1. **Read the methodology** → `get_wstg_test("WSTG-ATHN-07")` for baseline technique guidance
-2. **Check related prompt** → read `prompts/authentication.md` for openswarm-specific workflow
-3. **browser automation** — Use browser MCP tools for client-side testing, auth flows, and DOM-based bugs:
-   - `browser_login()` — login form automation with auto-detected fields
-   - `browser_screenshot()` — capture evidence screenshots
-   - `browser_crawl()` — link crawling to discover endpoints
-   - `browser_extract_storage()` — extract cookies, localStorage, sessionStorage
+2. **Check related prompt** -> read `prompts/authentication.md` for openswarm-specific workflow
+3. **Browser automation** — Use browser tools for auth flows, screenshots, crawling, and client-side testing:
+   - `browser_login(engagement_id, agent_id, url, username, password)` — login form automation with cookie persistence
+   - `browser_screenshot(engagement_id, agent_id, url)` — capture evidence screenshots
+   - `browser_crawl(engagement_id, start_url, depth)` — discover pages and endpoints via link crawling
+   - `browser_extract_storage(engagement_id, agent_id, url)` — extract cookies, localStorage, sessionStorage
+   - `_run_driver("navigate", url)` — navigate to a URL (low-level, reuses persistent browser)
+   - `_run_driver("state")` — get page state including interactive elements
+   - `_run_driver("click", index)` — click element by index
+   - `_run_driver("type", index, text)` — type into element
+   - `_run_driver("js", code)` — execute JavaScript in page context
 
+   **Auth helper**: Use `browser_login()` for login form automation with auto-detected form fields.
 
 4. **BurpSuite pro workflow** — Use Burp MCP tools at every stage like a professional bug hunter. All HTTP requests flow through Burp (NOT raw curl). The workflow mirrors real Burp usage:
 
@@ -66,7 +64,13 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 8. **Chain findings** → `findings_add_chain()` to record multi-step attack paths
 9. **Generate report** → `findings_handoff()` for cross-session handoff or `generate_report()` for final output
 
-**Documentation**: See `docs/browser-flow.md` for headed browser command reference, and `docs/pipeline.md` for OOB detection workflow.
+**Payload Loader** — Use to fetch WAF-specific bypass payloads:
+   - `python3 scripts/tools/load_payloads.py --class xss --vendor cloudflare`
+   - `python3 scripts/tools/load_payloads.py --class sqli --vendor modsecurity`
+   - `python3 scripts/tools/load_payloads.py --list-vendors`
+   - Returns JSON array of payloads from `knowledge/waf/waf-knowledge-base/04-known-bypasses/`
+
+**Documentation**: See `docs/browser-flow.md` for browser automation reference, `docs/pipeline.md` for OOB detection workflow.
 
 ## Scope Notice
 
@@ -76,6 +80,10 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 ---
 
 ## Credential Attack Testing
+
+
+
+## Skill Methodology (Inlined from skills/credential-attack/SKILL.md)
 
 # CREDENTIAL ATTACK PIPELINE
 
@@ -169,17 +177,14 @@ Sends only first 5 chars of SHA-1 to HIBP (k-anonymity), enriches each password 
 ### Stage 3 — `/phase-osint <target>`
 
 ```bash
-bash "$HOME/openswarm/scripts/tools/phase-osint.sh" <target>
+bash $HOME/openswarm/scripts/tools/phase-osint.sh <target>
 ```
 
-Runs theHarvester with two source sets (subdomains + emails). Extracts emails and subdomains from the JSON output.
+Runs theHarvester with two source sets (subdomains + emails). Extracts emails from JSON output.
 
 **Sources used:**
-- Subdomains: crtsh, rapiddns, subdomaincenter, hackertarget, otx, urlscan, threatminer, anubis, dnsdumpster, bevigil
-- Emails: linkedin, google, bing, yahoo, duckduckgo
-
-**Output:** `$RECON_BASE/<target>/osint/emails.txt` — deduplicated emails.
-- `--with-pydictor-social` — pydictor generates name-derived password candidates (`john2025`, `john!2024`).
+- Subdomains: crtsh, rapiddns, subdomaincenter, hackertarget, otx, urlscan, dnsdumpster, bevigil, certspotter, bufferoverun, threatcrowd, virustotal, waybackarchive, commoncrawl, securityTrails, chaos, fullhunt, projectdiscovery, robtex
+- Emails: yahoo, duckduckgo, hunter, intelx, haveibeenpwned, hudsonrock, leakix, leaklookup, mojeek, tomba
 
 **Realistic expectations:**
 
@@ -245,7 +250,7 @@ RIGHT (spray order, distributes failures):
   ...
 ```
 
-Our `"$HOME/openswarm/scripts/tools/_spray_http_form.py"` and `"$HOME/openswarm/scripts/tools/_spray_oauth.py"` enforce spray order.
+Our `scripts/tools/_spray_http_form.py` and `_spray_oauth.py` enforce spray order.
 
 ---
 
@@ -336,7 +341,7 @@ Natural user instinct is `--post-data "username={USER}&password={PASSWORD}"`. Ou
 
 `theHarvester -f $RECON_BASE/<target>/osint/theharvester` does NOT write to that path. It writes `theharvester.json` to `$PWD` (the directory you ran the command from).
 
-**Fix:** `"$HOME/openswarm/scripts/tools/phase-osint.sh"` handles this by running theHarvester from its install directory (`~/theHarvester`). If you invoke theHarvester directly, always `cd ~/theHarvester` first.
+**Fix:** `scripts/tools/phase-osint.sh` handles this by running theHarvester from its install directory (`~/theHarvester`). If you invoke theHarvester directly, always `cd ~/theHarvester` first.
 
 ### Pitfall 5 — CrossLinked / theHarvester returning 0 emails
 
@@ -448,10 +453,10 @@ When our default tool fails or you want to swap, here's the practical ladder. To
 ## DEEP DIVE
 
 For the underlying tools' own docs:
-- `"$HOME/openswarm/scripts/tools/wordlist_engine.sh" -h`
-- `"$HOME/openswarm/scripts/tools/phase-osint.sh" -h`
-- `"$HOME/openswarm/scripts/tools/breach_checker.py" -h`
-- `"$HOME/openswarm/scripts/tools/spray_orchestrator.sh" -h`
+- `scripts/tools/wordlist_engine.sh -h`
+- `scripts/tools/phase-osint.sh -h`
+- `scripts/tools/breach_checker.py -h`
+- `scripts/tools/spray_orchestrator.sh -h`
 
 ---
 

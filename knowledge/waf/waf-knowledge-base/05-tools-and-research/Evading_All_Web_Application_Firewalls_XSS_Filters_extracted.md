@@ -1,17 +1,16 @@
 ---
 id: PAPERS-Evading_All_Web_Application_Fi
-title: Evading All Web-Application Firewalls XSS Filters.pdf
+title: Evading All Web-Application Firewalls XSS Filters
 category: Research Papers
 severity_range: Informational
 source_file: papers/Evading All Web-Application Firewalls XSS Filters.pdf
 ---
 
-# Evading All Web-Application Firewalls XSS Filters.pdf
+# Evading All Web-Application Firewalls XSS Filters
 
 **Category:** Research Paper
 **File:** papers/Evading All Web-Application Firewalls XSS Filters.pdf
 
-## Extracted Content
 
 EVADING ALL WEB-APPLICATION 
 FIREWALLS XSS FILTERS 

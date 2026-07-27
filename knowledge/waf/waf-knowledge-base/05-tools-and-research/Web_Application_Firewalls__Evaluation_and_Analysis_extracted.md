@@ -1,17 +1,16 @@
 ---
 id: PAPERS-Web_Application_Firewalls__Eva
-title: Web Application Firewalls - Evaluation and Analysis.pdf
+title: Web Application Firewalls - Evaluation and Analysis
 category: Research Papers
 severity_range: Informational
 source_file: papers/Web Application Firewalls - Evaluation and Analysis.pdf
 ---
 
-# Web Application Firewalls - Evaluation and Analysis.pdf
+# Web Application Firewalls - Evaluation and Analysis
 
 **Category:** Research Paper
 **File:** papers/Web Application Firewalls - Evaluation and Analysis.pdf
 
-## Extracted Content
 
 Web Application Firewalls 
 Evaluation and Analysis 

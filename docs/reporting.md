@@ -60,13 +60,12 @@ Findings sorted by severity: **Critical → High → Medium → Low → Informat
 ## Report Structure
 
 ```
-# Penetration Test Report
+# Bug Bounty Report
 
 | Field | Value |
 |-------|-------|
 | Target | {target} |
 | Engagement ID | {engagement_id} |
-| Tester | {tester} |
 | Date | {date} |
 | Methodology | OWASP WSTG v4.2, OWASP API Security Top 10, CWE, MITRE ATT&CK |
 
