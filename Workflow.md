@@ -84,7 +84,7 @@ ORCHESTRATOR(0) → SCOPE(1) → AUTH(2) → INTEL(3) → RECON(4) → SURFACE(5
 
 | Step | Action | What Happens |
 |------|--------|--------------|
-| 1 | Load endpoint_map_raw | From Phase 2 deliverable or raw recon files |
+| 1 | Load endpoint_map_raw | From Phase 4 recon output or raw recon files |
 | 2 | Classify into Tiers | Tier 0 (public+input) / Tier 1 (auth+input) / Tier 2 (infra) |
 | 3 | Prioritize endpoints | `wstg_prioritize_endpoints()` for risk scoring |
 | 4 | Save endpoint_map_ranked | Deliverable consumed by Phase 4 (HUNT) |
@@ -169,6 +169,17 @@ Invoke `@hunt` or jump directly to a specific `@hunt-*` agent:
 
 ---
 
+### P7: DEEPTHINK — Gap Analysis (conditional)
+
+Only runs if Phase 6 produces zero or minimal findings. Invoke `@deepthink` for first-principles gap analysis:
+- Queries the SQLite findings database for stats
+- Identifies coverage gaps and blind spots
+- Generates new hypotheses for untested attack surfaces
+
+**→ Transition:** *"Gap analysis complete. Move to exploit or back to hunt."*
+
+---
+
 ### P8: EXPLOIT — Deep-Research Exploitation
 
 Invoke `@exploit` to systematically validate and escalate findings:
@@ -183,6 +194,17 @@ Invoke `@exploit` to systematically validate and escalate findings:
 | 6 | Mark exploitation results | `mark_exploited()` per finding — exploited / potential / failed |
 
 **→ Transition:** *"Exploitation complete. Ready to validate findings?"*
+
+---
+
+### P9: SEARCH — Research (conditional)
+
+Only runs when exploitation stalls due to blocked findings, WAF bypass needs, or stale CVEs. Invoke `@search`:
+- Researches payloads, CVEs, and bypass techniques
+- Queries the SQLite findings database for blocked/potential findings
+- Feeds research results back into exploitation
+
+**→ Transition:** *"Research complete. Resume exploitation or move to capture."*
 
 ---
 
@@ -306,7 +328,7 @@ openswarm covers the full red-team kill chain — from perimeter recon through e
 | `@apk-redteam-pipeline` | APK acquisition (Play Store), jadx/apktool decompile, secret/JWT/Firebase grep, Frida instrumentation, cert pinning bypass, intent analysis |
 | `@supply-chain-attack-recon` | Dependency confusion, package squatting, typosquatting, GH Actions injection, SBOM mining, registry poisoning |
 
-### Web App Exploitation (57 `@hunt-*` agents + 18 pipeline + 40 specialty)
+### Web App Exploitation (57 `@hunt-*` agents + 18 pipeline + 43 specialty)
 Every OWASP-classified bug class: XSS (reflected/stored/DOM/mXSS/CSP bypass), SQLi (classic/blind/out-of-band), SSRF (11 IP bypass techniques), IDOR (UUID/sequential/GraphQL), RCE (OS command/SSTI→RCE/deserialization), SSTI (Jinja2/Twig/Freemarker/ERB/Spring), GraphQL, race conditions, deserialization (Java/PHP/.NET/pickle), HTTP smuggling (CL.TE/TE.CL/H2.CL), cache poisoning, JWT confusion, prototype pollution, XXE, WebSocket abuse, CORS, CSRF, file upload (10 bypass techniques), SAML (XSW1–XSW8), OAuth/OIDC, NoSQLi, ATO (9 paths), MFA bypass (7 patterns), business logic, source leak, Laravel/Spring Boot/Next.js/ASP.NET/Node.js framework abuse, and more.
 
 ### Post-Exploitation & Reporting
