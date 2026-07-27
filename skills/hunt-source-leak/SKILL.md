@@ -232,7 +232,7 @@ Search for secrets accidentally pushed to public repos by the target:
 # GitHub Code Search (replace target.com)
 org:target "api_key" 
 org:target "password" 
-org:target "-----BEGIN RSA PRIVATE KEY-----"
+org:target "-----BEGIN RSA PRIVATE KEY-----..."
 org:target "smtp" 
 org:target "secret"
 org:target "token" 
