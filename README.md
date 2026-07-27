@@ -29,7 +29,7 @@
   custom payload libraries ·
   enterprise identity + infrastructure attack matrices ·
   engagement management · Burp MCP integration ·
-  <b>20 GF patterns</b> for parameter discovery.
+  <b>30 GF patterns</b> for parameter discovery.
 </p>
 
 ---
@@ -883,7 +883,7 @@ All runtime data is stored under `server/data/`:
 **Wordlists** (`wordlists/`):
 | File/Dir | Contents |
 |----------|----------|
-| `gf-patterns/` | 20 GF parameter discovery patterns (XSS, SSRF, SQLi, IDOR, etc.) |
+| `gf-patterns/` | 30 GF parameter discovery patterns (XSS, SSRF, SQLi, IDOR, etc.) |
 | `api-endpoints.txt` | Common API endpoint paths |
 | `params.txt` | Parameter name wordlist (54K entries) |
 | `raft-medium-dirs.txt` | Medium-size directory brute-force wordlist |
