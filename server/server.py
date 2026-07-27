@@ -339,6 +339,22 @@ def _atomic_write_json(filepath: Path, data: Any) -> None:
         raise
 
 
+def _atomic_write_str(filepath: Path, content: str) -> None:
+    """Crash-safe string write: write to temp file, then atomic rename."""
+    filepath.parent.mkdir(parents=True, exist_ok=True)
+    tmp_fd, tmp_path = tempfile.mkstemp(dir=str(filepath.parent), suffix=".tmp")
+    try:
+        with os.fdopen(tmp_fd, "w", encoding="utf-8") as f:
+            f.write(content)
+        os.replace(tmp_path, str(filepath))
+    except Exception:
+        try:
+            os.unlink(tmp_path)
+        except OSError:
+            pass
+        raise
+
+
 def _append_live_log(
     engagement_id: str,
     tool_name: str,
@@ -7883,13 +7899,6 @@ Bug Bounty Individual Report Generator
 Generates individual bug bounty PoC reports in the specified format.
 """
 
-import json
-import os
-import re
-from datetime import datetime, timezone
-from pathlib import Path
-from typing import Any, Dict, List, Optional
-
 # CVSS 3.1 Metric Explanations
 CVSS_METRIC_EXPLANATIONS = {
     "AV": {
@@ -7953,11 +7962,11 @@ CVSS_METRIC_NAMES = {
 }
 
 
-def parse_cvss_vector(vector: str) -> Dict[str, str]:
+def parse_cvss_vector(vector: str) -> dict[str, str]:
     """Parse CVSS vector string into metric components."""
     if not vector or not vector.startswith("CVSS:"):
         return {}
-    
+
     metrics = {}
     parts = vector.split("/")
     for part in parts[1:]:  # Skip "CVSS:3.1"
@@ -7967,14 +7976,14 @@ def parse_cvss_vector(vector: str) -> Dict[str, str]:
     return metrics
 
 
-def get_cvss_breakdown(vector: str) -> List[str]:
+def get_cvss_breakdown(vector: str) -> list[str]:
     """Generate CVSS metric breakdown lines."""
     if not vector:
         return ["* No CVSS vector provided"]
-    
+
     metrics = parse_cvss_vector(vector)
     lines = []
-    
+
     for key, value in metrics.items():
         if key in CVSS_METRIC_EXPLANATIONS and value in CVSS_METRIC_EXPLANATIONS[key]:
             metric_name, explanation = CVSS_METRIC_EXPLANATIONS[key][value]
@@ -7982,7 +7991,7 @@ def get_cvss_breakdown(vector: str) -> List[str]:
         else:
             metric_name = CVSS_METRIC_NAMES.get(key, key)
             lines.append(f"* {key}:{value} ({metric_name}): No detailed explanation available")
-    
+
     return lines
 
 
@@ -7994,64 +8003,54 @@ def cvss_to_severity(cvss: float) -> str:
     return "Informational"
 
 
-def generate_bug_report(finding: Dict[str, Any], bug_number: int) -> str:
+def generate_bug_report(finding: dict[str, Any], bug_number: int) -> str:
     """Generate individual bug bounty report in specified format."""
-    
+
     # Extract fields
     title = finding.get("title", "Unknown Vulnerability")
     severity = finding.get("severity", "Medium")
     cvss = finding.get("cvss", 0.0)
     mitre_id = finding.get("mitre_id", "")
-    cve = finding.get("cve", "")
-    affected_url = finding.get("affected_url", "")
-    affected_param = finding.get("affected_parameter", "")
     description = finding.get("description", "")
     evidence = finding.get("evidence", "")
     poc_output = finding.get("poc_output", "")
     remediation = finding.get("remediation", "")
     test_id = finding.get("test_id", "")
-    tool_used = finding.get("tool_used", "")
-    confidence = finding.get("confidence", "version_based")
-    cve_str = finding.get("cve", "")
-    
+
     # Build CWE ID
     cwe_id = mitre_id if mitre_id else "N/A"
-    
-    # Determine bug type from WSTG test ID or MITRE
-    bug_type = test_id if test_id else "Unknown"
-    
+
     # Determine severity from CVSS if available
     cvss_score = float(cvss) if cvss else 0.0
     derived_severity = cvss_to_severity(cvss_score)
     final_severity = severity if severity in ["Critical", "High", "Medium", "Low", "Informational"] else derived_severity
-    
+
     # Build CVSS vector if available
     cvss_vector = finding.get("cvss_vector", "")
     if not cvss_vector and cvss_score > 0:
         # Generate a reasonable default vector based on finding type
         cvss_vector = "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:N/A:N"
-    
+
     # Extract CVSS base score
     base_score = cvss_score if cvss_score > 0 else 0.0
-    severity_label = final_severity
-    
+
     # Generate CVSS breakdown
     cvss_breakdown = get_cvss_breakdown(cvss_vector)
-    
+
     # Build CWE string
     cwe_str = f"CWE-{cwe_id.replace('CWE-', '')}" if cwe_id != "N/A" else "CWE-644"
     if mitre_id and mitre_id.startswith("CWE-"):
         cwe_str = mitre_id
-    
+
     # Build bug type from test_id or description
     bug_type_str = test_id if test_id else "Web Application Vulnerability"
-    
+
     # Format CVSS vector
     vector_str = f"`{cvss_vector}`" if cvss_vector else "`CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:N/A:N`"
-    
+
     # Build the report
     lines = []
-    
+
     # Header
     lines.append("=" * 80)
     lines.append(f"BUG BOUNTY REPORT: {title}")
@@ -8064,12 +8063,12 @@ def generate_bug_report(finding: Dict[str, Any], bug_number: int) -> str:
     lines.append("")
     lines.append("-" * 80)
     lines.append("")
-    
+
     # Introduction
     lines.append("Introduction:")
     lines.append(description.strip() if description.strip() else "No description provided.")
     lines.append("")
-    
+
     # Steps to Reproduce
     lines.append("Steps to Reproduce:")
     # Extract steps from evidence or poc_output
@@ -8079,7 +8078,7 @@ def generate_bug_report(finding: Dict[str, Any], bug_number: int) -> str:
     if not steps:
         lines.append("1. No specific reproduction steps documented")
     lines.append("")
-    
+
     # Impact
     lines.append("Impact:")
     impacts = extract_impacts(description, evidence)
@@ -8088,19 +8087,19 @@ def generate_bug_report(finding: Dict[str, Any], bug_number: int) -> str:
     if not impacts:
         lines.append("1. Potential security impact based on vulnerability type")
     lines.append("")
-    
+
     # CVSS v3.1 Score
     lines.append("CVSS v3.1 Score:")
     lines.append(f"Base Score: {base_score:.1f} ({final_severity})")
     lines.append(f"Vector String: {vector_str}")
     lines.append("")
-    
+
     # CVSS Metric Breakdown
     lines.append("CVSS Metric Breakdown:")
     for line in cvss_breakdown:
         lines.append(line)
     lines.append("")
-    
+
     # Suggested Fix
     lines.append("Suggested Fix:")
     fixes = extract_fixes(remediation)
@@ -8109,7 +8108,7 @@ def generate_bug_report(finding: Dict[str, Any], bug_number: int) -> str:
     if not fixes:
         lines.append("1. No specific remediation provided")
     lines.append("")
-    
+
     # Proof of Concept
     lines.append("Proof of Concept")
     if poc_output:
@@ -8118,28 +8117,28 @@ def generate_bug_report(finding: Dict[str, Any], bug_number: int) -> str:
         lines.append(evidence.strip())
     else:
         lines.append("No proof of concept provided.")
-    
+
     return "\n".join(lines)
 
 
-def extract_reproduction_steps(evidence: str, poc_output: str) -> List[str]:
+def extract_reproduction_steps(evidence: str, poc_output: str) -> list[str]:
     """Extract reproduction steps from evidence and PoC output."""
     steps = []
-    
+
     # Try to extract from evidence (curl commands, etc.)
     combined = (evidence + "\n" + poc_output).strip()
-    
+
     # Look for curl commands
     curl_matches = re.findall(r'curl\s+[^\n]+', combined)
     for cmd in curl_matches[:5]:  # Limit to 5 commands
         steps.append(f"Execute: {cmd.strip()}")
-    
+
     # Look for numbered steps in text
     step_matches = re.findall(r'\d+\.\s*([^\n]+)', combined)
     for step in step_matches[:5]:
         if len(step.strip()) > 10:
             steps.append(step.strip())
-    
+
     # If no steps found, create generic ones
     if not steps:
         steps = [
@@ -8149,14 +8148,14 @@ def extract_reproduction_steps(evidence: str, poc_output: str) -> List[str]:
             "Observe vulnerability behavior",
             "Verify impact/exploitation"
         ]
-    
+
     return steps[:7]  # Limit to 7 steps
 
 
-def extract_impacts(description: str, evidence: str) -> List[str]:
+def extract_impacts(description: str, evidence: str) -> list[str]:
     """Extract impact statements from description and evidence."""
     impacts = []
-    
+
     # Look for impact-related keywords
     impact_keywords = [
         "account takeover", "unauthorized access", "data breach", "data leak",
@@ -8164,13 +8163,13 @@ def extract_impacts(description: str, evidence: str) -> List[str]:
         "authentication bypass", "authorization bypass", "data exfiltration",
         "denial of service", "session hijack", "credential theft"
     ]
-    
+
     combined = (description + "\n" + evidence).lower()
-    
+
     for keyword in impact_keywords:
         if keyword in combined:
             impacts.append(keyword.title())
-    
+
     # Add generic impacts based on vulnerability type
     if not impacts:
         impacts = [
@@ -8178,14 +8177,14 @@ def extract_impacts(description: str, evidence: str) -> List[str]:
             "Potential compromise of user accounts or systems",
             "Violation of data confidentiality and integrity"
         ]
-    
+
     return impacts[:5]  # Limit to 5 impacts
 
 
-def extract_fixes(remediation: str) -> List[str]:
+def extract_fixes(remediation: str) -> list[str]:
     """Extract fix recommendations from remediation field."""
     fixes = []
-    
+
     if remediation:
         # Split by numbered items or bullet points
         lines = remediation.split("\n")
@@ -8195,7 +8194,7 @@ def extract_fixes(remediation: str) -> List[str]:
             line = re.sub(r'^[\d\-\*\•]+\.?\s*', '', line)
             if line and len(line) > 5:
                 fixes.append(line)
-    
+
     if not fixes:
         fixes = [
             "Implement proper input validation and output encoding",
@@ -8204,7 +8203,7 @@ def extract_fixes(remediation: str) -> List[str]:
             "Enable security headers and CSP",
             "Conduct regular security testing"
         ]
-    
+
     return fixes[:7]
 
 
@@ -8217,29 +8216,29 @@ def generate_bug_bounty_reports(
 ) -> str:
     """
     Generate individual bug bounty PoC reports for each finding.
-    
+
     Args:
         engagement_id: Engagement identifier
         output_subdir: Subdirectory under engagement dir (default: bug-reports)
         min_severity: Minimum severity to include
         confidence_filter: Filter by confidence level (confirmed/version_based/speculative/all)
-    
+
     Returns:
         Summary of generated reports with file paths
     """
     from findings_db import FindingsDB as _FindingsDB
     from findings_db import get_default_db_path as _fdb_path
-    
+
     fdb = _FindingsDB(_fdb_path())
     findings = fdb.list_vulns(engagement_id=engagement_id)
-    
+
     if not findings:
         return f"No findings found for engagement '{engagement_id}'"
-    
+
     # Filter by severity
     severity_rank = {"Critical": 0, "High": 1, "Medium": 2, "Low": 3, "Informational": 4}
     min_rank = severity_rank.get(min_severity, 4)
-    
+
     filtered = []
     for f in findings:
         f_sev = f.get("severity", "Medium")
@@ -8249,19 +8248,18 @@ def generate_bug_bounty_reports(
             conf = f.get("confidence", "version_based")
             if confidence_filter == "all" or conf == confidence_filter or confidence_filter == "all":
                 filtered.append(f)
-    
+
     if not filtered:
-        return f"No findings match the filter criteria"
-    
+        return "No findings match the filter criteria"
+
     # Sort by severity
     filtered.sort(key=lambda x: severity_rank.get(x.get("severity", "Medium"), 2))
-    
+
     # Create output directory
-    from server import _engagement_path  # Import from server module
     engagement_dir = Path("/home/pwn/openswarm/engagements") / engagement_id
     output_dir = engagement_dir / output_subdir
     output_dir.mkdir(parents=True, exist_ok=True)
-    
+
     # Generate individual reports
     generated = []
     for i, finding in enumerate(filtered, 1):
@@ -8279,21 +8277,21 @@ def generate_bug_bounty_reports(
             "severity": finding.get("severity", "Medium"),
             "file": str(filepath)
         })
-    
+
     # Create index
     index_content = generate_index(engagement_id, filtered, output_dir)
     index_file = output_dir / "index.md"
     index_file.write_text(index_content, encoding="utf-8")
-    
+
     # Return summary
     summary = f"Generated {len(generated)} bug bounty reports in {output_dir}\n\n"
     for g in generated:
         summary += f"  BUG-{str(g['id']).zfill(3)}: {g['title']} ({g['severity']}) -> {g['file']}\n"
-    
+
     return summary
 
 
-def generate_index(engagement_id: str, findings: List[Dict], output_dir: Path) -> str:
+def generate_index(engagement_id: str, findings: list[dict], output_dir: Path) -> str:
     """Generate index markdown file for bug reports."""
     lines = [
         f"# Bug Bounty Reports Index - {engagement_id}",
@@ -8306,7 +8304,7 @@ def generate_index(engagement_id: str, findings: List[Dict], output_dir: Path) -
         "| ID | Title | Severity | File |",
         "|----|-------|----------|------|",
     ]
-    
+
     for i, finding in enumerate(findings, 1):
         title = finding.get("title", "Unknown")
         severity = finding.get("severity", "Medium")
@@ -8314,22 +8312,22 @@ def generate_index(engagement_id: str, findings: List[Dict], output_dir: Path) -
         safe_title = re.sub(r'[_\s]+', '_', safe_title)[:60]
         filename = f"BUG-{str(i).zfill(3)}_{safe_title}.txt"
         lines.append(f"| {i} | {title} | {severity} | [{filename}]({filename}) |")
-    
+
     lines.extend([
         "",
         "## Summary by Severity",
         "",
     ])
-    
+
     sev_counts = {}
     for f in findings:
         sev = f.get("severity", "Medium")
         sev_counts[sev] = sev_counts.get(sev, 0) + 1
-    
+
     for sev in ["Critical", "High", "Medium", "Low", "Informational"]:
         if sev in sev_counts:
             lines.append(f"- {sev}: {sev_counts[sev]}")
-    
+
     return "\n".join(lines)
 
 
@@ -8337,21 +8335,6 @@ def generate_index(engagement_id: str, findings: List[Dict], output_dir: Path) -
 def register_bug_bounty_report_tool():
     """Register the generate_bug_bounty_reports function as MCP tool."""
     pass  # Will be added to server.py
-
-
-    """Crash-safe string write: write to temp file, then atomic rename."""
-    filepath.parent.mkdir(parents=True, exist_ok=True)
-    tmp_fd, tmp_path = tempfile.mkstemp(dir=str(filepath.parent), suffix=".tmp")
-    try:
-        with os.fdopen(tmp_fd, "w", encoding="utf-8") as f:
-            f.write(content)
-        os.replace(tmp_path, str(filepath))  # atomic overwrite on POSIX + Windows
-    except Exception:
-        try:
-            os.unlink(tmp_path)
-        except OSError:
-            pass
-        raise
 
 
 # ── Burp Suite Stubs ───────────────────────────────────────────────
@@ -8454,7 +8437,7 @@ def read_waf_config() -> str:
 @mcp.resource("waf-knowledge://{category}/{filename}")
 def read_waf_file(category: str, filename: str) -> str:
     """Read a file from any WAF knowledge base category.
-    
+
     Use `waf-knowledge://list` to browse available categories and files.
     """
     if ".." in category or "/" in category or ".." in filename or "/" in filename:
@@ -8476,7 +8459,7 @@ def read_waf_file(category: str, filename: str) -> str:
 @mcp.resource("waf-research://list")
 def list_research_papers() -> str:
     """[Deprecated] Use `waf-knowledge://list` instead."""
-    return read_waf_knowledge_base()
+    return list_waf_knowledge_base()
 
 
 @mcp.resource("waf-research://05-tools-and-research/{filename}")
