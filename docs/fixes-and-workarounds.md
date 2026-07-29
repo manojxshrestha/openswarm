@@ -444,3 +444,43 @@ everything: launches Chrome independently, waits for CDP, and connects.
 The `_ensure_lib_path()` function auto-sets `LD_LIBRARY_PATH`, so no
 environment setup is needed either.
 ```
+
+---
+
+## 14. `phase-recon.sh` Disabled — Use Individual Scripts Instead
+
+### Symptom
+Running `bash scripts/tools/phase-recon.sh <domain>` fails with "No such file or directory".
+
+### Root Cause
+`phase-recon.sh` was an all-in-one recon script that bundled subdomain enum, crawling, parameter extraction, and scanning into a single batch. It was unreliable (one sub-step failing killed the whole run) and made it hard to inspect intermediate output. Renamed to `phase-recon.sh.disabled` to prevent accidental use.
+
+### Fix
+Run the individual recon scripts one-by-one in order:
+
+```bash
+bash "$HOME/openswarm/scripts/tools/subdomain_enum.sh" <domain>
+bash "$HOME/openswarm/scripts/tools/dns_bruteforce.sh" <domain>
+bash "$HOME/openswarm/scripts/tools/web_waymore.sh" <domain>
+bash "$HOME/openswarm/scripts/tools/web_gospider.sh" <domain>
+bash "$HOME/openswarm/scripts/tools/web_katana.sh" <domain>
+bash "$HOME/openswarm/scripts/tools/param_extract.sh" <domain>
+bash "$HOME/openswarm/scripts/tools/cariddi_scan.sh" <domain>
+bash "$HOME/openswarm/scripts/tools/dir_bruteforce.sh" <domain>
+bash "$HOME/openswarm/scripts/tools/vhost_fuzz.sh" <domain>
+bash "$HOME/openswarm/scripts/tools/zone_transfer.sh" <domain>
+bash "$HOME/openswarm/scripts/tools/takeover_scanner.sh" <domain>
+bash "$HOME/openswarm/scripts/tools/cloud_recon.sh" --keyword <domain>
+bash "$HOME/openswarm/scripts/tools/s3_buckets.sh" <domain>
+bash "$HOME/openswarm/scripts/tools/auto_secrets.sh" <domain>
+```
+
+### Files Updated
+- `scripts/tools/phase-recon.sh` → `scripts/tools/phase-recon.sh.disabled`
+- `scripts/tools/auto_hunt.sh` — removed phase-recon.sh call
+- `.opencode/agents/autopilot.md` — removed phase-recon.sh reference
+- `.opencode/agents/recon.md` — already uses individual scripts (line 54 explicitly forbids phase-recon.sh)
+- `.opencode/agents/web2-recon.md` — docs examples still mention it (cosmetic only, not used by pipeline)
+
+### Applies To
+All sessions on this machine. `phase-recon.sh` is permanently disabled.

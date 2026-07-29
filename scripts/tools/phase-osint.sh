@@ -57,15 +57,39 @@ _run_harvester() {
     fi
 
     log_info "Running theHarvester ($label) — sources: $sources"
+    # Try multiple methods to find theHarvester binary (uv sync doesn't create entry point)
+    HARVESTER_BIN=""
+    if [ -f "$HARVESTER_DIR/.venv/bin/theHarvester" ]; then
+        HARVESTER_BIN="$HARVESTER_DIR/.venv/bin/theHarvester"
+    elif command -v theHarvester &>/dev/null; then
+        HARVESTER_BIN="theHarvester"
+    elif [ -f "$HARVESTER_DIR/.venv/bin/python3" ]; then
+        # Fallback: use uv run or python -m
+        if command -v uv &>/dev/null; then
+            HARVESTER_BIN="uv run --directory $HARVESTER_DIR theHarvester"
+        else
+            HARVESTER_BIN="$HARVESTER_DIR/.venv/bin/python3 -m theHarvester"
+        fi
+    else
+        log_warn "theHarvester binary not found — skipping"
+        return 1
+    fi
     # theHarvester -f writes JSON/HTML to cwd, so cd into OSINT_DIR first
-    HARVESTER_BIN="$HARVESTER_DIR/.venv/bin/theHarvester"
     (
         cd "$OSINT_DIR"
-        "$HARVESTER_BIN" \
-            -d "$TARGET" \
-            -b "$sources" \
-            -n -r \
-            -f "$basename"
+        if echo "$HARVESTER_BIN" | grep -q " "; then
+            eval "$HARVESTER_BIN" \
+                -d "$TARGET" \
+                -b "$sources" \
+                -n -r \
+                -f "$basename"
+        else
+            "$HARVESTER_BIN" \
+                -d "$TARGET" \
+                -b "$sources" \
+                -n -r \
+                -f "$basename"
+        fi
     ) 2>&1 | tee -a "$OSINT_DIR/theharvester.log"
     return ${PIPESTATUS[0]}
 }

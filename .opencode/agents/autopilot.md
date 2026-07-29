@@ -105,7 +105,7 @@ bash $HOME/openswarm/scripts/tools/phase-intel.sh <domain>
 ### Phase 4: Reconnaissance
 
 ```bash
-bash $HOME/openswarm/scripts/tools/phase-recon.sh <domain>
+# phase-recon.sh removed — run individual scripts: subdomain_enum.sh, web_waymore.sh, etc.
 ```
 → Mark Phase 4 complete, Phase 5 in_progress.
 

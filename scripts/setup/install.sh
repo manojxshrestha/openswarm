@@ -454,11 +454,17 @@ if ! $QUICK; then
 
   # theHarvester (email/subdomain OSINT — uses uv run, no venv)
   if [ -d "$HOME/theHarvester/.git" ]; then
-    ok "theHarvester — already installed"
+    if [ ! -f "$HOME/theHarvester/.venv/bin/theHarvester" ] && ! command -v theHarvester &>/dev/null; then
+      info "theHarvester binary missing — reinstalling package entry point..."
+      cd "$HOME/theHarvester" && uv pip install -e . 2>/dev/null
+      ok "theHarvester entry point restored"
+    else
+      ok "theHarvester — already installed"
+    fi
   else
     info "Installing theHarvester..."
     git clone --depth 1 https://github.com/laramies/theHarvester.git "$HOME/theHarvester"
-    cd "$HOME/theHarvester" && uv sync
+    cd "$HOME/theHarvester" && uv sync && uv pip install -e .
     ok "theHarvester installed"
   fi
 

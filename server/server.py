@@ -8411,47 +8411,145 @@ def _get_payload_categories() -> dict[str, dict[str, str]]:
 # Mapping from hunt agent IDs → payload category slugs
 # This lets agents like `hunt-xss` discover which payload folder to use
 AGENT_TO_PAYLOAD_SLUG: dict[str, str] = {
+    # Primary mapping: each hunt agent → its BEST-MATCH payload category
     "hunt-xss": "xss-injection",
     "hunt-sqli": "sql-injection",
     "hunt-nosqli": "nosql-injection",
     "hunt-ssti": "server-side-template-injection",
     "hunt-ssrf": "server-side-request-forgery",
-    "hunt-lfi": "file-inclusion",
+    "hunt-ssrf-cloud": "server-side-request-forgery",
     "hunt-rce": "command-injection",
-    "hunt-idor": "insecure-direct-object-references",
-    "hunt-csrf": "cross-site-request-forgery",
-    "hunt-cors": "cors-misconfiguration",
+    "hunt-lfi": "file-inclusion",
     "hunt-xxe": "xxe-injection",
-    "hunt-file-upload": "upload-insecure-files",
-    "hunt-open-redirect": "open-redirect",
-    "hunt-graphql": "graphql-injection",
-    "hunt-jwt-confusion": "json-web-token",
+    "hunt-ldap": "ldap-injection",
     "hunt-oauth": "oauth-misconfiguration",
     "hunt-saml": "saml-injection",
-    "hunt-ldap": "ldap-injection",
-    "hunt-deserialization": "insecure-deserialization",
-    "hunt-prototype-pollution": "prototype-pollution",
-    "hunt-race-condition": "race-condition",
+    "hunt-jwt-confusion": "json-web-token",
+    "hunt-ato": "account-takeover",
+    "hunt-auth-bypass": "insecure-direct-object-references",
+    "hunt-mfa-bypass": "race-condition",
+    "hunt-idor": "insecure-direct-object-references",
     "hunt-business-logic": "business-logic-errors",
+    "hunt-mass-assignment": "mass-assignment",
+    "hunt-race-condition": "race-condition",
     "hunt-brute-force": "brute-force-rate-limit",
-    "hunt-cache-poison": "web-cache-deception",
+    "hunt-session": "insecure-direct-object-references",
+    "hunt-csrf": "cross-site-request-forgery",
+    "hunt-cors": "cors-misconfiguration",
     "hunt-clickjacking": "clickjacking",
+    "hunt-file-upload": "upload-insecure-files",
+    "hunt-dom": "dom-clobbering",
+    "hunt-prototype-pollution": "prototype-pollution",
+    "hunt-http-smuggling": "request-smuggling",
+    "hunt-http-param-pollution": "http-parameter-pollution",
     "hunt-crlf": "crlf-injection",
     "hunt-host-header": "virtual-hosts",
-    "hunt-http-param-pollution": "http-parameter-pollution",
-    "hunt-http-smuggling": "request-smuggling",
-    "hunt-mass-assignment": "mass-assignment",
-    "hunt-session": "insecure-direct-object-references",
+    "hunt-open-redirect": "open-redirect",
+    "hunt-dns-rebinding": "dns-rebinding",
+    "hunt-cache-poison": "web-cache-deception",
     "hunt-websocket": "web-sockets",
+    "hunt-subdomain": "virtual-hosts",
+    "hunt-deserialization": "insecure-deserialization",
+    "hunt-graphql": "graphql-injection",
+    "hunt-api-misconfig": "hidden-parameters",
     "hunt-dependency-confusion": "dependency-confusion",
     "hunt-source-leak": "insecure-source-code-management",
     "hunt-llm-ai": "prompt-injection",
-    "hunt-dns-rebinding": "dns-rebinding",
-    "hunt-subdomain": "virtual-hosts",
-    "hunt-dom": "dom-clobbering",
-    "hunt-mfa-bypass": "race-condition",
-    "hunt-auth-bypass": "insecure-direct-object-references",
-    "hunt-ato": "account-takeover",
+    "hunt-aspnet": "sql-injection",
+    "hunt-springboot": "directory-traversal",
+    "hunt-laravel": "directory-traversal",
+    "hunt-nextjs": "directory-traversal",
+    "hunt-nodejs": "directory-traversal",
+    "hunt-sharepoint": "directory-traversal",
+    "hunt-grpc": "directory-traversal",
+    "hunt-ntlm-info": "directory-traversal",
+    "hunt-tls-network": "directory-traversal",
+    "hunt-cloud-misconfig": "directory-traversal",
+    "hunt-k8s": "directory-traversal",
+    "hunt-soap": "xpath-injection",
+    "hunt-cicd": "cve-exploits",
+    "hunt-misc": "cve-exploits",
+}
+
+# Reverse mapping: every payload category → list of agent(s) that should consume it
+# This ensures 100% coverage — every category has at least one consumer agent
+CATEGORY_TO_AGENTS: dict[str, list[str]] = {
+    "xss-injection": ["hunt-xss"],
+    "sql-injection": ["hunt-sqli", "hunt-aspnet"],
+    "nosql-injection": ["hunt-nosqli"],
+    "server-side-template-injection": ["hunt-ssti"],
+    "server-side-request-forgery": ["hunt-ssrf", "hunt-ssrf-cloud"],
+    "command-injection": ["hunt-rce"],
+    "file-inclusion": ["hunt-lfi"],
+    "xxe-injection": ["hunt-xxe"],
+    "ldap-injection": ["hunt-ldap"],
+    "oauth-misconfiguration": ["hunt-oauth"],
+    "saml-injection": ["hunt-saml"],
+    "json-web-token": ["hunt-jwt-confusion"],
+    "account-takeover": ["hunt-ato"],
+    "insecure-direct-object-references": ["hunt-idor", "hunt-auth-bypass", "hunt-session"],
+    "business-logic-errors": ["hunt-business-logic"],
+    "mass-assignment": ["hunt-mass-assignment"],
+    "race-condition": ["hunt-race-condition", "hunt-mfa-bypass"],
+    "brute-force-rate-limit": ["hunt-brute-force"],
+    "cross-site-request-forgery": ["hunt-csrf"],
+    "cors-misconfiguration": ["hunt-cors"],
+    "clickjacking": ["hunt-clickjacking"],
+    "upload-insecure-files": ["hunt-file-upload"],
+    "dom-clobbering": ["hunt-dom"],
+    "prototype-pollution": ["hunt-prototype-pollution"],
+    "request-smuggling": ["hunt-http-smuggling"],
+    "http-parameter-pollution": ["hunt-http-param-pollution"],
+    "crlf-injection": ["hunt-crlf"],
+    "virtual-hosts": ["hunt-host-header", "hunt-subdomain"],
+    "open-redirect": ["hunt-open-redirect"],
+    "dns-rebinding": ["hunt-dns-rebinding"],
+    "web-cache-deception": ["hunt-cache-poison"],
+    "web-sockets": ["hunt-websocket"],
+    "insecure-deserialization": ["hunt-deserialization"],
+    "graphql-injection": ["hunt-graphql"],
+    "hidden-parameters": ["hunt-api-misconfig"],
+    "dependency-confusion": ["hunt-dependency-confusion"],
+    "insecure-source-code-management": ["hunt-source-leak"],
+    "prompt-injection": ["hunt-llm-ai"],
+    "cve-exploits": ["hunt-cicd", "hunt-misc"],
+    "directory-traversal": [
+        "hunt-lfi",
+        "hunt-springboot",
+        "hunt-laravel",
+        "hunt-nextjs",
+        "hunt-nodejs",
+        "hunt-sharepoint",
+        "hunt-grpc",
+        "hunt-ntlm-info",
+        "hunt-tls-network",
+        "hunt-cloud-misconfig",
+        "hunt-k8s",
+    ],
+    "xpath-injection": ["hunt-soap"],
+    "api-key-leaks": ["hunt-source-leak", "hunt-misc"],
+    "css-injection": ["hunt-dom", "hunt-misc"],
+    "csv-injection": ["hunt-misc"],
+    "client-side-path-traversal": ["hunt-lfi", "hunt-dom"],
+    "denial-of-service": ["hunt-misc"],
+    "encoding-transformations": ["hunt-misc"],
+    "external-variable-modification": ["hunt-business-logic", "hunt-misc"],
+    "google-web-toolkit": ["hunt-misc"],
+    "headless-browser": ["hunt-misc"],
+    "insecure-management-interface": ["hunt-api-misconfig", "hunt-misc"],
+    "insecure-randomness": ["hunt-session", "hunt-misc"],
+    "java-rmi": ["hunt-deserialization", "hunt-misc"],
+    "latex-injection": ["hunt-misc"],
+    "orm-leak": ["hunt-sqli", "hunt-nosqli"],
+    "regular-expression": ["hunt-misc"],
+    "reverse-proxy-misconfigurations": ["hunt-http-smuggling", "hunt-misc"],
+    "server-side-include-injection": ["hunt-lfi", "hunt-ssti", "hunt-misc"],
+    "tabnabbing": ["hunt-clickjacking", "hunt-misc"],
+    "type-juggling": ["hunt-business-logic", "hunt-laravel", "hunt-aspnet", "hunt-nodejs", "hunt-misc"],
+    "xs-leak": ["hunt-misc"],
+    "xslt-injection": ["hunt-xxe", "hunt-soap", "hunt-misc"],
+    "zip-slip": ["hunt-file-upload", "hunt-misc"],
+    "methodology-and-resources": [],
 }
 
 
@@ -8539,17 +8637,52 @@ def read_payload_file(category: str, filename: str) -> str:
 
 @mcp.resource("payloads://agent/{agent_id}")
 def payloads_for_agent(agent_id: str) -> str:
-    """Resolve a hunt agent ID to its recommended payload category.
+    """Resolve a hunt agent ID to ALL its relevant payload categories.
 
-    Returns the category listing so the agent knows which files to load.
+    Uses both the primary mapping (AGENT_TO_PAYLOAD_SLUG) and the
+    reverse mapping (CATEGORY_TO_AGENTS) to return every payload
+    category relevant to this agent.
 
-    Example: `payloads://agent/hunt-xss` → lists XSS Injection payloads
+    Example: `payloads://agent/hunt-lfi` → file-inclusion,
+    directory-traversal, client-side-path-traversal, etc.
     """
-    slug = AGENT_TO_PAYLOAD_SLUG.get(agent_id)
-    if not slug:
+    primary = AGENT_TO_PAYLOAD_SLUG.get(agent_id)
+
+    # Find all categories this agent is mapped to via reverse lookup
+    all_categories: list[str] = []
+    seen: set[str] = set()
+    if primary:
+        all_categories.append(primary)
+        seen.add(primary)
+    for cat_slug, agents in CATEGORY_TO_AGENTS.items():
+        if agent_id in agents and cat_slug not in seen:
+            all_categories.append(cat_slug)
+            seen.add(cat_slug)
+
+    if not all_categories:
         known = ", ".join(sorted(AGENT_TO_PAYLOAD_SLUG))
         return f"Error: Unknown agent '{agent_id}'. Known mappings: {known}"
-    return list_payload_files(slug)
+
+    result = [f"# Payloads for `{agent_id}`\n"]
+    if primary and len(all_categories) > 1:
+        related = [f"`{c}`" for c in all_categories if c != primary]
+        result.append(f"**Primary:** `{primary}`  |  **Related:** {', '.join(related)}\n")
+
+    cats = _get_payload_categories()
+    for slug in all_categories:
+        cat = cats.get(slug)
+        if not cat:
+            continue
+        cat_dir = PAYLOADS_DIR / cat["dir_name"]
+        md_files = sorted(cat_dir.glob("*.md")) if cat_dir.exists() else []
+        result.append(f"## {cat['title']}  — `payloads://{slug}/`")
+        result.append(f"  {len(md_files)} files")
+        for f in md_files[:10]:
+            result.append(f"  - {f.stem}  — `payloads://{slug}/{f.name}`")
+        if len(md_files) > 10:
+            result.append(f"  - ... and {len(md_files) - 10} more files")
+        result.append("")
+    return "\n".join(result)
 
 
 def _fuzzy_suggest(query: str, candidates: list[str]) -> str | None:
@@ -8564,6 +8697,67 @@ def _fuzzy_suggest(query: str, candidates: list[str]) -> str | None:
         if query_lower in c or c in query_lower:
             return c
     return None
+
+
+WAF_AGENT_MAPPING: dict[str, list[str]] = {
+    # ── WAF-specific bypass agents (vendor-specific) ──
+    "waf-bypass-cloudflare": ["detection-methodology", "waf-fingerprints", "known-bypasses", "evasion-techniques"],
+    "waf-bypass-aws": ["detection-methodology", "waf-fingerprints", "known-bypasses", "evasion-techniques"],
+    "waf-bypass-akamai": ["detection-methodology", "waf-fingerprints", "known-bypasses", "evasion-techniques"],
+    "waf-bypass-imperva": ["detection-methodology", "waf-fingerprints", "known-bypasses", "evasion-techniques"],
+    "waf-bypass-modsecurity": ["detection-methodology", "waf-fingerprints", "known-bypasses", "evasion-techniques"],
+    "waf-bypass-sucuri": ["detection-methodology", "waf-fingerprints", "known-bypasses", "evasion-techniques"],
+    "waf-bypass-f5": ["detection-methodology", "waf-fingerprints", "known-bypasses", "evasion-techniques"],
+    "waf-bypass-fastly": ["detection-methodology", "waf-fingerprints", "known-bypasses", "evasion-techniques"],
+    "waf-bypass-signalsciences": ["detection-methodology", "waf-fingerprints", "known-bypasses", "evasion-techniques"],
+    # ── WAF technique agents (vuln-class-specific) ──
+    "waf-evasion-xss": ["evasion-techniques", "known-bypasses", "detection-methodology"],
+    "waf-evasion-sqli": ["evasion-techniques", "known-bypasses", "detection-methodology"],
+    "waf-evasion-rce": ["evasion-techniques", "known-bypasses", "detection-methodology"],
+    "waf-encoding-obfuscation": ["evasion-techniques", "detection-methodology"],
+    "waf-hpp-hpf": ["evasion-techniques", "detection-methodology"],
+    "waf-header-spoofing": ["evasion-techniques", "detection-methodology"],
+    "waf-protocol-evasion": ["evasion-techniques", "detection-methodology"],
+    "waf-regex-reversing": ["evasion-techniques", "detection-methodology"],
+    # ── WAF fingerprinting ──
+    "waf-fingerprinting": ["detection-methodology", "waf-fingerprints"],
+    # ── Hunt agents → evasion techniques + known bypasses ──
+    "hunt-auth-bypass": ["evasion-techniques"],
+    "hunt-brute-force": ["evasion-techniques"],
+    "hunt-crlf": ["evasion-techniques", "known-bypasses"],
+    "hunt-http-smuggling": ["evasion-techniques", "known-bypasses"],
+    "hunt-http-param-pollution": ["evasion-techniques", "known-bypasses"],
+    "hunt-race-condition": ["evasion-techniques"],
+    "hunt-prototype-pollution": ["evasion-techniques"],
+    "hunt-mfa-bypass": ["evasion-techniques"],
+    "hunt-cache-poison": ["evasion-techniques", "known-bypasses"],
+    # ── Vuln-class hunt agents → all evasion + known bypasses ──
+    "hunt-xss": ["evasion-techniques", "known-bypasses"],
+    "hunt-sqli": ["evasion-techniques", "known-bypasses"],
+    "hunt-nosqli": ["evasion-techniques", "known-bypasses"],
+    "hunt-ssti": ["evasion-techniques", "known-bypasses"],
+    "hunt-ssrf": ["evasion-techniques", "known-bypasses"],
+    "hunt-ssrf-cloud": ["evasion-techniques", "known-bypasses"],
+    "hunt-rce": ["evasion-techniques", "known-bypasses"],
+    "hunt-lfi": ["evasion-techniques", "known-bypasses"],
+    "hunt-xxe": ["evasion-techniques", "known-bypasses"],
+    "hunt-ldap": ["evasion-techniques", "known-bypasses"],
+    "hunt-file-upload": ["evasion-techniques", "known-bypasses"],
+    "hunt-open-redirect": ["evasion-techniques"],
+    "hunt-csrf": ["evasion-techniques"],
+    "hunt-clickjacking": ["evasion-techniques"],
+    # ── Tech-specific hunt agents → tech-specific bypasses ──
+    "hunt-springboot": ["tech-specific-bypasses", "evasion-techniques"],
+    "hunt-laravel": ["tech-specific-bypasses", "evasion-techniques"],
+    "hunt-nodejs": ["tech-specific-bypasses", "evasion-techniques"],
+    "hunt-nextjs": ["tech-specific-bypasses", "evasion-techniques"],
+    "hunt-aspnet": ["evasion-techniques"],
+    "hunt-sharepoint": ["evasion-techniques"],
+}
+
+WAF_AGENT_ALL_CATEGORIES: set[str] = {
+    "hunt-misc",
+}
 
 
 # ── WAF Knowledge Base Resources ──────────────────────────────────
@@ -8627,6 +8821,39 @@ def read_waf_file(category: str, filename: str) -> str:
     if file_path.suffix != ".md":
         return "Error: Only .md files can be read via this resource."
     return file_path.read_text(encoding="utf-8")
+
+
+@mcp.resource("waf-knowledge://agent/{agent_id}")
+def waf_knowledge_for_agent(agent_id: str) -> str:
+    """Resolve a hunt/WAF agent ID to its relevant WAF knowledge categories.
+
+    Returns the WAF knowledge resources most relevant to this agent:
+    vendor-specific bypass agents get their vendor fingerprints + bypasses,
+    technique agents get evasion techniques, hunt agents get bypass strategies.
+
+    Example: `waf-knowledge://agent/waf-bypass-cloudflare` → Cloudflare
+    fp + known bypasses + evasion techniques
+    """
+    if agent_id in WAF_AGENT_ALL_CATEGORIES:
+        # Catch-all: return everything
+        return list_waf_knowledge_base()
+
+    slugs = WAF_AGENT_MAPPING.get(agent_id)
+    if not slugs:
+        known = ", ".join(sorted(WAF_AGENT_MAPPING))
+        return f"Error: Unknown agent '{agent_id}'. " f"Known WAF-agent mappings: {known}\n\n" f"All agents can use `waf-knowledge://list` to browse the full KB."
+
+    result = [f"# WAF Knowledge for `{agent_id}`\n"]
+    for slug in slugs:
+        cat = WAF_CATEGORIES.get(slug)
+        if not cat:
+            continue
+        cat_dir = WAF_KB_DIR / cat["dir"]
+        md_files = sorted(cat_dir.glob("*.md")) if cat_dir.exists() else []
+        result.append(f"## {cat['title']}  ({len(md_files)} files)")
+        result.extend(_list_category(slug, cat))
+        result.append("")
+    return "\n".join(result)
 
 
 # Backward compat aliases — waf-research:// → waf-knowledge://tools-and-research/

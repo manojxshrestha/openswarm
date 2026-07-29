@@ -50,13 +50,11 @@ START_TS=$(date +%s)
 log_info "Auto Hunt for: $TARGET"
 echo ""
 
-if [ ! -x "$SCRIPT_DIR/phase-recon.sh" ]; then
-    log_warn "$SCRIPT_DIR/phase-recon.sh not found or not executable"
-else
-    log_info "=== Phase 0-3: Recon ==="
-    bash "$SCRIPT_DIR/phase-recon.sh" "$TARGET"
-    echo ""
-fi
+# phase-recon.sh was intentionally removed — run individual scripts instead
+log_info "=== Phase 0-3: Recon (run individual scripts per docs/phases/recon.md) ==="
+# Individual steps: subdomain_enum.sh, dns_bruteforce.sh, web_waymore.sh, web_gospider.sh,
+# web_katana.sh, param_extract.sh, extracturls.sh, cariddi_scan.sh, bypass_403.sh,
+# vhost_fuzz.sh, zone_transfer.sh, takeover_scanner.sh, cloud_recon.sh, auto_secrets.sh
 
 if ! skip xss; then
     if [ ! -x "$SCRIPT_DIR/auto_xss.sh" ]; then
