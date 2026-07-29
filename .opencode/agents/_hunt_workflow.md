@@ -1,3 +1,14 @@
+---
+description: Standard payload testing and WAF bypass workflow referenced by all hunt subagents. Not a direct agent.
+mode: subagent
+permission:
+  read: allow
+  bash: deny
+  edit: deny
+  grep: allow
+  glob: allow
+---
+
 ## Standard Payload & WAF Bypass Workflow
 
 Every hunt subagent MUST follow this workflow in order:
