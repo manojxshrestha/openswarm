@@ -59,10 +59,12 @@ fi
 GF_DIR="$HOME/.gf"
 PATTERNS_SRC="$BASE_DIR/wordlists/gf-patterns"
 
-if [ -d "$PATTERNS_SRC" ] && [ -z "$(ls -A "$GF_DIR" 2>/dev/null)" ]; then
-  log_info "Copying gf patterns from wordlists ..."
+if [ -d "$PATTERNS_SRC" ]; then
   mkdir -p "$GF_DIR"
-  cp "$PATTERNS_SRC"/*.json "$GF_DIR/" 2>/dev/null
+  for f in "$PATTERNS_SRC"/*.json; do
+    name=$(basename "$f")
+    [ ! -f "$GF_DIR/$name" ] && cp "$f" "$GF_DIR/" && log_info "  Added gf pattern: $name"
+  done
 fi
 
 # ── Step 4: Filter by gf patterns (all available) ──────────────────────

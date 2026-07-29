@@ -484,3 +484,16 @@ bash "$HOME/openswarm/scripts/tools/auto_secrets.sh" <domain>
 
 ### Applies To
 All sessions on this machine. `phase-recon.sh` is permanently disabled.
+
+### Merge step required after individual crawlers
+
+Since `phase-recon.sh` is gone, you must merge crawler outputs into `crawledurls.txt` manually:
+
+```bash
+cd "$HOME/openswarm/engagements/recon/<domain>/crawl"
+cat wayurls.txt waygauurls.txt alivesubsurls.txt cleansubskatanaurls.txt \
+  | uro | sort -u > merged-crawl.txt
+cp merged-crawl.txt crawledurls.txt
+```
+
+This runs `param_extract.sh`, `phase-hunt.sh`, and `phase-surface.sh` depend on `crawledurls.txt`.

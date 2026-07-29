@@ -80,3 +80,5 @@ scripts/tools/waymore/
 
 # Engagement artifacts
 *.deb
+.coverage
+__pycache__/
