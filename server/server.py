@@ -8382,6 +8382,190 @@ def burp_send_request(
     return f"## burp_send_request: {status}\n\n" f"**{method} {url}**\n\n" f"### Response\n```\n{response}\n```\n" + (f"\n### Stderr\n```\n{stderr[:500]}\n```" if stderr else "")
 
 
+# ── Payloads (PayloadsAllTheThings) Resources ─────────────────────────
+
+PAYLOADS_DIR = Path(__file__).parent.parent / "knowledge" / "payloads"
+
+
+# Auto-discover payload categories from directory listing
+# Slug → {title, dir_name} mapping
+def _discover_payload_categories() -> dict[str, dict[str, str]]:
+    cats: dict[str, dict[str, str]] = {}
+    if not PAYLOADS_DIR.exists():
+        return cats
+    for entry in sorted(PAYLOADS_DIR.iterdir()):
+        if not entry.is_dir() or entry.name.startswith(".") or entry.name.startswith("_"):
+            continue
+        slug = entry.name.lower().replace(" ", "-").replace("/", "-").replace("--", "-").strip("-")
+        cats[slug] = {"title": entry.name, "dir_name": entry.name}
+    return cats
+
+
+def _get_payload_categories() -> dict[str, dict[str, str]]:
+    """Memoised category discovery (computed once)."""
+    if not hasattr(_get_payload_categories, "_cache"):
+        _get_payload_categories._cache = _discover_payload_categories()
+    return _get_payload_categories._cache
+
+
+# Mapping from hunt agent IDs → payload category slugs
+# This lets agents like `hunt-xss` discover which payload folder to use
+AGENT_TO_PAYLOAD_SLUG: dict[str, str] = {
+    "hunt-xss": "xss-injection",
+    "hunt-sqli": "sql-injection",
+    "hunt-nosqli": "nosql-injection",
+    "hunt-ssti": "server-side-template-injection",
+    "hunt-ssrf": "server-side-request-forgery",
+    "hunt-lfi": "file-inclusion",
+    "hunt-rce": "command-injection",
+    "hunt-idor": "insecure-direct-object-references",
+    "hunt-csrf": "cross-site-request-forgery",
+    "hunt-cors": "cors-misconfiguration",
+    "hunt-xxe": "xxe-injection",
+    "hunt-file-upload": "upload-insecure-files",
+    "hunt-open-redirect": "open-redirect",
+    "hunt-graphql": "graphql-injection",
+    "hunt-jwt-confusion": "json-web-token",
+    "hunt-oauth": "oauth-misconfiguration",
+    "hunt-saml": "saml-injection",
+    "hunt-ldap": "ldap-injection",
+    "hunt-deserialization": "insecure-deserialization",
+    "hunt-prototype-pollution": "prototype-pollution",
+    "hunt-race-condition": "race-condition",
+    "hunt-business-logic": "business-logic-errors",
+    "hunt-brute-force": "brute-force-rate-limit",
+    "hunt-cache-poison": "web-cache-deception",
+    "hunt-clickjacking": "clickjacking",
+    "hunt-crlf": "crlf-injection",
+    "hunt-host-header": "virtual-hosts",
+    "hunt-http-param-pollution": "http-parameter-pollution",
+    "hunt-http-smuggling": "request-smuggling",
+    "hunt-mass-assignment": "mass-assignment",
+    "hunt-session": "insecure-direct-object-references",
+    "hunt-websocket": "web-sockets",
+    "hunt-dependency-confusion": "dependency-confusion",
+    "hunt-source-leak": "insecure-source-code-management",
+    "hunt-llm-ai": "prompt-injection",
+    "hunt-dns-rebinding": "dns-rebinding",
+    "hunt-subdomain": "virtual-hosts",
+    "hunt-dom": "dom-clobbering",
+    "hunt-mfa-bypass": "race-condition",
+    "hunt-auth-bypass": "insecure-direct-object-references",
+    "hunt-ato": "account-takeover",
+}
+
+
+@mcp.resource("payloads://list")
+def list_payload_categories() -> str:
+    """List all PayloadsAllTheThings categories and their file counts."""
+    cats = _get_payload_categories()
+    result = ["# PayloadsAllTheThings — Knowledge Base\n"]
+    result.append(f"**{len(cats)} categories** in `{PAYLOADS_DIR}`\n")
+    for slug, cat in cats.items():
+        cat_dir = PAYLOADS_DIR / cat["dir_name"]
+        md_files = list(cat_dir.glob("*.md")) if cat_dir.exists() else []
+        other = [f for f in cat_dir.iterdir() if f.is_dir()] if cat_dir.exists() else []
+        result.append(f"## {cat['title']}  ({len(md_files)} files, {len(other)} subdirectories)")
+        result.append(f"  URI: `payloads://{slug}/`")
+        result.append(f"  Agent hint: `payloads://agent/{slug}`")
+        result.append("")
+        for f in sorted(md_files):
+            result.append(f"  - {f.stem}  — `payloads://{slug}/{f.name}`")
+        for d in sorted(other):
+            result.append(f"  - **{d.name}/** (subdirectory)")
+        result.append("")
+    result.append("---")
+    result.append("**Quick agent lookup:** `payloads://agent/<hunt-agent-id>` (e.g. `payloads://agent/hunt-xss`)")
+    return "\n".join(result)
+
+
+@mcp.resource("payloads://{category}")
+def list_payload_files(category: str) -> str:
+    """List all .md files and subdirectories in a payload category.
+
+    Use `payloads://list` to discover available category slugs.
+    Example: `payloads://xss-injection`
+    """
+    if ".." in category or "/" in category:
+        return "Error: Invalid path"
+    cats = _get_payload_categories()
+    cat = cats.get(category)
+    if not cat:
+        close = _fuzzy_suggest(category, list(cats))
+        msg = f"Unknown category '{category}'."
+        if close:
+            msg += f" Did you mean: `{close}`?"
+        return msg
+    cat_dir = PAYLOADS_DIR / cat["dir_name"]
+    if not cat_dir.exists():
+        return f"Error: Category directory '{cat['dir_name']}' not found."
+    result = [f"# {cat['title']}\n"]
+    md_files = sorted(cat_dir.glob("*.md"))
+    subdirs = sorted(d for d in cat_dir.iterdir() if d.is_dir())
+    result.append(f"**{len(md_files)} files, {len(subdirs)} subdirectories**\n")
+    for f in md_files:
+        result.append(f"- {f.stem}  — `payloads://{category}/{f.name}`")
+    for d in subdirs:
+        result.append(f"- **{d.name}/** (subdirectory)")
+    return "\n".join(result)
+
+
+@mcp.resource("payloads://{category}/{filename}")
+def read_payload_file(category: str, filename: str) -> str:
+    """Read a specific payload file from a PayloadsAllTheThings category.
+
+    Only `.md` files can be read. Subdirectory files are not directly
+    accessible via this URI — navigate to the category first.
+
+    Example: `payloads://xss-injection/README.md`
+    """
+    if ".." in category or "/" in category or ".." in filename or "/" in filename:
+        return "Error: Invalid path"
+    cats = _get_payload_categories()
+    cat = cats.get(category)
+    if not cat:
+        close = _fuzzy_suggest(category, list(cats))
+        msg = f"Unknown category '{category}'."
+        if close:
+            msg += f" Did you mean: `{close}`?"
+        return msg
+    if not filename.endswith(".md"):
+        return "Error: Only .md files can be read via this resource."
+    file_path = PAYLOADS_DIR / cat["dir_name"] / filename
+    if not file_path.exists() or not file_path.is_file():
+        return f"Error: File '{filename}' not found in category '{category}'. Use `payloads://{category}` to list available files."
+    return file_path.read_text(encoding="utf-8")
+
+
+@mcp.resource("payloads://agent/{agent_id}")
+def payloads_for_agent(agent_id: str) -> str:
+    """Resolve a hunt agent ID to its recommended payload category.
+
+    Returns the category listing so the agent knows which files to load.
+
+    Example: `payloads://agent/hunt-xss` → lists XSS Injection payloads
+    """
+    slug = AGENT_TO_PAYLOAD_SLUG.get(agent_id)
+    if not slug:
+        known = ", ".join(sorted(AGENT_TO_PAYLOAD_SLUG))
+        return f"Error: Unknown agent '{agent_id}'. Known mappings: {known}"
+    return list_payload_files(slug)
+
+
+def _fuzzy_suggest(query: str, candidates: list[str]) -> str | None:
+    """Simple prefix/lcs suggestion for unknown category slugs."""
+    query_lower = query.lower()
+    # Direct prefix match
+    for c in candidates:
+        if c.startswith(query_lower) or query_lower.startswith(c):
+            return c
+    # Substring match
+    for c in candidates:
+        if query_lower in c or c in query_lower:
+            return c
+    return None
+
+
 # ── WAF Knowledge Base Resources ──────────────────────────────────
 
 
