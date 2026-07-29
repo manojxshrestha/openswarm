@@ -29,6 +29,7 @@ err()  { echo -e "${RED}[-]${NC} $1" >&2; }
 KEYWORD=""; CF_TARGET=""; S3_ONLY=0; DOMAIN=""
 while [ "$#" -gt 0 ]; do
   case "$1" in
+    --domain)    shift; DOMAIN="${1:-}" ;;
     --keyword)   shift; KEYWORD="${1:-}" ;;
     --cf-bypass) shift; CF_TARGET="${1:-}" ;;
     --s3-only)   S3_ONLY=1 ;;
