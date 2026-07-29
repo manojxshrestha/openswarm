@@ -223,3 +223,21 @@ echo "SAMLResponse_VALUE" | base64 -d | xmllint --format -
 ```
 
 > SAML bugs frequently pay High–Critical because they enable SSO bypass across the entire platform.
+
+## 22. WSTG + PAYLOADS + WAF BYPASS WORKFLOW (MANDATORY)
+
+Every dispatched hunt agent MUST follow this workflow:
+
+1. **Load WSTG methodology** — Read `wstg://agent/<your-agent-id>` for test IDs, then call `get_wstg_test()` for each
+2. **Load payload banks** — Read `payloads://agent/<your-agent-id>` for PayloadsAllTheThings content
+3. **Load sink contexts** — Read `sink://agent/<your-agent-id>` for your sink contexts
+4. **Get witness payloads** — Call `get_witness_payloads("<sink_context>")` for context-aware PoC payloads
+5. **If blocked** — Call `identify_waf()` + `get_waf_bypass("<vendor>", "<class>")`
+6. **Log findings** — Call `findings_add_vuln()` with proper confidence levels
+7. **Track coverage** — Call `track_test()` for every WSTG test attempted
+
+**Forbidden:**
+- Do NOT skip WSTG methodology loading
+- Do NOT skip payload bank loading
+- Do NOT report "blocked" without attempting WAF bypass first
+- Do NOT hardcode WSTG test IDs — always read from `wstg://agent/<id>` at runtime

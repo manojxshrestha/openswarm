@@ -126,7 +126,7 @@ Browser → Burp Proxy → Target
 
 1. Set HTTP_PROXY/HTTPS_PROXY or configure Burp system proxy
 2. `scripts/browser_driver.py` respects `HTTP_PROXY` env var
-3. All browser traffic flows through Burp — check `burp_get_proxy_http_history()` to review
+3. All browser traffic flows through Burp — check `burp_get_proxy_http_history_latest()` to review (newest-first)
 
 ## Per-Phase Browser Workflow
 

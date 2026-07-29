@@ -671,14 +671,14 @@ bash $HOME/openswarm/scripts/setup/setup.sh
 
 ### Burp Suite Setup
 
-openswarm works best paired with Burp Suite's MCP server:
+openswarm uses the [Burp MCP Server (Unrestricted)](https://github.com/RamanMG/Burp-MCP-Unrestricted) fork — no approval dialogs, no 5K truncation, full Repeater loop:
 
-1. Install the [Burp MCP Server](https://github.com/PortSwigger/burp-mcp) extension
-2. Enable it from Extensions → MCP → Server
-3. Add the burp MCP server to your client config (default port 9876)
+1. Download the [latest release `.jar`](https://github.com/RamanMG/Burp-MCP-Unrestricted/releases/latest) from the Unrestricted fork
+2. Install in Burp: Extensions → Add → Java → select the downloaded `.jar`
+3. Look for the `MCP+` tab — connected via `scripts/burp-mcp-bridge.py`
 4. If the connection drops: `bash $HOME/openswarm/scripts/connect-burp.sh`
 
-See [`docs/burp-flow.md`](docs/burp-flow.md) for the complete per-phase Burp testing workflow and MCP tool reference (proxy, repeater, intruder, collaborator, scanner, organizer).
+See [`docs/burp-flow.md`](docs/burp-flow.md) for the complete per-phase Burp testing workflow and MCP tool reference (proxy, site map, repeater, intruder, collaborator, scanner, crawler, organizer).
 
 ### CI / Test
 
@@ -909,7 +909,7 @@ This kills stale proxy processes, checks port 9876, toggles the Burp MCP entry i
 ### Manual fix
 
 1. From Windows cmd as Administrator: `taskkill /PID <PID> /F` (find PID with `netstat -ano | findstr :9876`)
-2. Restart Burp Suite → Extensions → MCP → Enable
+2. Restart Burp Suite → Extensions → MCP+ → ensure MCP Server is Enabled
 3. In OpenCode, remove and re-add the `burp` MCP server
 
 ---
@@ -996,7 +996,7 @@ OpenSwarm is a collection of bug hunting and GenAI security research workflows b
 
 
 **Tool inventory:**
-- [PortSwigger Burp Suite + MCP Server extension](https://portswigger.net/burp)
+- [Burp MCP Server (Unrestricted) — fork with full agent-driven automation](https://github.com/RamanMG/Burp-MCP-Unrestricted)
 - [ProjectDiscovery](https://github.com/projectdiscovery) — subfinder · dnsx · httpx · katana
 - [Assetnote Wordlists](https://wordlists.assetnote.io/)
 

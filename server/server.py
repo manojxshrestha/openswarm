@@ -8553,6 +8553,156 @@ CATEGORY_TO_AGENTS: dict[str, list[str]] = {
 }
 
 
+# ── AGENT → WSTG test mapping ──────────────────────────────────────────
+# Maps every hunt agent to its relevant OWASP WSTG test IDs.
+# Test IDs are verified against 110 files in knowledge/wstg/ (13 categories).
+# Used by wstg://agent/{agent_id} MCP resource.
+AGENT_TO_WSTG: dict[str, list[str]] = {
+    # ── Input Validation ──
+    "hunt-xss":                  ["WSTG-INPV-01", "WSTG-INPV-02", "WSTG-CLNT-01"],
+    "hunt-sqli":                 ["WSTG-INPV-05"],
+    "hunt-nosqli":               [],
+    "hunt-ssti":                 ["WSTG-INPV-18"],
+    "hunt-lfi":                  [],
+    "hunt-rce":                  ["WSTG-INPV-11", "WSTG-INPV-12"],
+    "hunt-xxe":                  ["WSTG-INPV-08", "WSTG-INPV-20"],
+    "hunt-ssrf":                 ["WSTG-INPV-19"],
+    "hunt-ssrf-cloud":           ["WSTG-INPV-19"],
+    "hunt-open-redirect":        ["WSTG-CLNT-04"],
+    "hunt-file-upload":          ["WSTG-BUSL-08", "WSTG-BUSL-09"],
+    "hunt-http-smuggling":       ["WSTG-INPV-15", "WSTG-INPV-16", "WSTG-INPV-17"],
+    "hunt-http-param-pollution": ["WSTG-INPV-04"],
+    "hunt-crlf":                 ["WSTG-INPV-15"],
+    "hunt-host-header":          ["WSTG-INPV-17"],
+    "hunt-cache-poison":         ["WSTG-INPV-14", "WSTG-INPV-17"],
+    "hunt-prototype-pollution":  ["WSTG-CLNT-14"],
+    "hunt-graphql":              ["WSTG-APIT-01"],
+    "hunt-soap":                 ["WSTG-APIT-03"],
+    "hunt-deserialization":      [],
+    "hunt-dependency-confusion": [],
+    "hunt-ldap":                 ["WSTG-INPV-06"],
+    "hunt-misc":                 [],
+    "hunt-llm-ai":               ["WSTG-INPV-20"],
+    "hunt-cmdi":                 ["WSTG-INPV-12"],
+    # ── Authentication ──
+    "hunt-ato":                  ["WSTG-ATHN-03", "WSTG-ATHN-04", "WSTG-ATHN-07",
+                                   "WSTG-IDNT-01", "WSTG-IDNT-02", "WSTG-IDNT-03",
+                                   "WSTG-IDNT-04", "WSTG-IDNT-05"],
+    "hunt-auth-bypass":          ["WSTG-ATHN-01", "WSTG-ATHN-02"],
+    "hunt-saml":                 [],
+    "hunt-oauth":                ["WSTG-ATHZ-05"],
+    "hunt-mfa-bypass":           ["WSTG-ATHN-11"],
+    "hunt-brute-force":          ["WSTG-ATHN-07", "WSTG-ATHN-09"],
+    "hunt-jwt-confusion":        ["WSTG-SESS-10"],
+    # ── Authorization ──
+    "hunt-idor":                 ["WSTG-ATHZ-01", "WSTG-ATHZ-02", "WSTG-ATHZ-04"],
+    "hunt-mass-assignment":      ["WSTG-ATHZ-03"],
+    # ── Session Management ──
+    "hunt-session":              ["WSTG-SESS-01", "WSTG-SESS-02", "WSTG-SESS-03",
+                                   "WSTG-SESS-04", "WSTG-SESS-06", "WSTG-SESS-07",
+                                   "WSTG-SESS-08"],
+    "hunt-csrf":                 ["WSTG-SESS-05"],
+    # ── Client-Side ──
+    "hunt-dom":                  ["WSTG-CLNT-01", "WSTG-CLNT-02"],
+    "hunt-clickjacking":         ["WSTG-CLNT-08"],
+    "hunt-websocket":            ["WSTG-CLNT-09"],
+    "hunt-cors":                 ["WSTG-CLNT-07"],
+    # ── Business Logic ──
+    "hunt-business-logic":       ["WSTG-BUSL-01", "WSTG-BUSL-02", "WSTG-BUSL-03",
+                                   "WSTG-BUSL-04", "WSTG-BUSL-05", "WSTG-BUSL-06",
+                                   "WSTG-BUSL-07", "WSTG-BUSL-08", "WSTG-BUSL-09",
+                                   "WSTG-BUSL-10"],
+    "hunt-race-condition":       ["WSTG-BUSL-01", "WSTG-BUSL-04"],
+    # ── Configuration ──
+    "hunt-api-misconfig":        ["WSTG-CONF-01", "WSTG-CONF-06"],
+    "hunt-cloud-misconfig":      ["WSTG-CONF-11"],
+    "hunt-source-leak":          ["WSTG-CONF-05", "WSTG-INFO-01", "WSTG-INFO-02",
+                                   "WSTG-ERRH-01", "WSTG-ERRH-02"],
+    "hunt-nextjs":               ["WSTG-CONF-01", "WSTG-CONF-05"],
+    "hunt-aspnet":               ["WSTG-CONF-02", "WSTG-CONF-06"],
+    "hunt-laravel":              ["WSTG-CONF-01"],
+    "hunt-springboot":           ["WSTG-CONF-03", "WSTG-CONF-04"],
+    "hunt-sharepoint":           ["WSTG-CONF-01"],
+    "hunt-cicd":                 ["WSTG-CONF-01"],
+    "hunt-k8s":                  ["WSTG-CONF-01"],
+    # ── Cryptography ──
+    "hunt-tls-network":          ["WSTG-CRYP-01", "WSTG-CRYP-02", "WSTG-CRYP-03", "WSTG-CRYP-04"],
+    # ── Information Gathering ──
+    "hunt-subdomain":            ["WSTG-CONF-10", "WSTG-INFO-03"],
+    "hunt-ntlm-info":            ["WSTG-INFO-06"],
+    "dirbrute":                  ["WSTG-INFO-04"],
+    "analyze":                   ["WSTG-INFO-01", "WSTG-INFO-02"],
+}
+
+# ── AGENT → sink context mapping ──────────────────────────────────────
+# Maps each hunt agent to its relevant sink context for get_witness_payloads().
+# See server_data.py WITNESS_PAYLOADS for valid context names.
+AGENT_TO_SINK: dict[str, list[str]] = {
+    "hunt-xss":                  ["html_body", "html_attribute", "javascript_string"],
+    "hunt-sqli":                 ["sql_string", "sql_numeric"],
+    "hunt-nosqli":               ["sql_string", "sql_numeric"],
+    "hunt-ssti":                 ["ssti_template"],
+    "hunt-lfi":                  ["path_traversal"],
+    "hunt-rce":                  ["command_shell"],
+    "hunt-cmdi":                 ["command_shell"],
+    "hunt-ssrf":                 ["ssrf_url"],
+    "hunt-ssrf-cloud":           ["ssrf_url"],
+    "hunt-xxe":                  ["path_traversal"],
+    "hunt-idor":                 ["url_param"],
+    "hunt-open-redirect":        ["url_param"],
+    "hunt-crlf":                 ["url_param"],
+    "hunt-http-param-pollution": ["url_param"],
+    "hunt-host-header":          ["url_param"],
+    "hunt-cache-poison":         ["url_param"],
+    "hunt-prototype-pollution":  ["javascript_string"],
+    "hunt-file-upload":          ["path_traversal"],
+    "hunt-source-leak":          ["path_traversal"],
+    "hunt-graphql":              ["url_param"],
+    "hunt-dom":                  ["html_body", "javascript_string"],
+    "hunt-websocket":            ["url_param"],
+    "hunt-business-logic":       ["url_param"],
+    "hunt-ldap":                 ["url_param"],
+    "hunt-deserialization":      ["command_shell"],
+    "hunt-llm-ai":              ["url_param"],
+    "hunt-http-smuggling":       ["url_param"],
+    "hunt-misc":                 ["url_param"],
+}
+
+# ── AGENT → WAF vendor mapping (default) ──────────────────────────────
+# Maps each hunt agent to its likely WAF vendor for get_waf_bypass().
+# Override with actual WAF ID returned by identify_waf().
+WAF_AGENT_MAPPING: dict[str, str] = {
+    "hunt-xss":    "cloudflare",
+    "hunt-sqli":   "cloudflare",
+    "hunt-ssrf":   "cloudflare",
+    "hunt-ssti":   "cloudflare",
+    "hunt-lfi":    "cloudflare",
+    "hunt-rce":    "cloudflare",
+    "hunt-cmdi":   "cloudflare",
+    "hunt-xxe":    "cloudflare",
+    "hunt-idor":   "cloudflare",
+    "hunt-oauth":  "cloudflare",
+    "hunt-saml":   "cloudflare",
+    "hunt-cors":   "cloudflare",
+    "hunt-csrf":   "cloudflare",
+    "hunt-ato":    "cloudflare",
+    "hunt-open-redirect": "cloudflare",
+    "hunt-file-upload": "cloudflare",
+    "hunt-graphql": "cloudflare",
+    "hunt-prototype-pollution": "cloudflare",
+    "hunt-host-header": "cloudflare",
+    "hunt-cache-poison": "cloudflare",
+    "hunt-http-param-pollution": "cloudflare",
+    "hunt-crlf":    "cloudflare",
+    "hunt-source-leak": "cloudflare",
+    "hunt-business-logic": "cloudflare",
+    "hunt-race-condition": "cloudflare",
+    "hunt-brute-force": "cloudflare",
+    "hunt-http-smuggling": "cloudflare",
+    "hunt-deserialization": "cloudflare",
+}
+
+
 @mcp.resource("payloads://list")
 def list_payload_categories() -> str:
     """List all PayloadsAllTheThings categories and their file counts."""
@@ -8869,6 +9019,29 @@ def list_research_papers() -> str:
 def read_research_paper(filename: str) -> str:
     """[Deprecated] Use `waf-knowledge://tools-and-research/{filename}` instead."""
     return read_waf_file("tools-and-research", filename)
+
+
+# ── Agent Methodology Resources (WSTG + Sink) ────────────────────────
+
+
+@mcp.resource("wstg://agent/{agent_id}")
+def wstg_for_agent(agent_id: str) -> str:
+    """Get WSTG test IDs for a specific hunt agent.
+    Returns JSON with the agent_id and list of relevant WSTG test IDs.
+    Use with get_wstg_test() to load the full methodology for each test.
+    """
+    tests = AGENT_TO_WSTG.get(agent_id, [])
+    return json.dumps({"agent_id": agent_id, "wstg_tests": tests})
+
+
+@mcp.resource("sink://agent/{agent_id}")
+def sink_for_agent(agent_id: str) -> str:
+    """Get sink contexts for a specific hunt agent.
+    Returns JSON with the agent_id and list of relevant sink contexts.
+    Use with get_witness_payloads() to load context-aware PoC payloads.
+    """
+    sinks = AGENT_TO_SINK.get(agent_id, [])
+    return json.dumps({"agent_id": agent_id, "sink_contexts": sinks})
 
 
 # ── Entry Point ────────────────────────────────────────────────────

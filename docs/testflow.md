@@ -247,7 +247,7 @@ Every `@hunt-*` agent contains in its SKILL prompt:
 
 1. **WSTG methodology reference** — Which test IDs apply (e.g., WSTG-INPV-01 for XSS)
 2. **Deep testing workflow** — Entry point mutation, injection point expansion
-3. **BurpSuite pro workflow** — Per-class Burp MCP tool usage
+3. **Burp MCP (Unrestricted fork)** — Full Repeater loop, site map discovery, no approval dialogs, no truncation
 4. **PayloadsAllTheThings reference** — PAT README path
 5. **Disclosed reports reference** — H1 per-class file + top 5 impactful reports
 6. **WAF fingerprint reference** — identify_waf() invocation, vendor KB file, bypass files

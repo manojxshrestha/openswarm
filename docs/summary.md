@@ -226,7 +226,7 @@ apk-redteam-pipeline, bb-local-toolkit, bb-methodology, bugcrowd-reporting, clou
 Every hunt agent includes:
 1. **WSTG methodology reference** — Relevant test IDs
 2. **Deep testing workflow** — Mutation, fuzzing, entry point techniques
-3. **BurpSuite pro workflow** — Per-class Burp MCP tool guidance
+3. **Burp MCP (Unrestricted fork)** — Full Repeater loop, site map discovery, no approval dialogs, no truncation
 4. **PayloadsAllTheThings reference** — PAT README path
 5. **Disclosed reports reference** — H1 per-class file + top 5 reports
 6. **WAF fingerprint reference** — identify_waf(), vendor KB, bypass files

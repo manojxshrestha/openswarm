@@ -101,11 +101,17 @@ Phase 6 has TWO parts: bash tool scanning + AI agent dispatch. BOTH are mandator
 7. **Read dispatch list** from `$RECON_BASE/<domain>/hunt/dispatch_list.json`
 8. **Show the user** the total agent count and categories to dispatch
 9. **Ask approval**: "Dispatch N hunting agents across X categories?"
-10. **Dispatch EVERY agent — NO EXCEPTIONS:**
-    Loop through `agents[]` in dispatch_list.json and for EACH:
-    ```
-    task(description="Phase 6: <id> on <domain>", subagent_type="<id>")
-    ```
+ 10. **Dispatch EVERY agent — NO EXCEPTIONS:**
+     Loop through `agents[]` in dispatch_list.json and for EACH:
+
+     Before dispatch, load the agent's WSTG and sink context resources:
+     - Read `wstg://agent/<id>` for WSTG test IDs
+     - Read `sink://agent/<id>` for sink contexts
+
+     ```
+      task(description="Phase 6: <id> on <domain>", subagent_type="<id>",
+        prompt="engagement_id=<eid>; wstg=<from wstg://agent/<id>>; sinks=<from sink://agent/<id>>; payloads=payloads://agent/<id>; workflow=_hunt_workflow.md (Step 4 for browser decision tree); browser=see agent file's browser section for tier-specific guidance; waf_bypass=identify_waf()→get_waf_bypass()")
+     ```
 11. **After each agent completes**, update the coverage matrix:
     - Change `pending` → `complete` in the status column
     - Record findings count in the findings column

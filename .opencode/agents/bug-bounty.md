@@ -29,32 +29,42 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 
    **Auth helper**: Use `browser_login()` for login form automation with auto-detected form fields.
 
-4. **BurpSuite pro workflow** — Use Burp MCP tools at every stage like a professional bug hunter. All HTTP requests flow through Burp (NOT raw curl). The workflow mirrors real Burp usage:
+4. **Burp MCP (Unrestricted fork)** — All HTTP traffic flows through Burp. No approval dialogs block requests. No 5,000-char truncation on responses. Full Repeater loop (send/read/rename), site map endpoint discovery, and AI-triggered scans/crawls:
 
-   a) **Proxy** — Intercept and review all traffic:
-      - `burp_set_proxy_intercept_state(True/False)` — toggle intercept to pause/resume requests in-flight
-      - `burp_get_proxy_http_history()` — review discovered endpoints, params, and auth tokens in history
+   a) **Proxy** — Intercept and review traffic:
+      - `burp_set_proxy_intercept_state(True/False)` — toggle intercept to pause/resume requests
+      - `burp_get_proxy_http_history_latest(count, offset, regex, maxLength=0)` — **newest-first**, full responses. Prefer over `get_proxy_http_history` (oldest-first).
       - `burp_get_active_editor_contents()` — read the current request in the editor
       - `burp_set_active_editor_contents(text)` — modify a request in the editor before forwarding
 
-   b) **Repeater** — Manual testing on interesting endpoints:
+   b) **Site Map** — Discover endpoint inventory:
+      - `burp_get_site_map(count, host, regex, maxLength=0)` — read Burp's discovered URL inventory, including spider-only URLs never fetched
+
+   c) **Repeater** — Full send/read/rename loop:
+      - `burp_create_repeater_tab(content, targetHostname, targetPort, usesHttps, tabName)` — save request to a named tab
+      - `burp_repeater_send(tabName=...)` — send the saved request (select tab first, then send)
+      - `burp_repeater_read(maxLength=0)` — read the response in the active tab (no truncation)
+      - `burp_repeater_rename(fromName, toName)` — rename tab to reflect the finding name
+      - `burp_create_repeater_tab_http2(headers, pseudoHeaders, requestBody, target, tabName)` — save HTTP/2 request to Repeater
       - `burp_send_http1_request(content, targetHostname, targetPort, usesHttps)` — fire a single HTTP/1.1 request
       - `burp_send_http2_request(headers, pseudoHeaders, requestBody, ...)` — fire a single HTTP/2 request
-      - `burp_create_repeater_tab(content, targetHostname, targetPort, usesHttps, tabName)` — save request/response to a named Repeater tab for review
-      - `burp_create_repeater_tab_http2(headers, pseudoHeaders, requestBody, targetHostname, targetPort, usesHttps, tabName)` — save HTTP/2 finding to Repeater
 
-   c) **Intruder** — Automated fuzzing and enumeration:
-      - `burp_send_to_intruder(content, targetHostname, targetPort, usesHttps, tabName)` — send request to Intruder for parameter fuzzing, brute force, or ID enumeration
+   d) **Intruder** — Automated fuzzing and enumeration:
+      - `burp_send_to_intruder(content, targetHostname, targetPort, usesHttps, tabName)` — send to Intruder for fuzzing, brute force, or ID enumeration
 
-   d) **Collaborator** — Out-of-band detection:
+   e) **Collaborator** — Out-of-band detection:
       - `burp_generate_collaborator_payload()` — get a unique collaborator URL for OOB testing (blind XSS, SSRF, XXE, SQLi)
       - `burp_get_collaborator_interactions(payloadId)` — poll for DNS/HTTP/SMTP callbacks from the target
       - Also available: `openswarm-oob start` / `openswarm-oob stop` for standalone OOB listener (scripts/tools/oob_listener.sh)
 
-   e) **Scanner** — Automated vulnerability scanning:
+   f) **Scanner** — AI-triggered scanning (Professional):
+      - `burp_active_scan_url(url)` — start an active audit against a URL, poll `get_scanner_issues` for findings
       - `burp_get_scanner_issues()` — retrieve scan findings (filter by severity)
 
-   f) **Organizer** — Evidence storage for reporting:
+   g) **Crawler** — AI-triggered crawling (Professional):
+      - `burp_crawl_url(seedUrls)` — start a crawl from seed URLs
+
+   h) **Organizer** — Evidence storage for reporting:
       - `burp_get_organizer_items(count, offset)` — retrieve saved items from Organizer
       - `burp_get_organizer_items_regex(count, offset, regex)` — search Organizer by pattern
 5. **Find vulnerabilities** → `log_finding()` or `findings_add_vuln()` to persist to SQLite

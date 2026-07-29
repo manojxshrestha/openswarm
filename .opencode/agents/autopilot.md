@@ -141,10 +141,16 @@ This runs param extraction, secrets hunting, SQLi/XSS scanners, etc.
    bash $HOME/openswarm/scripts/coverage_matrix.sh generate <domain>
    ```
 4. **Read dispatch list** from `$RECON_BASE/<domain>/hunt/dispatch_list.json`
-5. **Dispatch EVERY agent — NO EXCEPTIONS:**
+5. **Load per-agent methodology resources:**
+   For each `<id>` in `agents[]`, read:
+   - `wstg://agent/<id>` — WSTG test IDs for this agent
+   - `sink://agent/<id>` — sink contexts for this agent
+   - `payloads://agent/<id>` — PayloadsAllTheThings content
+6. **Dispatch EVERY agent — NO EXCEPTIONS:**
    Loop through `agents[]` in dispatch_list.json and for EACH:
    ```
-   task(description="Phase 6: <id> on <domain>", subagent_type="<id>")
+    task(description="Phase 6: <id> on <domain>", subagent_type="<id>",
+      prompt="engagement_id=<eid>; wstg=<from wstg://agent/<id>>; sinks=<from sink://agent/<id>>; payloads=payloads://agent/<id>; workflow=_hunt_workflow.md (Step 4 for browser decision tree); browser=see agent file's browser section for tier-specific guidance; waf_bypass=identify_waf()→get_waf_bypass()")
    ```
 6. **After each agent completes**, update the coverage matrix:
    ```bash

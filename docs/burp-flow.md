@@ -1,27 +1,17 @@
 # Burp Suite Flow — Testing with openswarm
 
-openswarm pairs with [Burp Suite's MCP Server](https://github.com/PortSwigger/burp-mcp) for HTTP request execution. The agents tell you what to test, MCP tracks everything, Burp fires the requests. This doc covers the per-phase Burp workflow and all available `burp_*` MCP tools.
+openswarm uses the [**Burp MCP Server (Unrestricted)**](https://github.com/RamanMG/Burp-MCP-Unrestricted) fork for HTTP request execution — no approval dialogs, no 5K truncation, full Repeater loop. The agents tell you what to test, MCP tracks everything, Burp fires the requests. This doc covers the per-phase Burp workflow and all available `burp_*` MCP tools.
 
 ---
 
 ## Setup
 
-1. Install the [Burp MCP Server](https://github.com/PortSwigger/burp-mcp) extension in Burp Suite (Extender → Extensions → MCP → Server)
-2. The server starts on `localhost:9876` by default
-3. Add to your OpenCode config:
-
-```json
-{
-  "mcp": {
-    "burp": {
-      "type": "local",
-      "command": ["bash", "-c", "connect to Burp MCP (port 9876 by default)"]
-    }
-  }
-}
-```
-
+1. Install the [Burp MCP Server (Unrestricted)](https://github.com/RamanMG/Burp-MCP-Unrestricted) extension in Burp Suite (Extender → Add → Java → select the downloaded `.jar`)
+2. The server starts on `localhost:9876` by default (look for the `MCP+` tab)
+3. Connected via `scripts/burp-mcp-bridge.py` (auto-detected in `.mcp.json`)
 4. If the connection drops: `bash $HOME/openswarm/scripts/connect-burp.sh`
+
+**Key differences from the official extension:** No per-request approval dialogs, no 5,000-char response truncation (`maxLength=0` for full bodies), 8 additional tools including site map discovery and full Repeater send/read/rename.
 
 ---
 
@@ -29,20 +19,22 @@ openswarm pairs with [Burp Suite's MCP Server](https://github.com/PortSwigger/bu
 
 ### P1: SCOPE — Configure Proxy
 
-- Start Burp Suite, enable proxy intercept
+- Start Burp Suite (`MCP+` tab), enable proxy intercept
 - Browse to the target to capture initial traffic
-- **Tools**: `burp_set_proxy_intercept_state(True/False)`, `burp_get_proxy_http_history()`
+- **Tools**: `burp_set_proxy_intercept_state(True/False)`, `burp_get_proxy_http_history_latest()`
 
 ### P4: RECON — Map the Attack Surface
 
 - Browse the app with proxy on — every endpoint, parameter, and auth token lands in proxy history
-- Review history periodically: `burp_get_proxy_http_history()`
-- Search for patterns: use `burp_get_proxy_http_history_regex(regex)` with gf-patterns
+- Review history (newest-first): `burp_get_proxy_http_history_latest(count, offset, regex, maxLength=0)`
+- Discover endpoint inventory from site map: `burp_get_site_map(count, host, regex, maxLength=0)`
+- Search for patterns: use `burp_get_proxy_http_history_latest(regex=<gf-pattern>)` with gf-patterns
 - Save interesting endpoints to Organizer: `burp_get_organizer_items()`
 
 ### P5: SURFACE — Manual Endpoint Probing
 
-- Send promising endpoints to Repeater for manual inspection: `burp_create_repeater_tab(content, ...)`
+- Send promising endpoints to Repeater: `burp_create_repeater_tab(content, ..., tabName="...")`
+- Send the request and read response (full loop): `burp_repeater_send()` → `burp_repeater_read(maxLength=0)`
 - Toggle intercept to modify requests in-flight: `burp_set_active_editor_contents(text)`
 - Read current request: `burp_get_active_editor_contents()`
 - Probe for auth, access control, info disclosure
@@ -53,23 +45,26 @@ openswarm pairs with [Burp Suite's MCP Server](https://github.com/PortSwigger/bu
 |-----------|-----------|----------|
 | Single request | Repeater | `burp_send_http1_request()` |
 | HTTP/2 request | Repeater | `burp_send_http2_request()` |
-| Save test case | Repeater tab | `burp_create_repeater_tab()` |
+| Save + send + read + rename | Repeater (full loop) | `burp_create_repeater_tab()` → `burp_repeater_send()` → `burp_repeater_read()` → `burp_repeater_rename()` |
 | Parameter fuzzing | Intruder | `burp_send_to_intruder()` |
 | OOB detection | Collaborator | `burp_generate_collaborator_payload()` |
 | Check OOB callbacks | Collaborator | `burp_get_collaborator_interactions()` |
+| Active scan | Scanner | `burp_active_scan_url(url)` (Pro) |
 | Passive scanning | Scanner | `burp_get_scanner_issues()` |
+| Crawl discovery | Crawler | `burp_crawl_url(seedUrls)` (Pro) |
 | Organize evidence | Organizer | `burp_get_organizer_items()` |
+| Endpoint inventory | Site Map | `burp_get_site_map()` |
 
 Test flow per finding:
-1. Send request via Repeater → analyze response
+1. Send request via Repeater → `burp_repeater_read(maxLength=0)` for full response (no truncation)
 2. If blocked, try WAF bypass payloads
 3. If OOB needed, inject Collaborator payload → poll for callbacks
 4. If fuzzing needed, send to Intruder with payload positions
-5. Save confirmed PoC to a named Repeater tab for evidence
+5. Save confirmed PoC to a named Repeater tab → `burp_repeater_rename()` to label it
 
 ### P10: CAPTURE — Evidence Collection
 
-- Re-execute the PoC via Repeater: `burp_create_repeater_tab()`
+- Re-execute the PoC via Repeater full loop: `burp_create_repeater_tab()` → `burp_repeater_send()` → `burp_repeater_read(maxLength=0)`
 - Read the raw request/response: `burp_get_active_editor_contents()`
 - Apply `@evidence-hygiene` redaction to sanitize cookies/PII
 - Take browser screenshots of the Repeater tab showing the exploit
@@ -78,7 +73,7 @@ Test flow per finding:
 ### P11: VALIDATE — Reproducibility Check
 
 - Re-run the exact PoC via Repeater to confirm it still works
-- Verify the response matches expected vulnerable behavior
+- Verify the response matches expected vulnerable behavior (`burp_repeater_read()` for full body)
 - Run the 7-Question Gate (`@triage-validation`) before logging
 
 ### P12: REPORT — Evidence Export
@@ -97,25 +92,40 @@ Test flow per finding:
 | Tool | Description | Phase |
 |------|-------------|-------|
 | `burp_set_proxy_intercept_state(True/False)` | Toggle intercept to pause/resume requests in-flight | Scope, Surface |
-| `burp_get_proxy_http_history()` | Review discovered endpoints, params, and auth tokens | Recon, Surface |
-| `burp_get_proxy_http_history_regex(count, offset, regex)` | Search proxy history by regex pattern | Recon |
+| `burp_get_proxy_http_history_latest(count, offset, regex, maxLength)` | Review discovered endpoints — **newest-first** (pass `maxLength=0` for full body) | Recon, Surface |
+| `burp_get_proxy_http_history(count, offset)` | Oldest-first (use `_latest` variant for fresh traffic) | Recon |
 | `burp_get_active_editor_contents()` | Read the current request in the editor | Surface, Hunt |
 | `burp_set_active_editor_contents(text)` | Modify a request in the editor before forwarding | Hunt |
 
-### Repeater — Manual Testing
+### Site Map — Endpoint Discovery
+
+| Tool | Description | Phase |
+|------|-------------|-------|
+| `burp_get_site_map(count, host, regex, maxLength)` | Read Burp's discovered URL inventory — includes spidered URLs never fetched | Recon, Surface |
+
+### Repeater — Full Send/Read/Rename Loop
 
 | Tool | Description | Phase |
 |------|-------------|-------|
 | `burp_send_http1_request(content, targetHostname, targetPort, usesHttps)` | Fire a single HTTP/1.1 request | Hunt, Validate |
 | `burp_send_http2_request(headers, pseudoHeaders, requestBody, ...)` | Fire a single HTTP/2 request | Hunt, Validate |
-| `burp_create_repeater_tab(content, targetHostname, targetPort, usesHttps, tabName)` | Save request/response to a named Repeater tab for review | Hunt, Capture |
-| `burp_create_repeater_tab_http2(headers, pseudoHeaders, requestBody, ...)` | Save HTTP/2 finding to Repeater | Hunt, Capture |
+| `burp_create_repeater_tab(content, targetHostname, targetPort, usesHttps, tabName)` | Save request to a named Repeater tab | Hunt, Capture |
+| `burp_create_repeater_tab_http2(headers, pseudoHeaders, requestBody, ...)` | Save HTTP/2 request to Repeater | Hunt, Capture |
+| `burp_repeater_send(tabName)` | Send the request in the active (or named sub-tab) Repeater tab | Hunt, Validate |
+| `burp_repeater_read(maxLength)` | Read the response in the **active** Repeater sub-tab (pass `0` for full body) | Hunt, Capture |
+| `burp_repeater_rename(fromName, toName)` | Rename a Repeater sub-tab by title substring | Hunt, Capture |
+
+**⚠️ Repeater limitations:**
+- `repeater_read()` reads only the **currently active** sub-tab. There is no tool to list all tab names or batch-read tabs. Workflow: create tab → `repeater_send(tabName=...)` → `repeater_read()` per tab in sequence.
+- The Repeater tools drive Burp's Swing UI directly (Montoya API has no Repeater surface). If a Burp update reshuffles the UI, use `burp_swing_dump()` to find the new button indexes.
 
 ### Intruder — Fuzzing & Enumeration
 
 | Tool | Description | Phase |
 |------|-------------|-------|
 | `burp_send_to_intruder(content, targetHostname, targetPort, usesHttps, tabName)` | Send request to Intruder for parameter fuzzing, brute force, or ID enumeration | Hunt |
+
+**⚠️ Intruder limitation:** Write-only. Requests can be sent to Intruder but attack results cannot be read back — this is an upstream API limitation, not fixable. Use `repeater_send` + `repeater_read` as a substitute for manual fuzzing where full response visibility matters.
 
 ### Collaborator — Out-of-Bound Detection
 
@@ -131,11 +141,18 @@ Test flow per finding:
 4. Poll for interactions: `burp_get_collaborator_interactions(payloadId)`
 5. If callback received → OOB confirmed
 
-### Scanner — Automated Scanning
+### Scanner — AI-Triggered Scanning (Professional)
 
 | Tool | Description | Phase |
 |------|-------------|-------|
+| `burp_active_scan_url(url)` | Start an active audit against a URL — poll `get_scanner_issues` for findings | Hunt |
 | `burp_get_scanner_issues()` | Retrieve scan findings (filter by severity) | Hunt |
+
+### Crawler — AI-Triggered Crawling (Professional)
+
+| Tool | Description | Phase |
+|------|-------------|-------|
+| `burp_crawl_url(seedUrls)` | Start a crawl from one or more seed URLs | Recon |
 
 ### Organizer — Evidence Storage
 
@@ -144,7 +161,7 @@ Test flow per finding:
 | `burp_get_organizer_items(count, offset)` | Retrieve saved items from Organizer | Capture, Report |
 | `burp_get_organizer_items_regex(count, offset, regex)` | Search Organizer by pattern | Capture, Report |
 
-### Utility
+### Utility / Diagnostic
 
 | Tool | Description | Phase |
 |------|-------------|-------|
@@ -153,6 +170,7 @@ Test flow per finding:
 | `burp_base64_decode(content)` | Base64 decode response values | Hunt |
 | `burp_url_encode(content)` | URL encode payloads | Hunt |
 | `burp_url_decode(content)` | URL decode response values | Surface |
+| `burp_swing_dump(maxDepth, maxLength, showingOnly)` | Dump Burp's Swing UI tree — diagnostic for Repeater button mapping | Debug |
 
 ---
 
@@ -362,11 +380,16 @@ Cache keys on `callback=setCountryCookie` only (before `;`), but the JS parser r
 
 ## Tips
 
-- **Burp is optional, but preferred.** Curl works too, but Burp gives you Repeater tabs for evidence, Intruder for fuzzing, and Collaborator for OOB.
-- **Name your Repeater tabs.** When saving test cases, use descriptive names like `idor-users-api` — they become evidence in the report.
+- **Burp MCP (Unrestricted) is required for agent-driven testing.** No approval dialogs — agents send requests and read data without per-action confirmation. No 5K truncation — pass `maxLength=0` for full response bodies.
+- **Prefer `_latest` variants.** `burp_get_proxy_http_history_latest()` returns newest-first — offset 0 is your most recent request. Avoid paging through 100K+ entries.
+- **Full Repeater loop.** `burp_create_repeater_tab()` → `burp_repeater_send()` → `burp_repeater_read(maxLength=0)` → `burp_repeater_rename()`.
+- **Name your Repeater tabs.** Use descriptive names like `idor-users-api` — they become evidence in the report.
+- **Use `burp_get_site_map()` for discovery.** It reveals URLs found by crawling that were never fetched — attack surface that proxy history misses.
 - **Check Scanner issues.** Run passive scanning while browsing; `burp_get_scanner_issues()` pulls findings for quick triage.
+- **Active scanning.** `burp_active_scan_url(url)` starts an audit — poll `get_scanner_issues()` for results (Pro only).
 - **Poll Collaborator after 5-10 seconds.** OOB callbacks can take a few seconds; don't poll immediately.
-- **Reconnection.** If Burp closes: `bash $HOME/openswarm/scripts/connect-burp.sh` or restart the MCP extension in Burp.
+- **Reconnection.** If Burp closes: `bash $HOME/openswarm/scripts/connect-burp.sh` or restart the MCP+ extension in Burp.
+- **`burp_swing_dump()` for diagnostics.** If Repeater buttons break after a Burp update, dump the Swing tree to find new button indexes.
 - **Use min/max timing for slow send.** Drag the send slider to 10-12s for byte-by-byte transmission to evade WAFs that only check complete requests.
 - **Reference the BSCP corpus.** See [DingyShark/BurpSuiteCertifiedPractitioner](https://github.com/DingyShark/BurpSuiteCertifiedPractitioner) for per-lab Burp payloads and adaptation patterns.
 - **Timing attack patterns.** See [manojxshrestha/playbook/web-timing-attacks](https://github.com/manojxshrestha/playbook/blob/main/web-timing-attacks) for Burp-specific timing amplification, discovery overload, cache key detection, parameter repetition, and SQLi WAF bypass workflows.

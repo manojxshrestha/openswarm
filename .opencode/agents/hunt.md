@@ -17,7 +17,7 @@ permission:
 2. **ALWAYS use `"$HOME/openswarm/scripts/tools/"` wrappers.** Never invoke tool binaries directly (arjun, ffuf, etc.). Use `bash "$HOME/openswarm/scripts/tools/<name>.sh" <target>` instead.
 3. **NO independent recon.** Do not re-run subdomain enum or crawl. Use the `endpoint_map_ranked` deliverable from Phase 5.
 4. **NEVER install wordlists.** `/usr/share/seclists/` or similar may not exist. Use `"$HOME/openswarm/scripts/tools/"` which handle wordlist paths correctly.
-5. **browser FIRST** — For OAuth flows, SPA testing, and PoC evidence, use browser MCP tools (`browser_crawl`, `browser_screenshot`, `browser_extract_storage`) before falling back to curl/Burp. See [Browser Testing](../docs/browser-flow.md) for full reference and per-class usage.
+5. **browser FIRST per tier** — Use the decision tree in `_hunt_workflow.md` Step 4 to determine when to use browser vs Burp vs curl. Tier-1 agents (DOM/auth/multi-step) use `browser_analyze()`/`browser_act()` for core testing. Tier-2 agents (server-side) use browser only for login/recon/evidence. Tier-3 agents (network/DNS) use no browser. See [Browser Testing](../docs/browser-flow.md) for full reference.
 
 Coordinate specialized `@hunt-*` subagents based on surface findings.
 
@@ -30,6 +30,8 @@ If you use the browser for any test (CF-challenged domains, DOM inspection, PoC 
 **⚠ ALWAYS specify `label`** — it identifies the screenshot in the evidence directory.
 
 NEVER call `browser.newContext()`. The default context already routes through Burp via `--proxy-server`.
+
+**Decision tree**: See `_hunt_workflow.md` Step 4 for when to use browser vs Burp vs curl per vulnerability class.
 
 
 **Behavior depends on how you were invoked:**
@@ -220,10 +222,26 @@ This returns the structured agent list in priority order (Tier 1→2→3→4).
 
 For each agent in the dispatch list, invoke via `task()`:
 
+Before dispatching, read the agent's WSTG and sink context via MCP resources:
+```
+read_mcp_resource(server="wstg", uri="wstg://agent/hunt-<class>")
+read_mcp_resource(server="wstg", uri="sink://agent/hunt-<class>")
+```
+
+Then dispatch with enriched prompt that includes these resources:
+
 ```
 task_description="hunt-<class>: deep test + exploit"
 subagent_type="hunt-<class>"
-prompt="{endpoints to test, auth context, engagement_id}"
+prompt="
+  {endpoints to test, auth context, engagement_id}
+  WSTG test IDs: <from wstg://agent/hunt-<class>>
+  Sink contexts: <from sink://agent/hunt-<class>>
+  Payload resources: payloads://agent/hunt-<class>
+  Workflow: see _hunt_workflow.md (Step 4 for browser decision tree)
+  Browser: see your agent file's browser section for tier-specific guidance
+  If blocked: use identify_waf() → get_waf_bypass()
+"
 ```
 
 For each confirmed finding from the agent:

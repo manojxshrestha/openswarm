@@ -13,7 +13,7 @@ openswarm is a dual-interface security testing platform: an **MCP server** (88 t
 │  openswarm MCP      │    │  OpenCode Agents (117)   │
 │  Server (88 tools)│    │                         │
 │  ──────────────── │    │  ──────────────────────  │
-│  • WSTG v4.2 · OWASP Top 10 · OWASP API Top 10 · OWASP ASI · WAF/CRS · CWE · MITRE ATT&CK · NIST · CVSS · PortSwigger · Payload libraries     │    │  • hunt-xss, hunt-sqli   │
+│  • WSTG v4.2 · OWASP Top 10 · OWASP API Top 10 · OWASP ASI · WAF/CRS · CWE · MITRE ATT&CK · NIST · CVSS · Burp MCP (Unrestricted) · Payload libraries     │    │  • hunt-xss, hunt-sqli   │
 │  • WAF bypass    │    │  • triage-validation     │
 │  • Findings DB    │    │  • offensive-osint       │
 │  • Engagement     │    │  • m365-entra-attack     │
