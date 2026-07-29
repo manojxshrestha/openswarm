@@ -8663,7 +8663,7 @@ AGENT_TO_SINK: dict[str, list[str]] = {
 # ── AGENT → WAF vendor mapping (default) ──────────────────────────────
 # Maps each hunt agent to its likely WAF vendor for get_waf_bypass().
 # Override with actual WAF ID returned by identify_waf().
-WAF_AGENT_MAPPING: dict[str, str] = {
+HUNT_WAF_MAPPING: dict[str, str] = {
     "hunt-xss": "cloudflare",
     "hunt-sqli": "cloudflare",
     "hunt-ssrf": "cloudflare",
