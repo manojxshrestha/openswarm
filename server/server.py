@@ -7328,8 +7328,8 @@ def validate_poc(
             f"This safety check exists to prevent accidental destructive operations."
         )
 
-    _SHELL_META = frozenset("|&;<>`$")
-    use_shell = any(c in command for c in _SHELL_META) or "2>&1" in command
+    _shell_meta = frozenset("|&;<>`$")
+    use_shell = any(c in command for c in _shell_meta) or "2>&1" in command
     try:
         start_time = time.time()
         if use_shell:
