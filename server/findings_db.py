@@ -1572,42 +1572,5 @@ def _now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-# ── Evidence path helpers ─────────────────────────────────────────────────────
-
-
-def slugify(text: str, max_len: int = 40) -> str:
-    """Convert text to lowercase hyphenated slug, max max_len chars."""
-    s = text.lower()
-    s = re.sub(r"[^a-z0-9]+", "-", s)
-    s = s.strip("-")
-    return s[:max_len].rstrip("-")
-
-
-def evidence_path(
-    domain: str,
-    vuln_id: int,
-    title: str,
-    base_dir: str | Path | None = None,
-    finding_ref: str = "",
-) -> Path:
-    """Return the evidence directory path for a finding.
-
-    Path: <base_dir>/engagements/recon/<domain>/evidence/finding-<id>-<slug>/
-    """
-    slug = slugify(title)
-    if not base_dir:
-        base_dir = Path(__file__).resolve().parent.parent
-    return Path(base_dir) / "engagements" / "recon" / domain / "evidence" / f"finding-{vuln_id:03d}-{slug}"
-
-
-def evidence_path_from_row(
-    row: dict,
-    domain: str = "",
-    base_dir: str | Path | None = None,
-) -> Path:
-    """Return the evidence directory path from a vuln DB row dict."""
-    if not domain:
-        domain = row.get("domain", "").split(",")[0].strip() or "unknown"
-    title = row.get("title", "untitled")
-    vid = row.get("id", 0)
-    return evidence_path(domain, vid, title, base_dir)
+# (evidence path helpers removed — log_finding() in server.py now handles
+#  evidence directory creation with short_label naming)

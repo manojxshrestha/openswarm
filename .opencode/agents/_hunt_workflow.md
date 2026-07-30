@@ -34,10 +34,10 @@ The SKILL.md takes precedence over generic workflows. After reading it, proceed 
 Before testing, verify Burp is responsive:
 
 ```
-burp_get_proxy_http_history()
+burp_send_http1_request(usesHttps=false, targetHostname="example.com", targetPort=80, content="GET / HTTP/1.1\r\nHost: example.com\r\n\r\n")
 ```
 
-- If it returns data: Burp is ready. Use `burp_*` tools for all HTTP testing.
+- If it returns an HTTP response: Burp is ready. Use `burp_*` tools for all HTTP testing.
 - If it errors/times out: Burp is unavailable. Fall back to `curl` (via bash) for HTTP requests.
 
 ### Step 2: Load WSTG Methodology
@@ -95,6 +95,7 @@ Determine which tool to use based on your vulnerability class:
 - Evidence: `browser_screenshot()` before logging any finding
 - NEVER call `browser.newContext()` — the default context routes through Burp
 - ALWAYS call `browser_act(engagement_id, "close")` after browser use
+- Browser tools use Playwright from `<repo_root>/.venv` (project venv, NOT server venv at `<repo_root>/server/venv`). Set `LD_LIBRARY_PATH=<repo_root>/.local/lib/chromium` before using browser tools if they fail with library errors.
 
 ### Step 6: Test with Payloads
 

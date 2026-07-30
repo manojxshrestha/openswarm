@@ -606,6 +606,21 @@ info "Playwright — installing Chromium browser..."
 "$_PW_VENV/bin/python" -m playwright install chromium 2>&1 | tail -3
 ok "Playwright — Chromium ready"
 
+# Resolve missing Chromium system libraries (WSL/Kali often lacks them)
+_CHROMIUM_LIBS="$REPO_DIR/.local/lib/chromium"
+mkdir -p "$_CHROMIUM_LIBS"
+_MISSING_LIBS=$(ldd "$HOME/.cache/ms-playwright/"*"/chrome-"*"/chrome" 2>/dev/null | grep "not found" | awk '{print $1}' | sort -u || true)
+if [ -n "$_MISSING_LIBS" ]; then
+  info "Resolving missing Chromium libraries..."
+  _TMPDIR=$(mktemp -d)
+  for _lib in libnspr4 libnss3 libnssutil3 libatk1.0-0t64 libatk-bridge2.0-0t64 libasound2t64 libatspi2.0-0t64 libcups2t64 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxres1; do
+    apt-get download "$_lib" 2>/dev/null && dpkg-deb -x "${_lib}"*.deb "$_TMPDIR" 2>/dev/null && rm -f "${_lib}"*.deb
+  done
+  find "$_TMPDIR" -name "*.so*" -type f -exec cp {} "$_CHROMIUM_LIBS/" \; 2>/dev/null
+  rm -rf "$_TMPDIR"
+  ok "Chromium libs resolved → $_CHROMIUM_LIBS ($(ls "$_CHROMIUM_LIBS"/*.so* 2>/dev/null | wc -l) files)"
+fi
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # PHASE 7: Swarm MCP server — Python venv
 # ═══════════════════════════════════════════════════════════════════════════════

@@ -732,8 +732,12 @@ def browser_auto_auth(
     if is_headless:
         cmd.append("--headless")
 
+    _browser_env = os.environ.copy()
+    _libs_path = str(_REPO_ROOT / ".local" / "lib" / "chromium")
+    if os.path.isdir(_libs_path):
+        _browser_env["LD_LIBRARY_PATH"] = f"{_libs_path}:" + _browser_env.get("LD_LIBRARY_PATH", "")
     try:
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180, env=_browser_env)
     except subprocess.TimeoutExpired:
         return "## Auto-Auth\n\n- **Status:** ❌ Timed out after 180s\n"
 

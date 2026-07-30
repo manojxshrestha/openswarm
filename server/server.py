@@ -316,6 +316,14 @@ def _sanitize_id(raw: str, max_len: int = 100) -> str:
     return safe
 
 
+def _slugify(text: str, max_len: int = 40) -> str:
+    """Convert text to lowercase hyphenated slug for directory names."""
+    s = text.lower().strip()
+    s = re.sub(r"[^a-z0-9]+", "-", s)
+    s = s.strip("-")
+    return s[:max_len].rstrip("-")
+
+
 def _engagement_path(engagement_id: str) -> Path:
     """Get the engagement directory path, sanitizing the ID."""
     return ENGAGEMENTS_DIR / _sanitize_id(engagement_id)
@@ -1761,6 +1769,7 @@ def log_finding(
     domain: str = "",
     poc_token: str = "",
     confidence: str = "version_based",
+    short_label: str = "",
 ) -> str:
     """Log a security finding discovered during testing.
 
@@ -1777,6 +1786,8 @@ def log_finding(
         domain: Domain this finding belongs to for cross-domain engagements (optional)
         poc_token: PoC token from validate_poc() — REQUIRED when confidence=confirmed
         confidence: Evidence confidence: confirmed, version_based, speculative
+        short_label: Short label for the evidence directory (e.g. "oauth2-proxy-cve-exposure")
+                     Auto-generated from title if empty
     """
     valid_severities = {"Critical", "High", "Medium", "Low", "Informational"}
     if severity not in valid_severities:
@@ -1890,7 +1901,28 @@ def log_finding(
         },
     )
 
-    result = f"Finding logged: {finding_ref} - {title} ({severity})\nAlso saved to: ./engagements/runtime/{engagement_id}/findings.md"
+    # ── Create evidence directory ──
+    label = _slugify(short_label) if short_label else _slugify(title)
+    ev_dir = ENGAGEMENTS_DIR / _sanitize_id(engagement_id) / "evidence" / label
+    ev_dir.mkdir(parents=True, exist_ok=True)
+    poc_path = ev_dir / "poc.txt"
+    poc_path.write_text(evidence)
+    notes_path = ev_dir / "notes.md"
+    if not notes_path.exists():
+        notes_path.write_text(
+            f"# {finding_ref}: {title}\n\n"
+            f"- **Severity**: {severity}\n"
+            f"- **Confidence**: {confidence}\n"
+            f"- **Test ID**: {test_id}\n"
+            f"- **Affected URL**: {affected_url}\n"
+            f"- **Affected Parameter**: {affected_parameter or 'N/A'}\n"
+            f"- **Domain**: {domain or 'N/A'}\n"
+            f"- **Timestamp**: {datetime.now(timezone.utc).isoformat()}\n\n"
+            "## Manual Notes\n\n"
+            "(Write your analysis here)\n"
+        )
+
+    result = f"Finding logged: {finding_ref} - {title} ({severity})\nEvidence: {ev_dir}"
     if duplicate_warnings:
         result += "\n\n**DUPLICATE WARNINGS:**\n"
         for dw in duplicate_warnings:
@@ -7203,6 +7235,7 @@ def validate_poc(
     """Execute a PoC command and validate the response in real time.
     Use this BEFORE logging a finding — verify your PoC actually works.
     Supports curl, burp_repeater (via MCP), and arbitrary shell commands.
+    Piped commands (|, >, 2>&1) and shell operators are auto-detected and work correctly.
 
     Args:
         engagement_id: The engagement identifier
@@ -7295,15 +7328,26 @@ def validate_poc(
             f"This safety check exists to prevent accidental destructive operations."
         )
 
+    _SHELL_META = frozenset("|&;<>`$")
+    use_shell = any(c in command for c in _SHELL_META) or "2>&1" in command
     try:
         start_time = time.time()
-        result = subprocess.run(
-            shlex.split(command),
-            shell=False,
-            capture_output=True,
-            text=True,
-            timeout=POC_VALIDATION_TIMEOUT,
-        )
+        if use_shell:
+            result = subprocess.run(
+                command,
+                shell=True,
+                capture_output=True,
+                text=True,
+                timeout=POC_VALIDATION_TIMEOUT,
+            )
+        else:
+            result = subprocess.run(
+                shlex.split(command),
+                shell=False,
+                capture_output=True,
+                text=True,
+                timeout=POC_VALIDATION_TIMEOUT,
+            )
         elapsed = time.time() - start_time
     except subprocess.TimeoutExpired:
         _poc_audit_log(engagement_id, command, label, "TIMEOUT", -1, POC_VALIDATION_TIMEOUT)
@@ -8250,7 +8294,7 @@ def generate_bug_bounty_reports(engagement_id: str, output_subdir: str = "bug-re
     filtered.sort(key=lambda x: severity_rank.get(x.get("severity", "Medium"), 2))
 
     # Create output directory
-    engagement_dir = Path("/home/pwn/openswarm/engagements") / engagement_id
+    engagement_dir = ENGAGEMENTS_DIR / engagement_id
     output_dir = engagement_dir / output_subdir
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -8784,33 +8828,6 @@ def list_payload_files(category: str) -> str:
     return "\n".join(result)
 
 
-@mcp.resource("payloads://{category}/{filename}")
-def read_payload_file(category: str, filename: str) -> str:
-    """Read a specific payload file from a PayloadsAllTheThings category.
-
-    Only `.md` files can be read. Subdirectory files are not directly
-    accessible via this URI — navigate to the category first.
-
-    Example: `payloads://xss-injection/README.md`
-    """
-    if ".." in category or "/" in category or ".." in filename or "/" in filename:
-        return "Error: Invalid path"
-    cats = _get_payload_categories()
-    cat = cats.get(category)
-    if not cat:
-        close = _fuzzy_suggest(category, list(cats))
-        msg = f"Unknown category '{category}'."
-        if close:
-            msg += f" Did you mean: `{close}`?"
-        return msg
-    if not filename.endswith(".md"):
-        return "Error: Only .md files can be read via this resource."
-    file_path = PAYLOADS_DIR / cat["dir_name"] / filename
-    if not file_path.exists() or not file_path.is_file():
-        return f"Error: File '{filename}' not found in category '{category}'. Use `payloads://{category}` to list available files."
-    return file_path.read_text(encoding="utf-8")
-
-
 @mcp.resource("payloads://agent/{agent_id}")
 def payloads_for_agent(agent_id: str) -> str:
     """Resolve a hunt agent ID to ALL its relevant payload categories.
@@ -8859,6 +8876,33 @@ def payloads_for_agent(agent_id: str) -> str:
             result.append(f"  - ... and {len(md_files) - 10} more files")
         result.append("")
     return "\n".join(result)
+
+
+@mcp.resource("payloads://{category}/{filename}")
+def read_payload_file(category: str, filename: str) -> str:
+    """Read a specific payload file from a PayloadsAllTheThings category.
+
+    Only `.md` files can be read. Subdirectory files are not directly
+    accessible via this URI — navigate to the category first.
+
+    Example: `payloads://xss-injection/README.md`
+    """
+    if ".." in category or "/" in category or ".." in filename or "/" in filename:
+        return "Error: Invalid path"
+    cats = _get_payload_categories()
+    cat = cats.get(category)
+    if not cat:
+        close = _fuzzy_suggest(category, list(cats))
+        msg = f"Unknown category '{category}'."
+        if close:
+            msg += f" Did you mean: `{close}`?"
+        return msg
+    if not filename.endswith(".md"):
+        return "Error: Only .md files can be read via this resource."
+    file_path = PAYLOADS_DIR / cat["dir_name"] / filename
+    if not file_path.exists() or not file_path.is_file():
+        return f"Error: File '{filename}' not found in category '{category}'. Use `payloads://{category}` to list available files."
+    return file_path.read_text(encoding="utf-8")
 
 
 def _fuzzy_suggest(query: str, candidates: list[str]) -> str | None:

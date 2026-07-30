@@ -154,12 +154,17 @@ BROWSER_SCRIPT = os.path.join(
 
 
 async def _run_browser(args: list[str], cmd_timeout: int = 30) -> str:
+    _BROWSER_LIBS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "..", ".local", "lib", "chromium")
+    _env = os.environ.copy()
+    if os.path.isdir(_BROWSER_LIBS):
+        _env["LD_LIBRARY_PATH"] = f"{_BROWSER_LIBS}:" + _env.get("LD_LIBRARY_PATH", "")
     try:
         proc = await asyncio.get_event_loop().run_in_executor(
             None,
             lambda: subprocess.Popen(
                 [_PYTHON_BIN, BROWSER_SCRIPT] + args,
                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                env=_env,
             ),
         )
         stdout, stderr = await asyncio.wait_for(
