@@ -3,7 +3,7 @@ description: OAuth 2.0 / OpenID Connect hunter. Redirect URI bypass, state nonce
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

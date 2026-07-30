@@ -8469,6 +8469,7 @@ AGENT_TO_PAYLOAD_SLUG: dict[str, str] = {
     "hunt-soap": "xpath-injection",
     "hunt-cicd": "cve-exploits",
     "hunt-misc": "cve-exploits",
+    "hunt-dispatch": "methodology-and-resources",
 }
 
 # Reverse mapping: every payload category → list of agent(s) that should consume it
@@ -8624,6 +8625,9 @@ AGENT_TO_WSTG: dict[str, list[str]] = {
     "hunt-ntlm-info": ["WSTG-INFO-06"],
     "dirbrute": ["WSTG-INFO-04"],
     "analyze": ["WSTG-INFO-01", "WSTG-INFO-02"],
+    "hunt-nodejs": ["WSTG-INPV-11", "WSTG-CLNT-14"],
+    "hunt-grpc": ["WSTG-APIT-01"],
+    "hunt-dispatch": ["WSTG-INFO-01"],
 }
 
 # ── AGENT → sink context mapping ──────────────────────────────────────
@@ -8658,6 +8662,36 @@ AGENT_TO_SINK: dict[str, list[str]] = {
     "hunt-llm-ai": ["url_param"],
     "hunt-http-smuggling": ["url_param"],
     "hunt-misc": ["url_param"],
+    "hunt-aspnet": ["url_param"],
+    "hunt-nodejs": ["command_shell", "javascript_string", "path_traversal"],
+    "hunt-nextjs": ["javascript_string", "url_param"],
+    "hunt-springboot": ["command_shell", "ssti_template"],
+    "hunt-laravel": ["command_shell", "path_traversal", "ssti_template"],
+    "hunt-saml": ["xml_body", "url_param"],
+    "hunt-soap": ["xml_body"],
+    "hunt-sharepoint": ["command_shell", "path_traversal"],
+    "hunt-cicd": ["command_shell", "url_param"],
+    "hunt-k8s": ["command_shell", "path_traversal"],
+    "hunt-grpc": ["url_param"],
+    "hunt-api-misconfig": [],
+    "hunt-ato": [],
+    "hunt-auth-bypass": [],
+    "hunt-brute-force": [],
+    "hunt-clickjacking": [],
+    "hunt-cloud-misconfig": [],
+    "hunt-cors": [],
+    "hunt-csrf": [],
+    "hunt-dependency-confusion": [],
+    "hunt-jwt-confusion": [],
+    "hunt-mass-assignment": [],
+    "hunt-mfa-bypass": [],
+    "hunt-ntlm-info": [],
+    "hunt-oauth": [],
+    "hunt-race-condition": [],
+    "hunt-session": [],
+    "hunt-subdomain": [],
+    "hunt-tls-network": [],
+    "hunt-dispatch": [],
 }
 
 # ── AGENT → WAF vendor mapping (default) ──────────────────────────────

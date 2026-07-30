@@ -3,7 +3,7 @@ description: Account Takeover hunter. Password reset logic flaws, email takeover
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

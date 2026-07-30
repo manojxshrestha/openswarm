@@ -3,7 +3,7 @@ description: CORS misconfiguration hunter. Origin reflection, wildcard origin wi
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

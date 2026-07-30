@@ -3,7 +3,7 @@ description: Server-Side Request Forgery hunter. Cloud metadata SSRF, blind OOB 
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

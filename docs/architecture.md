@@ -111,7 +111,7 @@ Slash commands in `.opencode/commands/` that route to specific agents:
 | `scripts/bughunt.py` | Terminal-native CLI runner |
 | `scripts/hunt.sh` | Engagement-folder scaffolder |
 | `scripts/install.sh` | Installer |
-| `scripts/convert_skills.py` | Skill-to-agent converter |
+| `scripts/convert_skills.py` | Legacy skill-to-agent converter (deprecated — agents now manual in .opencode/agents/) |
 | `scripts/convert_commands.py` | Command converter |
 | `scripts/connect-burp.sh` | Burp MCP connection |
 | `scripts/dork_runner.py` | Google dork automation |

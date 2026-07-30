@@ -3,7 +3,7 @@ description: Spring Boot security hunter. Actuator exposure, Spring4Shell, class
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

@@ -3,7 +3,7 @@ description: Cloud storage misconfiguration hunter. Open S3/Azure Blob/GCP bucke
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

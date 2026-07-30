@@ -3,7 +3,7 @@ description: Race condition hunter. TOCTOU, payment race conditions, coupon/loya
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

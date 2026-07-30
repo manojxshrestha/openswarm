@@ -3,7 +3,7 @@ description: File upload vulnerability hunter. Unrestricted file upload, SVG XSS
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

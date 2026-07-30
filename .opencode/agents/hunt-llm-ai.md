@@ -3,7 +3,7 @@ description: LLM/AI security hunter. Prompt injection, RAG poisoning, model data
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

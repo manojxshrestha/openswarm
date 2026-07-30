@@ -3,7 +3,7 @@ description: Insecure deserialization hunter. PHP unserialize, Java deserializat
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

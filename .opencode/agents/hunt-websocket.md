@@ -3,7 +3,7 @@ description: WebSocket security hunter. WS message injection, origin bypass, CSW
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

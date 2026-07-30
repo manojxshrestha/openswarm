@@ -3,7 +3,7 @@ description: JWT algorithm confusion & signature bypass hunter. RS256→HS256 co
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

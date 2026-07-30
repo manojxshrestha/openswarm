@@ -3,7 +3,7 @@ description: Standard payload testing and WAF bypass workflow referenced by all 
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow
@@ -11,9 +11,36 @@ permission:
 
 ## Standard Payload & WAF Bypass Workflow
 
-Every hunt subagent MUST follow this workflow in order:
+Every hunt subagent MUST follow this workflow in order.
 
-### Step 1: Load WSTG Methodology
+### Step 0: Load Authoritative Methodology (SKILL.md)
+
+Read your authoritative methodology file first — it has the deepest domain knowledge:
+
+```
+read skills/hunt-<your-agent-id>/SKILL.md
+```
+
+This file contains:
+- Vulnerability-class-specific detection strategies
+- Context-specific payload construction rules
+- WAF bypass techniques tailored to your class
+- Chain paths to other vulnerability classes
+
+The SKILL.md takes precedence over generic workflows. After reading it, proceed with the steps below.
+
+### Step 1: Burp Health Check
+
+Before testing, verify Burp is responsive:
+
+```
+burp_get_proxy_http_history()
+```
+
+- If it returns data: Burp is ready. Use `burp_*` tools for all HTTP testing.
+- If it errors/times out: Burp is unavailable. Fall back to `curl` (via bash) for HTTP requests.
+
+### Step 2: Load WSTG Methodology
 
 ```
 get_wstg_test("<WSTG-TEST-ID>")
@@ -23,11 +50,11 @@ Load the relevant WSTG test case for full methodology, test steps, and detection
 Your specific WSTG test IDs are available at:
 - Resource: `wstg://agent/<your-agent-id>` (returns JSON with test IDs)
 
-### Step 2: Load Payload Banks
+### Step 3: Load Payload Banks
 
 Read `payloads://agent/<your-agent-id>` for PayloadsAllTheThings content relevant to your vulnerability class.
 
-### Step 3: Get Context-Aware Witness Payloads
+### Step 4: Get Context-Aware Witness Payloads
 
 ```
 get_witness_payloads("<sink_context>")
@@ -40,7 +67,7 @@ Your specific sink contexts are available at:
 
 Available sink contexts: `html_body`, `html_attribute`, `javascript_string`, `javascript_template`, `url_param`, `css_value`, `sql_string`, `sql_numeric`, `command_shell`, `ssti_template`, `ssrf_url`, `path_traversal`
 
-### Step 4: Browser Testing (when needed)
+### Step 5: Browser Testing (when needed)
 
 Determine which tool to use based on your vulnerability class:
 
@@ -58,10 +85,10 @@ Determine which tool to use based on your vulnerability class:
 
 - **Server-side vulns** (SQLi, SSTI, LFI, RCE, XXE, SSRF, IDOR, GraphQL, JWT, etc.):
   Browser only for login (`browser_login`) → recon (`browser_crawl`) → evidence (`browser_screenshot`).
-  Core testing via Burp Repeater or curl.
+  Core testing via Burp Repeater or curl (via bash).
 
 - **Network/DNS vulns** (subdomain takeover, TLS, dependency confusion):
-  No browser needed. Use curl, dig, and DNS tools directly.
+  No browser needed. Use curl, dig, and DNS tools via bash.
 
 **General rules:**
 - Auth: `browser_login()` before Burp testing if endpoint requires auth
@@ -69,13 +96,14 @@ Determine which tool to use based on your vulnerability class:
 - NEVER call `browser.newContext()` — the default context routes through Burp
 - ALWAYS call `browser_act(engagement_id, "close")` after browser use
 
-### Step 5: Test with Payloads
+### Step 6: Test with Payloads
 
-1. Start with witness payloads (step 3) to confirm structure influence
-2. Escalate with PayloadsAllTheThings content (step 2) for full exploitation
+1. Start with witness payloads (step 4) to confirm structure influence
+2. Escalate with PayloadsAllTheThings content (step 3) for full exploitation
 3. Use Burp MCP (Unrestricted fork) for systematic testing — full Repeater loop, site map discovery, no approval dialogs, no 5k truncation
+4. If Burp is unavailable, use `curl` via bash instead
 
-### Step 6: If Blocked — WAF Bypass
+### Step 7: If Blocked — WAF Bypass
 
 If a WAF blocks your payloads:
 
@@ -95,14 +123,14 @@ c) **Research WAF-specific techniques**:
 read_mcp_resource(server="wstg", uri="waf-knowledge://agent/<your-agent-id>")
 ```
 
-### Step 7: Log & Track
+### Step 8: Log & Track
 
 ```
 findings_add_vuln(engagement_id, title, severity, ..., poc_output=..., confidence="confirmed")
 track_test(engagement_id, test_id, status="completed", notes=...)
 ```
 
-### Step 8: If Exhausted
+### Step 9: If Exhausted
 
 If all bypass attempts fail:
 - `findings_add_vuln(confidence="potential")` — vulnerability exists but blocked by security control

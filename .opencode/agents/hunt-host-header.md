@@ -3,7 +3,7 @@ description: Host header injection hunter. Password reset poisoning, cache poiso
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

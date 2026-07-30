@@ -3,7 +3,7 @@ description: Cross-Site Scripting hunter. Reflected, stored, and DOM-based XSS, 
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

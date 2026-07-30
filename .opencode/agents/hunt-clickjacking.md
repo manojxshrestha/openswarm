@@ -3,7 +3,7 @@ description: Clickjacking hunter. X-Frame-Options and CSP frame-ancestors detect
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

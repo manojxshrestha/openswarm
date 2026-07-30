@@ -3,7 +3,7 @@ description: Web cache poisoning hunter. Unkeyed inputs, CDN-specific poisoning 
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

@@ -3,7 +3,7 @@ description: GraphQL API hunter. Introspection, batching attacks, alias abuse, d
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

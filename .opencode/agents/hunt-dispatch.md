@@ -3,7 +3,7 @@ description: Hunt dispatcher — routes to the correct hunting agent based on ta
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

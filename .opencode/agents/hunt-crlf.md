@@ -3,7 +3,7 @@ description: CRLF/Log Injection hunter. Header injection, response splitting, HT
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

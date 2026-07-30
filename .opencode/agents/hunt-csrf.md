@@ -3,7 +3,7 @@ description: Cross-Site Request Forgery hunter. Anti-CSRF token bypass, SameSite
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

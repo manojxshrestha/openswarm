@@ -366,7 +366,7 @@ openswarm/
 │   ├── hunt.sh                      # engagement-folder scaffolder
 │   ├── install.sh                   # tool installer (Go/Python/pipx/Cargo)
 │   ├── setup.sh                     # openswarm + OpenCode config
-│   ├── convert_skills.py            # agent-conversion utility
+│   ├── convert_skills.py            # legacy skill-to-agent converter (deprecated — agents now manual in .opencode/agents/)
 │   ├── convert_commands.py          # command-conversion utility
 │   ├── connect-burp.sh             # Burp MCP connection
 │   ├── refresh-cve-index.py         # CISA KEV refresh

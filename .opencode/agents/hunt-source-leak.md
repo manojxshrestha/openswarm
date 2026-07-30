@@ -3,7 +3,7 @@ description: Source code leak hunter. .git/config exposure, .env file access, ba
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

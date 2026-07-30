@@ -3,7 +3,7 @@ description: SOAP/XML web service hunter. WSDL discovery, XXE, XML bomb, WS-Secu
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

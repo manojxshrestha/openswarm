@@ -3,7 +3,7 @@ description: HTTP request smuggling hunter. CL.TE, TE.CL, TE.TE variations, conn
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

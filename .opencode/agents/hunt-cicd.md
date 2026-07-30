@@ -3,7 +3,7 @@ description: CI/CD pipeline hunter. GitHub Actions injection, GitLab CI abuse, J
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

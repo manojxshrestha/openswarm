@@ -3,7 +3,7 @@ description: Node.js/Express security hunter. Prototype pollution, unsafe eval, 
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

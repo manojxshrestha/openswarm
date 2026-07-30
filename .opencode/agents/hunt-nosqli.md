@@ -3,7 +3,7 @@ description: NoSQL injection hunter. MongoDB $where/$regex injection, CouchDB Ja
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

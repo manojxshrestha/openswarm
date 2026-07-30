@@ -3,7 +3,7 @@ description: NTLM information disclosure hunter. NTLM challenge capture, relay p
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

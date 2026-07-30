@@ -3,7 +3,7 @@ description: API security misconfiguration hunter. Mass assignment, rate limitin
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

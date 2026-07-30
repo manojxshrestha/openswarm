@@ -3,7 +3,7 @@ description: Brute force and credential stuffing hunter. Rate limiting bypass, J
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

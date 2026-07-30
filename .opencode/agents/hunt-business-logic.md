@@ -3,7 +3,7 @@ description: Business logic flaw hunter. Pricing manipulation, workflow bypass, 
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

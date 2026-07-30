@@ -3,7 +3,7 @@ description: TLS/SSL and network security hunter. Weak cipher suites, outdated T
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

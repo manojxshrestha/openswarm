@@ -3,7 +3,7 @@ description: gRPC API vulnerability hunter. Server reflection, missing auth on i
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

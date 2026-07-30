@@ -3,7 +3,7 @@ description: Server-Side Template Injection hunter. Jinja2, Twig, Freemarker, Ve
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

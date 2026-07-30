@@ -3,7 +3,7 @@ description: Next.js security hunter. Vercel misconfig, SSG/SSR data leakage, AP
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

@@ -3,7 +3,7 @@ description: DOM-based vulnerability hunter. DOM XSS, DOM clobbering, DOM inject
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

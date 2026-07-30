@@ -3,7 +3,7 @@ description: General vulnerability hunter. Catch-all for uncovered classes, emer
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

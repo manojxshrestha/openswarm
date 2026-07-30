@@ -3,7 +3,7 @@ description: Local File Inclusion / Path Traversal hunter. Directory traversal, 
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

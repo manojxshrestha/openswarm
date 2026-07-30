@@ -3,7 +3,7 @@ description: HTTP Parameter Pollution hunter. Duplicate parameter injection, WAF
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

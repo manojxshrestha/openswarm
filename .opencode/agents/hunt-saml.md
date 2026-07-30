@@ -3,7 +3,7 @@ description: SAML SSO hunter. XML signature wrapping, assertion injection, Repla
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

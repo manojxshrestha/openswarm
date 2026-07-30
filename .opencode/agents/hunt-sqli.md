@@ -3,7 +3,7 @@ description: SQL injection and NoSQL injection hunter. Classic SQLi, blind/time-
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

@@ -3,7 +3,7 @@ description: Mass Assignment hunter. Extra field injection in JSON/XML bodies, O
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

@@ -3,7 +3,7 @@ description: ASP.NET / .NET security hunter. ViewState validation bypass, machin
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

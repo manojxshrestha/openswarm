@@ -3,7 +3,7 @@ description: XML External Entity hunter. In-band XXE, blind OOB XXE, SVG XXE, XI
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

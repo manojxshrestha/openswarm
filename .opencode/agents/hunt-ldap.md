@@ -3,7 +3,7 @@ description: LDAP injection and security hunter. LDAP injection, anonymous binds
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

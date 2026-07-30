@@ -3,7 +3,7 @@ description: Session management flaw hunter. Session fixation, predictable token
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

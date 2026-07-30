@@ -3,7 +3,7 @@ description: Open redirect hunter. URL parser bypass, protocol confusion, CRLF i
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow

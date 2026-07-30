@@ -3,7 +3,7 @@ description: Prototype Pollution hunter. Client-side and server-side PP, __proto
 mode: subagent
 permission:
   read: allow
-  bash: deny
+  bash: allow
   edit: deny
   grep: allow
   glob: allow
