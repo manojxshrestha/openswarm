@@ -41,7 +41,7 @@ knowledge_base:
       files: 6
 
 skills:
-  total: 18
+  total: 26
   categories:
     - "waf-fingerprinting"
     - "waf-evasion-xss"
@@ -56,6 +56,14 @@ skills:
     - "waf-bypass-akamai"
     - "waf-bypass-fastly"
     - "waf-bypass-signalsciences"
+    - "waf-bypass-azure"
+    - "waf-bypass-gcp"
+    - "waf-bypass-cloudfront"
+    - "waf-bypass-perimeterx"
+    - "waf-bypass-zscaler"
+    - "waf-bypass-wallarm"
+    - "waf-bypass-radware"
+    - "waf-modern-evasions"
     - "waf-encoding-obfuscation"
     - "waf-hpp-hpf"
     - "waf-regex-reversing"

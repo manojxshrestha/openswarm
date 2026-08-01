@@ -16,7 +16,7 @@ Phase 7 is **conditional** — it only runs when one or more triggers fire. If a
 |---------|---------------|
 | Pipeline exit code != 0 | Tools failed or timed out during HUNT |
 | Coverage < 90% | HUNT agents were skipped or failed. Run coverage gate check |
-| Zero confirmed findings | No findings logged after ALL 57 HUNT agents dispatched |
+| Zero confirmed findings | No findings logged after ALL 75 HUNT agents dispatched |
 | Chains empty | `find_chains()` returns empty array — no attack paths found |
 | WAF bypass exhausted | All payloads from `get_waf_bypass()` return 403/400/blocked |
 | Unclear findings | HUNT findings don't map to any known vulnerability class |

@@ -257,6 +257,29 @@ hashcat -a 0 -m 16500 <jwt> /usr/share/wordlists/rockyou.txt
 python3 jwt_tool.py <token> -C -d wordlist.txt
 ```
 
+### Phase 10 — Referer side-jacking (token leak in URL)
+
+If the JWT travels in a URL **query string or fragment** (common with implicit flows, email links, redirect chains), it leaks to any third-party resource the page loads — an attack with zero server-side flaw.
+
+1. **Locate the token-in-URL pattern.** Grep for JWT fragments (`#access_token=`, `?token=`, `?id_token=`, `?session=`) in: OAuth callbacks, magic login links, `/login?next=` redirects, confirmation emails.
+2. **Confirm a third-party request fires after load.** Any page that includes an external script, image, analytics, font, iframe, or social button sends the full `Referer` header (if the token is in the query string — fragments are NOT sent, but many apps put the token in the query).
+3. **Steal via Referer.** Point the victim at `https://target.com/callback?token=<victim-token>`; the page's analytics call sends `Referer: https://target.com/callback?token=<victim-token>` to the attacker's domain (an analytics domain they control, or any compromised/hosted third party).
+4. **Deeper: token in fragment + postMessage/iframe leak.** If the app puts the token in a fragment, find a `postMessage` handler or an iframe that re-emits the URL (`window.location.href`, `location.hash` sent in a message or an XHR). Grep for `location.hash` / `window.location` usage in the client bundle.
+5. **OAuth redirect_uri for direct capture.** If `redirect_uri` is attacker-controlled (see hunt-oauth), skip Referer entirely — the token goes straight to the attacker. Referer side-jacking is the fallback when `redirect_uri` is locked but the token still rides the URL.
+
+**Detection greps (client bundle / pages):**
+```
+grep -rnE "access_token|id_token|token=.*[A-Za-z0-9_-]{10,}" <pages>
+grep -rnE "location\.hash|window\.location|postMessage" <js-bundle>
+```
+
+**Proof:**
+```bash
+# Attacker-controlled resource that logs Referer
+# Victim visits: https://target.com/callback?token=EY... 
+# attacker's /collect.js logs: Referer: https://target.com/callback?token=EY...
+```
+
 ---
 
 ## Additional Tools

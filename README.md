@@ -6,7 +6,7 @@
   <br>
 </h1>
 
-<h4 align="center">Offensive security — OWASP WSTG · OWASP Top 10 · OWASP API Top 10 · OWASP ASI · WAF/CRS · CWE · MITRE ATT&CK · CVSS — as an MCP server + 118 vulnerability hunting agents</h4>
+<h4 align="center">Offensive security — OWASP WSTG · OWASP Top 10 · OWASP API Top 10 · OWASP ASI · WAF/CRS · CWE · MITRE ATT&CK · CVSS — as an MCP server + 137 vulnerability hunting agents</h4>
 
 <p align="center">
   <img src="https://img.shields.io/badge/python-3.11%2B-blue" alt="Python 3.11+">
@@ -17,13 +17,13 @@
   <img src="https://img.shields.io/badge/CVSS-scoring-orange" alt="CVSS">
   <img src="https://img.shields.io/badge/MCP%20tools-99-orange" alt="99 MCP Tools">
   <img src="https://img.shields.io/badge/engagements-3%20real%20%7C%2025%20findings-blue" alt="3 Verified Engagements">
-  <img src="https://img.shields.io/badge/agents-118-blueviolet" alt="118 Agents">
+  <img src="https://img.shields.io/badge/agents-137-blueviolet" alt="137 Agents">
 
 </p>
 
 <p align="center">
   OpenSwarm is a self-contained OpenCode agent bundle + MCP server for bug hunting,
-  external red-team work, and authorized pentests — <b>118 agents</b> · <b>99 MCP tools</b> ·
+  external red-team work, and authorized pentests — <b>137 agents</b> · <b>99 MCP tools</b> ·
   OWASP WSTG v4.2 · OWASP Top 10 · OWASP API Security Top 10 · OWASP ASI ·
   OWASP CRS/WAF bypass · CWE · MITRE ATT&CK · CVSS ·
   custom payload libraries ·
@@ -45,9 +45,9 @@ OpenSwarm works with any LLM provider that OpenCode supports — OpenAI GPT-4o/5
 Four layers stack:
 
 - **Methodology + agents** — *how to think.* 12-phase pipeline (scope→auth→intel→recon→surface→hunt→deepthink→exploit→search→capture→validate→report), critical-thinking framework, developer-psychology heuristics, anomaly detection patterns, and the red-team operator-discipline corrections (when scope is "external red team" not "bug hunting / WAPT"). Available as auto-loading OpenCode agents.
-- **57 `@hunt-*` agents** — *what to look for in webapps.* Per-class detection patterns, payloads, bypass tables, and chain templates — curated from OWASP WSTG v4.2 methodology across 25 vulnerability classes, plus 20+ framework/surface skills (Next.js, Spring Boot, Laravel, Kubernetes, CI/CD, WebSocket, deserialization, ...).
+- **75 `@hunt-*` agents** — *what to look for in webapps.* Per-class detection patterns, payloads, bypass tables, and chain templates — curated from OWASP WSTG v4.2 methodology across 25+ vulnerability classes, plus 25+ framework/surface skills (Next.js, Spring Boot, Laravel, Kubernetes, CI/CD, WebSocket, deserialization, CAPTCHA bypass, JWT crypto, shadow APIs, RAG vector stores, ...).
 - **Credential-attack pipeline** — *password spray as a parallel branch to web vuln hunting.* 4-stage pipeline: company-specific wordlist generation (cewler + hashcat rules) → HIBP k-anonymity breach ranking → OSINT employee discovery (theHarvester + username-anarchy) → low-rate spray (http-form / oauth / o365 / okta). Legal guardrails, lockout math, and spray → authenticated hunt chain template.
-- **Enterprise platform attack chains** — *what to look for on the perimeter.* M365/Entra ID, Okta, cloud IAM, VMware vCenter, enterprise VPN, SharePoint, ASP.NET, NTLM, APK red-team pipeline, supply-chain recon — current CVE chains, AADSTS error references, version-fingerprint matrices, and post-credential escalation paths.
+- **Enterprise platform attack chains** — *what to look for on the perimeter.* M365/Entra ID, Okta, cloud IAM, VMware vCenter, enterprise VPN, SharePoint, ASP.NET, NTLM, APK + iOS red-team pipelines, supply-chain recon — current CVE chains, AADSTS error references, version-fingerprint matrices, and post-credential escalation paths.
 - **Validation + reporting** — *how to ship it.* 7-Question Gate, VRT category fallback, severity-request paragraphs, OOS rebuttals, cookie/PII redaction, client-facing red-team deliverable format, and SOC-patch / mid-engagement attacker detection methodology.
 
 All triggered automatically by topic — describe what you're testing in plain English and the relevant agent loads. No invocation by name.
@@ -68,7 +68,7 @@ This bundle covers the **external attack surface** — anything reachable from t
 
 - **Bug bounty hunting** — web apps, APIs, SaaS, GraphQL, OAuth, JWT, file upload, IDOR, SSRF, RCE chains
 - **Web application pentesting** — full hunt-* coverage of OWASP-mapped bug classes + discipline rules
-- **External red-team engagements** — initial-access against internet-facing enterprise estate: M365 / Entra ID, Okta-as-IdP, SharePoint on-prem (ToolShell + legacy SOAP), VMware vCenter / Workspace ONE, SSL VPN appliances (Cisco / Fortinet / Citrix / Palo Alto / Pulse / SonicWall / F5), Android APK red-team, supply-chain recon
+- **External red-team engagements** — initial-access against internet-facing enterprise estate: M365 / Entra ID, Okta-as-IdP, SharePoint on-prem (ToolShell + legacy SOAP), VMware vCenter / Workspace ONE, SSL VPN appliances (Cisco / Fortinet / Citrix / Palo Alto / Pulse / SonicWall / F5), Android APK + iOS red-team, supply-chain recon
 - **Cloud misconfig + post-credential escalation** — public S3, IMDS chains, STS AssumeRole, cross-account confused-deputy
 - **Recon + OSINT** — subdomain enum, identity-fabric mapping, certificate transparency, JS analysis, secret scanning
 - **Reporting** — H1, Bugcrowd (VRT-aware), Intigriti, Immunefi, plus client-facing red-team deliverable format
@@ -88,7 +88,7 @@ If you're running an internal red team that includes domain-takeover chains via 
 
 ## Capability Map
 
-118 agents group into 18 pipeline agents + 57 `@hunt-*` + 43 specialty (enterprise attack, OSINT, red-team ops, reporting, WAF bypass, auth-session, browser). Agents auto-load when their description keywords match what you're describing to OpenCode.
+137 agents group into 18 pipeline agents + 75 `@hunt-*` + 44 specialty (enterprise attack, OSINT, red-team ops, reporting, WAF bypass, auth-session, browser). Agents auto-load when their description keywords match what you're describing to OpenCode.
 
 > **OpenCode vs openswarm:** `/plan` and `/build` are OpenCode's built-in modes. openswarm adds 12 pipeline phases below — invoke via `@agent-name` or let `@autopilot`/`@consult` run them sequentially.
 
@@ -104,7 +104,7 @@ If you're running an internal red team that includes domain-takeover chains via 
 | 3b | **OSINT** | `@osint` | Email & subdomain enumeration via theHarvester |
 | 4 | **RECON** | `@recon` | Subdomains, crawl, params, secrets |
 | 5 | **SURFACE** | `@surface` | Classify endpoints, prioritize attack surface |
-| 6 | **HUNT** | `@hunt` | Test all bug classes via 57 `@hunt-*` |
+| 6 | **HUNT** | `@hunt` | Test all bug classes via 75 `@hunt-*` |
 | 7 | **DEEPTHINK** | `@deepthink` | *(conditional)* First-principles gap analysis |
 | 8 | **EXPLOIT** | `@exploit` | Deep-research exploitation + WAF bypass |
 | 9 | **SEARCH** | `@search` | *(conditional)* Re-dispatch for uncovered classes |
@@ -127,7 +127,7 @@ graph TB
         direction LR
         P0["@autopilot<br/>Fully autonomous"]:::pipeline
         P1["@consult<br/>Interactive mode"]:::pipeline
-        P1a["@bug-bounty<br/>Orchestrator"]:::pipeline
+        P1a["@analyze<br/>Page analysis"]:::pipeline
         P2["@scope<br/>Phase 1"]:::pipeline
         P2a["@auth<br/>Phase 2"]:::pipeline
         P2b["@browser-auth<br/>Phase 2b"]:::pipeline
@@ -145,14 +145,15 @@ graph TB
         P9["@web2-vuln-classes<br/>Reference"]:::pipeline
     end
 
-    subgraph RECON ["Recon & OSINT (3)"]
+    subgraph RECON ["Recon & OSINT (4)"]
         direction TB
         R1["@offensive-osint<br/>15-ref probe arsenal"]:::recon
         R2["@web2-recon<br/>subdomain + endpoint enum"]:::recon
         R3["@osint-methodology<br/>5-stage pipeline"]:::recon
+        R4["@dirbrute<br/>AI-driven ffuf wrapper"]:::recon
     end
 
-    subgraph HUNT ["Hunt — Web App (57 @hunt-* agents)"]
+    subgraph HUNT ["Hunt — Web App (75 @hunt-* agents)"]
         direction TB
         H1["Injection<br/>@hunt-sqli · @hunt-xss · @hunt-ssti · @hunt-rce"]:::hunt
         H2["Authorization<br/>@hunt-idor · @hunt-auth-bypass · @hunt-csrf"]:::hunt
@@ -169,7 +170,7 @@ graph TB
         P2["Cloud IAM<br/>@cloud-iam-deep"]:::platform
         P3["Perimeter<br/>@enterprise-vpn-attack"]:::platform
         P4["SharePoint + NTLM<br/>@hunt-sharepoint · @hunt-ntlm-info"]:::platform
-        P5["Mobile + Supply Chain<br/>@apk-redteam-pipeline · @supply-chain-attack-recon"]:::platform
+        P5["Mobile + Supply Chain<br/>@apk-redteam-pipeline · @ios-redteam-pipeline · @supply-chain-attack-recon"]:::platform
     end
 
     subgraph REDTEAM ["Red Team Tradecraft"]
@@ -238,7 +239,7 @@ flowchart TD
     Surface["5. SURFACE<br/>Rank Tier 0/1/2<br/>endpoint_map_raw → endpoint_map_ranked<br/>agent: @surface"]:::phase
     Surface --> Hunt
 
-    Hunt["6. HUNT<br/>Test bug-class hypotheses<br/>Apply payloads from Pattern Libraries<br/>57 @hunt-* agents auto-load by keyword"]:::phase
+    Hunt["6. HUNT<br/>Test bug-class hypotheses<br/>Apply payloads from Pattern Libraries<br/>75 @hunt-* agents auto-load by keyword"]:::phase
     Hunt --> Think
 
     Think{"Gaps found?"}:::decision
@@ -290,7 +291,7 @@ flowchart TD
 
 ## How agents work
 
-openswarm agents are flat `.md` files invoked via `@agent-name`. **18 pipeline agents**: `@bug-bounty` → `@autopilot` → `@consult` → `@scope` → `@auth` → `@browser-auth` → `@pintel` → `@osint` → `@recon` → `@surface` → `@hunt` → `@deepthink` → `@exploit` → `@search` → `@capture` → `@validate` → `@report` → `@web2-vuln-classes`. **57 `@hunt-*` agents** for per-class tradecraft. **43 specialty agents** for enterprise attack, OSINT, red-team ops, reporting, and WAF bypass.
+openswarm agents are flat `.md` files invoked via `@agent-name`. **18 pipeline agents**: `@bug-bounty` → `@autopilot` → `@consult` → `@scope` → `@auth` → `@browser-auth` → `@pintel` → `@osint` → `@recon` → `@surface` → `@hunt` → `@deepthink` → `@exploit` → `@search` → `@capture` → `@validate` → `@report` → `@web2-vuln-classes`. **75 `@hunt-*` agents** for per-class tradecraft. **44 specialty agents** for enterprise attack, OSINT, red-team ops, reporting, and WAF bypass.
 
 | How to invoke | What happens |
 |---|---|---|
@@ -315,7 +316,7 @@ openswarm agents are flat `.md` files invoked via `@agent-name`. **18 pipeline a
 ```
 openswarm/
 ├── .opencode/
-│   ├── agents/                    # 118 flat .md OpenCode agents
+│   ├── agents/                    # 137 flat .md OpenCode agents
 │   │   ├── autopilot.md               # fully autonomous Phase1–Phase12 pipeline
 │   │   ├── scope.md                   # engagement scaffold/program rules
 │   │   ├── recon.md                   # recon orchestration
@@ -326,6 +327,7 @@ openswarm/
 │   │   ├── validate.md                # validate + triage gates
 │   │   ├── report.md                  # report generation
 │   │   ├── apk-redteam-pipeline.md    # APK acquisition → jadx → secrets → Frida
+│   │   ├── ios-redteam-pipeline.md    # IPA acquisition → unzip → secrets → entitlements
 │   │   ├── bug-bounty.md              # master orchestrator
 │   │   ├── bugcrowd-reporting.md      # VRT, OOS rebuttals, severity requests
 │   │   ├── cloud-iam-deep.md          # AWS/Azure/GCP IAM priv-esc chains
@@ -334,7 +336,7 @@ openswarm/
 │   │   ├── hunt-api-misconfig.md      # mass assignment, JWT, prototype pollution
 │   │   ├── hunt-soap.md               # SOAP/XML — WSDL, XXE, WS-Security, XPath
 │   │   ├── hunt-aspnet.md             # ASP.NET ViewState, machineKey, WebForms
-│   │   ├── ... (57 @hunt-* agents)    # per-class hunting tradecraft
+│   │   ├── ... (75 @hunt-* agents)    # per-class hunting tradecraft
 │   │   ├── m365-entra-attack.md       # M365/Entra full chain
 │   │   ├── meme-coin-audit.md         # token rug-pull + SPL audit
 │   │   ├── offensive-osint.md         # 15-reference probe arsenal
@@ -390,7 +392,7 @@ openswarm/
 
 ## Agent Index
 
-118 agents across 18 pipeline + 57 `@hunt-*` + 43 specialty agents. **Agents auto-load by `@name`** — invoke the pipeline agents directly (`@scope` → `@recon` → ...) or describe what you're testing and the matching `@hunt-*` agent loads.
+137 agents across 18 pipeline + 75 `@hunt-*` + 44 specialty agents. **Agents auto-load by `@name`** — invoke the pipeline agents directly (`@scope` → `@recon` → ...) or describe what you're testing and the matching `@hunt-*` agent loads.
 
 ### Quick lookup — find an agent by what you're seeing
 
@@ -415,12 +417,20 @@ The fastest way to land on the right agent. If you see the pattern in the left c
 | SharePoint farm path (`/_layouts/15/`, `/_vti_bin/`) | `@hunt-sharepoint` |
 | `/api/users/{id}` PUT / DELETE on a SaaS REST API | `@hunt-idor` + `@hunt-api-misconfig` |
 | SOAP endpoint (`/service?wsdl`, `.asmx`, `.svc`, `axis2`) | `@hunt-soap` |
+| Login/register form gated by reCAPTCHA / hCaptcha / Turnstile | `@hunt-captcha-bypass` |
+| `/forgot-password` / `/api/v1/forgot` flow | `@hunt-forgot-password` |
+| `eyJ...` JWT in Authorization header or cookie | `@hunt-jwt-crypto` + `@hunt-jwt-confusion` |
+| Stack trace / framework error page / YSOD in responses | `@hunt-exceptional-conditions` |
+| User input rendered as raw HTML (unescaped `<b>`) | `@hunt-html-injection` + `@hunt-xss` |
+| Chatbot with shared knowledge base / document upload Q&A | `@hunt-rag-vector` + `@hunt-llm-ai` |
+| Versioned API paths (`/v1/`, `/v2/`, `X-API-Version` header) | `@hunt-shadow-api` |
+| JS-heavy SPA (React/Vue/Next) + `*api*` host / SSO-gated console | `@hunt-spa-api` |
 
 If none of the above match: tell the LLM *"I want to test for X"* (where X is the bug class) and the relevant `hunt-*` loads.
 
 ---
 
-### Web Application Hunting (15 agents)
+### Web Application Hunting (20 agents)
 
 | Agent | What it covers | Coverage source |
 |---|---|---|
@@ -429,43 +439,57 @@ If none of the above match: tell the LLM *"I want to test for X"* (where X is th
 | `@hunt-crlf` | CRLF / HTTP response splitting — header injection, cache poisoning, log injection | community v3 |
 | `@hunt-csrf` | Cross-site request forgery (chain-required impact) | WSTG-SESS-05 |
 | `@hunt-dom` | Client-side DOM — DOM clobbering, postMessage abuse, client-side prototype pollution, CSS exfil | community v3 |
+| `@hunt-exceptional-conditions` | Mishandled exceptions — fail-open behavior, verbose error pages, stack traces, ORM/version disclosure | curated |
 | `@hunt-file-upload` | File upload bypass — 10 techniques (double-ext, magic-bytes, polyglot, ZIP slip, SVG XSS) | curated |
 | `@hunt-host-header` | Host header injection — reset-poisoning → ATO, routing-based SSRF, OAuth redirect poisoning | community v3 |
+| `@hunt-html-injection` | HTML injection — unescaped tag rendering, phishing forms, UI defacement (pre-XSS escalation) | curated |
 | `@hunt-idor` | IDOR / broken object-level authorization · cross-tenant access | WSTG-ATHZ-04 |
 | `@hunt-lfi` | LFI / RFI / path traversal — `/etc/passwd`, PHP wrappers, log poisoning, phar | community v3 |
+| `@hunt-markup-injection` | Markup/engine injection — LaTeX file-read/RCE, XSLT XXE, SSI exec, docx/xml processors | curated |
 | `@hunt-nosqli` | NoSQL injection — Mongo operator injection (`$where`, `$ne`, `$regex`), Redis-via-SSRF | community v3 |
 | `@hunt-open-redirect` | Open redirect — bypass table, chained to OAuth token theft → ATO | community v3 |
+| `@hunt-service-worker` | Service-worker / PWA attacks — no-origin-gated registration, hijacked SW cache, postMessage data leaks | curated |
 | `@hunt-sqli` | SQL injection (classic, blind, time-based) | WSTG-INPV-05 |
 | `@hunt-ssti` | Server-side template injection (Jinja2, Twig, Freemarker, ERB, Spring) | WSTG-INPV-18 |
 | `@hunt-xss` | Reflected · Stored · DOM · blind XSS · CSP bypass | WSTG-INPV-01/02 |
+| `@hunt-xs-leak` | Cross-site leaks — window.length/history/timing side channels, account-state enumeration | curated |
 | `@hunt-xxe` | XML external entity (in-band, OOB, XXE-via-DOCX) | WSTG-INPV-20 |
 
-### Authentication & Identity (8 agents)
+### Authentication & Identity (14 agents)
 
 | Agent | What it covers | Coverage source |
 |---|---|---|
 | `@hunt-ato` | Account takeover taxonomy — 9 distinct paths + chains | curated |
 | `@hunt-auth-bypass` | Broken authentication / access control · function-level authz | WSTG-ATHN-04 |
 | `@hunt-brute-force` | Missing/weak rate limiting — login + OTP/2FA brute force, credential stuffing | community v3 |
+| `@hunt-captcha-bypass` | CAPTCHA bypass — client-side-only validation, token replay, unbound/unscoped tokens, static answers, reactive CAPTCHA | curated |
+| `@hunt-cookie-tossing` | Cookie tossing / session fixation — parent-domain cookie override, `__Host-`/`__Secure-` prefix abuse, path-based shadowing | curated |
+| `@hunt-forgot-password` | Forgot-password / recovery flow — username enumeration, token-in-response, token replay, no rate limit | curated |
+| `@hunt-jwt-crypto` | JWT crypto failures — alg:none, RS256→HS256 key confusion, kid/jku/x5u header injection | curated |
 | `@hunt-mass-assignment` | Mass assignment / parameter binding — admin field injection, ORM auto-binding abuse | curated |
 | `@hunt-mfa-bypass` | MFA / 2FA bypass — 7 patterns (OTP brute, race, recovery dump, factor downgrade) | curated |
 | `@hunt-oauth` | OAuth 2.0 / OIDC flaws · open-redirect chain · state-parameter abuse | curated |
+| `@hunt-otp-flooding` | OTP flooding / SMS bombing — unthrottled send endpoints, OTP brute-force resilience | curated |
 | `@hunt-saml` | SAML / SSO attacks · XML signature wrapping · comment injection | curated |
 | `@hunt-session` | Session management — fixation, low-entropy prediction, missing invalidation, JWT | community v3 |
+| `@hunt-type-juggling` | PHP type juggling — loose `==` magic-hash bypass, `strcmp()` array bypass, truthiness traps | curated |
 
-### API & Infrastructure (21 agents)
+### API & Infrastructure (26 agents)
 
 | Agent | What it covers | Coverage source |
 |---|---|---|
 | `@hunt-api-misconfig` | API misconfig — mass assignment, JWT attacks, excessive data exposure | curated |
+| `@hunt-bopla` | BOPLA / mass assignment — writing attacker-controlled props onto read-only objects, admin-flag escalation, price/balance tampering | curated |
 | `@hunt-cicd` | CI/CD pipelines — GH Actions `pull_request_target` injection, Jenkins RCE, runner tokens, Terraform state | community v3 |
 | `@hunt-cloud-misconfig` | Cloud misconfig — public S3, Lambda URLs, GCS/Blob, IMDS-via-SSRF | curated |
 | `@hunt-cors` | CORS misconfig — reflect-any-origin + credentials, null origin, subdomain-regex bypass | community v3 |
 | `@hunt-dependency-confusion` | Supply chain — dependency confusion, npm/pip/gem package squatting, private registry conflict | community v3 |
 | `@hunt-deserialization` | Insecure deserialization — Java (ysoserial), PHP (phpggc), .NET, Python pickle, Log4Shell | community v3 |
+| `@hunt-dns-rebinding` | DNS rebinding — same-origin bypass via dual-A records, SSRF past allowlists, internal service access | curated |
 | `@hunt-graphql` | GraphQL — introspection, alias batching, depth abuse, node() IDOR | curated |
 | `@hunt-grpc` | gRPC API security — reflection, proto leakage, auth bypass on unary/streaming RPCs | curated |
 | `@hunt-http-param-pollution` | HTTP Parameter Pollution — duplicate param injection, WAF bypass, framework-specific parsing | community v3 |
+| `@hunt-insecure-cache-store` | Unauthenticated Redis / Memcached / Elasticsearch — cache poisoning, session theft, RCE via Lua/EVAL | curated |
 | `@hunt-jwt-confusion` | JWT algorithm confusion, kid injection, none alg, jwks_uri spoofing, exp/nbf manipulation | curated |
 | `@hunt-k8s` | Kubernetes / Docker — anon API, kubelet :10250 exec, etcd :2379, docker.sock, SA-token abuse | community v3 |
 | `@hunt-ldap` | LDAP / XPath injection — auth bypass, AD data exfiltration | community v3 |
@@ -475,6 +499,8 @@ If none of the above match: tell the LLM *"I want to test for X"* (where X is th
 | `@hunt-source-leak` | Source / artifact leakage — JS source maps, `.git`, `.DS_Store`, exposed Swagger | community v3 |
 | `@hunt-ssrf` | SSRF + 11 IP-bypass techniques · cloud metadata exfil | curated |
 | `@hunt-ssrf-cloud` | Cloud SSRF — AWS/GCP/Azure IMDS credential theft, K8s metadata abuse | curated |
+| `@hunt-shadow-api` | Shadow / zombie APIs — version-surface enumeration, spec diffing (incl. Wayback), auth/rate-limit/validation regressions | curated |
+| `@hunt-spa-api` | SPA→API mapping — hidden backend routes from JS bundles, unauthenticated route probing, authz gaps | authorized-engagement |
 | `@hunt-subdomain` | Subdomain takeover — 27+ provider fingerprints + chain to ATO | curated |
 | `@hunt-tls-network` | TLS / DNS misconfig — missing HSTS, weak ciphers, AXFR, SPF/DMARC/CAA | community v3 |
 | `@hunt-websocket` | WebSocket — CSWSH, missing auth, message tampering, socket.io | community v3 |
@@ -488,7 +514,7 @@ If none of the above match: tell the LLM *"I want to test for X"* (where X is th
 | `@hunt-nodejs` | Node.js — prototype-pollution → RCE, `child_process`/`eval` injection, EJS/Pug/Handlebars SSTI | community v3 |
 | `@hunt-springboot` | Spring Boot — Actuator (heapdump/env), SpEL, Spring4Shell, H2 console, Jolokia | community v3 |
 
-### Advanced & Concurrency (6 agents)
+### Advanced & Concurrency (7 agents)
 
 | Agent | What it covers | Coverage source |
 |---|---|---|
@@ -498,6 +524,13 @@ If none of the above match: tell the LLM *"I want to test for X"* (where X is th
 | `@hunt-llm-ai` | LLM / agentic AI — prompt injection, ASCII smuggling, ASI01–ASI10 | curated |
 | `@hunt-misc` | Catch-all for less-common classes (clickjacking, open-redirect, XS-leaks, etc.) | curated |
 | `@hunt-race-condition` | Race conditions / TOCTOU — double-spend, MFA-bypass-via-race | curated |
+| `@hunt-redos` | ReDoS — catastrophic backtracking, exponential/polynomial regex blowup, parser-level ReDoS | curated |
+
+### AI / Vector & LLM (1 agent)
+
+| Agent | What it covers | Coverage source |
+|---|---|---|
+| `@hunt-rag-vector` | RAG vector-store attacks — persistent corpus poisoning, cross-tenant vector-DB IDOR, source/metadata leakage, retrieval hijack | OWASP LLM08 |
 
 ### Enterprise Identity & Cloud Attack (4 agents)
 
@@ -516,7 +549,7 @@ If none of the above match: tell the LLM *"I want to test for X"* (where X is th
 | `@hunt-ntlm-info` | NTLM/Negotiate anonymous Type-2 disclosure — AV_PAIRS leakage, internal DNS forest, default WIN-XXX hostnames | authorized-engagement |
 | `@hunt-sharepoint` | SharePoint on-prem (2013–SE) — ToolShell precondition chain, SOAP auth bypass, anon FormDigest, SafeControl enum | authorized-engagement |
 
-### Red Team Tradecraft (7 agents)
+### Red Team Tradecraft (8 agents)
 
 | Agent | What it covers | Coverage source |
 |---|---|---|
@@ -524,17 +557,19 @@ If none of the above match: tell the LLM *"I want to test for X"* (where X is th
 | `@bb-local-toolkit` | Local tool orchestration — running scanners, proxying through Burp, parsing results from CLI tools | vendored |
 | `@bb-methodology` | Bug bounty methodology — target research, hypothesis-driven hunting, disclosed report study | curated |
 | `@credential-attack` | Password spray pipeline — company wordlist gen, HIBP breach ranking, OSINT employee enum, low-rate spray | original |
+| `@ios-redteam-pipeline` | iOS red-team pipeline — IPA acquisition, unzip/symbol/plist analysis, embedded secrets, entitlement review, ASO/static analysis | authorized-engagement |
 | `@mid-engagement-ir-detection` | Attacker detection awareness — SOC patching visibility, account lockout monitoring, WAF alert triggers | original |
 | `@redteam-mindset` | Red-team operator discipline — mindset corrections separating offensive from defensive WAPT, "DO NOT STOP" primary directive | authorized-engagement |
 | `@supply-chain-attack-recon` | Supply-chain recon — dep-confusion, GH Actions injection, SBOM mining, container registry exposure, internal-package leakage | original |
 
-### Recon & OSINT (3 agents)
+### Recon & OSINT (4 agents)
 
 | Agent | What it covers | Coverage source |
 |---|---|---|
 | `@offensive-osint` | 15-reference probe arsenal — subdomain enum, identity fabric, secret patterns, sector recon | original |
 | `@osint-methodology` | 5-stage recon pipeline · 29-type asset graph · severity rubric · time budgeting | original |
 | `@web2-recon` | Subdomain enumeration · host discovery · URL crawling | original |
+| `@dirbrute` | Directory bruteforce — AI-driven ffuf wrapper with intents (api, wordpress, java, oauth, iis, full) and profiles | original |
 
 ### Workflow & Validation (4 agents)
 
@@ -585,13 +620,6 @@ If none of the above match: tell the LLM *"I want to test for X"* (where X is th
 | `@waf-hpp-hpf` | HTTP Parameter Pollution/HPF — duplicate params, array syntax, parameter clustering | curated |
 | `@waf-regex-reversing` | Regex reversing / rule inference — blind rule mapping, character probing, ReDoS | curated |
 
-
-| `@waf-hpp-hpf` | HPP/HPF — parameter pollution, fragment injection, array-notation bypass | curated |
-| `@waf-protocol-evasion` | Protocol-level evasion — HTTP/0.9 downgrade, chunked transfer-encoding, connection: keep-alive smuggling | curated |
-| `@waf-regex-reversing` | Regex signature reversal — ReDoS probing, alternation expansion, anchor nullification | curated |
-
----
-
 ---
 
 ## The 7-Question Gate
@@ -624,7 +652,7 @@ openswarm provides the methodology ("what to test and how to exploit it"), Burp 
 
 1. **Knowledge layer** — WSTG v4.2 (109 tests, 12 categories) + payload libraries and WAF bypass references
 2. **Engagement layer** — scope registration, findings database, test tracking, phase gates, QA review, reporting
-3. **Agent layer** — 118 OpenCode agents: 18 pipeline agents, 57 `@hunt-*` agents, 43 specialty agents
+3. **Agent layer** — 137 OpenCode agents: 18 pipeline agents, 75 `@hunt-*` agents, 44 specialty agents
 
 ### Integration points
 
@@ -775,29 +803,30 @@ Full tool reference: `index.json` — tools are auto-discovered by OpenCode.
 - `get_test_payloads` / `search_wstg`
 
 ### Engagement & Findings
-- `register_scope` / `get_scope` / `load_engagement_config` / `get_engagement_config`
+- `register_scope` / `register_scope_batch` / `parse_scope_table` / `get_scope`
+- `load_engagement_config` / `get_engagement_config` / `get_engagement_rules`
 - `log_finding` / `update_finding` / `get_findings` / `get_evidence_checklist`
 - `get_slot_types` / `get_witness_payloads`
 - `track_test` / `track_tool` / `get_coverage` / `get_tool_coverage`
-- `get_engagement_status` / `get_audit_log` / `get_engagement_rules`
+- `get_engagement_status` / `get_engagement_summary` / `get_audit_log`
 - `parse_tool_output` / `ingest_tool_file` / `prioritize_endpoints`
 - `get_priority_queue` / `verify_tool_result` / `compress_phase_context`
 - **`findings_init` / `findings_add_vuln` / `findings_add_host` / `findings_add_service`** — SQLite findings database (cross-session)
 - **`findings_add_credential` / `findings_add_chain` / `findings_log_action`**
 - **`findings_list_vulns` / `findings_list_hosts` / `findings_stats` / `findings_export` / `findings_handoff`**
 
-### False-Positive Reduction
+### PoC Validation & False-Positive Reduction
 - **`check_tool_output`** — Run nuclei or parse existing tool output for independent PoC validation. Returns `poc_token` for confirmed findings.
 - **`validate_poc`** / **`validate_finding_poc`** — Execute PoC commands and verify responses in real time. Supports consensus-based FP reduction with `extra_payloads` param.
+- **`collect_baseline`** / **`diff_response`** / **`list_baselines`** — Baseline fingerprint + smart response diffing for attack-vs-normal comparison.
 - **`get_witness_payloads`** — Context-aware witness payloads matched to HTML, JS, SQL, command, template, SSRF, and path-traversal sinks.
 
 ### Phase Gates & Reporting
 - `phase_gate_check` / `track_qa_review` / `track_judge_review` / `get_judge_data`
-- `generate_report` / `save_deliverable` / `list_deliverables`
+- `generate_report` / `generate_bug_bounty_reports` / `save_deliverable` / `get_deliverable` / `list_deliverables`
 
 ### Exploitation
-- `create_exploitation_queue` / `get_exploitation_queue` / `mark_exploited`
-- `validate_exploitation_queue`
+- `create_exploitation_queue` / `get_exploitation_queue` / `validate_exploitation_queue` / `mark_exploited`
 
 ### Code Analysis & Checkpoint
 - `start_code_analysis` / `save_code_analysis` / `get_code_analysis`
@@ -810,7 +839,12 @@ Full tool reference: `index.json` — tools are auto-discovered by OpenCode.
 - `find_chains` / `get_graph_summary`
 
 ### Browser & Git
-- `get_browser_profile` / `git_checkpoint` / `git_rollback`
+- `browser_analyze` / `browser_act` / `browser_login` / `browser_auto_auth` / `browser_screenshot` / `browser_crawl` / `browser_extract_storage`
+- `get_browser_profile` / `mark_browser_verified`
+- `git_checkpoint` / `git_rollback`
+
+### Networking & GraphQL
+- `burp_send_request` / `call_graphql_introspect`
 
 ### WAF Evasion
 - `identify_waf` / `get_waf_bypass` / `list_waf_vendors`
@@ -943,11 +977,11 @@ This bundle was built and validated through authorized engagements that exposed 
 
 1. **Conservative defaults retracted real findings** — WAPT mindset stopped tests early on defended targets where red-team continuation would have surfaced bypass chains → `redteam-mindset`
 2. **No mid-engagement situational awareness** — client SOC patched confirmed SQLi within 30 min; external attacker locked 14 accounts during a live test session — both invisible without explicit detection methodology → built into `@redteam-mindset`
-3. **No enterprise-platform attack chains** — M365 + Entra ID, on-prem SharePoint, Cisco SSL VPN, vCenter, and 7 Android APKs all needed current CVE knowledge and platform-specific tradecraft → `@m365-entra-attack`, `@okta-attack`, `@hunt-sharepoint`, `@hunt-aspnet`, `@hunt-ntlm-info`, `@enterprise-vpn-attack`, `@apk-redteam-pipeline`
+3. **No enterprise-platform attack chains** — M365 + Entra ID, on-prem SharePoint, Cisco SSL VPN, vCenter, and 7 Android APKs all needed current CVE knowledge and platform-specific tradecraft → `@m365-entra-attack`, `@okta-attack`, `@hunt-sharepoint`, `@hunt-aspnet`, `@hunt-ntlm-info`, `@enterprise-vpn-attack`, `@apk-redteam-pipeline`, `@ios-redteam-pipeline`
 4. **No client-facing deliverable format** — bug-bounty report templates don't fit enterprise red-team where output is a 50KB+ MD + DOCX with embedded screenshots → `redteam-report-template`
 5. **No post-credential escalation model** — when recon yielded credentials (AWS keys, JWTs, GCP JSON), it was unclear what they granted or how to escalate → `cloud-iam-deep`
 
-The per-class `@hunt-*` agents address gap-zero (*"what should I look for in webapps"*) — 57 agents codifying patterns from OWASP WSTG v4.2 methodology, covering injection, authorization, server-side, identity, API, business logic, frameworks, and infrastructure. The enterprise-platform and red-team-tradecraft layers address what bug-bounty alone cannot: external red-team engagements against monitored enterprise targets.
+The per-class `@hunt-*` agents address gap-zero (*"what should I look for in webapps"*) — 75 agents codifying patterns from OWASP WSTG v4.2 methodology, covering injection, authorization, server-side, identity, API, business logic, frameworks, and infrastructure. The enterprise-platform and red-team-tradecraft layers address what bug-bounty alone cannot: external red-team engagements against monitored enterprise targets.
 
 ---
 

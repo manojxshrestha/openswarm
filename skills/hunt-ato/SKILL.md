@@ -1,7 +1,7 @@
 ---
 name: hunt-ato
 sources: github, hackerone_public
-description: "Hunt account takeover taxonomy — 9 distinct paths to ATO, plus chains. Paths: (1) password reset flaws (host header injection redirects token to attacker, predictable token, token leaked in referer, race condition on reset link), (2) email change without re-auth, (3) OAuth account-link CSRF, (4) MFA bypass (per hunt-mfa-bypass), (5) session-fixation, (6) JWT manipulation, (7) password change without step-up (chain with password oracle), (8) social-recovery question abuse, (9) SSO subdomain takeover. Chain primitives: cookie theft + password oracle + missing step-up = persistent ATO; OAuth open redirect + redirect_uri = auth code theft = ATO; subdomain takeover at OAuth redirect_uri = ATO. Validate: actual account takeover demonstration on test account B from attacker A's session. Real paid examples for each path. Use when hunting ATO chains, when testing password reset / email change / MFA / OAuth / session, when chaining primitives toward Critical."
+description: "Hunt account takeover taxonomy — 12 distinct paths to ATO, plus chains. Paths: (1) password reset flaws (host header injection redirects token to attacker, predictable token, token leaked in referer, race condition on reset link), (2) email change without re-auth, (3) OAuth account-link CSRF, (4) MFA bypass (per hunt-mfa-bypass), (5) session-fixation, (6) JWT manipulation, (7) password change without step-up (chain with password oracle), (8) social-recovery question abuse, (9) SSO subdomain takeover, (10) signup flaws (email-change verification bypass, duplicate registration overwrite), (11) response manipulation, (12) shadow-account / pre-account takeover (claim a victim's unverified identifier before they sign up). Chain primitives: cookie theft + password oracle + missing step-up = persistent ATO; OAuth open redirect + redirect_uri = auth code theft = ATO; subdomain takeover at OAuth redirect_uri = ATO. Validate: actual account takeover demonstration on test account B from attacker A's session. Real paid examples for each path. Use when hunting ATO chains, when testing password reset / email change / MFA / OAuth / session, when chaining primitives toward Critical."
 ---
 
 ## 13. ATO — ACCOUNT TAKEOVER TAXONOMY
@@ -112,6 +112,27 @@ PUT /api/user/email
 - If profile accessible at `target.com/{username}`, try registering:
   - `index.php`, `signup.php`, `login.php`, `admin`, `api`, `static`, `assets`, `css`, `js`
   - May hijack legitimate pages, break routing, or take over login page
+
+### Path 12: Shadow Account ATO (Pre-Account Takeover)
+An attacker pre-creates an account with the VICTIM's identifier (email/phone) that the app does NOT verify — then claims the victim's identity when the victim later signs up/signs in.
+
+**1. Identifier without verification**
+- Register with victim's email → if the account is created active without email verification → attacker owns the identity before the victim ever signs up
+- Attacker immediately: changes the password, adds a recovery email/phone, sets a 2FA seed, or links a social identity → when the victim finally registers, the attacker's session is silently merged/kept or the victim is logged into the attacker's existing account
+
+**2. Claim-on-signin**
+- Some apps auto-create an account at first social login. Attacker first logs in via Google with `victim@company.com` (attacker controls that Google ID's OAuth) → app creates shadow account → victim later logs in via email+password with same address → password login may be silently ignored or the account already claimed
+- Variant: attacker registers victim's email via email-signup path, victim later uses Google SSO with that email → SSO links onto the attacker's shadow account
+
+**3. Test matrix (register with victim identifier, then sign in as victim):**
+```
+# Register attacker@ -> attacker passes email verification? (probe)
+# Register victim@company.com WITHOUT verification -> account active? (path 1)
+# Login via Google victim@company.com -> shadow created? then password login same email -> merge?
+# After attacker sets recovery email on shadow account, can attacker reset victim's real signup later?
+```
+
+**4. Impact:** full ATO of any victim whose identifier was pre-claimed; especially high-value when the app shows "account already exists, login with social" merging attacker+future victim data.
 
 ### ATO Priority Chain
 - Critical: no-user-interaction ATO

@@ -164,6 +164,11 @@ agents:
     priority: mandatory
     description: Mass Assignment — extra field injection in JSON/XML, ORM parameter binding bypass, admin flag escalation, framework-specific (Rails/Django/Laravel).
 
+  - id: hunt-bopla
+    category: api-web
+    priority: mandatory
+    description: Broken Object Property Level Authorization (BOPLA) — writing attacker-influenced properties onto objects that should be read-only. Admin-flag escalation, price/balance tampering, role/payment-state overwrite, extra-field injection. OWASP API2:2023.
+
   - id: hunt-websocket
     category: api-web
     priority: mandatory
@@ -334,6 +339,92 @@ agents:
     priority: tech-stack-match
     tech_stack: [ldap, active-directory, ad, openldap]
     description: LDAP Injection — injection, anonymous binds, privilege escalation via LDAP, directory traversal, AD/LDAP misconfiguration.
+
+  # ── SPECIALIZED — RECOMMENDED (dispatch after mandatory if resources permit) ──
+  - id: hunt-xs-leak
+    category: client-side
+    priority: recommended
+    description: Cross-Site Leaks (XS-Leaks) — side-channel disclosure of cross-origin state via window.length, history.length, error events, timing, CSP violation reports, CORB/ORB differences, COOP/COEP side effects, postMessage timing. Account-state enumeration.
+
+  - id: hunt-redos
+    category: input-validation
+    priority: recommended
+    description: ReDoS — catastrophic backtracking, exponential regex blowup, user-controlled input into server-side regex, parser-level regex ReDoS, ReDoS-as-DoS on core infrastructure.
+
+  - id: hunt-markup-injection
+    category: input-validation
+    priority: recommended
+    description: Markup/engine injection — LaTeX injection (file read via \input/\include, RCE via \write18), XSLT injection (XXE in stylesheet, Java extensions RCE, php:function()), Server-Side Include (SSI) injection (<!--#exec cmd= -->).
+
+  - id: hunt-dns-rebinding
+    category: server-side
+    priority: recommended
+    description: DNS rebinding — same-origin policy bypass by pointing a hostname at two IPs across TTL. SSRF past allowlists, browser access to internal services (kubelet, metadata, admin panels), IPv6/IPv4 rebinding, RTC variants.
+
+  - id: hunt-type-juggling
+    category: input-validation
+    priority: recommended
+    description: PHP type juggling (loose comparison ==) — magic hashes (0e... == 0), NULL == 0, strcmp() bypass via arrays, json_decode comparison traps, == vs === on login/verification/signature checks. Also JS coercion and Ruby/Python truthiness.
+
+  - id: hunt-cookie-tossing
+    category: auth-session
+    priority: recommended
+    description: Cookie tossing / session fixation via subdomain-scoped cookies — attacker sets a cookie on a shared parent domain that overrides the legit session cookie. __Host-/__Secure- prefix misuse, path-based cookie shadowing, cookie jar confusion across subdomains.
+
+  - id: hunt-otp-flooding
+    category: business-logic
+    priority: recommended
+    description: OTP flooding / SMS bombing / rate-limit gaps — repeated OTP sends to exhaust quota or inflate bills, unthrottled send endpoints for spam, OTP brute-force resilience (6-digit code space + rate limits).
+
+  - id: hunt-insecure-cache-store
+    category: infra-cloud
+    priority: recommended
+    description: Insecure data-store exposure — unauthenticated Redis, Memcached, Elasticsearch reachable via internet or SSRF. Session hijack, cache poisoning, data theft, RCE (Redis Lua/EVAL, master-replica). Ports 6379/11211/9200/27017.
+
+  - id: hunt-service-worker
+    category: client-side
+    priority: recommended
+    description: Service-worker / PWA attacks — malicious or attacker-influenced workers that hijack requests, persist cache poisoning, bypass CSP, confuse scope. No-origin-gated registration, stale cached injected content, postMessage data leaks.
+
+  - id: hunt-captcha-bypass
+    category: auth-session
+    priority: recommended
+    description: CAPTCHA bypass — client-side-only validation (field omittable/empty/null), token replay (no single-use), token not bound to action/session, static/predictable answers, reactive CAPTCHA after N failures. Removes the rate-limit gate; chains to brute-force, account farming, token flooding.
+
+  - id: hunt-exceptional-conditions
+    category: input-validation
+    priority: recommended
+    description: "Mishandled exceptions — feed malformed/unexpected input (wrong type, broken JSON, oversized field, null byte) to make endpoints fail open or leak internals: stack traces, ORM internals, server paths, library versions. Leak arms deeper SQLi/LFI/RCE."
+
+  - id: hunt-forgot-password
+    category: auth-session
+    priority: recommended
+    description: Forgot-password / account-recovery flaws — username enumeration via response diff, reset token exposed in API response, token replay (not invalidated after use), token not bound to IP/session, no rate limit. Proves the recovery-flow primitive; hands the ATO chain to hunt-ato.
+
+  - id: hunt-html-injection
+    category: client-side
+    priority: recommended
+    description: "HTML injection — user input rendered as raw HTML (unescaped angle brackets) without JS: phishing forms, UI defacement, credential harvesting, meta-refresh redirects. Start with non-script tags, then escalate to hunt-xss."
+
+  - id: hunt-jwt-crypto
+    category: auth-session
+    priority: recommended
+    description: JWT cryptographic failures — forge tokens via alg:none, RS256→HS256 key confusion, kid/jku/x5u header injection. Get the RSA public key (jwks.json, JS bundle, recovered from two tokens), re-sign as admin, drive to the admin objective.
+
+  - id: hunt-rag-vector
+    category: specialized
+    priority: recommended
+    description: Vector-store / embedding-layer attacks (OWASP LLM08) — persistent corpus poisoning across clean sessions, cross-tenant vector-DB IDOR, source-text/metadata leakage in similarity results, retrieval hijack. Second-session rule + verifiable cross-tenant artifact proof bar. Extends hunt-llm-ai.
+
+  - id: hunt-shadow-api
+    category: api-web
+    priority: recommended
+    description: Shadow / zombie / undocumented API surface (OWASP API9) — enumerate version history, pull + diff every reachable OpenAPI/Swagger spec (incl. Wayback), behaviorally diff old vs current for auth/rate-limit/validation regressions.
+
+  - id: hunt-spa-api
+    category: api-web
+    priority: recommended
+    description: SPA-to-API hunter — reconstruct a SPA's hidden backend API from its public JS bundle (grep for hosts, base paths, resource-route strings), establish a gated control endpoint, then test every route family unauthenticated for missing auth / broken access control.
 
 # ============================================================================
 # Tech Stack → Agent Mapping (used by dispatch_hunt.sh --tech filtering)

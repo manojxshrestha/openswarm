@@ -344,6 +344,25 @@ Register social account with email: victim@target.com+attacker@gmail.com
 If app splits on +, email claim matches victim's account
 ```
 
+### Login CSRF / Social Login CSRF (forced sign-in into attacker account)
+
+If the app's login-by-IdP flow authenticates the user and links the returned identity to an existing account WITHOUT a fresh user action, an attacker can force a victim's next login into the ATTACKER's account — the account-takeover mirror of OAuth account-linking CSRF.
+
+1. **Check for silent login.** When a user clicks "Sign in with Google" and is ALREADY signed into Google, does the app complete login with zero further input (no password, no MFA)? If yes, the whole login is one CSRF-able request.
+2. **Pre-bind the victim's IdP identity to an attacker account.**
+   - Attacker logs into target.com with their own account, then in the account settings **links victim's Google email** (`victim@gmail.com`) to the attacker's account (many apps allow linking a Google identity by email without proving ownership of that email).
+   - Now `victim@gmail.com`'s Google login maps to the attacker's target.com account.
+3. **Forge the login request.** Craft a login/social-auth request that will authenticate as `victim@gmail.com` (i.e., hit the app's IdP callback with victim's identity or trigger silent login) and force the victim to visit it:
+   - If the app's login endpoint is CSRF-able (no state, no SameSite, GET-triggered), the victim's next silent Google login becomes a login into the attacker's account — their subsequent actions (purchases, data entry, 2FA setup) land in attacker's account.
+4. **Impact:** attacker can monitor the victim's activity if the victim keeps "logging in" (they actually log into the attacker's account); combined with account-linking CSRF, the attacker permanently binds victim's IdP to the attacker account.
+
+**Detection:**
+```bash
+# Does social login complete without user interaction when IdP is already authed?
+# Capture the login request; does it include a CSRF/state token bound to the session?
+# Can the SAME login request be replayed from a fresh browser (CSRF)?
+```
+
 ---
 
 ## Bypass Techniques

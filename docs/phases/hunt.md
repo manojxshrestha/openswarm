@@ -534,6 +534,14 @@ For each agent in the dispatch list:
 | `@hunt-mfa-bypass` | MFA Bypass | OTP, backup codes, push | WSTG-ATHN-11 |
 | `@hunt-auth-bypass` | Authentication Bypass | Forced browsing, method override | WSTG-ATHN-04 |
 | `@hunt-ato` | Account Takeover | Password reset, OAuth theft | WSTG-ATHN-10 |
+| `@hunt-captcha-bypass` | CAPTCHA Bypass | reCAPTCHA/hCaptcha/Turnstile-gated forms | WSTG-ATHN-03 |
+| `@hunt-exceptional-conditions` | Mishandled Exceptions | Malformed input, error pages | WSTG-ERRH-01, WSTG-ERRH-02 |
+| `@hunt-forgot-password` | Forgot Password / Recovery | `/forgot-password` flow, reset tokens | WSTG-ATHN-09 |
+| `@hunt-html-injection` | HTML Injection | Unescaped tag rendering | WSTG-INPV-01 |
+| `@hunt-jwt-crypto` | JWT Crypto Failures | alg:none, key confusion, kid/jku | N/A (custom) |
+| `@hunt-rag-vector` | RAG / Vector Store | Vector DB ports, document Q&A | N/A (custom) |
+| `@hunt-shadow-api` | Shadow / Zombie APIs | Versioned paths, old specs | WSTG-APIT-02 |
+| `@hunt-spa-api` | SPA→API Mapping | JS bundle route harvest | WSTG-APIT-02 |
 | `@hunt-file-upload` | File Upload | Upload endpoints, content-type | WSTG-BUSL-08 |
 | `@hunt-business-logic` | Business Logic Flaw | Pricing, workflows, coupons | WSTG-BUSL-01 through -10 |
 | `@hunt-race-condition` | Race Condition | TOCTOU, payment, OTP race | WSTG-BUSL-04 |
@@ -586,6 +594,7 @@ For each agent in the dispatch list:
 | `@cloud-iam-deep` | Cloud IAM priv-esc | `amazonaws`, `azure`, `gcp` | Only if Tier 2 matches |
 | `@supply-chain-attack-recon` | Supply chain recon | `github.com/<org>/` | Only if Tier 2 matches |
 | `@apk-redteam-pipeline` | Android APK reverse engineering | `.apk`, `play.google.com` | Only if Tier 2 matches |
+| `@ios-redteam-pipeline` | iOS app reverse engineering | `.ipa`, `itunes.apple.com`, `TestFlight` | Only if Tier 2 matches |
 | `@hunt-k8s` | Kubernetes cluster security | `:6443`, `:10250`, `kubectl` | Always (Tier 4) + Tier 2 priority |
 
 ---
@@ -757,8 +766,8 @@ From `hunt-dispatch.md` — applies to all dispatched agents:
 ### Agent files (in `.opencode/agents/`)
 - `hunt.md` — Main hunt orchestrator agent
 - `hunt-dispatch.md` — 4-tier dispatch engine
-- `hunt-{class}.md` — 57 total hunt agents (56 per-class + `hunt-dispatch` dispatcher)
-- Platform agents: `okta-attack.md`, `m365-entra-attack.md`, `enterprise-vpn-attack.md`, `vmware-vcenter-attack.md`, `cloud-iam-deep.md`, `supply-chain-attack-recon.md`, `apk-redteam-pipeline.md`
+- `hunt-{class}.md` — 75 total hunt agents (74 per-class + `hunt-dispatch` dispatcher)
+- Platform agents: `okta-attack.md`, `m365-entra-attack.md`, `enterprise-vpn-attack.md`, `vmware-vcenter-attack.md`, `cloud-iam-deep.md`, `supply-chain-attack-recon.md`, `apk-redteam-pipeline.md`, `ios-redteam-pipeline.md`
 
 ### Scripts (in `scripts/`)
 - `tools/phase-hunt.sh` — Layer A: prep pipeline (param extraction, secrets, vhost, 403 bypass)

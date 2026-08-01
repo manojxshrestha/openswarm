@@ -21,7 +21,7 @@ graph TB
 
     subgraph SWARM ["openswarm Platform"]
         direction TB
-        MCP["openswarm MCP Server<br/>88 tools · single instance"]:::core
+        MCP["openswarm MCP Server<br/>99 tools · single instance"]:::core
         RBAC["RBAC Layer<br/>access_control.py"]:::security
         LOCK["Locking Layer<br/>state_manager.py"]:::security
         AUDIT["Audit Trail<br/>per-engagement event log"]:::security

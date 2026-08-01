@@ -82,3 +82,6 @@ scripts/tools/waymore/
 *.deb
 .coverage
 __pycache__/
+
+# Local runtime artifacts (Chromium libs from setup)
+.local/

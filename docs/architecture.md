@@ -1,6 +1,6 @@
 # Architecture
 
-openswarm is a dual-interface security testing platform: an **MCP server** (88 tools for methodology, tracking, findings management, browser automation) and an **OpenCode agent bundle** (118 auto-loading agents for bug hunting tradecraft, enterprise attack, and WAF bypass).
+openswarm is a dual-interface security testing platform: an **MCP server** (99 tools for methodology, tracking, findings management, browser automation) and an **OpenCode agent bundle** (137 auto-loading agents for bug hunting tradecraft, enterprise attack, and WAF bypass).
 
 ```
 ┌─────────────────────────────────────────────────────────┐
@@ -10,14 +10,14 @@ openswarm is a dual-interface security testing platform: an **MCP server** (88 t
           ┌────────────┴────────────┐
           ▼                         ▼
 ┌──────────────────┐    ┌──────────────────────────┐
-│  openswarm MCP      │    │  OpenCode Agents (117)   │
-│  Server (88 tools)│    │                         │
+│  openswarm MCP      │    │  OpenCode Agents (137)   │
+│  Server (99 tools)│    │                         │
 │  ──────────────── │    │  ──────────────────────  │
 │  • WSTG v4.2 · OWASP Top 10 · OWASP API Top 10 · OWASP ASI · WAF/CRS · CWE · MITRE ATT&CK · NIST · CVSS · Burp MCP (Unrestricted) · Payload libraries     │    │  • hunt-xss, hunt-sqli   │
 │  • WAF bypass    │    │  • triage-validation     │
 │  • Findings DB    │    │  • offensive-osint       │
 │  • Engagement     │    │  • m365-entra-attack     │
-│    management     │    │  • ... 80 more           │
+│    management     │    │  • ... 120 more          │
 │  • Phase gates    │    │  • dirbrute              │
 │  • Reporting      │    │  • deepthink            │
 │  • Reporting      │    │  • search               │
@@ -43,45 +43,43 @@ openswarm is a dual-interface security testing platform: an **MCP server** (88 t
 
 ### 1. MCP Server (`server/server.py`)
 
-The core methodology engine. 88 tools organized into:
+The core methodology engine. 99 tools organized into:
 
 | Category | Tools | Purpose |
 |----------|-------|---------|
 | Knowledge Base | 5 | WSTG test cases, search, payloads |
-| Technique Guides | 3 | PortSwigger Academy, WAF bypass |
-| Engagement Management | 4 | Scope, config, YAML parsing |
-| Findings & Evidence | 6 | Log, update, query findings |
-| Test Coverage | 4 | Track tests and tools |
-| Phase Gates & QA | 4 | Gate checks, QA/judge reviews |
-| Report Generation | 1 | Auto-generate markdown reports |
-| Exploitation | 6 | Queue, classify, mark exploited |
-| Code Analysis | 3 | Source code review pipeline |
-| Checkpoint & Resume | 4 | Save/restore engagement state |
-| Task Tree | 6 | Hierarchical planning |
-| Browser Automation | 7 | browser_analyze, browser_act, browser_login, browser_auto_auth, browser_screenshot, browser_crawl, browser_extract_storage |
-| Git Checkpointing | 2 | Git snapshots |
+| Engagement & Findings | 38 | Scope, config, findings DB (SQLite), tracking, output parsing |
+| PoC Validation & FP Reduction | 7 | Baseline diffing, consensus payloads, independent engines |
+| Phase Gates & Reporting | 9 | Gate checks, QA/judge reviews, report generation |
+| Exploitation | 4 | Queue, classify, mark exploited |
+| Code Analysis & Checkpoint | 7 | Source review pipeline + save/resume state |
+| Task Tree & Knowledge Graph | 11 | Hierarchical planning + attack-path chaining |
+| Browser & Git | 11 | Browser automation, browser verification, git snapshots |
+| Networking & GraphQL | 2 | Standalone HTTP + GraphQL introspection |
 | WAF Evasion | 3 | Fingerprint + bypass payloads |
-| Knowledge Graph | 5 | Node/edge graph + chaining |
-| Findings Database | 13 | SQLite-backed CRUD + graph |
-| Utility | 9 | Status, audit, prioritize, verify |
+| Agent Reasoning & Guardrails | 3 | Prompt-injection scan, agent notes |
 
-### 2. OpenCode Agents (118)
+### 2. OpenCode Agents (137)
 
 Agents auto-load when you describe what you're testing. Each is a flat `.md` file at `.opencode/agents/<name>.md` with YAML frontmatter and markdown body.
 
 | Domain | Count | Agent names |
 |--------|-------|-------------|
-| Pipeline & Dispatch | 14 | `autopilot`, `consult`, `scope`, `auth`, `pintel`, `recon`, `surface`, `hunt`, `deepthink`, `exploit`, `search`, `capture`, `validate`, `report` |
-| Auth-Session | 3 | `browser-auth`, `analyze`, `credential-attack` |
-| Recon & OSINT | 6 | `offensive-osint`, `web2-recon`, `osint-methodology`, `osint`, `dirbrute`, `hunt-subdomain` |
-| Web App Hunting | 57 | `hunt-api-misconfig`, `hunt-aspnet`, `hunt-ato`, `hunt-auth-bypass`, `hunt-brute-force`, `hunt-business-logic`, `hunt-cache-poison`, `hunt-cicd`, `hunt-clickjacking`, `hunt-cloud-misconfig`, `hunt-cors`, `hunt-crlf`, `hunt-csrf`, `hunt-dependency-confusion`, `hunt-deserialization`, `hunt-dispatch`, `hunt-dom`, `hunt-file-upload`, `hunt-graphql`, `hunt-grpc`, `hunt-host-header`, `hunt-http-param-pollution`, `hunt-http-smuggling`, `hunt-idor`, `hunt-jwt-confusion`, `hunt-k8s`, `hunt-laravel`, `hunt-ldap`, `hunt-lfi`, `hunt-llm-ai`, `hunt-mass-assignment`, `hunt-mfa-bypass`, `hunt-misc`, `hunt-nextjs`, `hunt-nodejs`, `hunt-nosqli`, `hunt-ntlm-info`, `hunt-oauth`, `hunt-open-redirect`, `hunt-prototype-pollution`, `hunt-race-condition`, `hunt-rce`, `hunt-saml`, `hunt-session`, `hunt-sharepoint`, `hunt-source-leak`, `hunt-springboot`, `hunt-sqli`, `hunt-ssrf`, `hunt-ssrf-cloud`, `hunt-ssti`, `hunt-subdomain`, `hunt-tls-network`, `hunt-websocket`, `hunt-xss`, `hunt-xxe` |
-| Enterprise Platform | 7 | `m365-entra-attack`, `okta-attack`, `cloud-iam-deep`, `enterprise-vpn-attack`, `vmware-vcenter-attack`, `apk-redteam-pipeline`, `supply-chain-attack-recon` |
-| Red Team Tradecraft | 1 | `redteam-mindset` |
-| Workflow & Validation | 3 | `bug-bounty`, `triage-validation`, `mid-engagement-ir-detection` |
-| Reporting & Hygiene | 7 | `report-writing`, `bugcrowd-reporting`, `evidence-hygiene`, `redteam-report-template`, `web2-vuln-classes`, `waf-fingerprinting`, `security-arsenal` |
-| WAF Evasion | 17 | `waf-bypass-aws`, `waf-bypass-cloudflare`, `waf-bypass-f5`, `waf-bypass-imperva`, `waf-bypass-modsecurity`, `waf-bypass-sucuri`, `waf-bypass-akamai`, `waf-bypass-fastly`, `waf-bypass-signalsciences`, `waf-encoding-obfuscation`, `waf-evasion-rce`, `waf-evasion-sqli`, `waf-evasion-xss`, `waf-hpp-hpf`, `waf-protocol-evasion`, `waf-regex-reversing`, `waf-header-spoofing` |
-| Web3 & Meme | 2 | `meme-coin-audit`, `web3-audit` |
-| Specialized | 2 | `bb-local-toolkit`, `bb-methodology` |
+| Pipeline & Dispatch | 18 | `analyze`, `auth`, `autopilot`, `browser-auth`, `capture`, `consult`, `deepthink`, `exploit`, `hunt`, `osint`, `pintel`, `recon`, `report`, `scope`, `search`, `surface`, `validate`, `web2-vuln-classes` |
+| Web Application Hunting | 20 | `hunt-aspnet`, `hunt-clickjacking`, `hunt-crlf`, `hunt-csrf`, `hunt-dom`, `hunt-exceptional-conditions`, `hunt-file-upload`, `hunt-host-header`, `hunt-html-injection`, `hunt-idor`, `hunt-lfi`, `hunt-markup-injection`, `hunt-nosqli`, `hunt-open-redirect`, `hunt-service-worker`, `hunt-sqli`, `hunt-ssti`, `hunt-xss`, `hunt-xs-leak`, `hunt-xxe` |
+| Authentication & Identity | 14 | `hunt-ato`, `hunt-auth-bypass`, `hunt-brute-force`, `hunt-captcha-bypass`, `hunt-cookie-tossing`, `hunt-forgot-password`, `hunt-jwt-crypto`, `hunt-mass-assignment`, `hunt-mfa-bypass`, `hunt-oauth`, `hunt-otp-flooding`, `hunt-saml`, `hunt-session`, `hunt-type-juggling` |
+| API & Infrastructure | 26 | `hunt-api-misconfig`, `hunt-bopla`, `hunt-cicd`, `hunt-cloud-misconfig`, `hunt-cors`, `hunt-dependency-confusion`, `hunt-deserialization`, `hunt-dns-rebinding`, `hunt-graphql`, `hunt-grpc`, `hunt-http-param-pollution`, `hunt-insecure-cache-store`, `hunt-jwt-confusion`, `hunt-k8s`, `hunt-ldap`, `hunt-prototype-pollution`, `hunt-rce`, `hunt-soap`, `hunt-source-leak`, `hunt-ssrf`, `hunt-ssrf-cloud`, `hunt-shadow-api`, `hunt-spa-api`, `hunt-subdomain`, `hunt-tls-network`, `hunt-websocket` |
+| Framework-Specific | 4 | `hunt-laravel`, `hunt-nextjs`, `hunt-nodejs`, `hunt-springboot` |
+| Advanced & Concurrency | 7 | `hunt-business-logic`, `hunt-cache-poison`, `hunt-http-smuggling`, `hunt-llm-ai`, `hunt-misc`, `hunt-race-condition`, `hunt-redos` |
+| AI / Vector & LLM | 1 | `hunt-rag-vector` |
+| Enterprise Identity & Cloud Attack | 4 | `cloud-iam-deep`, `m365-entra-attack`, `okta-attack`, `vmware-vcenter-attack` |
+| Infrastructure & Appliance Attack | 3 | `enterprise-vpn-attack`, `hunt-ntlm-info`, `hunt-sharepoint` |
+| Red Team Tradecraft | 8 | `apk-redteam-pipeline`, `bb-local-toolkit`, `bb-methodology`, `credential-attack`, `ios-redteam-pipeline`, `mid-engagement-ir-detection`, `redteam-mindset`, `supply-chain-attack-recon` |
+| Recon & OSINT | 4 | `offensive-osint`, `osint-methodology`, `web2-recon`, `dirbrute` |
+| Workflow & Validation | 4 | `bug-bounty`, `hunt-dispatch`, `security-arsenal`, `triage-validation` |
+| Reporting & Hygiene | 4 | `bugcrowd-reporting`, `evidence-hygiene`, `redteam-report-template`, `report-writing` |
+| Specialized | 2 | `meme-coin-audit`, `web3-audit` |
+| WAF Bypass & Evasion | 18 | `waf-fingerprinting`, `waf-bypass-cloudflare`, `waf-bypass-aws`, `waf-bypass-f5`, `waf-bypass-akamai`, `waf-bypass-fastly`, `waf-bypass-signalsciences`, `waf-bypass-imperva`, `waf-bypass-modsecurity`, `waf-bypass-sucuri`, `waf-evasion-xss`, `waf-evasion-sqli`, `waf-evasion-rce`, `waf-encoding-obfuscation`, `waf-header-spoofing`, `waf-protocol-evasion`, `waf-hpp-hpf`, `waf-regex-reversing` |
 
 ### 3. Commands (14)
 

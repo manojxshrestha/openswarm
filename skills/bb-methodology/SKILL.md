@@ -131,7 +131,7 @@ Phase 2:   AUTH        → test credentials, detect WAF, save auth deliverable
 Phase 3:   INTEL       → passive OSINT: WHOIS, M365, cloud, spoof check
 Phase 4:   RECON       → subdomain enum, crawl, params, secrets
 Phase 5:   SURFACE     → load recon, classify tiers + functional groups, prioritize endpoints
-Phase 6:   HUNT        → test all bug classes via 57 hunt-* sub-agents
+Phase 6:   HUNT        → test all bug classes via 75 hunt-* sub-agents
                         ├── group-based testing (1-2 reps per functional group)
                         ├── Ralph Wiggum loop: every endpoint must be covered before gate
                         └── (parallel) credential-attack → wordlist-gen → breach-check → osint-employees → spray

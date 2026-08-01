@@ -50,6 +50,23 @@ X-Application-Context | Whitelabel | /actuator → hunt-springboot
 .github/workflows | Jenkins | GitLab CI     →  hunt-cicd
 .js.map | swagger.json | /.env              →  hunt-source-leak
 HSTS missing | SPF | DMARC | AXFR           →  hunt-tls-network
+LaTeX | .tex | XSLT | .xsl | <!--#include   →  hunt-markup-injection
+0e\d+ hash | == loose compare | magic value →  hunt-type-juggling
+__Host- | __Secure- | Domain=.target.com | cookie tossing →  hunt-cookie-tossing
+OTP | /verify | /2fa | no-rate-limit | SMS bomb →  hunt-otp-flooding
+:6379 | :11211 | :9200 | :27017 | Redis | Memcached | Elasticsearch →  hunt-insecure-cache-store
+manifest.json | /sw.js | serviceWorker | PWA →  hunt-service-worker
+window.length | history.length | cross-origin state | timing side-channel →  hunt-xs-leak
+regex | catastrophic backtracking | slow response on long input →  hunt-redos
+g-recaptcha | h-captcha | captcha_token     →  hunt-captcha-bypass
+stack trace | Traceback | YSOD | SequelizeDatabaseError →  hunt-exceptional-conditions
+/forgot-password | /reset-password | recovery | OTP code in email →  hunt-forgot-password
+<tag> reflected unescaped | raw HTML | <form> | <meta refresh> →  hunt-html-injection
+eyJ token | RS256 | HS256 | jwks.json        →  hunt-jwt-crypto
+RAG | vector store | Chroma | Weaviate | Qdrant | Milvus | pgvector →  hunt-rag-vector
+/api/v1 | deprecated | legacy API | swagger version →  hunt-shadow-api
+React/Vue/Angular SPA | /static/js/ bundle | console./app./portal. →  hunt-spa-api
+.ipa | itunes.apple.com | TestFlight | apple-app-site-association | apple developer →  ios-redteam-pipeline
 cf-ray | server: cloudflare              →  waf-bypass-cloudflare
 x-amzn-RequestId | x-amzn-trace-id     →  waf-bypass-aws
 BIG-IP | ASM | TS19e6e1                →  waf-bypass-f5
@@ -58,8 +75,15 @@ ModSecurity | OWASP_CRS | NYOB          →  waf-bypass-modsecurity
 X-Sucuri-ID | F5-Traffic-Shield         →  waf-bypass-sucuri
 X-Akamai-* | AkamaiGHost               →  waf-bypass-akamai
 X-Fastly-* | X-Sigsci-*                →  waf-bypass-fastly
-X-Sigsci-Tags | sigsci block page      →  waf-bypass-signalsciences
-
+ X-Sigsci-Tags | sigsci block page      →  waf-bypass-signalsciences
+ X-Azure-Ref | Via: 1.1 Azure          →  waf-bypass-azure
+ Via: 1.1 google | Server: GFE         →  waf-bypass-gcp
+ X-Amz-Cf-Id | Server: CloudFront      →  waf-bypass-cloudfront
+ _px3 | _pxhd | PerimeterX block page  →  waf-bypass-perimeterx
+ Via: 1.1 Zscaler | Zscaler block page →  waf-bypass-zscaler
+ X-Wallarm-* | wallarm_blocked_page    →  waf-bypass-wallarm
+ X-Radware-* | Radware block page      →  waf-bypass-radware
+ 
 ```
 
 multiple matches → load all matching platform skills.
@@ -88,6 +112,7 @@ vmware-vcenter-attack
 cloud-iam-deep
 supply-chain-attack-recon
 apk-redteam-pipeline
+ios-redteam-pipeline
 ```
 ### waf bypass (conditional on WAF fingerprint from step 1)
 
@@ -95,7 +120,7 @@ when a WAF is detected, also load the corresponding bypass skill plus all evasio
 (since the vuln class to test is not known until the user picks a target):
 
 ```
-{waf-bypass-cloudflare | waf-bypass-aws | waf-bypass-f5 | waf-bypass-imperva | waf-bypass-modsecurity | waf-bypass-sucuri | waf-bypass-akamai | waf-bypass-fastly | waf-bypass-signalsciences}
+{waf-bypass-cloudflare | waf-bypass-aws | waf-bypass-f5 | waf-bypass-imperva | waf-bypass-modsecurity | waf-bypass-sucuri | waf-bypass-akamai | waf-bypass-fastly | waf-bypass-signalsciences | waf-bypass-azure | waf-bypass-gcp | waf-bypass-cloudfront | waf-bypass-perimeterx | waf-bypass-zscaler | waf-bypass-wallarm | waf-bypass-radware | waf-modern-evasions}
 waf-evasion-xss
 waf-evasion-sqli
 waf-evasion-rce
@@ -143,7 +168,7 @@ waf-fingerprinting
 when a WAF is detected, also load the corresponding bypass skill plus all evasion skills:
 
 ```
-{waf-bypass-cloudflare | waf-bypass-aws | waf-bypass-f5 | waf-bypass-imperva | waf-bypass-modsecurity | waf-bypass-sucuri | waf-bypass-akamai | waf-bypass-fastly | waf-bypass-signalsciences}
+{waf-bypass-cloudflare | waf-bypass-aws | waf-bypass-f5 | waf-bypass-imperva | waf-bypass-modsecurity | waf-bypass-sucuri | waf-bypass-akamai | waf-bypass-fastly | waf-bypass-signalsciences | waf-bypass-azure | waf-bypass-gcp | waf-bypass-cloudfront | waf-bypass-perimeterx | waf-bypass-zscaler | waf-bypass-wallarm | waf-bypass-radware | waf-modern-evasions}
 waf-evasion-xss
 waf-evasion-sqli
 waf-evasion-rce
@@ -171,6 +196,12 @@ hunt-nextjs          hunt-nodejs          hunt-dom
 hunt-websocket       hunt-grpc            hunt-laravel
 hunt-springboot      hunt-k8s             hunt-cicd
 hunt-source-leak     hunt-tls-network
+hunt-xs-leak         hunt-redos           hunt-markup-injection
+hunt-dns-rebinding   hunt-type-juggling   hunt-bopla
+hunt-cookie-tossing  hunt-otp-flooding    hunt-insecure-cache-store
+hunt-service-worker  hunt-captcha-bypass  hunt-exceptional-conditions
+hunt-forgot-password hunt-html-injection  hunt-jwt-crypto
+hunt-rag-vector      hunt-shadow-api      hunt-spa-api
 ```
 
 report format: `report-writing` (`bugcrowd-reporting` if the target is on bugcrowd).

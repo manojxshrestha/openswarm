@@ -399,7 +399,7 @@ Collects all URLs from 7 recon sources, deduplicates, classifies into Tier 0 (pu
 
 **Script:** `$OPENSWARM_HOME/scripts/tools/phase-hunt.sh`
 **Agent:** `@hunt` — `$OPENSWARM_HOME/.opencode/agents/hunt.md`
-**Sub-agents:** 56 `@hunt-*` agents + `@hunt-dispatch`
+**Sub-agents:** 74 `@hunt-*` agents + `@hunt-dispatch`
 **Doc:** `$OPENSWARM_HOME/docs/phases/hunt.md`
 
 ### Layer A — Sub-tool scripts called (via `nohup` in parallel)

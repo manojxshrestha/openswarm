@@ -2,7 +2,7 @@
 
 ## Overview
 
-openswarm is a self-contained OpenCode agent bundle + WSTG MCP server for offensive security: bug hunting, external red-team engagements, and authorized penetration tests. It provides the complete OWASP Web Security Testing Guide methodology as an MCP server with 88 tools, paired with 118 autonomous agents covering vulnerability hunting, enterprise platform attacks, WAF bypass, and full engagement lifecycle management.
+openswarm is a self-contained OpenCode agent bundle + WSTG MCP server for offensive security: bug hunting, external red-team engagements, and authorized penetration tests. It provides the complete OWASP Web Security Testing Guide methodology as an MCP server with 99 tools, paired with 137 autonomous agents covering vulnerability hunting, enterprise platform attacks, WAF bypass, and full engagement lifecycle management.
 
 **Goal:** Turn an LLM into an autonomous, methodical, reference-informed bug hunter that can run a full penetration test from scope to report — discovering subdomains, crawling endpoints, fingerprinting WAFs, dispatching per-class exploit agents, validating PoCs, capturing redacted evidence, and generating a submission-ready report — without human intervention between phases. The pipeline is modeled on real bug bounty workflows: triage by attack surface, read disclosed reports for technique guidance, bypass WAFs before exploiting, and run every finding through a 7-Question Gate before drafting.
 
@@ -11,7 +11,7 @@ openswarm is a self-contained OpenCode agent bundle + WSTG MCP server for offens
 - **`@consult`** — interactive: same pipeline but pauses at every phase transition with approval, calls `pipeline.sh` per-phase, dispatches AI analysis. Best for learning or guided testing.
 
 **Stats:**
-- 88 MCP tools · 118 agents (57 hunt-* + 18 pipeline + 43 specialty)
+- 99 MCP tools · 137 agents (75 hunt-* + 18 pipeline + 44 specialty)
 - 12 WSTG categories · 109 test cases
 - 46 CLI tool wrapper scripts · 20 GF patterns for parameter discovery
 - 12-phase autonomous pipeline (autopilot)
@@ -25,7 +25,7 @@ openswarm is a self-contained OpenCode agent bundle + WSTG MCP server for offens
 
 ```
 Layer 1: Methodology + Agents        — how to think (12-phase pipeline, critical thinking)
-Layer 2: 57 hunt-* agents            — what to look for (per-class detection + bypass)
+Layer 2: 75 hunt-* agents            — what to look for (per-class detection + bypass)
 Layer 3: Enterprise attack chains    — what to hit on the perimeter (M365, Okta, K8s, VPN, IAM)
 Layer 4: Validation + Reporting      — how to ship it (7-Question Gate, VRT, redaction)
 ```
@@ -35,7 +35,7 @@ Layer 4: Validation + Reporting      — how to ship it (7-Question Gate, VRT, r
 ```
 ~/openswarm/
 ├── server/                     MCP server (Python + FastMCP)
-│   ├── server.py               88 tool definitions (6443 lines)
+│   ├── server.py               99 tool definitions
 │   ├── waf_evasion.py          WAF identification + bypass engine
 │   ├── waf_vendors.json        144 vendor fingerprints
 │   ├── waf_bypasses.json       20 vendor bypass payload files
@@ -50,7 +50,7 @@ Layer 4: Validation + Reporting      — how to ship it (7-Question Gate, VRT, r
 │   ├── tool_verification.py    Tool output quality verification
 │   └── data/                   WSTG test cases, technique guides
 ├── .opencode/
-│   ├── agents/                 118 agent definition files
+│   ├── agents/                 137 agent definition files
 │   ├── commands/                14 CLI command files
 │   └── rules/                  Agent permission rules
 ├── .mcp.json                   MCP server config (wstg via server/venv/bin/python3, burp via uv run)
@@ -92,7 +92,7 @@ Layer 4: Validation + Reporting      — how to ship it (7-Question Gate, VRT, r
 | 3  INTEL     | phase-intel.sh | WHOIS, M365/Azure, spoof check, cloud bucket enum | — |
 | 4  RECON     | recon.md      | Subdomain enum, DNS, crawl, params, secrets | phase_completed=4 |
 | 5  SURFACE   | surface.md    | Prioritize endpoints, rank attack surface | phase_completed=5 |
-| 6  HUNT      | hunt.md       | Dispatch 57 hunt-* sub-agents, test all bug classes | phase_completed=6 |
+| 6  HUNT      | hunt.md       | Dispatch 75 hunt-* sub-agents, test all bug classes | phase_completed=6 |
 | 7  DEEPTHINK | deepthink.md | (conditional) First-principles gap analysis when HUNT yields zero | — |
 | 8  EXPLOIT   | exploit.md    | Second-wave exploitation: PoC all findings, WAF bypass, chaining | — |
 | 9  SEARCH    | search.md     | (conditional) 13-resource retrieval when EXPLOIT stalls | — |
@@ -104,7 +104,7 @@ Autopilot is a thin orchestrator (248 lines) — phases 4-12 are dispatched via 
 
 ---
 
-## MCP Server (88 Tools)
+## MCP Server (99 Tools)
 
 ### WSTG Knowledge Base
 - `get_wstg_test(test_id)` — Full WSTG test case content
@@ -211,16 +211,16 @@ Autopilot is a thin orchestrator (248 lines) — phases 4-12 are dispatched via 
 
 ---
 
-## Agents (118)
+## Agents (137)
 
 ### Pipeline Agents (18)
-auth, autopilot, browser-auth, bug-bounty, capture, consult, deepthink, exploit, hunt, osint, pintel, recon, report, scope, search, surface, validate, web2-vuln-classes
+analyze, auth, autopilot, browser-auth, capture, consult, deepthink, exploit, hunt, osint, pintel, recon, report, scope, search, surface, validate, web2-vuln-classes
 
-### Bug Class Agents (57 hunt-*)
-api-misconfig, aspnet, ato, auth-bypass, brute-force, business-logic, cache-poison, cicd, clickjacking, cloud-misconfig, cors, crlf, csrf, dependency-confusion, deserialization, dispatch, dom, file-upload, graphql, grpc, host-header, http-param-pollution, http-smuggling, idor, jwt-confusion, k8s, laravel, ldap, lfi, llm-ai, mass-assignment, mfa-bypass, misc, nextjs, nodejs, nosqli, ntlm-info, oauth, open-redirect, prototype-pollution, race-condition, rce, saml, session, sharepoint, source-leak, springboot, sqli, ssrf, ssrf-cloud, ssti, subdomain, tls-network, websocket, xss, xxe
+### Bug Class Agents (75 hunt-*)
+api-misconfig, aspnet, ato, auth-bypass, bopla, brute-force, business-logic, cache-poison, captcha-bypass, cicd, clickjacking, cloud-misconfig, cookie-tossing, cors, crlf, csrf, dependency-confusion, deserialization, dispatch, dns-rebinding, dom, exceptional-conditions, file-upload, forgot-password, graphql, grpc, host-header, html-injection, http-param-pollution, http-smuggling, idor, insecure-cache-store, jwt-confusion, jwt-crypto, k8s, laravel, ldap, lfi, llm-ai, markup-injection, mass-assignment, mfa-bypass, misc, nextjs, nodejs, nosqli, ntlm-info, oauth, open-redirect, otp-flooding, prototype-pollution, race-condition, rag-vector, rce, redos, saml, service-worker, session, shadow-api, sharepoint, soap, source-leak, spa-api, springboot, sqli, ssrf, ssrf-cloud, ssti, subdomain, tls-network, type-juggling, websocket, xs-leak, xss, xxe
 
-### Specialty Agents (43)
-apk-redteam-pipeline, bb-local-toolkit, bb-methodology, bugcrowd-reporting, cloud-iam-deep, credential-attack, enterprise-vpn-attack, evidence-hygiene, m365-entra-attack, meme-coin-audit, mid-engagement-ir-detection, offensive-osint, okta-attack, osint-methodology, redteam-mindset, redteam-report-template, report-writing, security-arsenal, supply-chain-attack-recon, triage-validation, vmware-vcenter-attack, waf-bypass-akamai, waf-bypass-aws, waf-bypass-cloudflare, waf-bypass-f5, waf-bypass-fastly, waf-bypass-imperva, waf-bypass-modsecurity, waf-bypass-signalsciences, waf-bypass-sucuri, waf-encoding-obfuscation, waf-evasion-rce, waf-evasion-sqli, waf-evasion-xss, waf-fingerprinting, waf-header-spoofing, waf-hpp-hpf, waf-protocol-evasion, waf-regex-reversing, web2-recon, web3-audit
+### Specialty Agents (44)
+apk-redteam-pipeline, bb-local-toolkit, bb-methodology, bug-bounty, bugcrowd-reporting, cloud-iam-deep, credential-attack, dirbrute, enterprise-vpn-attack, evidence-hygiene, ios-redteam-pipeline, m365-entra-attack, meme-coin-audit, mid-engagement-ir-detection, offensive-osint, okta-attack, osint-methodology, redteam-mindset, redteam-report-template, report-writing, security-arsenal, supply-chain-attack-recon, triage-validation, vmware-vcenter-attack, waf-bypass-akamai, waf-bypass-aws, waf-bypass-cloudflare, waf-bypass-f5, waf-bypass-fastly, waf-bypass-imperva, waf-bypass-modsecurity, waf-bypass-signalsciences, waf-bypass-sucuri, waf-encoding-obfuscation, waf-evasion-rce, waf-evasion-sqli, waf-evasion-xss, waf-fingerprinting, waf-header-spoofing, waf-hpp-hpf, waf-protocol-evasion, waf-regex-reversing, web2-recon, web3-audit
 
 ### Agent Reference Sections
 Every hunt agent includes:
@@ -374,93 +374,102 @@ Browser automation uses **browser-use** `Browser` class imported directly in `se
 
 ---
 
-## Appendix A: Agent Roster (118)
+## Appendix A: Agent Roster (137)
 
-### Pipeline & Dispatch (14)
-`autopilot` `consult` `scope` `auth` `pintel` `recon` `surface` `hunt` `deepthink` `exploit` `search` `capture` `validate` `report`
+### Pipeline & Dispatch (18)
+`analyze` `auth` `autopilot` `browser-auth` `capture` `consult` `deepthink` `exploit` `hunt` `osint` `pintel` `recon` `report` `scope` `search` `surface` `validate` `web2-vuln-classes`
 
-### Auth-Session (3)
-`browser-auth` `analyze` `credential-attack`
+### Web Application Hunting (20)
+`hunt-aspnet` `hunt-clickjacking` `hunt-crlf` `hunt-csrf` `hunt-dom` `hunt-exceptional-conditions` `hunt-file-upload` `hunt-host-header` `hunt-html-injection` `hunt-idor` `hunt-lfi` `hunt-markup-injection` `hunt-nosqli` `hunt-open-redirect` `hunt-service-worker` `hunt-sqli` `hunt-ssti` `hunt-xss` `hunt-xs-leak` `hunt-xxe`
 
-### Recon & OSINT (6)
-`offensive-osint` `web2-recon` `osint-methodology` `osint` `dirbrute` `hunt-subdomain`
+### Authentication & Identity (14)
+`hunt-ato` `hunt-auth-bypass` `hunt-brute-force` `hunt-captcha-bypass` `hunt-cookie-tossing` `hunt-forgot-password` `hunt-jwt-crypto` `hunt-mass-assignment` `hunt-mfa-bypass` `hunt-oauth` `hunt-otp-flooding` `hunt-saml` `hunt-session` `hunt-type-juggling`
 
-### `@hunt-*` Vulnerability Agents (57)
-`hunt-api-misconfig` `hunt-aspnet` `hunt-ato` `hunt-auth-bypass` `hunt-brute-force` `hunt-business-logic` `hunt-cache-poison` `hunt-cicd` `hunt-clickjacking` `hunt-cloud-misconfig` `hunt-cors` `hunt-crlf` `hunt-csrf` `hunt-dependency-confusion` `hunt-deserialization` `hunt-dispatch` `hunt-dom` `hunt-file-upload` `hunt-graphql` `hunt-grpc` `hunt-host-header` `hunt-http-param-pollution` `hunt-http-smuggling` `hunt-idor` `hunt-jwt-confusion` `hunt-k8s` `hunt-laravel` `hunt-ldap` `hunt-lfi` `hunt-llm-ai` `hunt-mass-assignment` `hunt-mfa-bypass` `hunt-misc` `hunt-nextjs` `hunt-nodejs` `hunt-nosqli` `hunt-ntlm-info` `hunt-oauth` `hunt-open-redirect` `hunt-prototype-pollution` `hunt-race-condition` `hunt-rce` `hunt-saml` `hunt-session` `hunt-sharepoint` `hunt-source-leak` `hunt-springboot` `hunt-sqli` `hunt-ssrf` `hunt-ssrf-cloud` `hunt-ssti` `hunt-subdomain` `hunt-tls-network` `hunt-websocket` `hunt-xss` `hunt-xxe`
+### API & Infrastructure (26)
+`hunt-api-misconfig` `hunt-bopla` `hunt-cicd` `hunt-cloud-misconfig` `hunt-cors` `hunt-dependency-confusion` `hunt-deserialization` `hunt-dns-rebinding` `hunt-graphql` `hunt-grpc` `hunt-http-param-pollution` `hunt-insecure-cache-store` `hunt-jwt-confusion` `hunt-k8s` `hunt-ldap` `hunt-prototype-pollution` `hunt-rce` `hunt-soap` `hunt-source-leak` `hunt-ssrf` `hunt-ssrf-cloud` `hunt-shadow-api` `hunt-spa-api` `hunt-subdomain` `hunt-tls-network` `hunt-websocket`
 
-### Enterprise Platform (7)
-`m365-entra-attack` `okta-attack` `cloud-iam-deep` `enterprise-vpn-attack` `apk-redteam-pipeline` `supply-chain-attack-recon` `vmware-vcenter-attack`
+### Framework-Specific (4)
+`hunt-laravel` `hunt-nextjs` `hunt-nodejs` `hunt-springboot`
 
-### Red Team Tradecraft (1)
-`redteam-mindset`
+### Advanced & Concurrency (7)
+`hunt-business-logic` `hunt-cache-poison` `hunt-http-smuggling` `hunt-llm-ai` `hunt-misc` `hunt-race-condition` `hunt-redos`
 
-### Workflow & Validation (3)
-`bug-bounty` `triage-validation` `mid-engagement-ir-detection`
+### AI / Vector & LLM (1)
+`hunt-rag-vector`
 
-### Reporting & Hygiene (7)
-`report-writing` `bugcrowd-reporting` `evidence-hygiene` `redteam-report-template` `web2-vuln-classes` `waf-fingerprinting` `security-arsenal`
+### Enterprise Identity & Cloud Attack (4)
+`cloud-iam-deep` `m365-entra-attack` `okta-attack` `vmware-vcenter-attack`
 
-### WAF Evasion (17)
-`waf-bypass-akamai` `waf-bypass-aws` `waf-bypass-cloudflare` `waf-bypass-f5` `waf-bypass-fastly` `waf-bypass-imperva` `waf-bypass-modsecurity` `waf-bypass-signalsciences` `waf-bypass-sucuri` `waf-encoding-obfuscation` `waf-evasion-rce` `waf-evasion-sqli` `waf-evasion-xss` `waf-header-spoofing` `waf-hpp-hpf` `waf-protocol-evasion` `waf-regex-reversing`
+### Infrastructure & Appliance Attack (3)
+`enterprise-vpn-attack` `hunt-ntlm-info` `hunt-sharepoint`
 
-### Web3 & Meme (2)
-`meme-coin-audit` `web3-audit`
+### Red Team Tradecraft (8)
+`apk-redteam-pipeline` `bb-local-toolkit` `bb-methodology` `credential-attack` `ios-redteam-pipeline` `mid-engagement-ir-detection` `redteam-mindset` `supply-chain-attack-recon`
+
+### Recon & OSINT (4)
+`offensive-osint` `osint-methodology` `web2-recon` `dirbrute`
+
+### Workflow & Validation (4)
+`bug-bounty` `hunt-dispatch` `security-arsenal` `triage-validation`
+
+### Reporting & Hygiene (4)
+`bugcrowd-reporting` `evidence-hygiene` `redteam-report-template` `report-writing`
 
 ### Specialized (2)
-`bb-local-toolkit` `bb-methodology`
+`meme-coin-audit` `web3-audit`
 
-## Appendix B: MCP Tool Roster (93)
+### WAF Bypass & Evasion (18)
+`waf-fingerprinting` `waf-bypass-cloudflare` `waf-bypass-aws` `waf-bypass-f5` `waf-bypass-akamai` `waf-bypass-fastly` `waf-bypass-signalsciences` `waf-bypass-imperva` `waf-bypass-modsecurity` `waf-bypass-sucuri` `waf-evasion-xss` `waf-evasion-sqli` `waf-evasion-rce` `waf-encoding-obfuscation` `waf-header-spoofing` `waf-protocol-evasion` `waf-hpp-hpf` `waf-regex-reversing`
+
+## Appendix B: MCP Tool Roster (99)
 
 ### Engagement Lifecycle (17)
-`load_engagement_config` `get_engagement_config` `get_engagement_rules` `get_engagement_status` `register_scope` `register_scope_batch` `get_scope` `parse_scope_table` `track_test` `track_tool` `track_qa_review` `track_judge_review` `get_coverage` `get_tool_coverage` `generate_resume_prompt` `resume_engagement` `save_checkpoint`
+`load_engagement_config` `get_engagement_config` `get_engagement_rules` `get_engagement_status` `get_engagement_summary` `register_scope` `register_scope_batch` `get_scope` `parse_scope_table` `track_test` `track_tool` `track_qa_review` `track_judge_review` `get_coverage` `get_tool_coverage` `generate_resume_prompt` `resume_engagement` `save_checkpoint`
 
 ### Findings & Evidence (17)
 `findings_init` `findings_add_host` `findings_add_service` `findings_add_vuln` `findings_list_hosts` `findings_list_vulns` `update_finding` `log_finding` `get_findings` `findings_add_credential` `findings_add_chain` `findings_export` `findings_handoff` `findings_log_action` `findings_stats` `get_judge_data`
 
-### WSTG Methodology (6)
+### WSTG Methodology (5)
 `get_wstg_test` `get_test_payloads` `search_wstg` `list_wstg_categories` `list_tests_in_category`
 
-### Technique References (3)
-`search_wstg` `get_witness_payloads` `get_evidence_checklist`
+### Technique References (2)
+`get_witness_payloads` `get_evidence_checklist` `get_slot_types`
 
-### WAF Evasion (4)
-`identify_waf` `get_waf_bypass` `list_waf_vendors` `get_slot_types`
+### WAF Evasion (3)
+`identify_waf` `get_waf_bypass` `list_waf_vendors`
 
-### Exploitation (5)
-`create_exploitation_queue` `get_exploitation_queue` `validate_exploitation_queue` `mark_exploited` `validate_poc`
+### Exploitation (4)
+`create_exploitation_queue` `get_exploitation_queue` `validate_exploitation_queue` `mark_exploited`
 
-### PoC Validation (2)
-`validate_finding_poc` `verify_tool_result`
+### PoC Validation & FP Reduction (7)
+`validate_poc` `validate_finding_poc` `verify_tool_result` `check_tool_output` `collect_baseline` `list_baselines` `diff_response`
 
-### Phase Gates & QA (2)
-`phase_gate_check` `generate_report`
+### Phase Gates & Reporting (6)
+`phase_gate_check` `generate_report` `generate_bug_bounty_reports` `save_deliverable` `get_deliverable` `list_deliverables`
 
 ### Source Code Analysis (3)
 `start_code_analysis` `save_code_analysis` `get_code_analysis`
 
-### Session & Browser (2)
-`get_browser_profile` `call_graphql_introspect`
+### Browser (8)
+`browser_analyze` `browser_act` `browser_login` `browser_auto_auth` `browser_screenshot` `browser_crawl` `browser_extract_storage` `mark_browser_verified` `get_browser_profile`
 
-### Networking & HTTP (2)
-`burp_send_request`
-
-### Deliverables (3)
-`save_deliverable` `get_deliverable` `list_deliverables`
+### Networking & GraphQL (2)
+`burp_send_request` `call_graphql_introspect`
 
 ### Task Tree (6)
 `create_task_tree` `add_task_node` `update_task_node` `get_task_tree` `get_subtree` `get_task_summary`
 
-### Knowledge Graph (6)
-`add_graph_node` `add_graph_edge` `query_graph` `find_chains` `get_graph_summary` `get_engagement_summary`
+### Knowledge Graph (5)
+`add_graph_node` `add_graph_edge` `query_graph` `find_chains` `get_graph_summary`
 
-### Git Checkpoint (2)
-`git_checkpoint` `git_rollback`
+### Checkpoint & Git (4)
+`save_checkpoint` `list_checkpoints` `git_checkpoint` `git_rollback`
 
 ### Utility & Output (8)
-`ingest_tool_file` `parse_tool_output` `prioritize_endpoints` `get_priority_queue` `get_audit_log` `compress_phase_context` `list_checkpoints` `list_deliverables`
+`ingest_tool_file` `parse_tool_output` `prioritize_endpoints` `get_priority_queue` `get_audit_log` `compress_phase_context` `detect_prompt_injection` `read_agent_notes` `write_agent_notes`
 
-### State Persistence (2)
-`get_code_analysis` (shared) `resume_engagement` (shared)
+### Agent Reasoning (2)
+`read_agent_notes` `write_agent_notes`
 
 ---
 

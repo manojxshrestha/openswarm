@@ -26,7 +26,7 @@ F --- S --- X --- T
 %% MATRIX MACRO
 
 A1[Agents]:::feature
-A2[118 agents<br/>57 Hunt<br/>18 Pipeline<br/>43 Specialty]:::openswarm
+A2[137 agents<br/>75 Hunt<br/>18 Pipeline<br/>44 Specialty]:::openswarm
 A3[Dynamic sub-agents<br/>Task spawned<br/>Max 5 skills]:::strix
 A4[No agents<br/>Tool execution only]:::tools
 
@@ -92,7 +92,7 @@ K4[None]:::tools
 
 
 L1[MCP Tools]:::feature
-L2[88 tools<br/>Scanner<br/>Browser<br/>Fuzzer<br/>Report engine]:::openswarm
+L2[99 tools<br/>Scanner<br/>Browser<br/>Fuzzer<br/>Report engine]:::openswarm
 L3[23 proxied tools<br/>Caido + Sandbox]:::strix
 L4[80-300+ tools<br/>Tengu 80<br/>Mergen 44<br/>HexStrike 150+]:::tools
 

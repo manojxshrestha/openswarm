@@ -92,7 +92,7 @@ Saves session to `$RECON_BASE/<domain>/auth/cookies.json`. Falls back with `capt
 
 Phase 6 has TWO parts: bash tool scanning + AI agent dispatch. BOTH are mandatory.
 
-1. **Explain**: "Phase 6: Vulnerability hunting — param fuzzing, SQLi, XSS scanners + ALL 57 hunting agents"
+1. **Explain**: "Phase 6: Vulnerability hunting — param fuzzing, SQLi, XSS scanners + ALL 75 hunting agents"
 2. **Show todo**: current progress
 3. **Ask approval**
 4. **Run tools**: `bash $HOME/openswarm/scripts/tools/phase-hunt.sh <domain>`
