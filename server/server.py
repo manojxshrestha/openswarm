@@ -8657,7 +8657,6 @@ AGENT_TO_WSTG: dict[str, list[str]] = {
     "hunt-ldap": ["WSTG-INPV-06"],
     "hunt-misc": [],
     "hunt-llm-ai": ["WSTG-INPV-20"],
-    "hunt-cmdi": ["WSTG-INPV-12"],
     # ── Authentication ──
     "hunt-ato": ["WSTG-ATHN-03", "WSTG-ATHN-04", "WSTG-ATHN-07", "WSTG-IDNT-01", "WSTG-IDNT-02", "WSTG-IDNT-03", "WSTG-IDNT-04", "WSTG-IDNT-05"],
     "hunt-auth-bypass": ["WSTG-ATHN-01", "WSTG-ATHN-02"],
@@ -8732,7 +8731,6 @@ AGENT_TO_SINK: dict[str, list[str]] = {
     "hunt-ssti": ["ssti_template"],
     "hunt-lfi": ["path_traversal"],
     "hunt-rce": ["command_shell"],
-    "hunt-cmdi": ["command_shell"],
     "hunt-ssrf": ["ssrf_url"],
     "hunt-ssrf-cloud": ["ssrf_url"],
     "hunt-xxe": ["path_traversal"],
@@ -8814,7 +8812,6 @@ HUNT_WAF_MAPPING: dict[str, str] = {
     "hunt-ssti": "cloudflare",
     "hunt-lfi": "cloudflare",
     "hunt-rce": "cloudflare",
-    "hunt-cmdi": "cloudflare",
     "hunt-xxe": "cloudflare",
     "hunt-idor": "cloudflare",
     "hunt-oauth": "cloudflare",

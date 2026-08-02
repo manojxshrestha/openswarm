@@ -48,7 +48,7 @@
 | `@hunt-nosqli` | After `param_extract.sh` → params hitting MongoDB/CouchDB/Cassandra. `$where`, `$regex` injections. | API endpoint with JSON body |
 | `@hunt-ssti` | Template injection in Jinja2, Twig, Freemarker. | `gf_ssti.txt` |
 | `@hunt-xxe` | XML endpoints, SOAP APIs, SVG uploads, docx parsing. | Endpoint accepting XML |
-| `@hunt-cmdi` | Command injection in params passed to shell/system. | `gf_cmdi.txt` |
+| `@hunt-rce` | Command/OS injection in params passed to shell/system. | `gf_cmdi.txt` |
 
 ## API & Authentication
 

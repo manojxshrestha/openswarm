@@ -52,7 +52,11 @@ TOOL_REF_RE = re.compile(r"`(\w+)\(\)`")
 
 
 def extract_mcp_tools(server_py_path):
-    """Extract all MCP tool function names from server.py by finding @mcp.tool() + def name(."""
+    """Extract all MCP tool function names from server.py.
+
+    Catches both `@mcp.tool()` decorators AND runtime wrapping calls like
+    `mcp.tool()(browser_act)` so the count matches the server's registered tools.
+    """
     tools = set()
     if not server_py_path.exists():
         print(f"  [WARN] server.py not found at {server_py_path}", file=sys.stderr)
@@ -68,6 +72,11 @@ def extract_mcp_tools(server_py_path):
                 if m:
                     tools.add(m.group(1))
                     break
+        else:
+            # runtime wrapping: mcp.tool()(browser_act)
+            m = re.match(r"^(?:mcp|_original_mcp_tool)\.tool\(\)\((\w+)\)$", stripped)
+            if m:
+                tools.add(m.group(1))
     return tools
 
 

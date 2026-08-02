@@ -48,7 +48,7 @@ dedicated WSTG test — they rely on custom methodology defined in their SKILL.m
 
 | Agent | WSTG ID | Test Title |
 |---|---|---|
-| hunt-cmdi | WSTG-INPV-12 | Testing for Command Injection |
+| hunt-rce | WSTG-INPV-12 | Testing for Command Injection |
 | hunt-crlf | WSTG-INPV-15 | Testing for HTTP Splitting/Smuggling |
 | hunt-file-upload | WSTG-BUSL-08 | Test Upload of Unexpected File Types |
 |  | WSTG-BUSL-09 | Test Upload of Malicious Files |

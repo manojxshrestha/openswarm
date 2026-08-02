@@ -62,7 +62,7 @@ def infer_vuln_class(row: sqlite3.Row) -> str:
         if "ssti" in tool:
             return "hunt-ssti"
         if "cmdi" in tool or "command" in tool:
-            return "hunt-cmdi"
+            return "hunt-rce"
     return "hunt-misc"
 
 
