@@ -561,34 +561,34 @@ The following real, verified bug-bounty / CVE / coordinated-disclosure cases ext
     - Year: 2023 — Mozilla H1 bounty (amount redacted in disclosure)
 
 13. **Starbucks — SQLi extracting the entire enterprise accounting/payroll database** (H1 #531051)
-    - Subclass: full-database exfiltration; highest-upvoted SQLi report ever (793 upvotes)
+    - Subclass: full-database exfiltration; highest-upvoted SQLi report ever
     - Payload: time/error-based blind enumeration (`sqlmap --dbms` custom tamper set) over a legacy endpoint that returned only row-count/status deltas
     - Root cause: legacy intranet-tier endpoints exposed without parameterization; DB user over-privileged (DBA-level read)
     - Impact: accounting, financial, and payroll records for the enterprise — the canonical "SQLi is a data-company-critical" case. Year: 2019.
 
-14. **Valve — SQLi in `report_xml.php` via `countryFilter[]` array param** (H1 #383127) — $25,000
+14. **Valve — SQLi in `report_xml.php` via `countryFilter[]` array param** (H1 #383127)
     - Subclass: PHP array-parameter injection → union-based extraction
     - Payload: `countryFilter[]` delivered as an array whose elements were spliced into an `IN (...)` clause without per-element quoting (`'OR 1=1'`-style element closes the string, rest is SQL)
     - Root cause: the `[]`-suffixed param bypassed scalar sanitization helpers; array values were imploded raw into the query
     - Year: 2018 — biggest single SQLi payout in the dataset; array-vs-scalar type confusion at the sanitizer boundary.
 
-15. **GSA — User-Agent header time-based SQLi on `labs.data.gov/dashboard/datagov/csv_to_json`** (H1 #297478) — 698 upvotes
+15. **GSA — User-Agent header time-based SQLi on `labs.data.gov/dashboard/datagov/csv_to_json`** (H1 #297478)
     - Subclass: header-injection time-based blind (the "first" canonical UA-SQLi)
     - Payload: `User-Agent: ...Chrome/55.0.2883.87'XOR(if(now()=sysdate(),sleep(5*5),0))OR'` — arithmetic delay proves live evaluation
     - Root cause: CSV-to-JSON converter logged the requesting UA into a DB query. Lesson: header-based injection needs no parameter reflection.
     - Year: 2018 — GSA bounty program.
 
-16. **Mail.ru — Time-based SQLi on `city-mobil.ru` taxi platform** (H1 #868436) — $15,000
-    - Subclass: time-based blind across a whole regional platform (siblings: #881901 fleet, $10,000)
+16. **Mail.ru — Time-based SQLi on `city-mobil.ru` taxi platform** (H1 #868436)
+    - Subclass: time-based blind across a whole regional platform (siblings: #881901 fleet)
     - Payload: classic `AND (SELECT N FROM (SELECT(SLEEP(N)))x)` + `0'XOR(if(now()=sysdate(),sleep(N),0))XOR'Z` login-form variants
     - Impact: one shared vulnerable component across many subdomains = systemic bug, not independent issues. Year: 2020.
 
-17. **Razer — SQLi bypassing payment signature validation (`api.easy2pay.co`)** (H1 #894325) — $4,000
+17. **Razer — SQLi bypassing payment signature validation (`api.easy2pay.co`)** (H1 #894325)
     - Subclass: SQLi behind an HMAC/signature gate — the signature checked *inputs*, not the *query*
     - Payload: `TransID` param injected with the valid signature intact; signature validation passed, then the concatenated value hit the DB (`#` comment closes)
     - Lesson: signature/whitelist gates protect the request, not the query builder — always fuzz post-auth-gate params. Year: 2020 (sibling IP-whitelist bypass #894329).
 
-18. **QIWI — SQLi → RCE on `contactws.contact-sys.com`** (H1 #816254) — 475 upvotes
+18. **QIWI — SQLi → RCE on `contactws.contact-sys.com`** (H1 #816254)
     - Subclass: SQLi directly to remote code execution (family: #816086, #816560, #1104111, #1104120 — same ERP, five separate RCE sinks)
     - Payload: stacked-query injection into `TScenObject` action `ScenObjects` param; escalated via MSSQL/Postgres privileged DB user
     - Lesson: ERP/back-office services with stacked-query support and DBA credentials turn SQLi into immediate RCE. Year: 2020.
@@ -598,12 +598,12 @@ The following real, verified bug-bounty / CVE / coordinated-disclosure cases ext
     - Payload: `POST /graphql?embedded_submission_form_uuid=1';SELECT 1;SELECT pg_sleep(30);--'` — the *query-string* param, not the body, fed the resolver's SQL
     - Lesson: audit resolver arg→SQL flows including URL params; platforms themselves ship this bug class. Year: 2019.
 
-20. **Uber — base64-encoded JSON SQLi in email-tracking unsubscribe link** (H1 #150156) — $4,000
+20. **Uber — base64-encoded JSON SQLi in email-tracking unsubscribe link** (H1 #150156)
     - Subclass: encoded-transport injection (Sendcloud `sendcloud_w@...`)
     - Payload: `p=` param was `base64({"user_id":"5755 and sleep(12)=1",...})`; decode → fuzz inner `user_id` → `mid(user(),%d,1)='%c'#` char dump
     - Lesson: always decode-then-fuzz encoded params; the inner JSON keys are the real attack surface. Year: 2016.
 
-21. **GitLab — `MilestonesFinder#order` blind SQLi via `reorder(params[:order])`** (H1 #298176) — $2,000
+21. **GitLab — `MilestonesFinder#order` blind SQLi via `reorder(params[:order])`** (H1 #298176)
     - Subclass: ORM `reorder`/`order_by` injection with a **row-ordering oracle** (no timing, no error)
     - Payload: `?order=(CASE SUBSTR((SELECT email FROM users WHERE username='x'),1,1) WHEN 'a' THEN (CASE id WHEN 429944 THEN 2 ELSE 1 END) ELSE 1 END)` — swapped sort order toggles which row sorts first = covert data channel
     - Root cause: `order` param passed straight to `items.reorder(...)`; Rails orders columns as raw SQL by design. Year: 2018.
