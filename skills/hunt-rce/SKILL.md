@@ -1547,7 +1547,7 @@ Distilled methodology from 209 public HackerOne RCE disclosures. `H1 #ID` refere
 - **H1 #843171** — Electron preload URL filter bypass by monkey-patching `RegExp.prototype.test`.
 - **H1 #943725** — Rocket.Chat `window.open` feature-string injection (`nodeIntegration=true` + UNC preload).
 - **H1 #783877** — Electron BrowserWindow re-open with `nodeIntegration:true` bypasses CSP; `<area>/<map>` tag-blocklist bypass.
-- **H1 #415258** — Brave/Electron privileged-scheme navigation (`chrome://`) + Electron IPC → RCE; DnD `.webloc`/`.desktop`.
+- **H1 #415258** / **H1 #415178** — Brave/Electron privileged-scheme navigation (`chrome://`) + Electron IPC → RCE; vectors: DnD `.webloc`/`.desktop`, bookmark drag + middle/CTRL-click bypass of allowed-navigation.
 - **H1 #963155** — Download-type detector bypass: torrent-type headers with Referer, `.bat` without → executable download.
 - **H1 #470637** / **H1 #1019389** — macOS `.terminal` file lacking `com.apple.quarantine` → 1-click RCE without Gatekeeper prompt.
 - **H1 #1377748** — Evernote Android Content-Disposition filename `../../../lib-1/libjnigraphics.so` → native lib overwrite → code exec.
