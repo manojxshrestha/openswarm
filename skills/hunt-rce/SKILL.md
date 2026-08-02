@@ -1,6 +1,6 @@
 ---
 name: hunt-rce
-description: Hunting skill for rce vulnerabilities. Built from 209 public bug bounty reports. Use when hunting rce on any target.
+description: Hunting skill for rce vulnerabilities. Deserialization RCE (Java WebLogic/JBoss/Liferay/PeopleSoft XMLDecoder and ysoserial gadget chains, .NET ViewState/Telerik/DNN, PHP unserialize GMP/Monolog/Swift, Ruby Marshal Bundler/ActiveStorage/rdoc_options, Python pickle in Django cache), template-engine RCE (Jinja2, Velocity, Smarty {php}, Liquid Drop introspection, Lua/OGNL/SpEL sandbox escapes), command and argument injection (Open3 popen3, git --output= flag injection, GraphicsMagick/ImageMagick -write and MVG/MSL delegates, ImageTragick %pipe%, ExifTool DjVu, curl --engine and MQTT/SFTP, env-var name injection, PHP env-var PHPRC), CMS/framework core injections (Drupal form-API, Struts2 OGNL, Confluence, PrimeFaces EL), file-write webshells (ActiveStorage token forgery, zip-slip, SCORM, cache-path template overwrite), Electron and desktop-client RCE (process_wrap spawn, shell.openExternal, window.open nodeIntegration), known-CVE product chains (php-fpm, Pulse Secure, Log4Shell, Tomcat partial PUT, ingress-nginx path injection, GitHub Actions pull_request_target), and detection/oracle signals (timing probes, error-echo, IPv6 parser differentials, JVM vmoptions persistence). Use when hunting RCE on any target.
 sources: github, hackerone_public
 ---
 
