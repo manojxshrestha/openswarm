@@ -755,6 +755,11 @@ Techniques below are distilled from 200 public H1 XSS disclosures (first-pass). 
 - **Header-reflection: Host and custom headers** — `Who-Platform: test1<script>alert(1)</script>` echoed in 400 `<title>`+`<h1>`; `X-Forwarded-Host: foo"><script src=//attacker/2.js></script><x=".com`. Add Host + custom headers to the UA/Referer header-reflection probes.
 - **`Referer`-derived script load** — page `document.write`s a script path built from `document.referrer`; iframe the target so `document.referrer` = your origin → your `/marketo/common.js` loads (remote-script sink via referrer not param).
 
+### Third-party component / viewer CVEs (seventh-pass)
+
+- **PDF.js viewer XSS (CVE-2018-5158)** — a crafted PDF body executes arbitrary JavaScript in the in-app PDF viewer; fires in Safari/Firefox but NOT Chrome. Distinct from generic PDF parse-preview sinks. Cross-reference third-party viewer versions (PDF.js, etc.) against known XSS CVEs.
+- **Outdated packaged-component sinks** — versioned third-party libs (PDF.js, CKEditor, bootbox `alert(msg)` renders HTML by design, Reveal.js notes postMessage `JSON.parse → notes.innerHTML`, Swiper, marker.js) are sinks independent of the host app's own sanitization. Enumerate client-side lib versions and cross-reference their known XSS CVEs.
+
 ---
 
 ## Common Root Causes
@@ -963,6 +968,8 @@ Test by sending input in a parameter that appears in CSP-related response header
 
 ### SVG Bypass
 SVG uploads bypass script-src because `image/svg+xml` responses may not inherit the page's CSP
+
+- **`<svg><![CDATA[>` opening-construct mXSS breakout** — the SVG CDATA **OPENING** construct `<svg><![CDATA[>` (not just `]]>`-closing) mutates the HTML parser's foreign-content state so a following `<img>` breaks into an attribute/raw context, evading HEY-class email sanitizers on store. Payload: `<svg><![CDATA[><table background="]]><img src=xx:x onerror=alert(2)//"></svg>`. Test both the `<![CDATA[>` prefix-mutation and the `]]>`-closing escape as distinct vectors.
 
 ### Gadget-Based Bypass
 - `<link rel=preload>` or `<meta http-equiv>` gadgets to bypass strict policies
@@ -1489,3 +1496,5 @@ Index of the technique sources referenced above (H1 ID → technique). Citations
 - **H1 #986386** — Wistia `?__proto__.innerHTML=` prototype pollution → `elem.fromObject` gadget XSS; CSP bypass via `*.cloudflare.com` angular.js in srcdoc `ng-csp` iframe.
 - **H1 #993670** — Brave iOS U2F postMessage (no origin check) → `version` param into `evaluateJavaScript` → UXSS on top frame.
 - **H1 #998398** — Swiftype `#__proto__[asd]=alert(1)` deparam-in-hash pollution → `$.each(config.install.hooks, eval)` gadget.
+- **H1 #819863** — PDF.js viewer XSS (CVE-2018-5158): crafted PDF executes JS in in-app viewer, Safari/Firefox only (not Chrome).
+- **H1 #988272** — `<svg><![CDATA[>` opening-construct mXSS breakout (foreign-content state mutation) vs `]]>`-closing escape; HEY email sanitizer evades on store.
