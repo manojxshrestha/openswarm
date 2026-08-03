@@ -316,7 +316,7 @@ An e-commerce platform's partner/reseller portal issued authentication tokens th
 
 ---
 
-## Disclosed Report Citations (Backfill +8 — 2016-2025)
+## Disclosed Report Citations
 
 The following real, verified bug-bounty / coordinated-disclosure cases extend this skill. Spans 4 SAML subclasses, 4 JWT subclasses, 1 legacy-protocol (XMLRPC), and 2 partner-portal cross-domain reuse patterns.
 
@@ -406,7 +406,7 @@ Cross-references for the chain:
 
 ---
 
-## Wider Auth-Bug Class Inventory (Backfill — 200+ H1 reports)
+## Wider Auth-Bug Class Inventory
 
 Beyond SAML/JWT/legacy-protocol, the top auth reports cluster into distinct, high-yield families. These generalize across web, API, mobile, and appliance auth. The single strongest principle: **any response the client trusts to decide `authenticated`/`success` is a forgeable authorization decision.** Treat "stylized success body" as an open authorization until proven otherwise.
 
