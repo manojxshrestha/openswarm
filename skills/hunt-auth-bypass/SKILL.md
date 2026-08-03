@@ -1,6 +1,6 @@
 ---
 name: hunt-auth-bypass
-description: Hunting skill for auth bypass vulnerabilities. Built from 12 public bug bounty reports across SAML XSW / parser-differential (GitHub Enterprise CVE-2025-25291/25292), SAML signature stripping (Uber, Rocket.Chat, samlify CVE-2025-47949), SAML domain enforcement bypass via control characters (HackerOne 2024), partner-portal cross-IdP assertion reuse (Slack), WordPress XMLRPC bypassing SSO (Uber), JWT alg-confusion HS256/RS256 (Jitsi), JWT signature-validation skip (Linktree, Newspack), and token-audience confusion (Argo CD CVE-2023-22482). Use when hunting auth bypass — see the Legacy-Protocol Matrix for branded-UI vs legacy-endpoint patterns.
+description: Built from 220+ public HackerOne reports across the FULL authentication class — not just bypass endpoint hunting but the wider auth bug families: client-trusted auth-gate response forgery (Twitter #770905), NoSQL operator injection in login token handlers (Rocket.Chat #1447619, #3564655), Forgeable non-keyed cookies/tokens (#496326), unauth config-mutators that disable verification (#1047635, addSamlService), reset/OTP token lifecycle+entropy gaps, 2FA/MFA lifecycle bypass, "check that doesn't actually authenticate" primitives (smbclient #148151), params-vs-session identity precedence (#128085), deterministic OTP tokens (#1245762), magic-hash PHP type juggling (#1081986), NoSQL blind reset-token oracle → admin ATO → RCE, and 2FA brute-verification oracles. Plus the 12-report core already here (SAML XSW / JWT alg-confusion / WP XMLRPC Legacy-Protocol). Treat ANY client-trusted success body as forgeable, and cross-check every token/response the UI uses to decide "authenticated".
 sources: github, hackerone_public, github_security_lab, projectdiscovery_research
 ---
 
@@ -406,6 +406,151 @@ Cross-references for the chain:
 
 ---
 
+## Wider Auth-Bug Class Inventory (Backfill — 200+ H1 reports)
+
+Beyond SAML/JWT/legacy-protocol, the top auth reports cluster into distinct, high-yield families. These generalize across web, API, mobile, and appliance auth. The single strongest principle: **any response the client trusts to decide `authenticated`/`success` is a forgeable authorization decision.** Treat "stylized success body" as an open authorization until proven otherwise.
+
+### 1. Client-Trusted Auth-Gate Response Forgery (highest leverage)
+
+The server runs the credential/OTP/verification check but the *authorization decision* is a JSON boolean / `flow_token` / event-code the UI reads from the HTTP response and never re-validates on the final action. Intercept + rewrite the response (or body-inject) to flip the gate.
+
+- **Password/OTP/email-verify re-auth gates** returning a `"status"` boolean that the client honors — flip `false→true`, or forge `{"flow_token":"<client_token>:1","status":"success"}` (Twitter #770905, UPchieve #1406471, Khan Academy #1040373 — backend re-verify added only client-side).
+- **Admin-login status field** — `"status":false→true` unlocks the admin UI with no session (UPS #1490470; contradictory body `{"status":true,"errorMessage":"Username and Password does not match."}` is the smoking gun).
+- **302→login used as the ONLY gate** — rewrite the `302 Found` to `200 OK` on a protected `.aspx`/controller and it serves protected content (DoD #2666323, #2061982 with a client-gated event-code/CAC fallback).
+- **Client-supplied success/flag body** — MTN #1709881: `{"params":{"updates":[{"param":"user",...},{"param":"gateway","value":true,"op":"a"}]}}` flips an auth flag → admin account object.
+- **localStorage key as the gate** — `localStorage.setItem(<key>,"true"); reload`.
+
+**How to hunt:** intercept every step-up gate (password-confirm, OTP, verify-email, admin-login, event-code); replace the `Do Intercept → Response` and flip the boolean. Any success code with a contradictory error message = open.
+
+### 2. NoSQL Operator Injection living in the AUTH handler itself
+
+Unlike data-endpoint NoSQLi, the injection is in the predicate the server uses to *authenticate*. Send a `$`-operator where a scalar token/password is expected.
+
+- **`findOne({...token: <userInput>})` with no string cast** — Meteor `Meteor.users.findOne({'services.loginToken.token': loginToken})`. `{"loginToken":{"$exists":false}}` returns the seed user (`rocket.cat`) → set `x-user-id`/`x-auth-token` → admin (Rocket.Chat #1447619, Critical).
+- **`?access_token[$ne]=null`** in a query param — matches the first stored OAuth token (Rocket.Chat #3564655, ATO).
+- **Blind NoSQL oracle to leak reset/2FA tokens** — pre-auth via `/api/v1/method.callAnon` → `getPasswordPolicy` with `$regex`; post-auth `users.list?query={"$where":"/^P/.test(this.services.password.reset.token)"}` leaks the admin reset token char-by-char → reset admin → create scripted incoming-webhook → RCE (Rocket.Chat #1130751/#1130874).
+
+**How to test:** every auth param (`token`, `loginToken`, `access_token`, `code`, `reset_token`, `session_id`) fed to a Mongo/`findOne` handler — probe `{"$ne":null}`, `{"$regex":".*"}`, `{"$exists":false}`, `{"$gt":""}`.
+
+### 3. Forgeable / Non-Keyed Credentials ("ugly hash ≠ signature")
+
+Auth token/cookie assembled from user-visible, forgeable material with NO server-side HMAC. Salted/hashed visible values ≠ keyed signing.
+
+- **Concat-of-b64-hash "signature" cookie** — `pickup=<b64(fileId)>-<b64(sha512(fileId))>-<b64(secret)>-<b64(sha512(secret))>` with no server key; forge from known file ID + leaked/shared secret, bypassing CAC/lock/delete checks (DoD #478, High).
+- **Bearer-capability URL as the only auth** — `/user/<uuid>/<hash>` works cookie-less in incognito (Uber #134206); decode base64-encoded identity+secret params (`fbcid`) → forge; **non-expiring verify links** survive email/phone removal (Eternal/zomato #124151, LinkedIn #1607406).
+- **Split-parsing that drops a component** — `bot_key.split("-")` → `<id>-` yields `token=nil`; `find_by(id:, bot_token: nil)` matches every user with NULL token (Basecamp #3329309, $2k). Grep `split(` / `token(` parsers that never check the remainder.
+
+### 4. "Verify" Primitive That Doesn't Actually Authenticate
+
+The validation step checks *a wrong thing* — file listing, reachability, config-value — satisfying the gate without real proof of possession.
+
+- **SMB-user check via `smbclient -L` (share LISTING vs AUTH)** — succeeds for any user under Samba `map to guest = bad user`; every username (incl. admin) logs in with any password; non-existent users auto-created (ownCloud #148151).
+- **TLS client-cert not origin-scoped on redirect** — `curl -L --cert/--key` presents the cert to a second HTTPS origin on redirect (mTLS proof-of-possession for attacker origin) (#3749428). Same family: libcurl NTLM/Digest state shared across HTTP/2 multiplexed streams (#3487952).
+
+### 5. Identity Resolved From REQUEST PARAMS, Not the Challenger Session
+
+Multi-step login re-derives identity from request params before the server-side challenge state — attacker fixes the identity, victim's challenge is verified.
+- **GitLab 2FA** — `user[otp_attempt]` + inject `user[login]=victim`; server resolves user via `params[:login]` FIRST, falling back to `session[:otp_user_id]`; OTP verified *against the victim* (GitLab #128085, Critical).
+- **Deterministic OTP/session token** — `POST /SessionCreate` returns the SAME token for a given phone until `/SessionVerify` succeeds; caller + victim hold the same token; whoever hits `/Me` after victim enters code inherits the valid session (Zenly/Geo #1245762).
+
+### 6. Reset / OTP Token Lifecycle & Entropy Gaps
+
+- **Stale tokens survive sensitive account changes** — old password-reset link replayable after an email change (#173483, Phabricator #17474; Weblate #223434 email re-add); 2FA enrollment lost on deactivate/reactivate (H1 #2543342 — password reset + login, NO OTP prompt = ATO if attacker controls email).
+- **Deterministic/predictable tokens** — Python/Rails `md5(uniqid())`-style = timestamp+µs entropy (Revive #26203, brute 10k candidates synced to `Date:` header).
+- **2FA code reuse across lifecycle** — SMS code that *enables* 2FA accepted again as the *login* challenge (Shopify #710047); OTP valid across 3+ windows & **replayable to disable 2FA** (Slack #67660); shared-phone accounts accept each other's codes (Coinbase #67097).
+- **Magic-hash PHP type juggling** — auto-login cookie MD5 == loose-`==` `0e...`==0 bypass (ImpressCMS #1081986).
+
+### 7. Auth State Not Cleared Across Boundaries
+- **cookie/session not revoked on logout** — old Cookie replay post-logout (Automattic #18803, Coursera #162080, Mail.ru #247721); session stored on client disk across uninstall/reinstall (auto-relogon) (Mattermost #1797999, Slack/Rockstar #258117 / #603216); **never rely on logout** — replay every admin-ajax/async GET.
+- **OTP no rate limit on verify/recovery** — brute the 2FA restore/OTP endpoint (Coupon Yield #22889, Grab #202425: 1000→9999 in ~9k requests → swap email → ATO).
+- **Lockout keyed to username only, not IP/device** — valid login from a new IP after mass-failing = attackers can DoS/lockout a partner (Lichess #3160210).
+
+### 8. 403-on-Endpoint ≠ Authorized; Status-Led Authorization
+- **403 to conversion**: the router returns 403 based on path, but a parallel mechanism authorizes the underlying function — encode-path/`..;`/double-encoding. Always re-check whether 403 IS this implementation's access control. But **auth bypass requires: authenticate as another user OR without valid creds OR elevate to privileged role** — paywall-trunk 403→200 on a page with no data is NOT auth bypass.
+
+---
+
+### Auth Bypass Tactical Matrix (response/token/OTP)
+
+| Defense | Bypass | Source |
+|---|---|---|
+| Server verifies password/OTP/email, UI gates on a `status` bool | Response-body rewrite `false→true` / forge `status:"success"` | #770905, #1490470 |
+| 302→login at controller | Rewrite response 302→200; forward | #2666323 |
+| Mongo login token check | `{"$exists":false}` / `{"$ne":null}` on token param | #1447619, #3564655 |
+| `token` in URL / cookie from visible parts | Forge from visible+foreseeable components (no HMAC) | #496326, #134206 |
+| Reset tokens that "expire" | Replay OLD reset link after email/password change | #173483, #17474 |
+| 2FA enforced on login | Reuse activation SMS code, replay code to disable 2FA, code shared across windows | #710047, #67660, #67097 |
+| 2FA by-id + code | Send `{user_id, code}` with no session bound | Helium #810745 |
+| Multi-step login | Inject `user[login]=victim` at OTP step; fix identity via params | #128085 |
+| Auth via `find_by(id, token)` | Trailing-hyphen `nil` token → NULL column match | #3325179 |
+| OTP brute | No rate limit on verify/recovery — brute code space | #202425, #22889 |
+| Cookie logout | Replay captured authenticated GET after logout | #18803 |
+| PHP MD5 loose == compare | `0e…`==0 magic hash in autologin cookie | #1081986 |
+| SAML cert never enforced | Runtime `addSamlService` cert-less → skip validation | #1047635 |
+| Typeahead/admin API | Accesses with **limited auth but return richer data than UI** | Twitter #44980 |
+
+---
+
+### Payloads
+
+```bash
+# NoSQL auth bypass (Mongo-backed login / session token)
+POST /api/v1/login
+{"user":"admin","password":{"$ne":null}}          # or $exists:false on session token
+
+# access_token with Mongo operator (query param)
+GET /api/...?access_token[$ne]=null
+
+# NoSQL blind reset-token oracle (post-auth)
+users.list?query={"$where":"/^P/.test(this.services.password.reset.token)"}
+
+# Client-trusted success response (Burp response re-write)
+HTTP/1.1 200 OK                     # was 401/302
+{"status":"true", ...}              # flip false→true; keep the client's flow_token up to ":"
+
+# Register cert-less SAML provider to disable signature checks (Rocket)
+Meteor.call("addSamlService", "Default_cert")    # verifier early-returns when cert falsy
+
+# Magic-hash autologin cookie (PHP loose compare)
+Cookie: autologin_uname=admin; autologin_pass=<timestamp>:0e<...>
+
+# 2FA replay to disable (reuse the same SMS code used at login)
+POST /u/set   {"method":"sms","phone":"+62-own","password":"<any>"}   # no re-auth verified
+
+# Iterate OTP brute — 3-digit verify envelope
+for c in {0000..9999}; do curl -s -XPUT -d "profileActivationCode=$c" ... ; done
+
+# NoSQL -> reset-token oracle -> admin ATO (full chain reference)
+# getPasswordPolicy `$regex` pre-auth; users.list `$where` post-auth; reset admin pass;
+# then create scripted incoming-webhook -> RCE.
+```
+
+---
+
+## Attack Surface Signals — check these FIRST on any target
+
+1. **Login/detokenize/verify endpoints duplicating auth**: `/api/*/login`, `/method.callAnon`, Firebase/Meteor `Meteor.call`, `/saml/callback`, `/oauth/callback`, `/otp/*`, `/scauth/*`.
+2. **Settings / verify / re-auth screens** — password-confirm, 2FA, add/change email/phone, disable-2FA, API-token, OAuth-link.
+3. **Recovery/account-reference surfaces** — forgot-password, verify-email, link, deactivate/restore, unlinkable/disavow, `subscription/…` settings. Serve every status-code/recovery branch to find the missing server re-verify.
+4. **`/admin/*.json` / typeahead** — returns richer data than UI, auth often weaker (Twitter #44980, $560).
+5. **Second/companion surfaces** — staging hosts, `*-sso.*`, `partner/portal`, access-portals. The session-timeout/2FA enforcement set differs (AWS VDP #2800 — timeout honored in console but NOT access-portal).
+6. **OTT/session/bootstrap token endpoints** — `*Session*`, `*AccessTokenIfc*`, `/gettoken`, `/Me`, auth-state probes that issue or reveal sessions anonymously.
+
+---
+
+## Verify gate
+
+Before confirming exploitability, in headed browser:
+```bash
+# Forge a client-trusted auth gate
+openswarm-browser "Intercept the password-confirm request, rewrite the JSON success option for step-up gate, confirm UI advances to authenticated feature and action performs"
+
+# Prove identity resolution from params (GitLab-style 2FA)
+openswarm-browser "At the OTP step resubmit an injected `user[login]=victim` and verify server-side it resolves the victim"
+```
+
+---
+
 ## 403 / Forbidden Bypass Techniques
 
 When an endpoint returns 403, try these bypass techniques:
@@ -528,7 +673,9 @@ This gate prevents false positives, hallucinated impact, and non-reproducible fi
 ## Related Skills & Chains
 
 - **`hunt-idor`** — Auth bypass without object-level access is half a finding; pair them. Chain primitive: legacy `/v1/users/{id}` route missing both auth middleware AND ownership check = unauthenticated cross-tenant data read via direct ID substitution → full PII dump from "I am nobody" starting position.
-- **`hunt-ato`** — Auth-bypass primitives feed the ATO funnel. Chain primitive: XMLRPC native-cred acceptance + no rate limit on `wp.getUsersBlogs` → credential-stuff with breach corpus from `hunt-misc` recon → `system.multicall` batches 1000 cred pairs per request → one valid pair = ATO bypassing the SSO + MFA the UI enforces.
+- **`hunt-ato`** — Auth-bypass primitives feed the ATO funnel. Chain primitive: XMLRPC native-cred acceptance + no rate limit on `wp.getUsersBlogs` → credential-stuff with breach corpus from `hunt-misc` recon → `system.multicall` batches 1000 cred pairs per request → one valid pair = ATO bypassing the SSO + MFA the UI enforces. Also the destination of the client-trusted response-forgery ATO chains (#770905) and the NoSQL reset-token → admin-A lead above.
+- **`hunt-nosqli`** — The NoSQL-operator-in-auth-handler class here interoperates with data-endpoint NoSQLi. Chain primitive: `{"$exists":false}` on a login token param → authenticate as seed/admin user, then reuse the `$where` blind oracle to read any field.
+- **`hunt-otp-flooding`** / **`hunt-mfa-bypass`** — The 2FA/OTP lifecycle + brute sections here (§6) overlap their focused pages; use them for the dedicated rate/send-forwarding analysis, this skill for which gates to counter-verify.
 - **`hunt-sharepoint`** — The SP equivalent of the WordPress XMLRPC pattern lives here. Chain primitive: `/_vti_bin/Authentication.asmx` anonymous reachable + native Forms-auth credential accepted + zero rate limit = unlimited credential brute-force endpoint bypassing custom-branded `customlogin.aspx` protections → FedAuth cookie → full SharePoint farm access.
 - **`security-arsenal`** — Pull the JWT-attack payloads section (alg=none, kid path-traversal, JWK injection, RS256→HS256 key confusion) when JWT validation is the auth wall; pull the SAML signature-stripping section when the SP accepts unsigned assertions.
 - **`triage-validation`** — Run the Pre-Severity Gate before claiming Critical on an "auth bypass" that only enumerates usernames or only reveals a 401-vs-403 differential. Username enumeration alone without lockout-amplification is consistently N/A or Informational on H1.
