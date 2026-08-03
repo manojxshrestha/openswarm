@@ -1141,51 +1141,6 @@ Cross-references:
 
 ---
 
-## Validation Subagent
-
-Before logging a finding, spawn a dedicated subagent to independently confirm exploitability:
-
-1. Pass all evidence (URL, parameters, request/response, payload) to the subagent.
-2. The subagent must independently reproduce the PoC — not just restate the hypothesis.
-3. **Always use headed browser for real browser validation** — curl/Burp confirmation is insufficient for XSS. The headed browser navigates a real browser (Chrome/Firefox) to the vulnerable URL and checks whether JavaScript actually executes. This catches:
-   - XSS that only fires in a browser (not via curl) due to DOM clobbering, service worker interception, or JavaScript-rendered content.
-   - Payloads that curl shows as reflected but are HTML-encoded or sanitized in-browser.
-   - mXSS mutations that only occur during browser re-parsing.
-4. If blind/OOB is required, the subagent must start an interactsh listener and demonstrate out-of-band callback before the finding is logged.
-5. Only after validation succeeds, capture evidence (browser screenshot if applicable), assign severity, and log the finding.
-
-### HTML Injection on Password Reset Pages
-
-HTML injection on password reset functionality can be chained to phishing or credential theft.
-
-**Detection:** Find password reset forms that reflect user input (email, username) without proper encoding.
-
-**Test:**
-```html
-# In the email/username field on password reset page:
-test@test.com<script>alert(1)</script>
-test@test.com<img src=x onerror=alert(1)>
-```
-
-If the input is reflected unescaped in the response (success page, email template preview, or error message), HTML injection is possible.
-
-**Impact:** While not full XSS (no script execution in victim's browser context on the target domain), it can be used for:
-- Phishing: Inject a fake login form on the "reset email sent" page
-- Credential harvesting: Redirect victim to attacker-controlled page via meta refresh
-- UI manipulation: Hide security warnings, change button text
-
-
-This gate prevents false positives, hallucinated impact, and non-reproducible findings from entering the report.
-
-## Related Skills & Chains
-
-- **`hunt-cache-poison`** — Reflected XSS becomes stored-equivalent at CDN scale when the vulnerable parameter is unkeyed. Chain primitive: `X-Forwarded-Host: attacker.com` poisons a cached response whose `<script src=...>` now points at attacker.com → every CDN-edge visitor executes attacker JS without any per-victim interaction.
-- **`hunt-csrf`** — XSS on origin auto-defeats SameSite=Lax and same-origin checks for state-changing endpoints. Chain primitive: stored XSS in profile bio → fetch(`/settings/email`, {method:'POST', body:'email=attacker@evil'}) executes with victim's cookies and origin → silent email takeover → password reset → full ATO without the victim ever leaving the page.
-- **`hunt-http-smuggling`** — Smuggling delivers an XSS payload into the response queue of the NEXT victim's request, even on endpoints that sanitize their own inputs. Chain primitive: smuggle a request whose response (carrying attacker HTML) is served as the body of the next legitimate user's GET / → reflected XSS at every visitor without any URL parameter visible in their address bar.
-- **`security-arsenal`** — Reach for the XSS payload bank (SVG+style, math+style mXSS, CSP-bypass JSONP gadgets, HTML5 event handlers WAFs miss) before hand-crafting payloads; also the always-rejected list to confirm self-XSS / alert-only PoCs are not submittable.
-- **`triage-validation`** — Run the Pre-Severity Gate before claiming Critical on stored XSS that only fires in the attacker's own session, or before claiming reflected XSS where the canary appears HTML-encoded (`&lt;`) in the response body — those are the two most common downgrade-to-N/A traps.
-
----
 ## Disclosed Report Citations
 
 The following real, verified bug-bounty XSS disclosures extend this skill. Each entry preserves the report's sink, subclass, payload, root cause, and year so a hunter can match the vector to the precise defense gap.
@@ -3031,3 +2986,49 @@ The following real, verified bug-bounty XSS disclosures extend this skill. Each 
     - Payload: `<svg><![CDATA[>` opening-construct mXSS breakout (foreign-content state mutation) vs `]]>`-closing escape; HEY email sanitizer evades on store.
     - Root cause: filter/sanitizer gap: the payload defeats the listed check and is echoed unencoded
     - Year: 2020
+   
+## Validation Subagent
+
+Before logging a finding, spawn a dedicated subagent to independently confirm exploitability:
+
+1. Pass all evidence (URL, parameters, request/response, payload) to the subagent.
+2. The subagent must independently reproduce the PoC — not just restate the hypothesis.
+3. **Always use headed browser for real browser validation** — curl/Burp confirmation is insufficient for XSS. The headed browser navigates a real browser (Chrome/Firefox) to the vulnerable URL and checks whether JavaScript actually executes. This catches:
+   - XSS that only fires in a browser (not via curl) due to DOM clobbering, service worker interception, or JavaScript-rendered content.
+   - Payloads that curl shows as reflected but are HTML-encoded or sanitized in-browser.
+   - mXSS mutations that only occur during browser re-parsing.
+4. If blind/OOB is required, the subagent must start an interactsh listener and demonstrate out-of-band callback before the finding is logged.
+5. Only after validation succeeds, capture evidence (browser screenshot if applicable), assign severity, and log the finding.
+
+### HTML Injection on Password Reset Pages
+
+HTML injection on password reset functionality can be chained to phishing or credential theft.
+
+**Detection:** Find password reset forms that reflect user input (email, username) without proper encoding.
+
+**Test:**
+```html
+# In the email/username field on password reset page:
+test@test.com<script>alert(1)</script>
+test@test.com<img src=x onerror=alert(1)>
+```
+
+If the input is reflected unescaped in the response (success page, email template preview, or error message), HTML injection is possible.
+
+**Impact:** While not full XSS (no script execution in victim's browser context on the target domain), it can be used for:
+- Phishing: Inject a fake login form on the "reset email sent" page
+- Credential harvesting: Redirect victim to attacker-controlled page via meta refresh
+- UI manipulation: Hide security warnings, change button text
+
+
+This gate prevents false positives, hallucinated impact, and non-reproducible findings from entering the report.
+
+## Related Skills & Chains
+
+- **`hunt-cache-poison`** — Reflected XSS becomes stored-equivalent at CDN scale when the vulnerable parameter is unkeyed. Chain primitive: `X-Forwarded-Host: attacker.com` poisons a cached response whose `<script src=...>` now points at attacker.com → every CDN-edge visitor executes attacker JS without any per-victim interaction.
+- **`hunt-csrf`** — XSS on origin auto-defeats SameSite=Lax and same-origin checks for state-changing endpoints. Chain primitive: stored XSS in profile bio → fetch(`/settings/email`, {method:'POST', body:'email=attacker@evil'}) executes with victim's cookies and origin → silent email takeover → password reset → full ATO without the victim ever leaving the page.
+- **`hunt-http-smuggling`** — Smuggling delivers an XSS payload into the response queue of the NEXT victim's request, even on endpoints that sanitize their own inputs. Chain primitive: smuggle a request whose response (carrying attacker HTML) is served as the body of the next legitimate user's GET / → reflected XSS at every visitor without any URL parameter visible in their address bar.
+- **`security-arsenal`** — Reach for the XSS payload bank (SVG+style, math+style mXSS, CSP-bypass JSONP gadgets, HTML5 event handlers WAFs miss) before hand-crafting payloads; also the always-rejected list to confirm self-XSS / alert-only PoCs are not submittable.
+- **`triage-validation`** — Run the Pre-Severity Gate before claiming Critical on stored XSS that only fires in the attacker's own session, or before claiming reflected XSS where the canary appears HTML-encoded (`&lt;`) in the response body — those are the two most common downgrade-to-N/A traps.
+
+---
