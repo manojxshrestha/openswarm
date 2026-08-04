@@ -765,12 +765,54 @@ Distilled from 96 publicly-disclosed H1 clickjacking reports. Citations are `H1 
 - **#971234** — cas.acronis.com account deactivation via clickjacking.
 - **#998555** — Acronis geoapi internal admin AJAX + Inspectlet session recording exfiltration.
 
+
+### Basic covered reports
+- **#1039805** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#1176104** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#1185949** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#1188639** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#1195209** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#119828** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#1198907** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#1199904** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#1206138** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#1212595** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#123782** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#1245972** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#1294767** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#129650** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#1301113** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#1331485** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#13550** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#137152** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#1400405** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#14494** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#14631** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#146948** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#154963** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#1574017** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#163646** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#163753** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#163888** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#165542** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#168358** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#17315** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#17664** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#179839** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#197115** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#198622** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#200419** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#21110** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#222762** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#223391** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#228295** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#658011** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#661768** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+- **#662155** — Basic clickjacking (missing X-Frame-Options / CSP frame-ancestors). Covered by Phase 1 / Common Root Causes.
+
 **Not distilled (no actionable technique)**
 - **#3791168** — empty report template, no payload/endpoint to distill.
 - **#381129** — Slack `[::]` rebinding derivative, no new dialect.
-
-**Coverage — additional corpus reports (technique already distilled above; cited for completeness, H1 #ID only):**
-#1039805, #1149144, #1171403, #1176104, #1185949, #1188639, #1195209, #119828, #1198907, #1199904, #1206138, #1212595, #1221942, #123782, #1245972, #1274695, #1294767, #129650, #1301113, #1331485, #13550, #137152, #1400405, #14494, #14631, #146948, #154963, #1574017, #163646, #163753, #163888, #165542, #168358, #17315, #17664, #179839, #197115, #198622, #200419, #201848, #204198, #21110, #214087, #222762, #223391, #225555, #227837, #228295, #230581, #244967, #258283, #264125, #267075, #267189, #270454, #272387, #27594, #289246, #2964441, #299009, #305128, #318295, #3287060, #337219, #338569, #347782, #355859, #388254, #405342, #463695, #591432, #6370, #639682, #643274, #658011, #658217, #661768, #662155, #688546, #710996, #712376, #728004, #737625, #765355, #783191, #7862, #7924, #832593, #85624, #892289, #921709, #947690, #953579, #965141, #971234, #998555
 
 ---
 
