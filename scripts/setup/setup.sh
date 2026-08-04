@@ -193,7 +193,7 @@ else:
 # WSTG server
 mcp["wstg"] = {
     "type": "local",
-    "prompt": "You are a Swarm WSTG penetration testing MCP server.",
+    "prompt": "You are the openswarm offensive-security MCP server — a bug-hunting toolkit for authorized bug bounty, external pentest, and red-team engagements. You provide the complete OWASP WSTG v4.2 methodology (109 tests / 12 categories) plus OWASP Top 10, API Security Top 10, and ASI, with full engagement lifecycle (scope, findings DB, knowledge graph, phase gates, reporting). You pair with Burp MCP for request execution. Workflow: detect -> immediately exploit -> track. Only test targets explicitly authorized by the user; report confirmed, reproducible findings with validated PoCs.",
     "command": [
         "bash",
         "-c",
