@@ -6975,17 +6975,20 @@ def _extract_curl_body(stdout: str, cmd: str) -> str:
     """Strip HTTP response headers from curl -i/--include output.
 
     When -i is used, curl dumps headers + body to stdout.  The body starts
-    after the first blank line (CRLF-CRLF) that separates headers from body.
-    When -i is not present stdout is already body-only.
+    after the first blank line that separates headers from body.  Line endings
+    vary (CRLF-CRLF or LF-LF depending on server/curl), so split on whichever
+    blank-line separator appears first.  When -i is not present stdout is
+    already body-only.
     """
     if "curl" not in cmd:
         return stdout
     if "-i" not in cmd and "--include" not in cmd:
         return stdout
-    idx = stdout.find("\r\n\r\n")
-    if idx == -1:
-        return stdout
-    return stdout[idx + 4 :]
+    for sep in ("\r\n\r\n", "\n\n"):
+        idx = stdout.find(sep)
+        if idx != -1:
+            return stdout[idx + len(sep) :]
+    return stdout
 
 
 def _run_curl(cmd: str) -> dict:
