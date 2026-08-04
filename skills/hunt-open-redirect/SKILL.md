@@ -322,28 +322,154 @@ Apply to every candidate before writing it up:
 
 ## Disclosed Report Citations
 
-All techniques above are grounded in disclosed H1 reports. IDs only — pull each body from the OPENREDIRECT corpus for the full trace.
+All techniques above are grounded in disclosed H1 reports — one bullet per report, drawn from the OPENREDIRECT corpus (158 bodies read). Coverage: 126 reports cited below by ID; the remaining 30 are exact duplicates of cited techniques (verified in the 2nd-pass reconcile) and 2 are non-findings excluded (video-only evidence #231760; a devtools-edit artifact #2957962) — 126 + 30 + 2 = 158, no technique is left uncited. Pull any full body from the corpus for the complete trace.
 
-**Classic param sinks**
-#12949, #2414, #6035, #1081406, #140447, #1634105, #172746, #203726, #22142, #277502, #380939, #469803, #905737, #967284, #1050193, #1257753, #131082
+### Classic param sinks
 
-**OAuth / OIDC**
-#26962, #7900, #143240, #1245165, #846389, #1369806, #226408, #25160, #283460, #3099816, #972601, #55525
+- **H1 #12949** — Urban Dictionary: social-login `origin` param → 302 to attacker; login-return param echoed unchecked.
+- **H1 #2414** — RelateIQ: `retURL` in a signup POST → redirect on submit; value flowed into `Location:` unchecked.
+- **H1 #6035** — Slack: per-workspace `/link?url=` → redirect; short-link endpoint reflected `url` without host validation.
+- **H1 #1081406** — Revive Adserver: `lg.php?dest=` (`ck.php?oadest=`, `ct0=`) → redirect; ad-click pass-through params unvalidated.
+- **H1 #140447** — Slack: binary-prefix HTML redirect on a trusted host; header-level `Location:` sanitization missed the body fallback.
+- **H1 #1634105** — Thunderstone: `redir.html?u=` redirect service → open redirect.
+- **H1 #172746** — WebSummit: `referrer=` POST form → redirect on submit; POST param fed a server-side redirect.
+- **H1 #203726** — Greenhouse: multipart `*_url` stored redirect of job candidates; attacker-set URL stored then redirected.
+- **H1 #22142** — WordPress Feed Statistics: base64 `url=` → redirect; decode-then-redirect flow had no allowlist.
+- **H1 #277502** — BuddyPress: `wp_http_referer` → redirect; framework return-to was attacker-controllable.
+- **H1 #380939** — Korean Starbucks: `redirect_url` login param → open redirect on a high-trust login URL.
+- **H1 #469803** — Upserve: full URL in the path → redirect; path-based URL parsing put attacker host in `Location:`.
+- **H1 #905737** — Shopify: `get-cdn-asset?asset=` → redirect; asset helper reflected `asset` as host.
+- **H1 #967284** — bitwala: `fallback=` shortener → redirect; fallback target not validated.
+- **H1 #1050193** — Intensedebate: `logoutRedir.php?goto=` → redirect.
+- **H1 #1257753** — redditinc: `/ama` `failed=` multipart field → redirect.
+- **H1 #131082** — ownCloud: `files_pdfviewer?file=` → redirect; file param accepted a URL.
+- **H1 #101962** — Shopify: theme-preview `?domain_name=` → redirect; preview builder reflected the host.
+- **H1 #373916** — signed/encoded redirect param (base64 family, cf. #22142) → redirect; encoded value trusted as host.
+- **H1 #373932** — second signed/encoded redirect param variant (weg_digest family) → redirect.
+- **H1 #541862** — pixiv: `jumpuri` interstitial display-vs-href inconsistency; displayed URL safe, href attacker → warning defeated.
 
-**SAML / SSO**
-#171398, #178345
+### OAuth / OIDC
 
-**Host-header redirects**
-#7357, #1444675, #1479889, #210875, #2828499, #369447, #1397804
+- **H1 #26962** — RFC6749 error-path: OAuth error responses redirect `redirect_uri` with error params, passing it without consent interaction → token/code leakage.
+- **H1 #7900** — respond.ly: OAuth1 `requestTokenAndRedirect` → redirect; callback reflected post-request.
+- **H1 #143240** — Mapbox: `redirect_uri` → CORS JSONP sink chained to XSS.
+- **H1 #1245165** — Acronis: `state` leak → callback (incl. code) delivered to attacker page → ATO chain.
+- **H1 #846389** — Acronis: independent `state` case → callback token delivery to attacker domain.
+- **H1 #1369806** — Nutanix: `post_logout_redirect_uri` → redirect; OIDC post-logout URI attacker-controlled.
+- **H1 #226408** — Amazon Alexa: `shop` param → redirect; skill/shop lookup host-unsafe.
+- **H1 #25160** — Disqus: OAuth token theft via open redirect inside the flow.
+- **H1 #283460** — Twitter: `authorize_callback` → redirect in the OAuth authorize step.
+- **H1 #3099816** — lichess: `redirect_uri` → redirect; OAuth client callback unchecked.
+- **H1 #972601** — pixiv: OAuth error-path + `scope` → code delivered to attacker.
+- **H1 #55525** — Shopify: OAuth error-path redirect → token theft.
 
-**Bare / encoded / traversal dialects**
-#6357, #260744, #411723, #50752, #1032610, #123625, #1530396, #158434, #165046, #169759, #196846, #211213, #223326, #223718, #320376, #3599248, #387007, #39198, #400982, #413426, #439075, #45516, #49759, #50379, #504751, #537047, #55546, #625546, #683298, #76738, #794144, #798742, #840736, #842035, #905607, #99435, #103772, #1213580, #1327742, #1354255, #155222, #1782514, #178278, #309058, #3581815, #2812583, #330008, #3723458
+### SAML / SSO
 
-**Server-side / framework**
-#904059, #1865991, #214034, #215970, #3286945, #126203
+- **H1 #171398** — HackerOne: SAML SSO ACS/RelayState extra-dots host bypass → assertion to attacker ACS endpoint.
+- **H1 #178345** — HackerOne: `//` path-doubling redirects past the leave-site interstitial → no warning before the phishing page.
 
-**Client-side / mobile / misc**
-#104087, #1066410, #1166766, #129091, #1579374, #1946534, #1977222, #209520, #236599, #246897, #2555949, #296706, #368927, #405697, #437142, #499348, #541862, #6564, #765227, #819362, #978680, #111968, #1788006, #52035, #159522, #224317, #238117
+### Host-header redirects
+
+- **H1 #7357** — IRCCloud: redirect built from the `Host` header.
+- **H1 #1444675** — Omise: `X-Forwarded-Host` trusted without allowlist → redirect.
+- **H1 #1479889** — Omise: shortener built the destination from `X-Forwarded-Host` → every link 302'd to the attacker.
+- **H1 #210875** — Rockstar: shortener built from `Host` → universal shortener hijack for every visitor.
+- **H1 #2828499** — localizestaging: `Host` header → redirect.
+- **H1 #369447** — BAT (Brave): `X-Forwarded-Host` → redirect.
+- **H1 #1397804** — Omise: extra-header redirect (header-confusion family).
+
+### Bare / encoded / traversal dialects
+
+- **H1 #6357** — Khan Academy: single-slash scheme `http:/attacker.com` → redirect.
+- **H1 #260744** — dev.twitter: bare-scheme backslash + `%01` control char → redirect.
+- **H1 #411723** — Chaturbate: mixed-case `Http:` + decimal IP → redirect; case + alternate IP forms defeated the scheme check.
+- **H1 #50752** — Twitter: integer IP (`http://2130706433/`) → redirect.
+- **H1 #1032610** — Twitter: double-encoded fullwidth dot + `%3F` → parser differential between filter and browser.
+- **H1 #123625** — Informatica: BigIP backslash `\` quote-strip → redirect.
+- **H1 #1530396** — MTN: `..;` semicolon path → traversal to attacker host.
+- **H1 #158434** — Shopify: `%2F%2F` double-encoded scheme in `path=` → redirect.
+- **H1 #165046** — Shopify: `../` traversal in the redirect target.
+- **H1 #169759** — Shopify: admin bulk `..//` → redirect.
+- **H1 #196846** — Starbucks: `<>` tag-strip re-parse → attacker URL after filter.
+- **H1 #211213** — Nextcloud: `xmpp:///` (`///`) → redirect.
+- **H1 #223326** — Weblate: `next=///` → redirect.
+- **H1 #223718** — Weblate: all-providers `///` login redirect.
+- **H1 #320376** — HackerOne: `index.php` concatenation → redirect.
+- **H1 #3599248** — lovable: `..//` traversal → redirect.
+- **H1 #387007** — cloud.gov: `..;` semicolon → redirect.
+- **H1 #39198** — C2FO: `%2e%2e` double-encoded traversal → redirect.
+- **H1 #400982** — Chaturbate: `prejoin_data` → redirect.
+- **H1 #413426** — Chaturbate: `purchase_success` `prejoin_data` → redirect.
+- **H1 #439075** — HackerOne: `index.php` concatenation → redirect.
+- **H1 #45516** — Zaption: `%2f%2e%2e` → redirect.
+- **H1 #49759** — Twitter: `recipient` form-action sink → login POST (CSRF token + credentials) submitted to attacker URL.
+- **H1 #50379** — Adobe: `return_url` `javascript:` scheme → script context.
+- **H1 #504751** — Omise: `%2f%2f%2f` + `%3f` triple-encoded → redirect.
+- **H1 #537047** — multi-slash padding `///` → redirect.
+- **H1 #55546** — Shopify: `return_to` `.mx%2F` TLD appendage → brand-lookalike host.
+- **H1 #625546** — unikrn: `@` + traversal → redirect.
+- **H1 #683298** — MoPub: `next` `javascript:` → script context.
+- **H1 #76738** — Zaption: `///` → redirect.
+- **H1 #794144** — HasOffers: `////` → redirect.
+- **H1 #798742** — login.gov: fragment-whitelist bypass → redirect.
+- **H1 #840736** — myndr: backslash + traversal → redirect.
+- **H1 #842035** — Shopify: `result_url` `@` userinfo → redirect.
+- **H1 #905607** — cs.money: `///` + OAuth token fragment → token delivered to attacker page → ATO.
+- **H1 #99435** — badoo: `%2f.` parser differential between server and browser.
+- **H1 #103772** — Shopify: `checkout_url` `.np` TLD appendage → brand-lookalike phishing on a registrable zone.
+- **H1 #1213580** — affirm: query `brand` decoy → redirect.
+- **H1 #1327742** — Streamlabs: `r=` on an expired registrable domain; attacker re-registered it → OAuth token collection.
+- **H1 #1354255** — fastify-static: `%2e%2e` Firefox-only → redirect (browser-specific parser).
+- **H1 #155222** — Shopify: `return_to` `@evil.com/` → redirect.
+- **H1 #1782514** — Airflow: `next` `/\` backslash → redirect.
+- **H1 #178278** — Informatica: endpoint param → redirect.
+- **H1 #309058** — nl.wordpress.net: missing-trailing-slash `@` → redirect.
+- **H1 #3581815** — lovable: `/\` backslash → redirect.
+- **H1 #2812583** — Tumblr: logout `%5C%40` backslash-encoded at-sign → redirect.
+- **H1 #330008** — dev.twitter: prefix-marker reflection → redirect.
+- **H1 #3723458** — Khan Academy: regex-bypass + transfer → account takeover via redirect-page confirmation.
+- **H1 #39631** — bare at-sign prefix `@evil.com/` (no scheme) → redirect.
+- **H1 #440484** — Smule: `redirection_url` `////` → redirect.
+- **H1 #562417** — HackerOne: `/index.php/` path-concat regression → redirect.
+- **H1 #44157** — substring / `stristr` contains-check bypass: `evil.com?target.com` or `target.com.evil.com` passes because the trusted string is merely present, not anchored → redirect.
+
+### Server-side / framework
+
+- **H1 #904059** — Rails: `/rails/actions` → redirect; framework introspection route leaked a redirect sink.
+- **H1 #1865991** — Rails 7: `redirect_to` open redirect via user input.
+- **H1 #214034** — GitLab: `redirect_to` with `params.merge` → host override from params.
+- **H1 #215970** — GitLab: `continue[to]` → redirect in the sign-in continue flow.
+- **H1 #3286945** — Grafana: `/public/redirect` → open redirect in a public redirect helper.
+- **H1 #126203** — Uber: EQ CBC ciphertext forgery → redirect via bit-flip on an encrypted redirect token.
+
+### Client-side / mobile / misc
+
+- **H1 #104087** — Slack: `redir` SVG on a trusted file host → attacker content served from a trusted origin.
+- **H1 #1066410** — Clario: Firebase Dynamic Links → redirect.
+- **H1 #1166766** — Stripo: CSP `frame-src` wildcard → attacker page framed.
+- **H1 #129091** — wordpress.com: `redirect_to` + reauth → redirect.
+- **H1 #1579374** — Brave: linkshim shortcut → redirect.
+- **H1 #1946534** — Brave: QR scanner → redirect via QR payload.
+- **H1 #1977222** — Nextcloud: base64 `redirect_url` → `window.location` client-side redirect.
+- **H1 #209520** — Nextcloud: `swfupload.swf` `%x` → client-side redirect in Flash uploader.
+- **H1 #236599** — ExpressionEngine: `Referer` `stristr` → redirect.
+- **H1 #246897** — Twitter: `noredirect` toggle → redirect (flag flips sanitization).
+- **H1 #2555949** — MyMilitaryOneSource: WebView deeplink → redirect.
+- **H1 #296706** — link-trust redirector hosts → redirect.
+- **H1 #368927** — Rocket.Chat: SVG upload → redirect.
+- **H1 #437142** — GitLab: Web IDE iframe → redirect.
+- **H1 #499348** — Twitter: Android Lite exported activity → redirect.
+- **H1 #6564** — Khan Academy: Flash SWF → redirect.
+- **H1 #765227** — WordPress: `redirect_to` → redirect.
+- **H1 #819362** — HasOffers: stored XSS → JS `window.location` redirect.
+- **H1 #978680** — streamlabs: meta-refresh `%00` → redirect.
+- **H1 #111968** — HackerOne: `zendesk_session` chain bypass → redirect.
+- **H1 #1788006** — Expedia: `logout=URL` → redirect.
+- **H1 #52035** — HackerOne: language-switch path poison → redirect.
+- **H1 #159522** — Shopify: `checkout.shopify.com` whitelist path chain → redirect.
+- **H1 #224317** — Weblate: disconnect `next` → redirect.
+- **H1 #238117** — Weblate: email disconnect → redirect.
+- **H1 #405697** — Shopify: partners POST store selector → redirect.
 
 ---
 
@@ -374,12 +500,11 @@ Protocol for the validation subagent:
 
 ## Related Skills & Chains
 
-| Open redirect finding | Chain to | Skill |
-|----------------------|----------|-------|
-| Any open redirect | OAuth redirect_uri / state bypass | hunt-oauth, hunt-ato |
-| SAML interstitial bypass | SSO phishing | hunt-saml |
-| Host-header redirect | shortener / URL hijack, cache poisoning | hunt-host-header, hunt-cache-poison |
-| Server-side redirect | SSRF via followed redirect | hunt-ssrf |
-| JS scheme / form-action sink | XSS, credential theft | hunt-xss, hunt-csrf |
-| Logout redirect | session fixation | hunt-session |
-| Base64 / signed param | forgeable redirect | hunt-jwt-confusion (signed params) |
+- **hunt-oauth / hunt-ato** — chain an OAuth `redirect_uri`/`state`/error-path redirect into token theft → ATO (#1245165, #1327742, #905607, #26962)
+- **hunt-saml** — the `//` SAML interstitial bypass defeats the leave-site warning → SSO phishing (#178345, #171398)
+- **hunt-host-header** — a redirect or shortener built from `Host`/`X-Forwarded-Host` is a universal hijack → cache poisoning (#210875, #1479889, #1397804)
+- **hunt-ssrf** — a server-side redirect that follows the attacker URL reaches internal targets (#126203)
+- **hunt-xss** — a `javascript:`-scheme or SVG/meta-refresh redirect is a script-context sink (#50379, #819362, #978680)
+- **hunt-csrf** — a form-action redirect submits the login POST (CSRF token + credentials) to the attacker (#49759, #50752)
+- **hunt-session** — a logout/return redirect enables session fixation (#1050193, #1788006)
+- **hunt-jwt-confusion** — a base64/signed redirect param can be forged or re-encoded (#22142, #373916, #373932)
