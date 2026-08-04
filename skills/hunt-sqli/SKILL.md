@@ -789,28 +789,6 @@ The following real, verified bug-bounty / CVE / coordinated-disclosure cases ext
     - Payload: `model.getAll(["ckey","cvalue from test where 1=0 union all select 0,'sqli','sqli'#"])` (fields.join splice); `{name: () => "-1 or firstName=0x..."}` (TypeORM ≤0.2.14 invokes function-valued params unescaped); `'Oranges","0",...")'+',(123,"Oranges",...)'.repeat(10)+'#'` (multi-row INSERT VALUES continuation / ballot-stuffing)
     - Lesson: JS ORMs have more escape surface than object keys — function-callback params, column-list joins, and VALUES continuations all short-circuit. Year: 2018.
 
-**Coverage — additional corpus reports (technique already distilled above; cited for completeness, H1 #ID only):**
-
-*Canonical login-form time-based blind (`0'XOR(...)XOR'Z` / `'+(select*from(select(sleep(N)))a)+'` / subquery-wrapper)* — #1015406, #1018621, #1069531, #1069561, #1102591, #1224660, #1250293, #1262757, #1436751, #144359, #1627970, #186367, #198292, #23014, #232378, #2597543, #269279, #269347, #2958619, #3006666, #348047, #360539, #419017, #484801, #489483, #491191, #507222, #577612, #59664, #648346, #723044, #761304, #761382, #771215, #865436, #876800, #924855, #3078856, #3127198, #313037, #319458, #374748, #2312334, #1627995, #1034625.
-
-*Referer/User-Agent/header-persisted sink (Acronis `?alert=`/`log`, GDPR/mail, logging)* — #1018621, #1039315, #1109311, #1390331, #1489744, #179920, #1893800, #211988, #277380, #310280, #374027, #384397, #381758, #3127152, #3127562, #433792, #838855, #115304.
-
-*Encoded/transported param (intensedebate JSON `data.params.acctid`, XML, base64)* — #1042746, #1044698, #1046084, #1069561, #1130721, #1250293, #1626198, #1626226, #2051931, #3257171, #962889.
-
-*ORDER BY / pagination / sort-direction (`.limit`, `reorder`, OFFSET row-shift)* — #1015406, #1109311, #1125752, #117073, #1878584, #2737595, #2759243, #311244, #319465, #3234050, #447742, #674838, #692326, #761304, #923020, #865436, #310031.
-
-*Framework escaping / WP plugin gaps (`$wpdb->prepare`, `sanitize_text_field`, addslashes-backtick)* — #1081145, #131047, #1628408, #1723896, #2020429, #2588426, #2599826, #2633959, #28449, #28450, #3198980, #374748, #390879, #447742, #31756, #3395221, #38778.
-
-*DWR / .asmx / ASP.NET / classic ASP charsets* — #117073, #433792, #488795, #519631, #59664, #648346, #761382.
-
-*Oracle (APEX/quote-parity/WebCenter `MSI_*`/extractvalue/updatexml)* — #674838, #692326, #447742, #519631, #962889, #1489744.
-
-*NoSQLi / ORM-raw-error (P2010/XPATH signature, JsonField)* — #1626226, #3292573, #3335709, #3417967, #3006666.
-
-*Path-segment / numeric-id sinks (bare sleep-append, boolean row-presence, OCSP)* — #1046084, #2051931, #3234050, #1125752, #2588426.
-
-*(non-finding / advisory-opaque, no migratable payload)* — #131047 (filter-check only), #28449/#28450 (Rails advisory dup, no payload), #269347 (informational).
-
 ---
 
 ## Validation Subagent

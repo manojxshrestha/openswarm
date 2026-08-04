@@ -1603,32 +1603,6 @@ Distilled methodology from 209 public HackerOne RCE disclosures. `H1 #ID` refere
 - **H1 #820146** — PHPUnit `eval-stdin.php` shipped in webroot → `php://stdin` RCE.
 - **H1 #809012** — Node eval-sandbox (notevil) escape via `Object.getOwnPropertyDescriptors(fn.__proto__).constructor` → `process.mainModule.constructor._load`.
 
-### Coverage — additional corpus reports (technique already distilled above; cited for completeness, H1 #ID only)
-
-*Java deserialization / gadget (WebLogic/XMLDecoder/Jackson/gadget-chain)* — #329399, #329400, #98559, #1248040, #1327769, #1400238, #1429014, #1442644, #181321 match the deserialization & JS-ORM sections; #329399/#329400 are PeopleSoft deser duplicates of #329376; #98559 (pre-2016 Jenkins FoxGlove listener) added above.
-
-*Command injection – third-party npm wrapper modules (root cause #3)* — #701183, #703412, #703415, #718241, #728040, #728047, #730111, #730121, #73567, #768322, #772448, #781664, #825729, #84374, #861744, #874924, #878420, #885031, #899964, #900179, #902739, #913695, #946409, #972220, #973245 (npm git-promise/gity/bunyan/arpping/imagickal/blamer family; scriptlet/default shell sinks).
-
-*Pulse Secure CVE-2019-11510 / 2018-xxxxx (pre-auth traversal + LMDB creds + 2FA-bypass → admin RCE)* — #671749, #671857, #678496, #695005, #696276 (five duplicates of #591295).
-
-*Cisco SX80 / appliance default credentials → admin console RCE* — #684070, #684758 (duplicates, family #591295/default-creds surface).
-
-*Webshell / arbitrary-file-write → exec (upload, COPY PROGRAM, config)* — #768322, #84374, #900179, #899964, #168485, #194564, #206227 (map to file-write → RCE patterns and Chain 3).
-
-*Headless-Chromium / Electron client RCE* — #899964 (Rocket.Chat Electron), #1168765 already cited.
-
-*XXE → RCE / file-read first-half (Chain 6)* — #55431 (HL7 C-CDA clinical XML importer) added above; XXE gadget escalations map to `hunt-xxe`.
-
-*SQLi / command-injection-adjacent first-halves* — #358049 (Simplenote process_wrap rehash), #403417 (Ghostscript `%!PS %pipe%`), #653125 (GitLab `ref_name=--output=`), #660565 (jsreport execModulePath+SSRF) — all map to existing sections.
-
-*Webhook / SSRF → internal exec* — #104010, #1164452, #1249456, #125980, #126652, #139879, #1427589, #181879, #2083771, #224198, #322935 (map to SSRF→internal-exec chains and Chain 1).
-
-*Client-app / Electron file-open → exec* — #301458 (malicious page edited in WordPress Desktop App → RCE, Electron file-open sink).
-
-*Memory-corruption-only client/parser RCEs — EXCLUDED by policy (skill omits memory-corruption writeups)* — #351014 (CS:GO .bsp parser), #3679660 (mruby VM UAF), #470520 (Steam A2S_PLAYER overflow), #477073 (libzmq wire crash), #505173 (CS 1.6 `_detail.txt`), #513154 (CS 1.6 WeaponList VTable), #807772 (CS:GO net-message OOB). These are game/desktop client binary + protocol-parser classes; kept out per the skill's stated policy.
-
-*Interpreters protected by design / no migratable exploit (non-findings)* — #218342 (interpreter-by-design, not a bug), #2905013 (empty body).
-
 ---
 
 ## Validation Subagent
