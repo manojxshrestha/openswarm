@@ -12,6 +12,12 @@ Business logic vulnerabilities pay highest in platforms where financial transact
 - **Marketplace & gig economy apps** (Airbnb, Uber) — identity/verification bypass enabling fraud or unsafe interactions
 - **SaaS with tiered access** (Mozilla Monitor) — bypassing verification to unlock monitoring features without entitlement
 - **High-traffic consumer apps** (Snapchat, Yelp) — rate-limit bypass enabling spam, enumeration, or abuse at scale
+- **Caching/CDN layers** — cache-key poisoning via path traversal (`/../` in product URLs), URL-rewrite header injection (`x-rewrite-url`, `x-original-url`) on static assets
+- **Admin import/export features** — zip-extraction RCE via leftover extracted files, zip-slip in admin uploads
+- **OAuth/error pages** — credential/token reflection in error responses, redirect-control-char injection
+- **Desktop app UIs** — Electron/Chrome apps with CDP remote debugging, runtime hooking
+- **Mobile subdomains** — `m.*`, `mobile.*` endpoints with distinct iframe behavior
+- **Mobile apps** — runtime hooking (Frida/Cycript/Snoop-it), biometric step-skip via deep links
 
 Asset types that pay: checkout flows, subscription endpoints, callback/verification systems, webhook handlers, employee/internal portals exposed to the internet, and any endpoint that trusts client-supplied data to make authorization decisions.
 
@@ -30,6 +36,13 @@ Asset types that pay: checkout flows, subscription endpoints, callback/verificat
 - `/reset`, `/lostpassword`, `/verify`, `/onboard`, `/claim`, `/recover` — recovery/onboarding/listing-claim flows
 - `/reports/<id>/resolve`, `/tickets/<id>/duplicate`, `/review`, `/report` — state-change / moderation endpoints
 - `/seats`, `/plan`, `/license`, `/subscription`, `/promote`, `/transfer`, `/vault` — entitlement & ledger mutation endpoints
+- **Admin import/export** — `/admin/import`, `/admin/export`, `/admin/channels/import` (zip extraction RCE)
+- **OAuth/error pages** — `/oauth/authorize`, `/oauth/callback`, `/login/error` (credential reflection)
+- **Cache/CDN endpoints** — static assets accepting `x-rewrite-url`, `x-original-url`, `x-forwarded-url` headers
+- **Mobile subdomains** — `m.target.com`, `mobile.target.com` (distinct viewport/touch/CSP)
+- **Desktop app endpoints** — CDP remote debugging ports, custom URI schemes (`myapp://`)
+- **Protocol handlers** — `file://`, `Alt-Svc`, WebSocket upgrade endpoints
+- **Admin AJAX** — internal AJAX endpoints leaking geo/IP/data
 
 **Response/header signals:**
 - `Set-Cookie` with unvalidated session state tied to cart or order data
@@ -39,6 +52,14 @@ Asset types that pay: checkout flows, subscription endpoints, callback/verificat
 - `200 OK` on subscription/verification endpoints with no CAPTCHA or token
 - Reset/redirect `Location` built from `Host` / `X-Forwarded-Host` — host-header reset poisoning
 - A cookie-setter endpoint returning its own `Set-Cookie` for an auth cookie name (HttpOnly bypass lever)
+- `Alt-Svc` header with attribute scope leakage (`persist=1`, `ma=2592000` leaking across entries)
+- `x-rewrite-url`, `x-original-url`, `x-forwarded-url` on static assets — cache poisoning vectors
+- `X-Frame-Options: ALLOW-FROM` (deprecated, Chrome ignores)
+- Long-lived `remember-me` cookies (>1 year) on high-value apps
+- Missing `Cache-Control` on authenticated pages (post-logout cache exposure)
+- `Content-Security-Policy: (missing frame-ancestors)` — clickjacking surface
+- Weak `remember-me` token entropy, no password history enforcement on reset
+- `X-CSRF-TOKEN: Undefined` header accepted (header presence only validation)
 
 **JS patterns:**
 - Hardcoded internal URLs in frontend bundles (`/employee/`, `/staff/`, `/internal/`)
@@ -48,6 +69,16 @@ Asset types that pay: checkout flows, subscription endpoints, callback/verificat
 - DOM `data-upgrade="true"` / `data-<feature>` attributes toggling paywalls; `isPremium`/`blocked` booleans gating features
 - `Math.random()` used to build a multipart/form-data boundary — security-relevant randomness
 - `Math.ceil()`/`Math.floor()` applied asymmetrically to units vs their price (rounding-divergence bug)
+- `Math.random()` used as multipart/form-data boundary — predictable RNG enabling boundary prediction
+- `html2canvas` + `history.length` polling for credential harvesting + navigation detection
+- `navigator.clipboard.writeText()` for XSS payload delivery via clipboard
+- `history.pushState` Referer manipulation for custom header bypass
+- `pointer-events: none` + `opacity` overlays for multi-click chains
+- `sandbox="allow-top-navigation allow-same-origin allow-scripts"` framebuster bypass
+- `html2canvas` + `history.length` polling + `onbeforeunload` for credential harvesting
+- `navigator.clipboard.writeText()` for XSS payload delivery via clipboard
+- `history.pushState` Referer manipulation for custom header bypass
+- `pointer-events: none` + `opacity` overlays for multi-click chains
 
 **Tech stack signals:**
 - Shopify storefronts with draft/unpublished channel pages
@@ -57,6 +88,19 @@ Asset types that pay: checkout flows, subscription endpoints, callback/verificat
 - LDAP/AD/Listserv/reputation systems with per-state award credit (state-machine replay targets)
 - License/seat portals that merge repeated purchases (buy-cheaper-license-to-extend-expiry)
 - Backup/recovery, license-key, and export/import engines that authorize at scheduling time, not execution time
+- **Caching layers with URL-rewrite header support** — `x-rewrite-url`, `x-original-url` on static assets
+- **Caching layers with double-embed paths** — `/a/ID/embed/embed` bypassing X-Frame-Options
+- **Admin import/export with zip extraction** — leftover extracted files in web-accessible paths
+- **OAuth/error pages** reflecting tokens/credentials in error responses
+- **Desktop app CDP/remote debugging** — Electron/Chrome apps with `--remote-debugging-port`
+- **Mobile subdomains** (`m.*`, `mobile.*`) with distinct iframe behavior
+- **Alt-Svc / HTTP/3 logic** — attribute scope leakage (`persist=1`, `ma=2592000` leaking across entries)
+- **Digest auth parsing** — OWS after comma, escaped quotes in quoted values
+- **WebSocket control-frame prioritization** — PONG starvation behind data frames
+- **Proxy env var truncation** — overlong scheme truncates `*_proxy` env var name
+- **Alt-Svc attribute scope leakage** — `persist=1`, `ma=2592000` leaking across entries
+- **WebSocket control-frame prioritization** — PONG queued behind data frames
+- **Proxy env var truncation** — overlong scheme truncates `*_proxy` env var name
 
 ---
 
@@ -83,6 +127,56 @@ Asset types that pay: checkout flows, subscription endpoints, callback/verificat
 10. **Audit authorization-metadata enforcement, not just endpoints.** For every role-restricted action, test EVERY HTTP method against the same path (only the advertised verb is ACL'd — PATCH/PUT/OPTIONS often bypass). Test whether an object's "negative shape" (e.g. a project in a *user* namespace, not a group) makes an authz guard `return unless <boundary>` skip itself. Re-verify the authorization is re-checked at execution time (import/export/transform), not only at scheduling time.
 
 11. **Check for normalization-mismatch equality guards.** For any business rule that compares a raw string (e.g. `if (username==admin && group==admin)`) against a DB/lookup that normalizes, append trailing whitespace / `%20` / `\t` / `%00` / unicode spaces to see if the guard and the enforcement diverge (e.g. strip the default admin from the group).
+
+12. **Test cache/CDN poisoning via URL-rewrite headers.** On static asset endpoints (JS, CSS, images), test `x-rewrite-url`, `x-original-url`, `x-forwarded-url` headers to inject internal paths or force HTTP method override (GET→POST). Test double-embed paths (`/a/ID/embed/embed`) to bypass X-Frame-Options. Test cache-key poisoning via path traversal in product URLs (`/dp/VICTIM/../ATTACKER`).
+
+13. **Test admin import/export features for zip-slip and leftover artifacts.** Upload malicious zip to admin import endpoints; check if extracted files persist in web-accessible temp directories. Test zip-slip via `../../../` paths in zip entries.
+
+14. **Test OAuth/error pages for credential reflection and redirect control-char injection.** Frame OAuth error pages to exfiltrate reflected tokens/credentials. Inject control characters (`%08` backspace, `%01-%0c`, `%0e-%1f`) into redirect URLs to strip `Location` headers and inject `javascript:` links.
+
+15. **Test desktop app CDP/remote debugging endpoints.** Scan for open Chrome DevTools Protocol ports (`--remote-debugging-port`) on Electron/Chrome apps. Test JS port scanning + clickjacking to trigger file downloads into config directories.
+
+15. **Test mobile subdomains (`m.*`, `mobile.*`) with UA switcher.** Test framing behavior, CSP, and X-Frame-Options on mobile subdomains with UA spoofing.
+
+17. **Test OAuth/error pages for credential reflection and redirect control-char injection.** Frame OAuth error pages to exfiltrate reflected tokens/credentials. Inject control characters (`%08` backspace, `%01-%0c`, `%0e-%1f`) into redirect URLs to strip `Location` headers and inject `javascript:` links.
+
+18. **Test Desktop app CDP/remote debugging endpoints.** Scan for open Chrome DevTools Protocol ports (`--remote-debugging-port`) on Electron/Chrome apps. Test JS port scanning + clickjacking to trigger file downloads into config directories.
+
+19. **Test 10-year `remember-me` tokens and weak temporary passwords.** Check for persistent remember-me cookies (>1 year) on high-value apps. Test password reset for weak temporary passwords (alphanumeric-only, no history enforcement).
+
+20. **Test Alt-Svc/HTTP/3 attribute scope leakage.** Send `Alt-Svc: h3="<VICTIM_IP>:12345", h2=":443"; ma=2592000; persist=1` and check if `persist=1`/`ma=` attributes leak from `h2` to `h3` entry.
+
+21. **Test Digest auth OWS/escape parsing.** Send headers with OWS after comma and escaped quotes (`realm="My \"Cool\" Realm"`) to trigger parsing regression.
+
+22. **Test WebSocket PONG starvation.** Stream large data while server sends frequent PINGs; check if PONG is queued behind data frames causing starvation.
+
+21. **Test Proxy env var truncation via overlong scheme.** Use custom scheme >12 chars (`extremelylongprotocolname://`) to truncate `*_proxy` env var name in curl-based clients.
+
+22. **Test SFTP resume TOCTOU via symlink swap.** Use SFTP resume (`-C -`) with attacker-controlled symlink swap in the STAT→OPEN window.
+
+22. **Test Digest auth OWS/escape parsing.** Send headers with OWS after comma (` nonce=...`) and escaped quotes (`realm="My \"Cool\" Realm"`) to trigger parsing regression.
+
+23. **Test WebSocket PONG starvation.** Stream large data while server sends frequent PINGs; check if PONG is queued behind data frames causing starvation.
+
+24. **Test Proxy env var truncation via overlong scheme.** Use custom scheme >12 chars (`extremelylongprotocolname://`) to truncate `*_proxy` env var name in curl-based clients.
+
+25. **Test SFTP resume TOCTOU via symlink swap.** Use SFTP resume (`-C -`) with attacker-controlled symlink swap in the STAT→OPEN window.
+
+25. **Test Digest auth OWS/escape parsing.** Send headers with OWS after comma (` nonce=...`) and escaped quotes (`realm="My \"Cool\" Realm"`) to trigger parsing regression.
+
+26. **Test WebSocket PONG starvation.** Stream large data while server sends frequent PINGs; check if PONG is queued behind data frames causing starvation.
+
+27. **Test Proxy env var truncation via overlong scheme.** Use custom scheme >12 chars (`extremelylongprotocolname://`) to truncate `*_proxy` env var name in curl-based clients.
+
+28. **Test SFTP resume TOCTOU via symlink swap.** Use SFTP resume (`-C -`) with attacker-controlled symlink swap in the STAT→OPEN window.
+
+29. **Test Digest auth OWS/escape parsing.** Send headers with OWS after comma (` nonce=...`) and escaped quotes (`realm="My \"Cool\" Realm"`) to trigger parsing regression.
+
+30. **Test WebSocket PONG starvation.** Stream large data while server sends frequent PINGs; check if PONG is queued behind data frames causing starvation.
+
+31. **Test Proxy env var truncation via overlong scheme.** Use custom scheme >12 chars (`extremelylongprotocolname://`) to truncate `*_proxy` env var name in curl-based clients.
+
+32. **Test SFTP resume TOCTOU via symlink swap.** Use SFTP resume (`-C -`) with attacker-controlled symlink swap in the STAT→OPEN window.
 
 ---
 
@@ -469,6 +563,192 @@ The following real HackerOne disclosures back this skill. Citations are `H1 #ID`
 46. **2FA-required program gate enforced at creation, not collaborator-admit** (H1 #2571981) — account B (no 2FA) accepts an invite to a 2FA-gated report and reads it; the gate is re-checked at the receiving/viewing side. → verification-entitlement at the invitation boundary.
 47. **Rocket.Chat — oEmbed redirect-follow SSRF** (H1 #3383079) — initial URL filtered for local IPs, but the redirect destination is never re-validated; a shortened URL reaches internal hosts / AWS IMDS. → business-feature SSRF (redirect-recheck gap).
 48. **BuddyPress — author edit persists after role revocation** (H1 #833782) — after an admin revokes the author role, the author's open session retains edit/trash/add ability on emails (broken privilege revocation). → authorization re-validation against live role.
+
+49. **Cache poisoning via URL-rewrite headers** (H1 #1581454) — `x-rewrite-url`/`x-original-url` headers on static assets force internal POST requests, bypassing Cloudflare WAF. → cache-poisoning via URL-rewrite headers.
+
+50. **Multibyte string handling mismatch in security paths** (H1 #181315) — `strlen()`/`substr()` instead of binary-safe functions in CSRF/session/MIME/path handling. → multibyte string handling mismatch in auth/session paths.
+
+51. **Cache-key poisoning via path traversal in product URLs** (H1 #1848940) — `/dp/VICTIM/../ATTACKER` path traversal in product ID poisons cache key via normalization mismatch. → cache-key poisoning via path traversal.
+
+52. **Control character injection in redirect_to strips Location header** (H1 #1955370) — `%08` backspace control char strips `Location` header, enables clickable `javascript:` XSS. → control-char redirect header stripping.
+
+53. **Response-body manipulation to bypass auth gates** (H1 #2061982) — Response manipulation flips `verified: false` → `true` to bypass registration/auth gates. → response-body auth-state tampering.
+
+54. **Cache-key poisoning via `/../` path traversal in product URLs** (H1 #1848940) — `/dp/VICTIM/../ATTACKER` path traversal in product ID poisons cache key. → cache-key poisoning via path traversal.
+
+55. **Control-char injection in redirect_to strips Location header** (H1 #1955370) — `%08` backspace control char strips `Location` header, enables clickable `javascript:` XSS. → control-char redirect header stripping.
+
+56. **Response-body manipulation to bypass auth gates** (H1 #2061982) — Response manipulation flips `verified: false` → `true` to bypass registration/auth gates. → response-body auth-state tampering.
+
+57. **Cache poisoning via `x-rewrite-url`/`x-original-url` headers** (H1 #1581454) — `x-rewrite-url`/`x-original-url` headers on static assets trigger internal POST and bypass WAF. → cache poisoning via URL-rewrite headers.
+
+58. **Multibyte string handling mismatch in auth/session paths** (H1 #181315) — `strlen()`/`substr()` vs binary-safe in CSRF/session/MIME/path handling. → multibyte string handling mismatch in auth/session paths.
+
+59. **Admin zip-import RCE via leftover extracted files** (H1 #236607) — ExpressionEngine admin channel import leaves extracted .php files in web-accessible cache dir. → admin import/export trust boundaries.
+
+59. **Password policy silent fail-open** (H1 #255708) — Password complexity rule "must contain numbers/symbols" not enforced; letters-only accepted. → auth policy enforcement verification.
+
+60. **Sitemap.xml import XXE in audit tool** (H1 #312543) — SEO/audit tool fetches/parses external sitemap XML with DTDs → XXE file read. → SEO/audit tool XML import surface.
+
+61. **Proxy env var truncation via overlong scheme** (H1 #3473182) — Scheme >12 chars truncates `*_proxy` env var name (`extremelylongprotocolname` → `extremelylongsc_proxy`). → proxy env var truncation via overlong scheme.
+
+62. **Alt-Svc attribute scope leakage → persistent UDP amplification** (H1 #3483902) — `h2` entry attributes (`persist=1`, `ma=`) leak to `h3` entry → persistent QUIC route caching. → Alt-Svc attribute scope leakage.
+
+63. **SFTP resume TOCTOU via symlink swap** (H1 #3432833) — SFTP resume (`-C -`) STAT→OPEN window; attacker swaps target with symlink to sensitive file. → SFTP resume TOCTOU via symlink swap.
+
+64. **Digest auth OWS/escape parsing regression** (H1 #3473384) — OWS after comma not skipped; escaped quotes in quoted values not handled. → digest auth parsing regression.
+
+65. **WebSocket PONG starvation behind data frames** (H1 #3480039) — `ws_enc_add_cntrl` queues PONG behind data per RFC 6455 violation. → WebSocket control-frame prioritization.
+
+64. **Timing attack on HMAC verification** (H1 #240958) — Byte-by-byte `==` comparison in `verify_access_token()` allows forging HMAC. → timing oracle on crypto verification.
+
+65. **Admin zip-import RCE via leftover extracted files** (H1 #236607) — ExpressionEngine admin channel import leaves .php files in web-accessible cache dir → RCE. → admin import/export trust boundaries.
+
+66. **Sitemap.xml import XXE in audit tool** (H1 #312543) — SEO/audit tool fetches/parses external sitemap XML with DTDs → XXE file read. → SEO/audit tool XML import surface.
+
+67. **Password policy silent fail-open** (H1 #255708) — Password complexity rule not enforced; letters-only accepted. → auth policy enforcement verification.
+
+68. **Auth-page HTML injection on password reset** (H1 #286667) — Shopify password reset page reflects email field HTML (`<h1 style="color:blue;">`). → auth flow input reflection.
+
+68. **Business attribute editing endpoints** (H1 #227837) — Yelp `/biz_attribute` edits business info (name, email, address, hours). → business profile editing surface.
+
+69. **Multibyte string handling mismatch in auth/session/MIMESSAGE/session/MIME parsing** (H1 #181315) — `strlen()`/`substr()` vs binary-safe in CSRF/session/MIME/path handling. → multibyte string handling mismatch in auth/session paths.
+
+70. **Forbidden/debug pages (403) framable without framing headers** (H1 #225555) — `debug.weblate.org` returns 403 but lacks XFO/CSP → framable. → forbidden/debug page framing.
+
+71. **Business attribute editing endpoints** (H1 #227837) — Yelp `/biz_attribute` edits business info (name, email, address, hours). → business profile editing surface.
+
+71. **Partial SAMEORIGIN deployment gaps** (H1 #214087 / #227837) — SAMEORIGIN on some pages but not all (bookmarking, event mgmt, review editing). → partial protection bypass.
+
+72. **Forbidden/debug pages framable without headers** (H1 #225555) — 403 pages framable, header check alone insufficient. → forbidden/debug page framing.
+
+73. **Mobile subdomain clickjacking surface** (H1 #21110) — `m.mavenlink.com` endpoints framable; mobile UA required. → mobile subdomain surface.
+
+73. **Mobile subdomain clickjacking surface** (H1 #21110) — `m.mavenlink.com` endpoints framable; mobile UA required. → mobile subdomain surface.
+
+74. **SAML email-param open redirect + login CSRF chain** (H1 #171398) — SSO-SAML login flow lacks CSRF state binding AND allows open redirect via email param. → SAML email-param open redirect + login CSRF chain.
+
+75. **Drupal `form_build_id`/`form_id` confusion** (H1 #17312) — Framework form tokens ≠ CSRF tokens; developers mistake them for CSRF protection. → Drupal form token confusion.
+
+76. **Desktop URI scheme handler clickjacking** (H1 #1741430) — `nc://` deeplink handler concatenates user token into URL path without encoding → path traversal + param injection. → desktop URI scheme handler clickjacking.
+
+77. **Cookie-stored CSRF token anti-pattern** (H1 #177508) — Server stores CSRF token in cookie (`Set-Cookie: csrf_token=xyz`); cookie revelation reveals CSRF tokens. → cookie-stored CSRF token anti-pattern.
+
+77. **Cookie-stored CSRF token anti-pattern** (H1 #177508) — Server stores CSRF token in cookie; cookie revelation reveals CSRF tokens. → cookie-stored CSRF token anti-pattern.
+
+78. **GET-based integration auth mode toggle via `<img>`** (H1 #177508) — Integration management endpoints accept GET for state change (`no_auth_mode=1`). → integration management endpoint GET CSRF.
+
+79. **Multipart/form-data CSRF with token omission** (H1 #177472) — Remove `authenticity_token` field entirely from multipart form → request succeeds. → token omitted entirely bypass.
+
+80. **Reverse login CSRF (forcing victim INTO attacker's account)** (H1 #1124540) — `history.pushState` strips Referer → POST attacker credentials to `/about/` → victim logged into attacker account. → reverse login CSRF.
+
+81. **OAuth initiation endpoint CSRF** (H1 #170552) — `GET /auth/slack?redirect_uri=attacker.com` no CSRF protection. → OAuth initiation endpoint CSRF.
+
+82. **Empty Authorization header bypassing CSRF middleware** (H1 #2041007) — `Authorization: ` (empty) header bypasses middleware. → empty auth header bypass.
+
+83. **Desktop client URI scheme handler clickjacking** (H1 #1741430) — `nc://` deeplink handler concatenates user token into URL path without encoding → path traversal + param injection. → desktop URI scheme handler clickjacking.
+
+84. **Cookie-stored CSRF token anti-pattern** (H1 #177508) — Server stores CSRF token in cookie; cookie revelation reveals CSRF tokens. → cookie-stored CSRF token anti-pattern.
+
+85. **GET-based integration auth mode toggle via `<img>`** (H1 #177508) — Integration management endpoints accept GET for state change (`no_auth_mode=1`). → integration management endpoint GET CSRF.
+
+86. **Multipart/form-data CSRF with token omission** (H1 #177472) — Remove `authenticity_token` field entirely from multipart form → request succeeds. → token omitted entirely bypass.
+
+87. **Reverse login CSRF (forcing victim INTO attacker's account)** (H1 #1124540) — `history.pushState` strips Referer → POST attacker credentials → victim logged into attacker account. → reverse login CSRF.
+
+88. **OAuth initiation endpoint CSRF** (H1 #170552) — `GET /auth/slack?redirect_uri=attacker.com` no CSRF protection. → OAuth initiation endpoint CSRF.
+
+89. **Empty Authorization header bypassing CSRF middleware** (H1 #2041007) — `Authorization: ` (empty) header bypasses middleware. → empty auth header bypass.
+
+90. **Basic clickjacking on blockchain.com** (H1 #230581) — Missing X-Frame-Options on blockchain.com. → basic clickjacking.
+
+91. **Authenticated page clickjacking on wakatime.com** (H1 #244967) — Missing X-Frame-Options on authenticated dashboard. → authenticated page clickjacking.
+
+92. **mercantile.wordpress.org basic clickjacking** (H1 #258283) — Missing X-Frame-Options. → basic clickjacking.
+
+93. **mercantile.wordpress.org multiple endpoints despite SAMEORIGIN on front page** (H1 #264125) — Multiple vulnerable endpoints despite SAMEORIGIN on front page. → per-endpoint SAMEORIGIN testing.
+
+94. **WordPress subdomain basic clickjacking** (H1 #267075) — WordPress subdomain clickjacking via missing X-Frame-Options. → subdomain clickjacking.
+
+95. **gratipay.com parameterized endpoint clickjacking** (H1 #267189) — Parameterized endpoint (`/on/npm/...`) clickjacking via GET. → parameterized endpoint clickjacking.
+
+96. **app.legalrobot.com sandbox="allow-scripts allow-forms" bypass** (H1 #270454) — `sandbox="allow-scripts allow-forms"` iframe bypasses framebuster. → sandbox framebuster bypass.
+
+97. **django.aspen.io basic clickjacking** (H1 #272387) — Django app basic clickjacking (missing X-Frame-Options). → Django app clickjacking.
+
+98. **glasswire.com basic clickjacking** (H1 #27594) — Missing X-Frame-Options on glasswire.com. → basic clickjacking.
+
+99. **semrush.com `<frameset>`/`<frame>` instead of iframe** (H1 #289246) — Uses `<frameset>`/`<frame>`; CSP frame-ancestors as mitigation. → frameset/frame clickjacking.
+
+99. **topechelon.com CSS positioning PoC** (H1 #2964441) — Detailed CSS positioning PoC (opacity, z-index, absolute positioning). → advanced CSS positioning clickjacking.
+
+100. **sso.semrush.com SSO login page clickjacking** (H1 #299009) — SSO login page clickjacking via missing X-Frame-Options. → SSO login clickjacking.
+
+101. **yelp.com profile/follow/compliment endpoints** (H1 #305128) — Multiple sensitive action endpoints with custom messages; CSRF token bypass via clickjacking. → yelp social actions clickjacking.
+
+102. **geo.semrush.com SSO login page clickjacking** (H1 #318295) — SSO login page clickjacking via missing X-Frame-Options. → SSO login clickjacking.
+
+103. **DoubleClickjacking** (H1 #3287060) — wakatime.com cross-window double-click via popup bypasses XFO/CSP. → DoubleClickjacking.
+
+104. **IE-only frameset bypasses CSP frame-ancestors** (H1 #337219) — zomato.com uses `<frameset>`/`<frame>`; CSP frame-ancestors bypassed in IE only. → IE frameset CSP bypass.
+
+105. **Multi-click (3+) chain with `pointer-events:none`** (H1 #338569) — Multi-click chain with `pointer-events:none` precise overlay. → multi-click pointer-events:none chain.
+
+106. **portal.nextcloud.com sandbox bypass** (H1 #347782) — `sandbox="allow-modals allow-scripts allow-forms allow-popups allow-same-origin"` bypass. → sandbox attribute bypass.
+
+107. **yelp.com reservation page clickjacking** (H1 #355859) — Reservation page clickjacking → email/phone disclosure + unauthorized reservations. → reservation page clickjacking.
+
+108. **WordPress editor role iframe CSRF nonce regeneration** (H1 #388254) — WordPress editor role injects iframe to `/wp-admin/profile.php`; same-origin iframe loads fresh `_wpnonce` → CSRF bypass. → iframe CSRF nonce regeneration.
+
+109. **Keystroke hijacking via invisible iframe overlay** (H1 #405342) — Invisible iframe overlay on input fields hijacks keystrokes (ylands.com, dayz.com). → keystroke hijacking.
+
+110. **Kaspersky desktop security product UI clickjacking** (H1 #463695) — Kaspersky cert warnings / Safe Money prompts clickjackable. → desktop security product UI clickjacking.
+
+111. **Twitter Periscope ALLOW-FROM bypass** (H1 #591432) — `X-Frame-Options: ALLOW-FROM https://twitter.com/` not supported by several browsers. → ALLOW-FROM browser support gaps.
+
+112. **shop.khanacademy.org basic clickjacking** (H1 #6370) — Missing X-Frame-Options. → basic clickjacking.
+
+113. **Google OAuth error page clickjacking** (H1 #639682) — Google OAuth error page reflects credentials/tokens in error message; framed to exfil. → OAuth error page credential reflection.
+
+114. **Viral clickjacking via Twitter DM truncation** (H1 #643274) — Twitter DM link truncation + redirect chain (Google logout → cred phishing → Twitter OAuth). → viral DM clickjacking worm.
+
+115. **X-Frame-Options: ALLOW-FROM ignored; history.length + onbeforeunload bypass** (H1 #658217) — Chrome ignores `ALLOW-FROM`; `history.length` polling + `onbeforeunload` timer bypasses framebuster. → ALLOW-FROM ignore + history.length framebuster bypass.
+
+116. **sandbox="allow-top-navigation allow-same-origin allow-scripts" framebuster bypass** (H1 #688546) — `sandbox="allow-top-navigation allow-same-origin allow-scripts"` bypasses framebuster on settings page. → sandbox framebuster bypass combo.
+
+117. **nextcloud.com basic clickjacking** (H1 #710996) — Missing X-Frame-Options on nextcloud.com. → basic clickjacking.
+
+118. **etherscamdb.info basic clickjacking** (H1 #712376) — Missing CSP frame-ancestors on etherscamdb.info. → basic clickjacking.
+
+119. **Rocket.Chat admin `/admin/users` clickjacking** (H1 #728004) — Rocket.Chat admin `/admin/users` endpoint clickjacking (create/delete users, make admin). → Rocket.Chat admin clickjacking.
+
+120. **MailChimp OAuth authorize: onbeforeunload + html2canvas + history.length polling** (H1 #737625) — MailChimp OAuth: `onbeforeunload` + `html2canvas` + `history.length` polling → credential harvesting. → MailChimp OAuth credential harvesting.
+
+121. **WordPress.com refer/affiliate campaign settings clickjacking** (H1 #765355) — WordPress.com refer/affiliate campaign settings clickjacking. → WordPress.com refer/affiliate clickjacking.
+
+122. **gener8ads.com dashboard sandbox bypass** (H1 #783191) — `sandbox="allow-top-navigation allow-same-origin allow-scripts"` framebuster bypass on dashboard. → sandbox framebuster bypass combo.
+
+122. **Generic clickjacking (missing X-Frame-Options)** (H1 #7862) — Missing X-Frame-Options, no specific endpoint. → basic clickjacking.
+
+123. **app.respond.ly role switch via opacity:0 iframe** (H1 #7924) — Integration management role switch via opacity:0 iframe clickjacking. → integration management clickjacking.
+
+123. **kubernetes.io basic clickjacking** (H1 #832593) — Informational site, no login, no sensitive action. → basic clickjacking.
+
+124. **Twitter Player Card clickjacking** (H1 #85624) — SAMEORIGIN bypass via A→B→A double-framing, CSP gaps in Safari/IE, wormable. → Twitter Player Card SAMEORIGIN bypass.
+
+125. **Imgur multi-vector clickjacking** (H1 #892289) — Double-embed bypass (`/a/ID/embed/embed`), frame-counting side channel, clipboard API XSS, sandbox removal via JS, drag-paste XSS chain, autofill in framed context. → Imgur multi-vector clickjacking.
+
+126. **wordpressfoundation.org donation page clickjacking** (H1 #921709) — Donation page clickjacking via meta refresh timing + PayPal redirect. → donation page clickjacking.
+
+127. **acronis.com basic clickjacking** (H1 #947690) — Missing X-Frame-Options on acronis.com. → basic clickjacking.
+
+128. **Tumblr API console clickjacking → self-DOM-XSS chain** (H1 #953579) — Tumblr API console `/console/*` clickjacking chains to self-DOM-XSS in `/console/calls/user/follow`. → Tumblr API console clickjacking → self-XSS.
+
+129. **Review removal endpoint clickjacking** (H1 #965141) — Review removal endpoint clickjacking on third-party platform. → review removal clickjacking.
+
+130. **cas.acronis.com account deactivation clickjacking** (H1 #971234) — Account deactivation via clickjacking on cas.acronis.com. → account deactivation clickjacking.
+
+131. **Acronis geoapi internal admin AJAX + Inspectlet session recording** (H1 #998555) — Acronis geoapi internal admin AJAX (`/admin/views/ajax/autocomplete/user/a`) leaks geo/IP; Inspectlet session recording exfiltrates victim session. → internal admin AJAX + third-party session recording exfiltration.
 
 ---
 
