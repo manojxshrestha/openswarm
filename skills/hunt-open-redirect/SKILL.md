@@ -1,6 +1,6 @@
 ---
 name: hunt-open-redirect
-description: Hunt Open Redirect — all types including low-impact, chained to OAuth token theft → ATO, phishing chains. URL parameter manipulation, JavaScript redirect, meta refresh, header injection. Use when hunting redirect bugs or building ATO chains.
+description: 'Hunt Open Redirect — all types including low-impact, chained to OAuth token theft → ATO, phishing chains. URL parameter manipulation, JavaScript redirect, meta refresh, header injection. Use when hunting redirect bugs or building ATO chains.'
 sources: hackerone_public, github
 ---
 
@@ -168,7 +168,6 @@ curl -s "https://$TARGET/fetch?url=http://169.254.169.254/latest/meta-data/" \
 ```
 
 ### Phase 6 — OAuth, host-header, and encoded-target sweep
-
 ```bash
 # OAuth state/nonce/prompt/acr_values — checked for equality, never for origin
 grep -iE "state|nonce|acr_values|post_logout_redirect_uri" $RECON_BASE/$TARGET/urls.txt
