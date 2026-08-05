@@ -2,7 +2,6 @@
 name: hunt-shadow-api
 description: "Hunt shadow / zombie / undocumented API surface (OWASP API9 Improper Inventory Management) — enumerate the full API version history (v1/v2/beta/legacy paths, header- and subdomain-based versioning), pull and diff every reachable OpenAPI/Swagger spec (including ones only findable via the Wayback Machine), behaviorally diff old vs. current versions for auth/rate-limit/validation regressions, and hunt non-production / undocumented service endpoints that accept normal credentials but bypass audit logging (cloud non-prod planes, internal GraphQL, legacy metadata endpoints). Distinct from hunt-api-misconfig, which owns exploitation once you have a spec or endpoint (mass assignment, JWT, OData, Swagger-chain attacks); distinct from hunt-subdomain, which owns host-level discovery. This skill owns the version-inventory, behavioral-diff, and shadow-surface-discovery workflow itself. Use when the target has versioned API paths, multiple specs, a changelog referencing deprecated endpoints, a mobile app whose hardcoded backend calls look older than the current web app's, or a cloud/enterprise service with non-production endpoint hostnames."
 sources: owasp_api_top10_2023, portswigger_research, public_research, hackerone_public
-report_count: 23
 ---
 
 ## Crown Jewel Targets

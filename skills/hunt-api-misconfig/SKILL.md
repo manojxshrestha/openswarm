@@ -1,7 +1,6 @@
 ---
 name: hunt-api-misconfig
 sources: github, hackerone_public
-report_count: 114
 description: "Hunt API security misconfiguration — API key handling (leaked/committed/archived/hardcoded keys, scope-not-enforced, rotation/revocation gaps, secret-in-log/error/cache), missing authentication and object-level authorization (unauth endpoints, BOLA/IDOR, UI-vs-API authz parity, account-state/ban bypass, cross-user enumeration), API CSRF, missing rate limiting (mailbox bombs, brute-force, request-flood DoS, unbounded resources), token lifecycle (OAuth code/refresh race, revocation bypass, undocumented scopes), request-signature/HMAC flaws (body/path/method not bound, keyId origin, replay), OTP-in-response, HTTP verb tampering (method-flip, GET-state-change), mass assignment, and Swagger/OpenAPI/GraphQL spec exposure. JWT attacks, prototype pollution, and CORS are owned by hunt-jwt-*/hunt-prototype-pollution/hunt-cors respectively — this skill covers the remaining API misconfig matrix. Use when hunting any API: key management, broken access control, rate-limit, token, signature, OTP, spec-exposure, or verb-tampering flaws."
 ---
 
