@@ -865,6 +865,12 @@ The following real, verified bug-bounty / coordinated-disclosure cases extend th
     - Root cause: token bound to OAuth-link callback was either reused across attempts or not user-bound, so attacker-issued link callbacks were accepted on the victim's session — attacker's Google account becomes a valid login path = ATO
     - Year: 2022 — informational scope on H1 self-program, but public PoC
 
+6. **Email-confirmation-link login CSRF** (H1 #547)
+    - Subclass: login CSRF via account-creation + email-change confirmation link — attacker pre-creates a fake account, changes its e-mail, then repurposes the confirmation link as a CSRF login primitive; victim who opens it is logged into the attacker's account and their subsequent actions (including credentials entered) are monitored by the attacker
+    - Payload: any GET-able confirmation/token URL that transitions an unauth session into an authenticated one; the link is predictable/replayable and not bound to the session that requested it
+    - Root cause: the confirmation link performs an implicit login (session mutation) on a GET without a per-request CSRF token and without binding the link to the session that originated the e-mail change
+    - Year: classic (report 2013-era H1) — login-CSRF family, distinct from account-link CSRF (#1727221)
+
 ---
 
 ## Duende BFF — Role-Partitioned Antiforgery (2024-2026 surface)
