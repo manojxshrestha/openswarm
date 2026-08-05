@@ -484,6 +484,40 @@ if ! $QUICK; then
     fi
   fi
 
+  # git-dumper (hunt-source-leak .git reconstruction) — venv like waymore
+  GITDUMPER_DIR="$TOOLS_DIR/git-dumper"
+  if [ -f "$GITDUMPER_DIR/venv/bin/git-dumper" ]; then
+    ok "git-dumper — already installed"
+  else
+    info "Installing git-dumper..."
+    rm -rf "$GITDUMPER_DIR"
+    mkdir -p "$GITDUMPER_DIR"
+    uv venv "$GITDUMPER_DIR/venv" 2>/dev/null
+    uv pip install --python "$GITDUMPER_DIR/venv/bin/python" git-dumper 2>/dev/null
+    if [ -f "$GITDUMPER_DIR/venv/bin/git-dumper" ]; then
+      ok "git-dumper installed"
+    else
+      warn "git-dumper install failed (manual: cd $GITDUMPER_DIR && uv venv && source venv/bin/activate && pip install git-dumper)"
+    fi
+  fi
+
+  # ds-store (hunt-source-leak .DS_Store parsing) — venv like waymore
+  DSSTORE_DIR="$TOOLS_DIR/ds-store"
+  if [ -f "$DSSTORE_DIR/venv/bin/python" ] && "$DSSTORE_DIR/venv/bin/python" -c "import ds_store" 2>/dev/null; then
+    ok "ds-store — already installed"
+  else
+    info "Installing ds-store..."
+    rm -rf "$DSSTORE_DIR"
+    mkdir -p "$DSSTORE_DIR"
+    uv venv "$DSSTORE_DIR/venv" 2>/dev/null
+    uv pip install --python "$DSSTORE_DIR/venv/bin/python" ds-store 2>/dev/null
+    if "$DSSTORE_DIR/venv/bin/python" -c "import ds_store" 2>/dev/null; then
+      ok "ds-store installed"
+    else
+      warn "ds-store install failed (manual: cd $DSSTORE_DIR && uv venv && source venv/bin/activate && pip install ds-store)"
+    fi
+  fi
+
   # uro (URL deduplication — used by waymore/gospider)
   if command -v uro &>/dev/null; then
     ok "uro — already installed"
@@ -893,6 +927,16 @@ if ! $QUICK; then
     ok "unwebpack-sourcemap — found (venv)"
   else
     warn "unwebpack-sourcemap — not installed"
+  fi
+  if [ -f "$TOOLS_DIR/git-dumper/venv/bin/git-dumper" ]; then
+    ok "git-dumper — found (venv)"
+  else
+    warn "git-dumper — not installed"
+  fi
+  if [ -f "$TOOLS_DIR/ds-store/venv/bin/python" ] && "$TOOLS_DIR/ds-store/venv/bin/python" -c "import ds_store" 2>/dev/null; then
+    ok "ds-store — found (venv)"
+  else
+    warn "ds-store — not installed"
   fi
 fi
 
