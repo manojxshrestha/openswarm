@@ -1,6 +1,6 @@
 ---
 name: hunt-ssti
-description: "Hunt server-side template injection (SSTI) across Jinja2 (Flask/Django), Twig (Symfony), Freemarker (Java), ERB (Rails), Spring, Velocity, Mako, Thymeleaf, Smarty. Detection probes use double-curly and dollar-curly math expressions evaluated server-side. Once an engine is fingerprinted, escalate to RCE via the engine-specific class-walker, callback-registrar, or Execute-utility patterns documented in disclosed reports. Detection patterns: error messages reveal engine, blank or numeric eval reveals expression mode. Targets: email templates, PDF/report generators, CMS preview features, error pages with user input. Use when hunting RCE via template rendering, when content shows engine fingerprints, when finding endpoints that compose strings with user input before render."
+description: "Hunt server-side template injection (SSTI) across Jinja2 (Flask/Django), Twig (Symfony), Freemarker (Java), ERB (Rails), Spring, Velocity, Mako, Thymeleaf, Smarty, and JavaScript/Node.js engines (Handlebars, Nunjucks, lodash _.template, EJS). Detection probes use double-curly and dollar-curly math expressions evaluated server-side; Node-family engines answer {{this}}/__proto__ prototype probes with [Object Object] instead of math eval. Once an engine is fingerprinted, escalate to RCE via the engine-specific class-walker, callback-registrar, Execute-utility, or JS constructor-constructor patterns documented in disclosed reports. Detection patterns: error messages reveal engine, blank or numeric eval reveals expression mode, email-subject reflection reveals async email renderers. Targets: email templates (welcome/transactional/invite flows), PDF/report generators, CMS preview features, error pages with user input, template-function sinks (_.template, render inline:, ejs.render). Use when hunting RCE via template rendering, when content shows engine fingerprints, when finding endpoints that compose strings with user input before render."
 sources: github, hackerone_public
 ---
 
@@ -121,6 +121,8 @@ smarty
    - Does math evaluate? → expression mode confirmed
    - Can you read config/environment variables? → `{{config}}` (Jinja2), `${@java_version@}` (Freemarker), `{{app.request}}` (Twig)
    - Is the result reflected or does it trigger an action (email sent, PDF generated)?
+   - **Async/email sinks:** if the endpoint is a signup or profile-edit flow, put the probe in a Name/email-adjacent field and CHECK YOUR INBOX, not the response. A `{{7*7}}` in First Name that renders `49, welcome to Glovo!` in the welcome-email subject is a confirmed SSTI with zero on-page reflection. Same for invite-a-friend flows — profile firstname/lastname/nickname → invite email render.
+   - **Template-error oracle:** a malformed probe (`{7*7}`, `{{`) that returns a *template error in the email body* (not just on-page) also confirms injection — error text often names the engine.
 
 5. **Identify sandbox type**
    - Jinja2: test `{{''.__class__.__mro__}}` — if accessible, no sandbox
@@ -403,6 +405,7 @@ ${7*7}                        → 49 if lodash/EJS-style interpolation is live
 ${JSON.stringify(process.env)}
 <%= global.process.mainModule.require('child_process').execSync('id').toString() %>
 ```
+Note: HTML-escaping the input first (e.g. `escapeHTML(name)`) does NOT mitigate this — interpolation runs inside the template-compile step, before the escaped value is ever emitted. Any `_.template(userInput)` or string-concat-then-compile call is a sink.
 
 **Handlebars RCE:**
 ```javascript
