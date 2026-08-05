@@ -2,7 +2,6 @@
 name: hunt-subdomain
 description: "Hunt subdomain takeover across the full provider matrix — cloud-resource re-claim (AWS S3 bucket, CloudFront distribution, ELB DNS-name, EC2 A-record, Heroku, Vercel, Azure cloudapp/trafficmanager/App Service/CDN profile), SaaS host-mapping / custom-domain claims (Zendesk, Freshdesk, Desk.com, UserVoice, Shopify storefront, Tumblr, WordPress.com, Wix, Webflow, Squarespace, Netlify, Ghost, GitBook, Kajabi, Brandpad, HubSpot, statuspage.io, UptimeRobot, Feed.Press, Piwik PRO, Uberflip, Acquia, TIBCO Mashery, SendGrid, Instapage, Unbounce), and DNS-delegation takeover (dangling NS to Route53 / Reg.ru / cloud DNS with a deleted hosted zone). Built from 126 public bug-bounty report bodies (111 real findings, 15 non-findings). Emphasis on ATO-chain primitives (OAuth redirect_uri allowlist, parent-domain cookie bleed, CSP script-src allowlist, CORS regex, email/DKIM/SPF DNS) — a takeover is Low/Informational alone, High/Critical only when it composes into one of those chains."
 sources: github, hackerone_public, binarysecurity_research, can-i-take-over-xyz_research, detectify
-report_count: 126
 ---
 
 ## Crown Jewel Targets
