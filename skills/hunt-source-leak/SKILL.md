@@ -148,7 +148,7 @@ curl -s "https://$TARGET/.svn/entries"   # url="file:///var/svn/repos/<repo>", l
 curl -s "https://$TARGET/_svn/entries"   # alternate SVN dir name
 
 # If exposed, reconstruct repo (venv auto-installed by scripts/setup/install.sh)
-source "$TOOLS_DIR/git-dumper/venv/bin/activate"
+source "$HOME/.local/bin/git-dumper/venv/bin/activate"
 git-dumper "https://$TARGET/.git/" /tmp/dumped-repo/
 deactivate
 
@@ -245,7 +245,7 @@ done
 curl -s "https://$TARGET/.DS_Store" | xxd | head -10
 
 # .DS_Store parse (venv auto-installed by scripts/setup/install.sh)
-source "$TOOLS_DIR/ds-store/venv/bin/activate"
+source "$HOME/.local/bin/ds-store/venv/bin/activate"
 python -c "
 from ds_store import DSStore
 with DSStore.open('/tmp/ds_store_test', 'r') as d:
