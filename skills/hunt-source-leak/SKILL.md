@@ -4,8 +4,6 @@ description: "Hunt source code, build-artifact, and full-path-disclosure leakage
 sources: hackerone_public, offensive_research, github
 ---
 
-# HUNT-SOURCE-LEAK — Source Code, Build Artifact & Path Disclosure Leakage
-
 ## Crown Jewel Targets
 
 Source map exposing TypeScript source = see all API routes, auth logic, secrets. Swagger/OpenAPI JSON = complete API surface map. A single full-path-disclosure (FPD) finding fingerprints the deployment (webroot, release dir, framework version) and often co-occurs with the very bugs the leaked path helps exploit.

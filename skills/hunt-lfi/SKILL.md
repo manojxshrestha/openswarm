@@ -4,8 +4,6 @@ description: "Hunt Local File Inclusion (LFI), Remote File Inclusion (RFI), and 
 sources: hackerone_public, github
 ---
 
-# HUNT-LFI — Local File Inclusion / Path Traversal
-
 ## Crown Jewel Targets
 
 LFI bugs that reach RCE are Critical. File-read-only is High when it exposes secrets/credentials.
