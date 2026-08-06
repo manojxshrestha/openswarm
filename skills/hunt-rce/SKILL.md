@@ -10,6 +10,21 @@ sources: github, hackerone_public
 > until you reach that marker. Never test/payload/report before you have seen it.
 
 
+### Contents
+- `## Crown Jewel Targets` — ~L28
+- `## Attack Surface Signals` — ~L48
+- `## Step-by-Step Hunting Methodology` — ~L133
+- `## SSI Injection (Server-Side Includes)` — ~L165
+- `## Payload & Detection Patterns` — ~L186
+- `## Common Root Causes` — ~L1219
+- `## Bypass Techniques` — ~L1265
+- `## Gate 0 Validation` — ~L1366
+- `## Real Impact Examples` — ~L1383
+- `## Chains & Compositions (Senior Hunting)` — ~L1402
+- `## Disclosed Report Citations` — ~L1482
+- `## Validation Subagent` — ~L1629
+- `## Related Skills & Chains` — ~L1640
+
 ## Crown Jewel Targets
 
 RCE vulnerabilities command the highest payouts in bug bounty programs because they grant attackers direct execution control over target infrastructure. The highest-value targets are:
@@ -1636,5 +1651,4 @@ This gate prevents false positives, hallucinated impact, and non-reproducible fi
 ---
 
 <!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
-
 

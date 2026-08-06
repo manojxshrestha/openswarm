@@ -10,6 +10,22 @@ sources: github, hackerone_public
 > until you reach that marker. Never test/payload/report before you have seen it.
 
 
+### Contents
+- `## Automated XSS Scan (Run First)` — ~L29
+- `## OOB-Or-It-Didn't-Happen Gate (Blind / Stored XSS)` — ~L83
+- `## Attack Surface Signals` — ~L117
+- `## Step-by-Step Hunting Methodology` — ~L169
+- `## Payload & Detection Patterns` — ~L242
+- `## Disclosed Report Techniques (Senior Hunting, First-Pass Distilled)` — ~L407
+- `## Common Root Causes` — ~L787
+- `## Bypass Techniques` — ~L811
+- `## Gate 0 Validation` — ~L1073
+- `## Real Impact Examples` — ~L1088
+- `## Chains & Compositions (Senior Hunting)` — ~L1101
+- `## Disclosed Report Citations` — ~L1166
+- `## Validation Subagent` — ~L3012
+- `## Related Skills & Chains` — ~L3048
+
 ## Automated XSS Scan (Run First)
 
 ```bash
@@ -3042,5 +3058,4 @@ This gate prevents false positives, hallucinated impact, and non-reproducible fi
 ---
 
 <!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
-
 

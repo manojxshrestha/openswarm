@@ -70,6 +70,43 @@ triggers:
 
 # OSINT Methodology — External Red-Team Edition
 
+### Contents
+- `## 0. When to use this skill / When NOT` — ~L110
+- `## 1. Authorization & Legal Posture` — ~L127
+- `## 2. Confidence Levels` — ~L145
+- `## 3. Output Format Conventions` — ~L180
+- `## 4. Source Hygiene & Citations` — ~L208
+- `## 5. Do NOT (hard rules)` — ~L222
+- `## 6. OpSec` — ~L236
+- `## 7. External Red-Team Recon Pipeline` — ~L320
+- `## 8. Asset Graph Discipline` — ~L427
+- `## 9. Findings Rubric & Severity Mapping` — ~L513
+- `## 10. Bug-Bounty / Red-Team Pivot Modes` — ~L616
+- `## 11. Identity Fabric Mapping` — ~L668
+- `## 12. API & Auth-Map Methodology` — ~L792
+- `## 13. JavaScript Deep Analysis` — ~L832
+- `## 14. Mobile Attack Surface` — ~L877
+- `## 15. Cloud Attack Surface` — ~L933
+- `## 16. Cryptocurrency Investigation` — ~L962
+- `## 17. Image Analysis` — ~L992
+- `## 18. Video Analysis` — ~L1028
+- `## 19. Chronolocation and Time Analysis` — ~L1055
+- `## 20. Threat Actor Investigation` — ~L1071
+- `## 21. People & Social Media Investigation` — ~L1110
+- `## 22. Breach × Identity Correlation` — ~L1126
+- `## 23. Infrastructure OSINT` — ~L1163
+- `## 24. Automation & Case Management` — ~L1187
+- `## 25. Synthetic Media Verification` — ~L1226
+- `## 26. Anti-Patterns & Common Failure Modes` — ~L1232
+- `## 27. WAF / CDN Bypass & Origin Discovery` — ~L1257
+- `## 28. Vulnerability Prioritization (CVE / EPSS / KEV)` — ~L1337
+- `## 29. Phishing Infrastructure & Pretext Development` — ~L1389
+- `## 30. Bug Bounty Submission & Responsible Disclosure` — ~L1462
+- `## 31. Client Deliverable Templates` — ~L1552
+- `## 32. Skill Self-Test` — ~L1701
+- `## 33. Changelog` — ~L1731
+- `## Related Skills & Chains` — ~L1739
+
 ## 0. When to use this skill / When NOT
 
 **Use this skill when:**
@@ -1710,5 +1747,4 @@ Drop these prompts into a fresh OpenCode session to verify the agent loads and b
 ---
 
 <!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
-
 
