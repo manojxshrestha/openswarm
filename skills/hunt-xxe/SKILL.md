@@ -3,6 +3,12 @@ name: hunt-xxe
 description: Hunting skill for xxe vulnerabilities. Built from 23+ public bug bounty reports including SVG-upload, JPEG-XMP, WAV/RIFF and Office-doc (XLSX/DOCX/PPTX) container XXE, SOAP/SXMP XXE, SAML AssertionConsumer XXE, PeopleSoft Integration Broker XXE (CVE-2017-3548 → Axis WSDD RCE), server-side crawler/sitemap XXE (Elastic, Semrush), URL-fetch proxy XXE, blind OOB XXE via DTD callback (HTTP/DNS/FTP exfil), parameter-entity XXE, error-based XXE, SQL-function XXE (Hive xpath_string), NTLMv2 hash capture, XXE-to-LFI, XXE-to-SSRF, and XXE-to-RCE chains (Adobe Commerce CosmicSting CVE-2024-34102, WordPress PHP8 LIBXML_NOENT). Use when hunting XXE on any target — emphasis on OOB-Or-It-Didn't-Happen Gate for blind cases.
 sources: github, hackerone_public, assetnote_research, splunk_security
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 ## Crown Jewel Targets
 
@@ -683,3 +689,9 @@ This gate prevents false positives, hallucinated impact, and non-reproducible fi
 - **`hunt-sharepoint`** — On-prem SharePoint/Exchange/IIS stacks have a long history of XXE in SOAP/CSOM/EWS endpoints. Chain primitive: anonymous XXE in `_vti_bin/*.asmx` or EWS SOAP → read `web.config` → recover `<machineKey>` → ViewState deserialization → RCE (the ToolShell-adjacent precondition). On IIS 7.5 + ASP.NET, XXE with a `file:////attacker/share` or UNC `file://attacker/` target triggers **NTLMv2 hash capture** (responder) → pass-the-hash on the internal domain (Keywin, Starbucks China).
 - **`security-arsenal`** — Reach for the XXE payload tree: standard SYSTEM file read, parameter-entity OOB DTD pattern (the `%` indirection that makes blind XXE work), `php://filter/convert.base64-encode/resource=` for binary-safe read, XInclude (`<xi:include href=...>`) when DOCTYPE is blocked, billion-laughs/quadratic-blowup for DoS, and the `jar://` / `netdoc://` Java-specific wrappers. Add the corpus additions: `combine.dtd` param→general-entity trick for URL-path exfil, FTP-exfil OOB, `<!--?xml version="2.0" ?-->` WAF bypass, PUBLIC-doctype for PeopleSoft/SAML parsers.
 - **`triage-validation`** — Apply the Reproducibility + Pre-Severity Gates. An XXE that only triggers an OOB DNS callback with NO data exfil is Low/Medium (information disclosure of "this parser fetches entities"), not Critical. Critical needs proof of file read or internal HTTP — show the actual `/etc/passwd` content or the IMDS/GCP-metadata JSON response in the report. For blind OOB, the JAXBException "no such file" probe (`file:///etc/passwd1`) is a fast pre-severity confirmation that entity resolution is active.
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

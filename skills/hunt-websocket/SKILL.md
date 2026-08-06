@@ -3,6 +3,12 @@ name: hunt-websocket
 description: Hunt WebSocket vulnerabilities — Cross-Site WebSocket Hijacking (CSWSH), missing authentication on WS handshake, message tampering, event authorization bypass, WS→HTTP request smuggling. Use when target has WebSocket endpoints (ws:// or wss://), real-time features, chat, live dashboard, or trading platforms.
 sources: hackerone_public, portswigger_research
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 # HUNT-WEBSOCKET — WebSocket Security
 
@@ -237,3 +243,9 @@ openswarm-browser \
 - CVSS 3.1: Critical (9.1 AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N) — no auth on admin WS actions
 - CVSS 3.1: High (8.1 AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:N) — CSWSH session theft
 - CVSS 3.1: High (7.5 AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N) — channel subscription bypass
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

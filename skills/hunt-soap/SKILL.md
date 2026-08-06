@@ -3,6 +3,12 @@ name: hunt-soap
 description: Hunting skill for SOAP/XML web service vulnerabilities. WSDL discovery, XXE, XML bomb, WS-Security bypass, SOAP action spoofing, XML injection, XPath injection.
 sources: wstg, owasp
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 ## Crown Jewel Targets
 
@@ -89,3 +95,9 @@ SOAPAction: "anything"                    — random
 3. XML parser has external entities enabled (default in older Java/.NET)
 4. Entity expansion limits not configured
 5. SOAP fault messages include full stack traces
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

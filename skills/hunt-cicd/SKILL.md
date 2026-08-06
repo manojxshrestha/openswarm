@@ -3,6 +3,12 @@ name: hunt-cicd
 description: Hunt CI/CD pipeline vulnerabilities — GitHub Actions workflow injection (pull_request_target + untrusted input), Jenkins script console RCE, GitLab CI runner token exposure, Terraform state file leakage, artifact leakage, GitHub Actions secrets in logs, pipeline environment variable disclosure. Use when target has public GitHub org, exposed CI dashboards, or build artifacts are reachable.
 sources: github, hackerone_public, github_security_research, cve_database
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 # HUNT-CICD — CI/CD Pipeline Security
 
@@ -250,3 +256,9 @@ trufflehog docker --image TARGET_ORG/TARGET_IMAGE:latest 2>/dev/null
 - Docker image with secrets: High/Critical
 - CVSS 3.1: Critical (9.8 AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H) — CI/CD pipeline compromise
 - CVSS 3.1: High (8.6 AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:N/A:N) — secret exfiltration
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

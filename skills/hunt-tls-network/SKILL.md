@@ -3,6 +3,12 @@ name: hunt-tls-network
 description: Hunt TLS/SSL and DNS misconfigurations — missing HSTS (downgrade attack), weak cipher suites, expired/invalid certificates, mTLS bypass, missing SPF/DKIM/DMARC (email spoofing), DNS Zone Transfer (AXFR), dangling CNAME subdomain takeover, missing CAA records. Use during recon to find infrastructure weaknesses and email spoofing opportunities.
 sources: hackerone_public, ssl_labs_research
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 # HUNT-TLS-NETWORK — TLS/SSL & DNS Security
 
@@ -247,3 +253,9 @@ curl -s "https://dmarcian.com/dmarc-inspector/?domain=$TARGET" 2>/dev/null
 - CVSS 3.1: High (7.4 AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N) — DMARC spoofing
 - CVSS 3.1: Medium (5.3 AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N) — AXFR / weak ciphers
 - CVSS 3.1: Low (3.1 AV:N/AC:H/PR:N/UI:R/S:U/C:L/I:N/A:N) — HSTS missing
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

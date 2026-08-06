@@ -3,6 +3,12 @@ name: hunt-dom
 description: Hunt client-side DOM vulnerabilities — DOM Clobbering (overwrite JS globals via HTML injection), PostMessage hijacking (missing origin check), Service Worker abuse (intercept requests), CSS Injection/Exfiltration (attribute selectors → token char-by-char), Client-side template injection, dangerouslySetInnerHTML. Use when hunting DOM-XSS, client-side auth bypass, or token exfiltration without server-side interaction.
 sources: hackerone_public, portswigger_research
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 # HUNT-DOM — DOM Clobbering / PostMessage / Service Worker / CSS Exfil
 
@@ -304,3 +310,9 @@ openswarm-browser \
 - CVSS 3.1: High (8.1 AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:N) — postMessage session theft
 - CVSS 3.1: High (7.1 AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:L/A:N) — DOM clobbering → XSS
 - CVSS 3.1: Critical (9.6 AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:H/A:H) — service worker credential theft
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

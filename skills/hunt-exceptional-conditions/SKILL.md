@@ -3,6 +3,12 @@ name: hunt-exceptional-conditions
 description: "Hunt mishandling of exceptional conditions — feed an endpoint malformed/unexpected input (wrong type, broken JSON, oversized field, null byte) and make it fail OPEN or leak internals: a verbose stack-trace / framework error page that discloses ORM internals, server file paths, library versions, or a language traceback. Use on any input-accepting endpoint (JSON APIs, forms, query params). Medium-High when the leak exposes internal structure that arms a deeper attack."
 sources: hackerone_public
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 ## Crown Jewel Targets
 
@@ -79,3 +85,9 @@ curl -X GET "https://target.com/item/'"
 - **Verbose error → LFI/path traversal** (`hunt-lfi`) — a disclosed absolute server path maps the filesystem for traversal payloads.
 - **Verbose error → source disclosure** — leaked `node_modules` / dependency versions feed `hunt-source-leak`.
 - **Fail-open → auth bypass** — if a malformed auth-related request is *accepted* (fail-open), chain to `hunt-auth-bypass`.
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

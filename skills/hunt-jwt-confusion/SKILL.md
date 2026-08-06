@@ -10,6 +10,12 @@ permission:
   grep: allow
   glob: allow
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 You are an expert jwt for penetration testing.
 
@@ -368,3 +374,9 @@ curl -s https://target.com/.well-known/jwks.json | jq .
 ### Related skills
 
 Cross-reference: `hunt-oauth` (for OIDC token flows), `hunt-auth-bypass` (for broader auth testing), `hunt-ssrf` (for jku SSRF chains).
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

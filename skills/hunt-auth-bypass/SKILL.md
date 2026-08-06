@@ -3,6 +3,12 @@ name: hunt-auth-bypass
 description: "Built from 220+ public HackerOne reports across the FULL authentication class — not just bypass endpoint hunting but the wider auth bug families: client-trusted auth-gate response forgery (Twitter #770905), NoSQL operator injection in login token handlers (Rocket.Chat #1447619, #3564655), Forgeable non-keyed cookies/tokens (#496326), unauth config-mutators that disable verification (#1047635, addSamlService), reset/OTP token lifecycle+entropy gaps, 2FA/MFA lifecycle bypass, \"check that doesn't actually authenticate\" primitives (smbclient #148151), params-vs-session identity precedence (#128085), deterministic OTP tokens (#1245762), magic-hash PHP type juggling (#1081986), NoSQL blind reset-token oracle → admin ATO → RCE, and 2FA brute-verification oracles. Plus the 12-report core already here (SAML XSW / JWT alg-confusion / WP XMLRPC Legacy-Protocol). Treat ANY client-trusted success body as forgeable, and cross-check every token/response the UI uses to decide \"authenticated\"."
 sources: github, hackerone_public, github_security_lab, projectdiscovery_research
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 ## Crown Jewel Targets
 
@@ -679,3 +685,9 @@ This gate prevents false positives, hallucinated impact, and non-reproducible fi
 - **`hunt-sharepoint`** — The SP equivalent of the WordPress XMLRPC pattern lives here. Chain primitive: `/_vti_bin/Authentication.asmx` anonymous reachable + native Forms-auth credential accepted + zero rate limit = unlimited credential brute-force endpoint bypassing custom-branded `customlogin.aspx` protections → FedAuth cookie → full SharePoint farm access.
 - **`security-arsenal`** — Pull the JWT-attack payloads section (alg=none, kid path-traversal, JWK injection, RS256→HS256 key confusion) when JWT validation is the auth wall; pull the SAML signature-stripping section when the SP accepts unsigned assertions.
 - **`triage-validation`** — Run the Pre-Severity Gate before claiming Critical on an "auth bypass" that only enumerates usernames or only reveals a 401-vs-403 differential. Username enumeration alone without lockout-amplification is consistently N/A or Informational on H1.
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

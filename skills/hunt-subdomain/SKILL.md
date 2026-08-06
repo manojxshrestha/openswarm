@@ -3,6 +3,12 @@ name: hunt-subdomain
 description: "Hunt subdomain takeover across the full provider matrix — cloud-resource re-claim (AWS S3 bucket, CloudFront distribution, ELB DNS-name, EC2 A-record, Heroku, Vercel, Azure cloudapp/trafficmanager/App Service/CDN profile), SaaS host-mapping / custom-domain claims (Zendesk, Freshdesk, Desk.com, UserVoice, Shopify storefront, Tumblr, WordPress.com, Wix, Webflow, Squarespace, Netlify, Ghost, GitBook, Kajabi, Brandpad, HubSpot, statuspage.io, UptimeRobot, Feed.Press, Piwik PRO, Uberflip, Acquia, TIBCO Mashery, SendGrid, Instapage, Unbounce), and DNS-delegation takeover (dangling NS to Route53 / Reg.ru / cloud DNS with a deleted hosted zone). Built from 126 public bug-bounty report bodies (111 real findings, 15 non-findings). Emphasis on ATO-chain primitives (OAuth redirect_uri allowlist, parent-domain cookie bleed, CSP script-src allowlist, CORS regex, email/DKIM/SPF DNS) — a takeover is Low/Informational alone, High/Critical only when it composes into one of those chains."
 sources: github, hackerone_public, binarysecurity_research, can-i-take-over-xyz_research, detectify
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 ## Crown Jewel Targets
 
@@ -540,3 +546,9 @@ This gate prevents false positives, hallucinated impact, and non-reproducible fi
 5. **Takeover at email DNS (DKIM selector / SPF include / MX) → brand-trusted email spoofing** — Take over any DKIM-selector or SPF-include host (SendGrid `email.smule.com` inbound/outbound, H1 #2567048) so attacker servers pass SPF+DKIM and send `From: support@target.com` to inbox with no security warning. Cross-ref `offensive-osint` DMARC/SPF/DKIM section.
 
 **Operator rule:** run the checklist before submitting — (1) OAuth `redirect_uri` allowlist → Critical; (2) parent-domain cookies → High; (3) CSP `script-src` allowlist → Critical; (4) CORS regex → High; (5) email DNS → High. If none apply, file at Low/Informational — **do not file at Critical without demonstrating one of these chains** (triagers downgrade fast otherwise).
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

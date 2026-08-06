@@ -3,6 +3,12 @@ name: hunt-mfa-bypass
 sources: github
 description: "Hunt MFA / 2FA bypass — 14 patterns: MFA not enforced on sensitive endpoints, step-skip via direct post-login URL, token replay, rate-limit OTP brute force, race condition on OTP validation, recovery-code dump via /api/me, backup factor downgrade, 000000/null bypass, cross-account OTP reuse, OTP in response, CSRF on 2FA disable, 2FA cleared on password change, response manipulation replay, batch API OTP bypass. Chain: cookie theft + password oracle + no step-up = ATO. Detection: trace auth flow in Burp, check MFA gating, OTP entropy and rate limit. Use when hunting auth bypass, MFA flows, chaining toward ATO."
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 ## 19. MFA / 2FA BYPASS
 > Growing bug class — 7 distinct patterns. Pays High/Critical when it enables ATO without prior session.
@@ -211,4 +217,9 @@ This gate prevents false positives, hallucinated impact, and non-reproducible fi
 - **`hunt-misc`** — Recovery-code dump via `/api/me` is a misc-class info disclosure that becomes Critical when chained. Chain primitive: `/api/me` returns full user object including `backup_codes` array (plaintext, never rotated) → attacker with any read-IDOR or XSS exfils backup codes → uses one backup code → MFA satisfied → ATO without OTP knowledge.
 - **`security-arsenal`** — Pull the OTP-brute-force payload section (000000-999999 wordlist generator, ffuf rate-limit-evasion patterns with `-t 5 -p 0.5-2`, distributed-IP rotation via proxychains) and the JWT-token-replay table when "MFA satisfied" claim lives in a JWT claim that can be forged.
 - **`triage-validation`** — Run the Pre-Severity Gate before claiming Critical on an MFA bypass that only works when the attacker already has the password. Standalone MFA bypass is High; chained-with-password-oracle is Critical; chained-with-cookie-theft-only is Critical. The chain question separates the two.
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
 

@@ -3,6 +3,12 @@ name: hunt-rce
 description: Hunting skill for rce vulnerabilities. Deserialization RCE (Java WebLogic/JBoss/Liferay/PeopleSoft XMLDecoder and ysoserial gadget chains, .NET ViewState/Telerik/DNN, PHP unserialize GMP/Monolog/Swift, Ruby Marshal Bundler/ActiveStorage/rdoc_options, Python pickle in Django cache), template-engine RCE (Jinja2, Velocity, Smarty {php}, Liquid Drop introspection, Lua/OGNL/SpEL sandbox escapes), command and argument injection (Open3 popen3, git --output= flag injection, GraphicsMagick/ImageMagick -write and MVG/MSL delegates, ImageTragick %pipe%, ExifTool DjVu, curl --engine and MQTT/SFTP, env-var name injection, PHP env-var PHPRC), CMS/framework core injections (Drupal form-API, Struts2 OGNL, Confluence, PrimeFaces EL), file-write webshells (ActiveStorage token forgery, zip-slip, SCORM, cache-path template overwrite), Electron and desktop-client RCE (process_wrap spawn, shell.openExternal, window.open nodeIntegration), known-CVE product chains (php-fpm, Pulse Secure, Log4Shell, Tomcat partial PUT, ingress-nginx path injection, GitHub Actions pull_request_target), and detection/oracle signals (timing probes, error-echo, IPv6 parser differentials, JVM vmoptions persistence). Use when hunting RCE on any target.
 sources: github, hackerone_public
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 ## Crown Jewel Targets
 
@@ -1626,3 +1632,9 @@ This gate prevents false positives, hallucinated impact, and non-reproducible fi
 - **`hunt-jwt-confusion`** — Leaked signing secrets (JWT, Rails `secret_key_base`, Telerik RAU keys) are forge primitives that turn signed-cookie/session reads into Marshal/gadget RCE.
 - **`security-arsenal`** — Reach for the deserialization payload tree (ysoserial Java gadget chains, ysoserial.net for .NET ViewState/BinaryFormatter, Python pickle `__reduce__`, Ruby Marshal, PHP `phar://` metadata, Node `node-serialize` IIFE) the moment you have a sink that accepts serialized bytes.
 - **`triage-validation`** — Apply the Pre-Severity Gate before claiming Critical. A "blind RCE" that turns out to be file-write-only with no execution path is not RCE; a sandboxed eval that can't reach `os` is at best Medium SSTI. Arg-injection that only reads files is High, not Critical. Prove `whoami`/OOB DNS callback with a unique marker before writing the report.
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

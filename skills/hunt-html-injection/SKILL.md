@@ -3,6 +3,12 @@ name: hunt-html-injection
 description: "Hunt HTML Injection — user-supplied input is rendered as raw HTML in the response without sanitisation, allowing an attacker to inject arbitrary HTML tags (but not necessarily JavaScript). Lower severity than XSS but enables phishing, UI manipulation, and credential harvesting via injected forms. Use when testing text-display surfaces (search results, profile fields, comments, error messages, feedback forms). For markup that executes JavaScript, escalate to hunt-xss."
 sources: hackerone_public
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 ## Crown Jewel Targets
 
@@ -80,3 +86,9 @@ curl -s 'https://target.com/login?error=%3Ch1%3ECANARY42%3C%2Fh1%3E'
 - **HTML injection → XSS** (`hunt-xss`) — the same unsanitised input may allow `<script>` execution; escalate when JS executes.
 - **HTML injection → credential harvesting** — inject a login `<form>` pointing at an attacker origin; pair with `hunt-open-redirect` for a convincing phishing page.
 - **HTML injection → clickjacking combo** — defacement or fake-action buttons on pages lacking frame protection (`hunt-clickjacking`).
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

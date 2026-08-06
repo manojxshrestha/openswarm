@@ -3,6 +3,12 @@ name: hunt-dns-rebinding
 sources: github, hackerone_public, portswigger_research
 description: "Hunt DNS rebinding — same-origin policy bypass by pointing a hostname at two different IPs across TTL (attacker IP on first lookup, target internal IP on second). Enables: SSRF past SSRF allowlists, browser-based access to internal services (kubelet, metadata, admin panels), IPv6/IPv4 rebinding, RTC (realtime) variants, DNS pinning bypasses. Use when a target has an SSRF with hostname allowlist, a link-preview/image-fetch/headless-browser feature, or browser-side access to internal resources."
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 # HUNT-DNS-REBINDING — Same-Origin Bypass via Dual-Answer DNS
 
@@ -133,3 +139,9 @@ Before logging a finding, spawn a dedicated subagent to independently confirm ex
 4. Only after validation succeeds, capture evidence, assign severity, and log the finding.
 
 This gate prevents false positives, hallucinated impact, and non-reproducible findings from entering the report.
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

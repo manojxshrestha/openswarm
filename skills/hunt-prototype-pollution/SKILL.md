@@ -3,6 +3,12 @@ name: hunt-prototype-pollution
 description: Hunt Prototype Pollution — client-side and server-side PP, __proto__ injection, constructor manipulation, script gadget exploitation, RCE chains. High when leading to XSS or RCE. Use when testing JS applications, Node.js APIs, or libraries using object merge/assign.
 sources: hackerone_public
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 # HUNT-PROTOTYPE-POLLUTION — Prototype Pollution
 
@@ -142,4 +148,9 @@ Before logging a finding, spawn a dedicated subagent to independently confirm ex
 4. Only after validation succeeds, capture evidence, assign severity, and log the finding.
 
 This gate prevents false positives, hallucinated impact, and non-reproducible findings from entering the report.
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
 

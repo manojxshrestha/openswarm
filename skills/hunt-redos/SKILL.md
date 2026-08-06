@@ -3,6 +3,12 @@ name: hunt-redos
 sources: github, hackerone_public, portswigger_research
 description: "Hunt ReDoS (Regular Expression Denial of Service) and regex-related bugs — catastrophic backtracking, exponential regex blowup, ReDoS via user-controlled input fed into server-side regex, ReDoS chained to WAF bypass, regex in JSON parsing (ReDoS in parsers), polynomial vs exponential backtracking, ReDoS in caching layers, ReDoS-as-DoS on core infra. Use when a target validates email/phone/username with regex, has a search feature, or parses user input against a complex pattern server-side."
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 # HUNT-REDOS — Regex Denial of Service / Catastrophic Backtracking
 
@@ -131,3 +137,9 @@ Before logging a finding, spawn a dedicated subagent to independently confirm ex
 4. Only after validation succeeds, capture evidence, assign severity, and log the finding.
 
 This gate prevents false positives, hallucinated impact, and non-reproducible findings from entering the report.
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

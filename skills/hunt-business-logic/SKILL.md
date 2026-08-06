@@ -3,6 +3,12 @@ name: hunt-business-logic
 description: 'Hunting skill for business logic vulnerabilities. Distilled from 135 HackerOne report bodies. Core families: financial state machines (pending-transfer non-locking double-spend, credit-on-visibility-not-spendability, license/entitlement purchase-merge, archived-price swap, currency-select arbitrage, fee-credit/gift-card race-stacking, negative-quantity/decimal-fraction tampering), state-machine and counter abuse (resolve-reopen reputation farming, moderation-report flood auto-delete, empty-collection GET quota reset, signed-int wraparound), account-recovery logic flaws (pre-reset session issuance, add-email-promote-reset ATO ladder, missing step-up on payout changes, OTP-to-self listing claim, omit-OTP fail-open, reset-token lifecycle), authorization-enforcement gaps (unadvertised HTTP-verb ACL bypass, negative-object-shape guard skip, schedule-vs-exec TOCTOU, force-browse URL suffixes, cross-tenant session replay, SSO tenant boundary), normalization-mismatch bypasses (trailing-whitespace/encoding equality guards, Math.random multipart-boundary injection), plus client-side checkout trust, rate-limit header bypass, verification step-skip, and business-feature SSRF. Use when hunting business logic - heavy emphasis on financial-impact-demonstrated cases.'
 sources: hackerone_public, github
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 ## Crown Jewel Targets
 
@@ -773,3 +779,9 @@ This gate prevents false positives, hallucinated impact, and non-reproducible fi
 - **`hunt-session`** — Cookie-write endpoints, cookie-attribute injection, and post-logout cache exposure are session-management flaws with financial impact when they reach payment/auth cookies.
 - **`security-arsenal`** — Load the Business-Logic Probe Checklist (negative quantity, decimal overflow, currency swap, step-skip via direct URL nav, state-machine reverse) and the Always-Rejected list to avoid filing self-inflicted bugs.
 - **`triage-validation`** — Apply the 7-Question Gate (especially Q4 "Is this exploitable by an outside attacker without unrealistic preconditions?"): logic bugs need a concrete dollar/PII/state impact, not just "the flow looks weird".
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

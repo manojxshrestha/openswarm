@@ -3,6 +3,12 @@ name: hunt-source-leak
 description: "Hunt source code, build-artifact, and full-path-disclosure leakage — JavaScript source maps (.js.map) reconstructing TypeScript/ES6 source, Swagger/OpenAPI JSON endpoint discovery, .env/.git/.svn exposure, webpack chunks with hardcoded secrets, full-path-disclosure (FPD) trigger techniques (array params, malformed cookies, CSRF-token removal, nonexistent-file lock errors, plugin direct-hit), debug.log / installed.json / pprof / Jenkins logText / storageLocation leaks, X-Sendfile header leaks. Use at the START of every recon session — these findings often unlock the entire attack surface."
 sources: hackerone_public, offensive_research, github
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 ## Crown Jewel Targets
 
@@ -538,3 +544,9 @@ This gate prevents false positives, hallucinated impact, and non-reproducible fi
 - **`hunt-xss`** — `.js` bundles and source maps containing attacker-reachable reflection points or `innerHTML` sinks are XSS recon; check `sourceMappingURL` bundles for sink-bearing code.
 - **`security-arsenal`** — Reach for git-dumper, trufflehog, unwebpack-sourcemap, ds_store_exp, and the FPD trigger payload list when sweeping a target for leaked source/state.
 - **`triage-validation`** — A single generic warning (`array given` without a path) is NOT an FPD finding; require the absolute path. Two independent FPD triggers converging on the same webroot is the reproducibility bar before logging.
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

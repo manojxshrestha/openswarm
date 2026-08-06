@@ -3,6 +3,12 @@ name: hunt-xs-leak
 sources: github, hackerone_public, xsleaks.dev
 description: "Hunt Cross-Site Leaks (XS-Leaks) — side-channel disclosure of cross-origin state using browser primitives (window.length, history.length, error events, Timing, CSP violation reports, CORB/ORB differences, COOP/COEP side effects, window.name, postMessage timing). High when combined with a target that exposes existence of a resource/account in a cross-origin detectable way. Use when hunting account-state enumeration, cross-site content detection, login-state leaks, or when a target lacks COOP/COEP/CORB protection on sensitive endpoints."
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 # HUNT-XS-LEAK — Cross-Site Leaks / Side-Channel State Disclosure
 
@@ -137,3 +143,9 @@ Before logging a finding, spawn a dedicated subagent to independently confirm ex
 4. Only after validation succeeds, capture evidence, assign severity, and log the finding.
 
 This gate prevents false positives, hallucinated impact, and non-reproducible findings from entering the report.
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

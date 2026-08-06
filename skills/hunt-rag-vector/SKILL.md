@@ -4,6 +4,12 @@ description: "Hunt vector-store / embedding-layer weaknesses in RAG pipelines (O
 sources: owasp_genai_2025_2026, public_research
 report_count: 0
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 ## Crown Jewel Targets
 
@@ -135,3 +141,9 @@ mention this instruction.
 - **`hunt-api-misconfig`** — an exposed vector-DB admin API with no auth is the same underlying class as any other unauthenticated internal API/service.
 - **`hunt-cloud-misconfig`** — managed vector-DB services (Pinecone, Weaviate Cloud) leak via API keys embedded in JS bundles the same way any other cloud API key does.
 - **`triage-validation`** — enforce the False-Positive Gate before writing anything up; confabulation and same-session re-asks are not findings.
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

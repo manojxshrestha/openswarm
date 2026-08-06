@@ -3,6 +3,12 @@ name: hunt-shadow-api
 description: "Hunt shadow / zombie / undocumented API surface (OWASP API9 Improper Inventory Management) — enumerate the full API version history (v1/v2/beta/legacy paths, header- and subdomain-based versioning), pull and diff every reachable OpenAPI/Swagger spec (including ones only findable via the Wayback Machine), behaviorally diff old vs. current versions for auth/rate-limit/validation regressions, and hunt non-production / undocumented service endpoints that accept normal credentials but bypass audit logging (cloud non-prod planes, internal GraphQL, legacy metadata endpoints). Distinct from hunt-api-misconfig, which owns exploitation once you have a spec or endpoint (mass assignment, JWT, OData, Swagger-chain attacks); distinct from hunt-subdomain, which owns host-level discovery. This skill owns the version-inventory, behavioral-diff, and shadow-surface-discovery workflow itself. Use when the target has versioned API paths, multiple specs, a changelog referencing deprecated endpoints, a mobile app whose hardcoded backend calls look older than the current web app's, or a cloud/enterprise service with non-production endpoint hostnames."
 sources: owasp_api_top10_2023, portswigger_research, public_research, hackerone_public
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 ## Crown Jewel Targets
 
@@ -268,3 +274,9 @@ This gate prevents false positives, hallucinated impact, and non-reproducible fi
 - **`hunt-spa-api`** — SPA-bundle reconstruction surfaces dev/beta/staging API hosts and older hardcoded backend calls; every bundle-sourced host is a version-inventory and shadow-surface candidate for this skill.
 - **`hunt-graphql`** — introspection-driven mapping of undocumented internal GraphQL twins (Shopify `fileCopy` pattern) feeds directly into this skill's internal-endpoint stage.
 - **`triage-validation`** — apply the Reproducibility Gate before reporting: an endpoint that exists but is behaviorally identical to current is Informational; an audit-bypass claim requires the CloudTrail `events=0` proof, not just a 200.
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

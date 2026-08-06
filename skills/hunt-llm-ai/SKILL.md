@@ -10,6 +10,12 @@ permission:
   grep: allow
   glob: allow
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 You are an expert llm for penetration testing.
 
@@ -342,3 +348,9 @@ Cross-reference: `hunt-ssrf-cloud` (for metadata endpoint chains), `hunt-idor` (
 - TakSec Prompt Injection Everywhere: https://github.com/TakSec/Prompt-Injection-Everywhere
 - OWASP ASI 2026: Agentic Security Incident framework
 - PortSwigger AI security research
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

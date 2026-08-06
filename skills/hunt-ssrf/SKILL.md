@@ -3,6 +3,12 @@ name: hunt-ssrf
 description: "Hunting skill for ssrf vulnerabilities. Built from 153 publicly-disclosed HackerOne SSRF reports (H1 #ID-only citations) spanning cloud-metadata SSRF (AWS IMDSv1, GCP v1/v1beta1, Azure IMDS, DO, Oracle, OpenStack), DNS rebinding (TOCTOU, CNAME-chain, resolution-failure disable), gopher/git:///ipfs:// protocol smuggling to Redis/SMTP/RCE, headless-browser PDF/screenshot chains, SVG/xlink-href and ffmpeg m3u8/concat payloads, webhook/oEmbed/Web-Push endpoint-registration sinks, and error-string/status-code/fault-code/cURL-code port-scan oracles. Use when hunting SSRF on any target — OOB Collaborator confirmation mandatory for blind cases."
 sources: github, hackerone_public, portswigger_research, binarysecurity_research
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 ## Crown Jewel Targets
 
@@ -866,3 +872,9 @@ This gate prevents false positives, hallucinated impact, and non-reproducible fi
 - **`hunt-host-header` / `hunt-http-smuggling`** — Host-header-driven outbound URLs (#398799, #310036) and CRLF header injection in HTTP clients (#3484431) overlap with header-injection and smuggling hunting.
 - **`security-arsenal`** — Load the SSRF IP Bypass Table (11 techniques: decimal IP, IPv6 mapped, octal, suffix dot, NAT64 prefixes, DNS rebinding, redirect chain, etc.) before testing filters.
 - **`triage-validation`** — Apply the OOB-Or-It-Didn't-Happen gate: every blind SSRF claim requires a Burp Collaborator hit with a unique marker before report submission.
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

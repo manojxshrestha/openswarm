@@ -3,6 +3,12 @@ name: hunt-ssti
 description: "Hunt server-side template injection (SSTI) across Jinja2 (Flask/Django), Twig (Symfony), Freemarker (Java), ERB (Rails), Spring, Velocity, Mako, Thymeleaf, Smarty, and JavaScript/Node.js engines (Handlebars, Nunjucks, lodash _.template, EJS). Detection probes use double-curly and dollar-curly math expressions evaluated server-side; Node-family engines answer {{this}}/__proto__ prototype probes with [Object Object] instead of math eval. Once an engine is fingerprinted, escalate to RCE via the engine-specific class-walker, callback-registrar, Execute-utility, or JS constructor-constructor patterns documented in disclosed reports. Detection patterns: error messages reveal engine, blank or numeric eval reveals expression mode, email-subject reflection reveals async email renderers. Targets: email templates (welcome/transactional/invite flows), PDF/report generators, CMS preview features, error pages with user input, template-function sinks (_.template, render inline:, ejs.render). Use when hunting RCE via template rendering, when content shows engine fingerprints, when finding endpoints that compose strings with user input before render."
 sources: github, hackerone_public
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 ## Crown Jewel Targets
 
@@ -577,3 +583,9 @@ This gate prevents false positives, hallucinated impact, and non-reproducible fi
 3. **SSTI + File Read → secret exfil → privilege escalation** — Read `.env`, `config.py`, `wp-config.php`, `database.yml`; extract DB creds / JWT signing secrets / admin tokens. Cross-ref `hunt-source-leak`.
 4. **SSTI + RCE → persistent backdoor** — `echo '<?php system($_GET["c"]); ?>' > /var/www/html/shell.php` or a cron job after the template cache clears. Enterprise-only.
 5. **Operator rule:** after `{{7*7}} → 49`, escalate to **file read first**, then OOB DNS, then inline RCE — the RCE payload is the most detectable thing you can send. File read is quieter and still pays if the sandbox blocks exec.
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

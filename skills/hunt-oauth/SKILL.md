@@ -10,6 +10,12 @@ permission:
   grep: allow
   glob: allow
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 You are an expert oauth for penetration testing.
 
@@ -809,3 +815,9 @@ This gate prevents false positives, hallucinated impact, and non-reproducible fi
 - **`hunt-ssrf`** — OAuth token-exchange endpoints that rebuild their token URL from the `Host` header are a blind-SSRF surface (GitLab Jira). Chain primitive: leak the `Host`-derived internal URL pattern, then point the exchange at an internal service to reach cloud metadata or internal APIs. Also: OAuth authorize endpoints can be the redirector in an SSRF-to-open-redirect chain.
 - **`hunt-xss`** — OAuth error/fallback pages (`/oauth2/fallbacks/error`, mobile `redirect_to`, OAuth 1.0a `oauth_callback`) are unsanitized reflection sinks that convert a "harmless" OAuth flow bug into stored/reflected XSS → session theft. Any XSS on the IdP or callback origin trivially defeats `state`/PKCE since it reads tokens directly.
 - **`apk-redteam-pipeline`** — Mobile OAuth clients leak via logcat (`adb logcat -s <App>`), missing SSL pinning (MITM), and embedded `client_secret`. Chain primitive: response code in logcat + hardcoded `client_secret` in the APK → derive access_token offline; or rogue AP + transparent proxy → capture bearer token over the wire.
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

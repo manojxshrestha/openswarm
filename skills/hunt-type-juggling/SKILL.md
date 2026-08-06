@@ -3,6 +3,12 @@ name: hunt-type-juggling
 sources: github, hackerone_public
 description: "Hunt PHP type juggling (loose comparison == vulnerabilities) and related weak-comparison bugs — magic hashes (0e123... == 0), NULL == 0, true-ish strings, integer overflow in comparisons, strcmp() == 0 bypass via arrays, json_decode to array vs object comparison traps, == vs === on login/verification/signature checks. Also JavaScript ==/coercion and Ruby/Python 0.0 truthiness where applicable. Use when auditing PHP backends, auth checks, signature verification, or magic-value validators (e.g., a token check that uses ==)."
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 # HUNT-TYPE-JUGGLING — Loose Comparison / Magic Hash / Coercion Bugs
 
@@ -130,3 +136,9 @@ Before logging a finding, spawn a dedicated subagent to independently confirm ex
 4. Only after validation succeeds, capture evidence, assign severity, and log the finding.
 
 This gate prevents false positives, hallucinated impact, and non-reproducible findings from entering the report.
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

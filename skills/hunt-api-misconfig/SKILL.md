@@ -3,6 +3,12 @@ name: hunt-api-misconfig
 sources: github, hackerone_public
 description: "Hunt API security misconfiguration — API key handling (leaked/committed/archived/hardcoded keys, scope-not-enforced, rotation/revocation gaps, secret-in-log/error/cache), missing authentication and object-level authorization (unauth endpoints, BOLA/IDOR, UI-vs-API authz parity, account-state/ban bypass, cross-user enumeration), API CSRF, missing rate limiting (mailbox bombs, brute-force, request-flood DoS, unbounded resources), token lifecycle (OAuth code/refresh race, revocation bypass, undocumented scopes), request-signature/HMAC flaws (body/path/method not bound, keyId origin, replay), OTP-in-response, HTTP verb tampering (method-flip, GET-state-change), mass assignment, and Swagger/OpenAPI/GraphQL spec exposure. JWT attacks, prototype pollution, and CORS are owned by hunt-jwt-*/hunt-prototype-pollution/hunt-cors respectively — this skill covers the remaining API misconfig matrix. Use when hunting any API: key management, broken access control, rate-limit, token, signature, OTP, spec-exposure, or verb-tampering flaws."
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 ## Crown Jewel Targets
 
@@ -411,3 +417,9 @@ This gate prevents false positives, hallucinated impact, and non-reproducible fi
 - **`hunt-source-leak`** — Secret-scanning (git history, CI configs, archived URLs, bundles) is the harvesting muscle that finds the keys this skill validates for live scope.
 - **`security-arsenal`** — Load the JWT Attack Payloads section (alg=none, kid path traversal, JWK injection, embedded JWK), the Mass-Assignment Field Wordlist (`is_admin`, `role`, `verified`, `permissions`, `org_id`, `tenant_id`), and key-hunting regexes (`sk_live_`, `AKIA`, `AIza`, `x-api-key`).
 - **`triage-validation`** — Apply the Reproducibility Gate before reporting: a leaked key that authenticates nowhere is Informational; a rate-limit finding needs the repeated-attempt/`429`-absent evidence; an authz finding needs the differential control (what correct rejection looks like).
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

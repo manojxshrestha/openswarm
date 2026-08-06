@@ -3,6 +3,12 @@ name: hunt-file-upload
 sources: github, hackerone_public
 description: "Hunt file upload bugs — RCE via webshell (extension/magic-byte/MIME bypass, .htaccess/web.config re-enable, config .php variants), ImageMagick/FFmpeg/headless-Chrome exploitation (SSRF + MVG delegate RCE + Ghostscript %pipe% RCE), SSRF via remote-URL-fetch avatar/import endpoints and redirect-widening gopher, XSS via SVG (incl. SVG2 HTML-embedding, content-sniffed .png-named SVG, SVG-to-image rename), PNG tEXt metadata chunk, HTML/XML/JS uploads, filename/error-message sinks, stored-XSS-factory surfaces. Server DoS via crafted multipart (PHP upload_progress crash, pixel flood, unbounded size/slot params, billion-laugh). Access-control gaps: upload CSRF, ownership-IDOR (personId/userId), cross-user attachment injection, 2FA step-up bypass, presigned-URL/direct-upload size bypass. Detection: any /upload, /avatar, /profile-picture, /attachment, /import, /logo, /debug, editor-provider handler endpoint. Test: upload PHP/JSP/ASPX shells, request via direct URL, check response. Validate: actual code execution (whoami output) for RCE; reflected XSS in profile-photo URL. Use when testing file upload features, avatar/attachment endpoints, import/export functions, XML/DOCX/ZIP processors, artifact repos, object-storage presigned URLs. Real paid examples."
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 ## 9. FILE UPLOAD
 
@@ -794,3 +800,9 @@ This gate prevents false positives, hallucinated impact, and non-reproducible fi
 - **`hunt-csrf`** — Upload endpoints lacking a CSRF token allow cross-site forced file upload into guessable public photo-set/avatar IDs (auto-submit form with a file input). A stored-XSS-in-filename on a support queue is a CSRF-amplified ATO vector.
 - **`security-arsenal`** — Reach for the file-upload bypass tree: extension/MIME/magic-byte bypass table, `.htaccess` upload to re-enable handlers, `web.config` upload on IIS, MVG `url(...)` SSRF + `image over` delegate RCE, Ghostscript `%pipe%`, SVG/MVG/SVGZ payloads, DOCX-XXE + Follina templates, ZIP-slip path traversal in archives, presigned-URL size-bypass, multiline multipart null-byte preservation, polyglot generators.
 - **`triage-validation`** — Apply the Reproducibility Gate. A file successfully uploaded but never served, never executed, never parsed by anything is not a finding — it's a write-only blob. Critical RCE requires the actual `whoami` round-trip from the uploaded shell; stored XSS requires the popup firing in a victim browser, not just the file existing on disk. Verify the served `Content-Type`, not the stored extension, for content-sniffing claims.
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

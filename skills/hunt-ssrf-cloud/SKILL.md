@@ -10,6 +10,12 @@ permission:
   grep: allow
   glob: allow
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 You are an expert cloud-ssrf for penetration testing.
 
@@ -256,3 +262,9 @@ All cloud metadata SSRF leading to credential theft is **Critical (CVSS 9.8+)**.
 ### Related skills
 
 Cross-reference: `hunt-ssrf` (for general bypass techniques), `hunt-llm-ai` (for SSRF via AI agent tool calls), `hunt-oauth` (if IAM keys include OAuth/OIDC secrets).
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

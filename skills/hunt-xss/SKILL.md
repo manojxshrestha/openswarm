@@ -3,6 +3,12 @@ name: hunt-xss
 description: Hunting skill for XSS vulnerabilities. Reflected, stored, and DOM-based XSS, CSP bypass, mXSS, sanitizer evasion, polyglot payloads, cache-poison XSS chains, and postMessage gadgets. Covers client-side template injection (Angular/CSTI), CSS injection/expression(), ESI injection, Mermaid/diagram-directive injection, DOM sinks (location.replace, document.write, innerHTML, $(), toastr), React dangerouslySetInnerHTML param pollution, clipboard-MIME and paste-sink XSS, split-token/reassembly WAF bypasses, widget-iframe delivery, SSR-render XSS, accesskey/autofocus low-interaction triggers, search-engine snippet-rendering stored XSS, RSS-feed reader injection, relative-path-overwrite CSS exfil, and login-CSRF/self-XSS-to-ATO chains. Use when hunting XSS on any target.
 sources: github, hackerone_public
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 ## Automated XSS Scan (Run First)
 
@@ -3032,3 +3038,9 @@ This gate prevents false positives, hallucinated impact, and non-reproducible fi
 - **`triage-validation`** — Run the Pre-Severity Gate before claiming Critical on stored XSS that only fires in the attacker's own session, or before claiming reflected XSS where the canary appears HTML-encoded (`&lt;`) in the response body — those are the two most common downgrade-to-N/A traps.
 
 ---
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

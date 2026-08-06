@@ -3,6 +3,12 @@ name: hunt-captcha-bypass
 description: Hunting skill for CAPTCHA bypass vulnerabilities. 6 distinct patterns — client-side-only validation (field omittable/empty/null), token replay (no single-use enforcement), token not bound to action/session, static/predictable answers, trivially-solvable audio/accessibility challenges, and reactive CAPTCHA (only after N failures). Removes the rate-limit gate protecting login, registration, or payment endpoints. Chains to brute force, account farming, token flooding.
 sources: hackerone_public, github
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 ## Crown Jewel Targets
 
@@ -111,3 +117,9 @@ done
 - **CAPTCHA bypass → account farming** — automated registration at scale for spam, promo abuse, or resource exhaustion.
 - **CAPTCHA bypass → password-reset token flooding** (`hunt-forgot-password`) — an attacker floods a victim's inbox or brute-forces a small token space.
 - **CAPTCHA bypass → race condition** (`hunt-race-condition`) — race the CAPTCHA validation window (submit before the token is revoked).
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

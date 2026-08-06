@@ -3,6 +3,12 @@ name: hunt-service-worker
 sources: portswigger_research, github
 description: "Hunt service-worker and PWA attacks — malicious or attacker-influenced service workers that hijack requests, cache poisoning that persists across sessions, CSP bypass via service-worker-controlled responses, scope confusion between the worker and the app, and missing integrity/versioning controls. Covers: no-origin-gated registration (XSS can register a worker), stale cached responses serving injected content, service-worker postMessage handlers that leak data or enable attacks, and cache-first strategies that serve attacker-modified payloads indefinitely. Use when an app registers a service worker, serves a manifest.json / PWA, or has an installable web app."
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 # HUNT-SERVICE-WORKER — Service Worker Hijacking, Cache Poisoning & PWA Flaws
 
@@ -143,3 +149,9 @@ Before logging a finding, spawn a dedicated subagent to independently confirm ex
 4. Only after validation succeeds, capture evidence, assign severity, and log the finding.
 
 This gate prevents false positives, hallucinated impact, and non-reproducible findings from entering the report.
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

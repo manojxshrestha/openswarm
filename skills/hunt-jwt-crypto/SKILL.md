@@ -3,6 +3,12 @@ name: hunt-jwt-crypto
 description: "Hunt JWT cryptographic failures — alg:none signature-stripping and RS256→HS256 key-confusion that let an attacker forge a token for any identity (e.g. an admin) without knowing a secret. Use when the app authenticates with a JSON Web Token (an `eyJ...` Bearer token in the Authorization header, a cookie, or a login response). This skill OWNS JWT signature/crypto forgery (alg:none, key confusion, kid/jku header injection); hunt-ato covers JWT as one ATO path, hunt-auth-bypass covers SSO/SAML token trust, hunt-api-misconfig covers non-crypto JWT handling. Critical when a forged token grants access to another user's data or an admin-only endpoint."
 sources: hackerone_public
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 ## Crown Jewel Targets
 
@@ -104,3 +110,9 @@ print(jwt.encode({'sub':'administrator'}, '', algorithm='HS256', headers={'kid':
 - **JWT forgery → SSRF** (`hunt-ssrf`) — `jku`/`kid` pointing at internal URLs makes the verifier fetch internal resources.
 - **`hunt-ato`** — JWT forgery is one ATO path (own another user's session/identity).
 - **`hunt-api-misconfig`** — non-crypto JWT mishandling (token in response, no expiry, etc.).
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

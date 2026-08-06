@@ -3,6 +3,12 @@ name: hunt-open-redirect
 description: 'Hunt Open Redirect — all types including low-impact, chained to OAuth token theft → ATO, phishing chains. URL parameter manipulation, JavaScript redirect, meta refresh, header injection. Use when hunting redirect bugs or building ATO chains.'
 sources: hackerone_public, github
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 ## Crown Jewel Targets
 
@@ -507,3 +513,9 @@ Protocol for the validation subagent:
 - **hunt-csrf** — a form-action redirect submits the login POST (CSRF token + credentials) to the attacker (#49759, #50752)
 - **hunt-session** — a logout/return redirect enables session fixation (#1050193, #1788006)
 - **hunt-jwt-confusion** — a base64/signed redirect param can be forged or re-encoded (#22142, #373916, #373932)
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

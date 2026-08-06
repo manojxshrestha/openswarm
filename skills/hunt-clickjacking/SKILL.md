@@ -3,6 +3,12 @@ name: hunt-clickjacking
 description: Hunt Clickjacking — X-Frame-Options bypass, CSP frame-ancestors bypass, invisible iframe overlays, UI redressing, cursorjacking, framebusting evasion. High when chained to CSRF or ATO. Use when testing any page with sensitive actions.
 sources: hackerone_public
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 # HUNT-CLICKJACKING — Clickjacking / UI Redressing / Tabnabbing
 
@@ -838,3 +844,9 @@ This gate prevents false positives, hallucinated impact, and non-reproducible fi
 - **`hunt-csrf`** — Clickjacking bypasses CSRF tokens via iframe nonce regeneration, same-origin iframe DOM access, or token leakage via DOM. Chain primitive: clickjacking + CSRF token leak → state-changing action without token.
 - **`security-arsenal`** — Reach for the Clickjacking payload tree (clip-path, transform, postMessage, history.length, html2canvas, sandbox combos, Player Card, double-embed) before writing from scratch.
 - **`triage-validation`** — Apply the Pre-Severity Gate before submitting clickjacking on logout endpoints or actions without state-change consequence. Confirm victim LOSES something concrete (account access, money, data), not just "a request executed."
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

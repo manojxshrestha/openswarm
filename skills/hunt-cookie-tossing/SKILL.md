@@ -3,6 +3,12 @@ name: hunt-cookie-tossing
 sources: portswigger_research, github, hackerone_public
 description: "Hunt cookie tossing / session fixation via subdomain-scoped cookies and cross-subdomain session confusion — an attacker sets a cookie for a parent domain (or uses a sibling subdomain) that overrides the legit session cookie, fixing the victim into the attacker's session. Covers: cookie tossing (setting a cookie scoped to a shared parent domain), prefix-misuse (__Host-/__Secure- cookie prefixes), path-based cookie shadowing, session fixation via predictable session IDs, and cookie jar confusion across subdomains. Use when a target uses subdomains (app, api, auth, static, m), sets cookies on the shared parent domain, or has any XSS/cookie-setting ability on ANY sibling subdomain."
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 # HUNT-COOKIE-TOSSING — Session Fixation & Subdomain Cookie Override
 
@@ -126,3 +132,9 @@ Before logging a finding, spawn a dedicated subagent to independently confirm ex
 4. Only after validation succeeds, capture evidence, assign severity, and log the finding.
 
 This gate prevents false positives, hallucinated impact, and non-reproducible findings from entering the report.
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

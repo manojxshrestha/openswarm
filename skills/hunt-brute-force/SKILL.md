@@ -3,6 +3,12 @@ name: hunt-brute-force
 description: Hunt Missing/Weak Rate Limiting — login brute force, OTP/2FA brute force (10^6), credential stuffing, username/email enumeration via error differences or timing, weak password policy, missing CAPTCHA, IP-based rate limit bypass via X-Forwarded-For, ReDoS. Medium to Critical depending on target.
 sources: hackerone_public, github
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 # HUNT-BRUTE-FORCE — Rate Limiting / Brute Force / Enumeration
 
@@ -271,3 +277,9 @@ hydra -l admin@target.com -P ~/wordlists/top-1000.txt $TARGET \
 For brute-force testing on login forms, use:
 `openswarm-browser auth <url> --field username --field password --cookies save <file>`
 This automates form-based login to establish a valid session before starting brute-force or rate-limit testing.
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

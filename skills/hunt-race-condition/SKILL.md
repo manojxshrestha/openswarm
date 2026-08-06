@@ -3,6 +3,12 @@ name: hunt-race-condition
 description: Hunting skill for race condition vulnerabilities across web, OAuth/SSO, mobile IAP, client-side, and library/thread-safety domains. Built from 50 public bug bounty report bodies (45 real findings, 5 non-findings) covering coupon/gift-card/promo double-redemption, wallet/faucet double-mint, OAuth2 authorization-code token-minting, mobile IAP receipt-verification replay, vote/upvote inflation, account-create/invite/membership races, quota/plan limit bypass, email-verification/password-reset/email-change token races, rate-limit bypass via concurrent requests, client-side postMessage races, filesystem TOCTOU (SUID check-then-exec, symlink swap), and C-library thread-safety data races (libcurl connection pool, resolver globals) with sanitizer (helgrind/TSAN/ASAN) detection. Includes the modern HTTP/2 single-packet attack (James Kettle DEF CON 2023 "Smashing the State Machine"; RyotaK / Flatt Security 10,000-request first-sequence-sync expansion 2024). Use when hunting race conditions, TOCTOU bugs, MFA-bypass-via-timing, or concurrency flaws.
 sources: github, hackerone_public, portswigger_research, flatt_security
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 ## Crown Jewel Targets
 
@@ -665,3 +671,9 @@ This gate prevents false positives, hallucinated impact, and non-reproducible fi
 - **`hunt-api-misconfig`** — Wallet/balance/credit endpoints without atomic UPDATE are double-spend candidates. Chain primitive: race + atomic-update missing → double-spend balance → withdraw N× user balance.
 - **`security-arsenal`** — Load the Turbo Intruder single-packet template, h2.cl smuggling for atomic submit, and `curl --next` parallel multi-request patterns.
 - **`triage-validation`** — Apply the Statistical-Sampling gate: a single anomalous response is noise; require 1 successful + N duplicate / over-quota / stale-state demonstrations with response screenshots before reporting.
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

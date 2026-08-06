@@ -3,6 +3,12 @@ name: hunt-markup-injection
 sources: github, hackerone_public
 description: "Hunt markup/engine injection — LaTeX injection, XSLT injection, Server-Side Include (SSI) injection, and related template engines (SSTI overlaps in hunt-ssti). LaTeX: read files via \\input/\\include, RCE via \\write18/shell-escape, includeexternal, qcircuit options. XSLT: XXE in stylesheet, Java XSLT RCE via extensions/java classes, node-set functions, php:function(). SSI: <!--#exec cmd= -->, <!--#include virtual= -->, <!--#echo var= -->. Use when a target renders user content as documents (PDF/resume generators, report builders, docx/xml processors, server-side include directives in static files or error pages)."
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 # HUNT-MARKUP-INJECTION — LaTeX / XSLT / SSI Engine Injection
 
@@ -153,3 +159,9 @@ Before logging a finding, spawn a dedicated subagent to independently confirm ex
 4. Only after validation succeeds, capture evidence, assign severity, and log the finding.
 
 This gate prevents false positives, hallucinated impact, and non-reproducible findings from entering the report.
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

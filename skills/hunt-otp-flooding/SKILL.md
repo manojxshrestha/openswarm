@@ -3,6 +3,12 @@ name: hunt-otp-flooding
 sources: hackerone_public, github, owasp
 description: "Hunt OTP flooding / SMS bombing / rate-limit gaps on one-time password, verification, and account-recovery endpoints — attackers repeatedly trigger SMS/email/call OTP sends to exhaust a victim's messaging quota, inflate their phone bill, or flood them, and abuse unthrottled send endpoints for spam. Also covers OTP brute-force resilience (6-digit code space + rate limits) as a related class. Use when a target has signup, login, password-reset, phone-verify, or 2FA-enable endpoints that send OTPs and may lack per-account/per-IP throttling."
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 # HUNT-OTP-FLOODING — SMS Bombing & Unthrottled OTP Send Endpoints
 
@@ -123,3 +129,9 @@ Before logging a finding, spawn a dedicated subagent to independently confirm ex
 4. Only after validation succeeds, capture evidence, assign severity, and log the finding.
 
 This gate prevents false positives, hallucinated impact, and non-reproducible findings from entering the report.
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+

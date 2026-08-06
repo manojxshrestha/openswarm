@@ -3,6 +3,12 @@ name: hunt-lfi
 description: "Hunt Local File Inclusion (LFI), Remote File Inclusion (RFI), and Path Traversal — /etc/passwd read, log poisoning to RCE, PHP wrappers, zip:// and phar:// chains, zip-slip and package-registry writes, appliance CVE gadgets (Cisco/Pulse/Jira/Grafana), client-side downloader sinks (curl file://, -o/-O -J, --config), ML model-path deserialization, traversal read/write/delete. Use when hunting file-include or path-traversal bugs on any target."
 sources: hackerone_public, github
 ---
+> ## READ COMPLETENESS (MANDATORY)
+> This file may exceed the ~50 KB reader limit and be shown truncated.
+> If the content below stops abruptly (or you cannot see the END-OF-SKILL
+> marker at the bottom), continue reading from the cutoff via `offset`/`limit`
+> until you reach that marker. Never test/payload/report before you have seen it.
+
 
 ## Crown Jewel Targets
 
@@ -615,3 +621,9 @@ This gate prevents false positives, hallucinated impact, and non-reproducible fi
 - **`hunt-cache-poison`** — Cache-as-file-write and `/`-normalization collide with caching: attacker-controllable traversal URLs that render then get cached can poison pages; `..//` path normalization differences between cache-key and origin are a cache-poisoning angle.
 - **`security-arsenal`** — Reach for the LFI payload tree (dot-dot variants, PHP wrappers, `%00`, double-encode matrix, appliance gadget payloads) and `--path-as-is` reminder for raw-path testing.
 - **`triage-validation`** — Apply the Reproducibility Gate: a WAF-blocked `/etc/passwd` that only works on `/etc/hosts` is real but limited (signature-based WAF) — report the strongest reproducible file read with the exact dialect that works; never log a browser-only-normalized path that fails under `curl --path-as-is`.
+
+---
+
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
+
+
