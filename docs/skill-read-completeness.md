@@ -4,6 +4,15 @@ How the openswarm skills (all 77: 75 `hunt-*` + `osint-methodology` + `bb-local-
 are protected against the ~50 KB skill-file read cap, and how to apply the same fix to
 **any future skill file** that grows large.
 
+> **Why "77" and not "75" or "130"?** The repo has **130** `SKILL.md` files in total.
+> The truncation guard is applied to **77** of them: the **75** `hunt-*/SKILL.md` files,
+> plus **`osint-methodology`** (93 KB — over the cap, loaded by the hunt workflow) and
+> **`bb-local-toolkit`** (71 KB — borderline, also loaded by hunt agents). The other **53**
+> skill files (all `waf-bypass-*`, `waf-evasion-*`, `web2-*`, `web3-audit`, and the
+> pipeline/utility agents) are small or not part of the hunt dispatch flow, so they were
+> left untouched. The same guard can be applied to them later via Prompt B below — just
+> extend the file globs to include those directories.
+
 ---
 
 ## The Problem
