@@ -29,6 +29,11 @@ This file contains:
 
 The SKILL.md takes precedence over generic workflows. After reading it, proceed with the steps below.
 
+> **Read-completeness gate:** before proceeding, confirm you reached the `END-OF-SKILL`
+> marker at the bottom of `skills/hunt-<your-agent-id>/SKILL.md`. If the file was
+> truncated (marker not seen), continue reading with `offset`/`limit` until you reach
+> it. Only then set `skill_loaded: true` — a truncated read is NOT a successful load.
+
 ### Step 1: Burp Health Check
 
 Before testing, verify Burp is responsive:

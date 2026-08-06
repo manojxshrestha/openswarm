@@ -36,6 +36,11 @@ Before any analysis, you MUST load the following resources in order:
    WAF bypass decision tree and payload references.
 
 If any resource cannot be loaded, stop and report an initialization error.
+Before writing the load note: confirm you reached the `END-OF-SKILL` marker at the
+bottom of `skills/<your-agent-id>/SKILL.md`. If the file was truncated (marker not
+seen), continue reading with `offset`/`limit` until you reach it. Only then set
+`skill_loaded: true` — a truncated read is NOT a successful load.
+
 On successful load, write `write_agent_notes(agent_id="hunt-springboot",
 notes="- skill_loaded: true\n- skill_path: skills/hunt-springboot/SKILL.md")`
 so the engagement log records that methodology was loaded.
