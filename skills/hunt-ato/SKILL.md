@@ -136,7 +136,7 @@ X: X
 
 1. **Reset/auth tokens not bound to a completed flow or session** — reusable, not invalidated on use/email-change, or bound to an attacker-substitutable session/JWT (`2831902`).
 2. **Authorization checks trust request parameters over the session** — email field, `UID2` cookie, `userId` query param, `account_id` cookie select the target account (`1004750`, `915114`, `842625`, `810880`).
-3. **Identity change without verification or re-auth** — email change, phone add, security-question change with no current-password/OTP and no victim notification (`2652603`, `3324823`, `292673`).
+3. **Identity change without verification or re-auth** — email change, phone add, security-question change, password change with no current-password/OTP and no victim notification (`2652603`, `3324823`, `292673`, `147203`).
 4. **Unverified email accepted as identity** — signup/onboarding/SSO trusts the SSO email without confirming ownership (`1679734`, `1074047`, `671406`, `915110`).
 5. **OAuth state/redirect validation is weak** — null-byte truncation, substring/regex origin checks, path-only callback values, open-redirect or whitelisted-subdomain callbacks leaking the token (`1046630`, `110293`, `129873`, `3081691`, `905607`).
 6. **Session token predictable or forgeable** — numeric user ID, duplicate per identifier, no server-side secret (`215859`).
@@ -157,7 +157,7 @@ X: X
 - **Cookie smuggling** — split-on-space cookie parser lets you smuggle a payload cookie inside another cookie name (`2010530`); `</sc"ript>` → server strips quotes → valid tag (`1760213`).
 - **Trailing-space / special-char email** — `victim@company.com%20`, `victim@domain<` pass uniqueness checks and collide with real accounts (`273647`, `781281`).
 - **Regex-metachar origin bypass** — `.search()` coerces origin to regex: `www.d.gits.co` passes `www.digits.com` check (`129873`); register a domain matching the loosened pattern (`3723458`).
-- **Cacheable-extension trigger** — append `.css`/`.jpeg` to user pages to get them cached with session/CSRF material (`1698316`).
+- **Cacheable-extension trigger** — append `.css`/`.jpeg` to user pages to get them cached with session/CSRF material (`1698316`, `260697`).
 - **Triple-slash path normalization** — `https://host///attacker.com` redirects to any host (`905607`).
 - **Direct API instead of UI** — bypass UI restrictions by calling the identity provider API directly (Cognito `update-user-attributes`) with case-variant email (`1342088`).
 - **Throttle short-circuit** — a valid login during the throttle window succeeds despite lockout; combine with weak password policy (`1065186`).
@@ -213,7 +213,11 @@ The 2FA link/verify endpoints trusted a client-supplied user ID (`a561a2de-...`)
 - **H1 #1114347** — email-change verification link not invalidated after a subsequent email change: the old confirmation link sent to a previous mailbox stays active even after the user verifies a new email → attacker verifies the stale link and takes over.
 - **H1 #1058015** — missing server-side authorization on password change: POST carries `txtEMail`+`txtNewPassword` and works for ANY email → attacker sets any victim's password.
 - **H1 #1059758** — full account takeover via lack of rate limiting on forgot password (token flooding + brute force).
+- **H1 #1165285** — no rate limit on the change-password endpoint: the current-password check is the only barrier, so the `old_password` field is brute-forceable with Burp Intruder (reddit old.reddit.com /prefs/update) → change any victim's password.
+- **H1 #1170522** — same change-password current-password brute-force primitive (reddit.com / vip.reddit.com): the current-password mechanism is bypassable purely because the endpoint is unrate-limited.
+- **H1 #147203** — password change endpoint has NO old-password field at all (fantasytote.com /users/edit): any user who can reach the page changes the password without knowing the current one — no current-password challenge anywhere.
 - **H1 #842625** — password-reset hash disclosure via missing authorization: low-privileged LDAP user calls Rocket.Chat `users.info?userId=<id>` for any userId and reads the victim's reset hash, then visits `/reset-password/<hash>` to set a new password → ATO.
+- **H1 #566811** — reset completes with ONLY a username + chosen new password, zero email/token/verification: POST `{"Username":"x","Password":"y"}` overwrites the victim's password → login with the new password (DoD employee portal; username is commonly known).
 - **H1 #17512** — reset token brute-force with no rate limiting on hackerone.com's own reset flow; valid vs invalid tokens distinguished by status (200 vs 302) and response length (4378 vs 1525).
 - **H1 #1065186** — throttle bypass on login brute force: server returns "throttled for 3414s" but a valid login short-circuits and succeeds during the window; 5-char password policy amplifies credential brute force (GraphQL login mutation).
 
@@ -253,10 +257,11 @@ The 2FA link/verify endpoints trusted a client-supplied user ID (`a561a2de-...`)
 ### Session, cache, and transport
 
 - **H1 #215859** — session cookie `PROD_CAS_SESSION` is simply the numeric user ID; attacker sets the cookie to the victim's ID and is logged in as the victim.
-- **H1 #1698316** — cache deception behind CloudFlare: `.css`-suffixed user pages get region-cached with the victim's CSRF token + username → attacker fetches the cached copy and POSTs an email change.
+- **H1 #1698316** — cacheable-extension session leak (abritel.fr): a `.jpeg`-suffixed URL makes the server cache the page with the victim's `HASESSIONV3` session cookie in it → attacker curls the cached copy, then uses the session to read `ha.crumb` from `/traveler/profile/edit` → full session takeover.
 - **H1 #260697** — CSRF tokens on pages without no-cache headers → ATO when behind CloudFlare (cached token reuse).
 - **H1 #737140** — mass ATO via HTTP request smuggling (CLTE, `Transfer-Encoding : chunked` space-before-colon) to steal sessions from the next victim request.
 - **H1 #745324** — ATO via leaked session cookie (credential-transport exposure).
+- **H1 #263873** — session cookies not invalidated on server-side logout (micropurchase.18f.gov, GitHub sign-in): after the user logs out, the stolen cookie stays replayable indefinitely → attacker injects the stale session and gets full account access.
 - **H1 #1695454** — IDOR in API applications: parameter-stripping (`application[id]` + token only) makes the error page render the target app's Client ID & Client Secret → API access → ATO.
 - **H1 #1455987** — exported SurveyMonkey `SMFeedbackActivity` loads attacker-controlled Intent Extras into a JS-enabled WebView over the shared cookie jar → steals cookies/JWT → ATO.
 

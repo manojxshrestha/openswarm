@@ -199,6 +199,7 @@ AFPC's `PassReset.aspx` took SSAN + mother's maiden name with no rate limit; dif
 
 - **H1 #2831902** — 0-click ATO via reset-session parameter swap: attacker's own `AMP_d0cf3ed24c` + JWT replaced with victim's leaked values from `/orchestrator/v1/password_reset/start`.
 - **H1 #143717** — unauthenticated `/rt/users/passwordless-signup` accepts `phoneNumberE164` + chosen `newPassword` with `state=CREATE_NEW_PASSWORD` and no OTP → any phone number's account reset.
+- **H1 #566811** — reset completes with ONLY a username + chosen new password, zero email/token/verification: POST `{"Username":"x","Password":"y"}` overwrites the victim's password → login with the new password (DoD employee portal; username is commonly known).
 - **H1 #1004536** — reset-session cookie not invalidated/expired after password change → re-trigger forgot-password on a shared computer and change the password without re-auth.
 - **H1 #1175081** — email-array injection in the forgot-password request: adding a second email in the request body makes BOTH addresses receive the same reset token → attacker's email gets a copy of the victim's reset link without user interaction.
 
