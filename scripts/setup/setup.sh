@@ -341,42 +341,304 @@ fi
 
 eval "$ALIASES" 2>/dev/null || true
 
-# ═══════════════════════════════════════════════════════════════════════════════
+# ════════════════════════════════════════════════════════════════════════════════
+
 # PHASE 6: Verification
+
 # ═══════════════════════════════════════════════════════════════════════════════
+
 header "PHASE 6: Verification"
 
+
+
 # Swarm server venv
+
 if [ -f "$DST/server/venv/bin/python" ]; then
+
   ok "Swarm server venv — ready"
+
 else
+
   err "Swarm server venv — missing (run install.sh first)"
+
 fi
+
+
 
 # OpenCode config
+
 if [ -f "$OPENCODE_CONFIG" ]; then
+
   ok "OpenCode config — $OPENCODE_CONFIG"
+
 else
+
   warn "OpenCode config — not found"
+
 fi
+
+
 
 # Playwright
+
 if "$DST/.venv/bin/python" -c "import playwright; print('ready')" 2>/dev/null; then
+
   ok "Playwright — ready"
+
 else
+
   warn "Playwright — not installed (run setup again)"
+
 fi
 
-# GF patterns (installed by install.sh, verify here)
-GF_COUNT=$(ls "$HOME/.gf/"*.json 2>/dev/null | wc -l)
-if [ "$GF_COUNT" -gt 0 ]; then
-  ok "GF patterns — $GF_COUNT patterns in ~/.gf/"
+
+
+# Core Go tools (installed by install.sh)
+
+info "Checking core Go tools..."
+
+for tool in subfinder dnsx httpx ffuf gf gau katana nuclei dalfox crlfuzz anew jq; do
+
+  if command -v "$tool" &>/dev/null; then
+
+    ok "$tool — found"
+
+  else
+
+    warn "$tool — not in PATH"
+
+  fi
+
+done
+
+
+
+# trufflehog & interactsh-client
+
+for tool in trufflehog interactsh-client; do
+
+  if command -v "$tool" &>/dev/null; then
+
+    ok "$tool — found"
+
+  else
+
+    warn "$tool — not in PATH"
+
+  fi
+
+done
+
+
+
+# naabu
+
+if command -v naabu &>/dev/null; then
+
+  ok "naabu — found"
+
 else
-  warn "GF patterns — none found in ~/.gf/ (run install.sh)"
+
+  warn "naabu — not in PATH"
+
 fi
 
-# ═══════════════════════════════════════════════════════════════════════════════
+
+
+# Python scanner tools (cloned repos + symlinks in PATH)
+
+for tool in sqlmap commix sstimap smuggler; do
+
+  if command -v "$tool" &>/dev/null; then
+
+    ok "$tool — found"
+
+  elif [ -f "$HOME/.local/bin/${tool}-src/$tool.py" ]; then
+
+    ok "$tool — found (source)"
+
+  else
+
+    warn "$tool — not installed"
+
+  fi
+
+done
+
+
+
+# corscanner
+
+if command -v cors_scan.py &>/dev/null || [ -f "$HOME/.local/bin/corscanner-src/cors_scan.py" ]; then
+
+  ok "corscanner — found"
+
+else
+
+  warn "corscanner — not installed"
+
+fi
+
+
+
+# wafw00f
+
+if [ -d "$HOME/.local/bin/wafw00f/.git" ]; then
+
+  ok "wafw00f — found"
+
+else
+
+  warn "wafw00f — not installed"
+
+fi
+
+
+
+# Venv-based tools
+
+if [ -f "$HOME/.local/bin/mitmproxy2swagger/venv/bin/mitmproxy2swagger" ]; then
+
+  ok "mitmproxy2swagger — found (venv)"
+
+else
+
+  warn "mitmproxy2swagger — not installed"
+
+fi
+
+if [ -f "$HOME/.local/bin/source-map-explorer/node_modules/.bin/source-map-explorer" ]; then
+
+  ok "source-map-explorer — found (npm)"
+
+else
+
+  warn "source-map-explorer — not installed"
+
+fi
+
+if [ -f "$HOME/.local/bin/unwebpack-sourcemap/venv/bin/python" ] && [ -f "$HOME/.local/bin/unwebpack-sourcemap/unwebpack_sourcemap.py" ]; then
+
+  ok "unwebpack-sourcemap — found (venv)"
+
+else
+
+  warn "unwebpack-sourcemap — not installed"
+
+fi
+
+if [ -f "$HOME/.local/bin/git-dumper/venv/bin/git-dumper" ]; then
+
+  ok "git-dumper — found (venv)"
+
+else
+
+  warn "git-dumper — not installed"
+
+fi
+
+if [ -f "$HOME/.local/bin/ds-store/venv/bin/python" ] && "$HOME/.local/bin/ds-store/venv/bin/python" -c "import ds_store" 2>/dev/null; then
+
+  ok "ds-store — found (venv)"
+
+else
+
+  warn "ds-store — not installed"
+
+fi
+
+
+
+# uro
+
+if command -v uro &>/dev/null; then
+
+  ok "uro — found"
+
+else
+
+  warn "uro — not installed"
+
+fi
+
+
+
+# wscat
+
+if command -v wscat &>/dev/null; then
+
+  ok "wscat — found"
+
+else
+
+  warn "wscat — not installed"
+
+fi
+
+
+
+# GF patterns
+
+GF_COUNT=$(ls "$HOME/.gf/"*.json 2>/dev/null | wc -l)
+
+if [ "$GF_COUNT" -gt 0 ]; then
+
+  ok "GF patterns — $GF_COUNT in ~/.gf/"
+
+else
+
+  warn "GF patterns — none in ~/.gf/ (run install.sh)"
+
+fi
+
+
+
+# massdns
+
+if command -v massdns &>/dev/null; then
+
+  ok "massdns — found"
+
+else
+
+  warn "massdns — not installed"
+
+fi
+
+
+
+# findomain
+
+if command -v findomain &>/dev/null; then
+
+  ok "findomain — found"
+
+else
+
+  warn "findomain — not installed"
+
+fi
+
+
+
+# x8
+
+if command -v x8 &>/dev/null; then
+
+  ok "x8 — found"
+
+else
+
+  warn "x8 — not installed"
+
+fi
+
+
+
+# ════════════════════════════════════════════════════════════════════════════════
+
 # DONE
+
 # ═══════════════════════════════════════════════════════════════════════════════
 echo ""
 echo -e "${BOLD}${G}
