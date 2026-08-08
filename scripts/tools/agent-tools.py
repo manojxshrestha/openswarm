@@ -271,6 +271,24 @@ def _is_false_positive(tool_name):
         "vote", "poke", "harvest",
         # browser JS / PHP / Python functions in code examples
         "alert", "confirm", "prompt", "getimagesize", "render_template_string",
+        # CSS functions in markdown examples
+        "url",
+        # PHP functions in code examples
+        "strlen", "substr", "isset", "toString", "trim", "session_start",
+        "unzip_file", "file", "isValidPath", "stat", "fopen", "prepare",
+        "addslashes", "sanitize_text_field", "md5", "sha1", "strcmp",
+        "strtoupper", "expression", "data", "xpath_string",
+        "libxml_disable_entity_loader", "unserialize", "mqtt_verify_connack",
+        "dirname", "tftp_send_first", "document",
+        "verify_access_token", "normalizePath", "getaddrinfo", "reuse_conn",
+        "__toString", "parser", "time", "single", "wp_unslash", "wp_magic_quotes",
+        "CHR", "replyTo", "clean", "createHTMLDocument",
+        "xpath_string", "libxml_disable_entity_loader",
+        "url_move_hostname", "openssl_verify", "uniqid",
+        "CHAR", "deserialize", "values", "esc_url", "shortcode_parse_atts",
+        "stripcslashes", "wp_targeted_link_rel", "j",
+        "KickClient", "get_datetime", "pop",
+        "setup", "tag", "strip_tags",
     }
     return tool_name in false_positives
 
