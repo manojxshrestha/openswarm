@@ -8708,7 +8708,6 @@ AGENT_TO_WSTG: dict[str, list[str]] = {
     "hunt-markup-injection": [],
     "hunt-dns-rebinding": ["WSTG-INPV-19"],
     "hunt-type-juggling": [],
-    "hunt-authorization": ["WSTG-ATHZ-03"],
     "hunt-cookie-tossing": ["WSTG-SESS-04"],
     "hunt-otp-flooding": ["WSTG-ATHN-07"],
     "hunt-insecure-cache-store": [],
