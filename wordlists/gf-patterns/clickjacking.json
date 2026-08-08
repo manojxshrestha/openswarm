@@ -1,0 +1,9 @@
+{
+  "flags": "-hroiE",
+  "patterns": [
+    "^\\s*<?\\s*X-Frame-Options:\\s*(DENY|SAMEORIGIN)\\s*$",
+    "^\\s*<?\\s*Content-Security-Policy:.*\\bframe-ancestors\\b",
+    "\\bframe-ancestors\\s+[^;]*\\bhttps?://",
+    "\\bframe-ancestors\\s+\\*\\b"
+  ]
+}

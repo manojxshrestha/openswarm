@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "total_files": 125,
+  "total_files": 126,
   "description": "GF-Patterns-Collection - Categorized regex patterns for gf (grep-for) tool",
   "categories": {
     "secrets": {
@@ -71,7 +71,8 @@
       "description": "Cross-Site Scripting - reflected + DOM",
       "files": [
         "xss.json",
-        "domxss.json"
+        "domxss.json",
+        "clickjacking.json"
       ]
     },
     "lfi": {

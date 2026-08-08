@@ -50,11 +50,36 @@ Before using any `burp_*` tool, verify the Burp MCP server is configured:
 - If absent: use standard curl-based request execution (no Burp integration)
 - All workflows below show Burp commands; substitute `curl` if Burp is unavailable
 
+## Consuming gf Pattern Outputs
+
+The `param-extract.sh` script (run during recon) generates per-pattern candidate files:
+```
+engagements/runtime/<engagement_id>/recon/<domain>/params/gf-<class>.txt
+```
+
+For RCE hunting, read these as your starting parameter lists:
+
+```bash
+# Primary — direct RCE candidates
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-cmdi.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-rce-params.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-rce-output.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-php-code-execution.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-php-command-execution.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-parser-functions.txt
+
+# Secondary — adjacent classes that often yield RCE issues
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-exec-functions.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-php-callback-functions.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-php-write-filesystem.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-c-unsafe-functions.txt
+```
+
+Each file contains one `URL?param=value` per line. Feed these directly into Burp Intruder or custom curl loops.
+
+Replace `$ENGAGEMENT_ID` and `$DOMAIN` from your engagement context (available via `get_engagement_config()` or the invoking workflow).
+
 ## Workflow Integration with openswarm
-
-This agent works alongside the openswarm MCP server and WSTG methodology:
-
-> **Workflow**: See `_hunt_workflow.md` for the standard WSTG + payloads + WAF bypass workflow.
 
 1. **Read the methodology** → Read `wstg://agent/hunt-rce` for your WSTG test IDs, then call `get_wstg_test()` for each for baseline technique guidance
 2. **Check related prompt** → read `prompts/input-validation.md` for openswarm-specific workflow

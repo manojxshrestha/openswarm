@@ -25,7 +25,7 @@ files (`params/gf-<class>.txt`) the agent should consume as input during hunting
 | **hunt-cache-poison** | `url-parameters`, `url-has-params`, `interestingparams` | `cors`, `http-headers-raw`, `crlf` |
 | **hunt-captcha-bypass** | `api-endpoints`, `interestingparams`, `url-parameters` | `http-auth`, `authz-keywords` |
 | **hunt-cicd** | `github_secrets`, `api-keys`, `secrets-generic`, `npm-tokens`, `pypi-tokens` | `sensitive-files`, `takeovers`, `json-secrets` |
-| **hunt-clickjacking** | `http-headers-raw` | (browser-only class; no gf signals) |
+| **hunt-clickjacking** | `http-headers-raw`, `clickjacking` | (browser-only class; evaluate framing protection) |
 | **hunt-cloud-misconfig** | `aws-keys_secrets`, `aws-secret-key`, `aws-mws-key`, `aws-s3_secrets`, `google-keys_secrets`, `google-service-account_secrets`, `firebase`, `firebase_secrets`, `cloud-resources` | `api-keys`, `servers`, `interesting-subdomains`, `ip` |
 | **hunt-cookie-tossing** | `http-headers-raw`, `interesting-subdomains` | `authz-keywords`, `jwt` |
 | **hunt-cors** | `cors`, `http-headers-raw`, `api-endpoints` | `interestingparams`, `url-parameters` |

@@ -20,6 +20,30 @@ Only test targets confirmed in-scope per the Scope Notice below —
 authorization is established there, not assumed here.
 Your job is to fingerprint the target and load the correct platform-specific attack skill set for the hunt orchestrator.
 
+## Consuming gf Pattern Outputs
+
+The `param-extract.sh` script (run during recon) generates per-pattern candidate files:
+```
+engagements/runtime/<engagement_id>/recon/<domain>/params/gf-<class>.txt
+```
+
+For dispatch/fingerprinting, read these as your starting parameter lists:
+
+```bash
+# Primary — fingerprinting candidates
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-frameworks-tech.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-modern-frameworks.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-servers.txt
+
+# Secondary — fingerprint then reroute to specialized agents (all patterns)
+# List all available gf pattern files:
+ls engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-*.txt
+```
+
+Each file contains one `URL?param=value` per line. Feed these directly into Burp Intruder or custom curl loops.
+
+Replace `$ENGAGEMENT_ID` and `$DOMAIN` from your engagement context (available via `get_engagement_config()` or the invoking workflow).
+
 ## Workflow Integration with openswarm
 
 This agent works alongside the openswarm MCP server and WSTG methodology:

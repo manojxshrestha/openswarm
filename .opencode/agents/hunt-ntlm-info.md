@@ -50,6 +50,29 @@ Before using any `burp_*` tool, verify the Burp MCP server is configured:
 - If absent: use standard curl-based request execution (no Burp integration)
 - All workflows below show Burp commands; substitute `curl` if Burp is unavailable
 
+## Consuming gf Pattern Outputs
+
+The `param-extract.sh` script (run during recon) generates per-pattern candidate files:
+```
+engagements/runtime/<engagement_id>/recon/<domain>/params/gf-<class>.txt
+```
+
+For NTLM info hunting, read these as your starting parameter lists:
+
+```bash
+# Primary — direct NTLM candidates
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-http-auth.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-http-headers-raw.txt
+
+# Secondary — adjacent classes that often yield NTLM issues
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-authz-keywords.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-api-endpoints.txt
+```
+
+Each file contains one `URL?param=value` per line. Feed these directly into Burp Intruder or custom curl loops.
+
+Replace `$ENGAGEMENT_ID` and `$DOMAIN` from your engagement context (available via `get_engagement_config()` or the invoking workflow).
+
 ## Workflow Integration with openswarm
 
 This agent works alongside the openswarm MCP server and WSTG methodology:

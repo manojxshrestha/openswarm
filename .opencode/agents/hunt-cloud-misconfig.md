@@ -50,6 +50,38 @@ Before using any `burp_*` tool, verify the Burp MCP server is configured:
 - If absent: use standard curl-based request execution (no Burp integration)
 - All workflows below show Burp commands; substitute `curl` if Burp is unavailable
 
+## Consuming gf Pattern Outputs
+
+The `param-extract.sh` script (run during recon) generates per-pattern candidate files:
+```
+engagements/runtime/<engagement_id>/recon/<domain>/params/gf-<class>.txt
+```
+
+For cloud misconfig hunting, read these as your starting parameter lists:
+
+```bash
+# Primary — direct cloud misconfig candidates
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-aws-keys_secrets.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-aws-secret-key.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-aws-mws-key.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-aws-s3_secrets.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-google-keys_secrets.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-google-service-account_secrets.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-firebase.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-firebase_secrets.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-cloud-resources.txt
+
+# Secondary — adjacent classes that often yield cloud issues
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-api-keys.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-servers.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-interesting-subdomains.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-ip.txt
+```
+
+Each file contains one `URL?param=value` per line. Feed these directly into Burp Intruder or custom curl loops.
+
+Replace `$ENGAGEMENT_ID` and `$DOMAIN` from your engagement context (available via `get_engagement_config()` or the invoking workflow).
+
 ## Workflow Integration with openswarm
 
 This agent works alongside the openswarm MCP server and WSTG methodology:
