@@ -55,17 +55,9 @@ if ! command -v gf &>/dev/null; then
   exit 1
 fi
 
-# ── Step 3: Setup gf patterns from wordlists ────────────────────────
+# ── Step 3: GF patterns — installed globally by install.sh ─────────
 GF_DIR="$HOME/.gf"
-PATTERNS_SRC="$BASE_DIR/wordlists/gf-patterns"
-
-if [ -d "$PATTERNS_SRC" ]; then
-  mkdir -p "$GF_DIR"
-  for f in "$PATTERNS_SRC"/*.json; do
-    name=$(basename "$f")
-    [ ! -f "$GF_DIR/$name" ] && cp "$f" "$GF_DIR/" && log_info "  Added gf pattern: $name"
-  done
-fi
+mkdir -p "$GF_DIR"
 
 # ── Step 4: Filter by gf patterns (all available) ──────────────────────
 TOTAL=0

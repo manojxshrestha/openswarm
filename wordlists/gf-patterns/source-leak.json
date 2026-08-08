@@ -20,7 +20,7 @@
         "\\.old",
         "\\.swp",
         "\\.swo",
-        "\~$",
+        "~\\$",
         "dump\\.sql",
         "export\\.sql",
         "db_backup",

@@ -399,14 +399,13 @@ with zipfile.ZipFile('/tmp/findomain.zip', 'r') as z:
     warn "cargo needed to install x8 — install Rust toolchain first"
   fi
 
-  # GF patterns
+  # GF patterns — copy into ~/.gf for global gf(1) access (repo stays source)
   header "Phase 5b: GF patterns"
-  GF_PATTERNS_SRC="$REPO_DIR/wordlists/gf-patterns"
-  mkdir -p "$HOME/.gf"
-  if cp "$GF_PATTERNS_SRC"/*.json "$HOME/.gf/" 2>/dev/null; then
-    ok "GF patterns installed → ~/.gf/ ($(ls "$GF_PATTERNS_SRC"/*.json 2>/dev/null | wc -l) patterns)"
+  if "$REPO_DIR/scripts/setup/sync-gf-patterns.sh"; then
+    GF_COUNT=$(ls "$HOME/.gf/"*.json 2>/dev/null | wc -l | tr -d ' ')
+    ok "GF patterns installed → ~/.gf/ ($GF_COUNT patterns)"
   else
-    warn "No GF patterns found in $GF_PATTERNS_SRC"
+    warn "GF pattern sync failed; run scripts/setup/sync-gf-patterns.sh"
   fi
 
 fi # end if ! $QUICK
