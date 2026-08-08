@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "total_files": 126,
+  "total_files": 127,
   "description": "GF-Patterns-Collection - Categorized regex patterns for gf (grep-for) tool",
   "categories": {
     "secrets": {
@@ -283,6 +283,12 @@
       "description": "WebSocket endpoint detection",
       "files": [
         "websocket.json"
+      ]
+    },
+    "soap": {
+      "description": "SOAP/XML web service patterns",
+      "files": [
+        "soap.json"
       ]
     }
   }

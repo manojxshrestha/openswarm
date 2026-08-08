@@ -4,10 +4,9 @@ This document explains the exact process to add new hunting agents,
 their inlined methodology, payloads, and server mappings to the openswarm
 system.
 
-> **Inlined-methodology model (current):** raw skill methodology is **inlined**
-> into each agent's system prompt via `scripts/inline-skills.py`. The agent file
-> is the self-contained, always-loaded copy. The editable skill source
-> (`skills/hunt-<name>/SKILL.md`) is resolved via `$OPENSWARM_SKILLS`;
+> **Inlined-methodology model (current):** the full methodology is **inlined**
+> directly into each agent's system prompt in `.opencode/agents/hunt-<name>.md`.
+> No external skill files — the agent file IS the self-contained source.
 
 ---
 
@@ -16,72 +15,26 @@ system.
 Every hunt agent needs entries in **three** places:
 
 ```
-1. Skill methodology → inlined into the agent file (editable source lives outside the repo, resolved via $OPENSWARM_SKILLS)
-2. Agent file        → .opencode/agents/hunt-<name>.md    (agent definition + inlined methodology)
-3. Server mappings   → server/server.py                   (WSTG, sinks, payloads, WAF)
+1. Agent file        → .opencode/agents/hunt-<name>.md    (agent definition + inlined methodology)
+2. Server mappings   → server/server.py                   (WSTG, sinks, payloads, WAF)
+3. GF pattern map    → docs/gf-pattern-agent-matrix.md    (which gf patterns to consume)
 ```
 
-(The old `agents/registry.yaml` dispatch registry described below is
-retained where it exists, but the commissioned dispatch path uses the agent
-frontmatter `description` + `scripts/dispatch-hunt.sh`.)
+(The old `agents/registry.yaml` dispatch registry is retained where it exists,
+but the commissioned dispatch path uses the agent frontmatter `description`
++ `scripts/dispatch-hunt.sh`.)
 
 ---
 
 ## Step-by-Step: Adding a New Agent
 
-### 1. Author the Skill Methodology (editable source)
+### 1. Create the Agent File with Inlined Methodology
 
-Create `skills/hunt-<name>/SKILL.md` in the checkout that `$OPENSWARM_SKILLS`
-points at:
+Create `.opencode/agents/hunt-<name>.md` with the full methodology inlined:
 
 ```markdown
 ---
-name: hunt-<name>
-description: Short, trigger-rich description
-sources: hackerone_public, github
----
-
-## Crown Jewel Targets
-
-Highest-value findings for this vulnerability class.
-
-## Attack Surface Signals
-
-Where to look. Endpoints, headers, parameters.
-
-## Step-by-Step Hunting Methodology
-
-1. Step one
-2. Step two
-
-## Payload & Detection Patterns
-
-Specific payloads for this class.
-
-## Bypass Techniques
-
-WAF/filter bypass techniques specific to this class.
-
-## Common Root Causes
-
-Why this vulnerability happens.
-
-## Chains & Compositions
-
-How this class chains with others for higher impact.
-
-<!-- END-OF-SKILL v1.0 -->
-```
-
-### 2. Inline the Skill into the Agent File
-
-Create `.opencode/agents/hunt-<name>.md`, then inline the skill body.
-
-Minimal agent file (frontmatter + identity + structural sections):
-
-```yaml
----
-description: <description>                    # should match skill description
+description: <description>
 mode: subagent
 permission:
   read: allow
@@ -98,23 +51,39 @@ You are a bug bounty hunter for hunt-<name>.
 ## Prompt Injection Protection
 ## Structured Reasoning
 ## Burp Availability Check
+
+## Consuming gf Pattern Outputs
+
+The `param-extract.sh` script (run during recon) generates per-pattern candidate files:
+```
+engagements/runtime/<engagement_id>/recon/<domain>/params/gf-<class>.txt
+```
+
+For <name> hunting, read these as your starting parameter lists:
+
+```bash
+# Primary — direct <name> candidates
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-<pattern1>.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-<pattern2>.txt
+
+# Secondary — adjacent classes that often yield <name> issues
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-<pattern3>.txt
+```
+
+Each file contains one `URL?param=value` per line. Feed these directly into Burp Intruder or custom curl loops.
+
+Replace `$ENGAGEMENT_ID` and `$DOMAIN` from your engagement context (available via `get_engagement_config()` or the invoking workflow).
+
 ## Workflow Integration with openswarm
+
 ## Scope Notice
 ```
 
-Then, with `$OPENSWARM_SKILLS` set:
+Then add the full methodology sections (Crown Jewel Targets, Attack Surface Signals, Step-by-Step Hunting Methodology, Payload & Detection Patterns, Common Root Causes, Bypass Techniques, Gate 0 Validation, Real Impact Examples, Disclosed Report Citations, Validation Subagent, Related Skills & Chains) following the `hunt-sqli.md` template.
 
-```bash
-python3 scripts/inline-skills.py hunt-<name>
-```
+### 2. Add GF Pattern Mapping
 
-This appends `## Skill Methodology (Inlined)` with the full skill body +
-`END-OF-SKILL` marker so the methodology is part of the system prompt — no
-runtime file read, no truncation gate.
-
-The `_hunt_workflow.md` handles: inlined methodology confirmation → Burp
-health check → WSTG methodology → payload banks → witness payloads → browser
-testing → payload testing → WAF bypass → logging.
+Add the agent to `docs/gf-pattern-agent-matrix.md` with its primary and secondary gf patterns.
 
 ### 3. Add Server Mappings in `server/server.py`
 
@@ -208,24 +177,20 @@ needed — the directory is auto-discovered.
 ## Complete Checklist for a New Agent
 
 ```bash
-# 1. Author the skill methodology (editable source)
-#    skills/hunt-<name>/SKILL.md — in the $OPENSWARM_SKILLS checkout
-#    vim skills/hunt-<name>/SKILL.md
-
-# 2. Create agent file (frontmatter + identity + structural sections)
+# 1. Create agent file with inlined methodology
 vim .opencode/agents/hunt-<name>.md
 
-# 3. Inline the skill into the agent
-python3 scripts/inline-skills.py hunt-<name>   # uses $OPENSWARM_SKILLS
+# 2. Add to GF pattern matrix
+vim docs/gf-pattern-agent-matrix.md
 
-# 4. Update server.py mappings (4 dicts)
+# 3. Update server.py mappings (4 dicts)
 vim server/server.py
 #   - AGENT_TO_WSTG
 #   - AGENT_TO_SINK
 #   - AGENT_TO_PAYLOAD_SLUG
 #   - HUNT_WAF_MAPPING
 
-# 5. Validate
+# 4. Validate
 python3 scripts/tools/agent-tools.py --validate
 
 # 6. Run lint
@@ -238,10 +203,8 @@ ruff check server/server.py
 
 | Purpose | File |
 |---------|------|
-| Skill methodology (editable source) | `skills/hunt-<name>/SKILL.md` in the `$OPENSWARM_SKILLS` checkout |
-| Inlined methodology (self-contained agent) | `.opencode/agents/hunt-<name>.md` (under `## Skill Methodology`) |
-| Skill↔agent inlining tool | `scripts/inline-skills.py` |
-| Skills path resolver | `scripts/lib-skills.py` (env `$OPENSWARM_SKILLS`) |
+| Agent definition + inlined methodology | `.opencode/agents/hunt-<name>.md` |
+| GF pattern mapping | `docs/gf-pattern-agent-matrix.md` |
 | WSTG test mapping | `server/server.py` → `AGENT_TO_WSTG` |
 | Sink context mapping | `server/server.py` → `AGENT_TO_SINK` |
 | Payload slug mapping | `server/server.py` → `AGENT_TO_PAYLOAD_SLUG` |

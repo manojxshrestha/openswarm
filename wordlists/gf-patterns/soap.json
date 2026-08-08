@@ -1,0 +1,17 @@
+{
+  "flags": "-hroiE",
+  "patterns": [
+    "soapaction",
+    "soap:envelope",
+    "soap:body",
+    "soap:header",
+    "xmlns:soap",
+    "xmlns:soapenv",
+    "text/xml",
+    "application/soap+xml",
+    "wsdl",
+    "xsd:schema",
+    "soap:fault",
+    "soap:encodingstyle"
+  ]
+}
