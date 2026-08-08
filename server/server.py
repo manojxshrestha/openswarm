@@ -3601,7 +3601,7 @@ def _get_phase_brainstorming(
 
 
 @mcp.tool()
-def phase-gate_check(
+def phase_gate_check(
     engagement_id: str,
     phase_completed: int,
     force: bool = False,
