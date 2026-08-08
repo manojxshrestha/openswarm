@@ -10,19 +10,6 @@ sources: github, hackerone_public, github_security_advisories, snyk_research, so
 > until you reach that marker. Never test/payload/report before you have seen it.
 
 
-### Contents
-- `## Crown Jewel Targets` — ~L26
-- `## Attack Surface Signals` — ~L47
-- `## Step-by-Step Hunting Methodology` — ~L117
-- `## Payload & Detection Patterns` — ~L156
-- `## Common Root Causes` — ~L423
-- `## Bypass Techniques` — ~L467
-- `## Gate 0 Validation` — ~L564
-- `## Real Impact Examples` — ~L598
-- `## Disclosed Report Citations` — ~L620
-- `## Validation Subagent` — ~L813
-- `## Related Skills & Chains` — ~L824
-
 ## Crown Jewel Targets
 
 SQL injection remains one of the highest-paying vulnerability classes in bug bounty because it directly threatens data confidentiality, integrity, and availability at scale.

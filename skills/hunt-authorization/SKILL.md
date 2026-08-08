@@ -10,19 +10,6 @@ description: "Hunt AUTHORIZATION failures (Broken Access Control, OWASP API1:202
 > until you reach that marker. Never test/payload/report before you have seen it.
 
 
-### Contents
-- `## Crown Jewel Targets` — ~L26
-- `## Attack Surface Signals` — ~L39
-- `## Step-by-Step Hunting Methodology` — ~L73
-- `## Payload & Detection Patterns` — ~L127
-- `## Common Root Causes` — ~L208
-- `## Bypass Techniques` — ~L232
-- `## Gate 0 Validation` — ~L252
-- `## Real Impact Examples` — ~L259
-- `## Disclosed Report Citations` — ~L273
-- `## Validation Subagent` — ~L363
-- `## Related Skills & Chains` — ~L372
-
 ## Crown Jewel Targets
 
 Authorization bugs are the single most common P1/P2 in bug bounty. The classic signature: **two code paths that take different routes to the same resource** — one gated, one not. Hunt the *gap*, not the gate.

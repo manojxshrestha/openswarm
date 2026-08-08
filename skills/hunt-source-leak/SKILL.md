@@ -10,19 +10,6 @@ sources: hackerone_public, offensive_research, github
 > until you reach that marker. Never test/payload/report before you have seen it.
 
 
-### Contents
-- `## Crown Jewel Targets` — ~L26
-- `## Attack Surface Signals` — ~L43
-- `## Step-by-Step Hunting Methodology` — ~L70
-- `## Payload & Detection Patterns` — ~L346
-- `## Common Root Causes` — ~L406
-- `## Bypass Techniques` — ~L421
-- `## Gate 0 Validation` — ~L436
-- `## Real Impact Examples` — ~L452
-- `## Disclosed Report Citations` — ~L462
-- `## Validation Subagent` — ~L536
-- `## Related Skills & Chains` — ~L550
-
 ## Crown Jewel Targets
 
 Source map exposing TypeScript source = see all API routes, auth logic, secrets. Swagger/OpenAPI JSON = complete API surface map. A single full-path-disclosure (FPD) finding fingerprints the deployment (webroot, release dir, framework version) and often co-occurs with the very bugs the leaked path helps exploit.

@@ -10,19 +10,6 @@ description: "Hunt API security misconfiguration — API key handling (leaked/co
 > until you reach that marker. Never test/payload/report before you have seen it.
 
 
-### Contents
-- `## Crown Jewel Targets` — ~L26
-- `## Attack Surface Signals` — ~L48
-- `## Step-by-Step Hunting Methodology` — ~L83
-- `## Payload & Detection Patterns` — ~L103
-- `## Common Root Causes` — ~L167
-- `## Bypass Techniques` — ~L189
-- `## Gate 0 Validation` — ~L206
-- `## Real Impact Examples` — ~L231
-- `## Disclosed Report Citations` — ~L253
-- `## Validation Subagent` — ~L407
-- `## Related Skills & Chains` — ~L419
-
 ## Crown Jewel Targets
 
 API security misconfiguration is a broad, high-density class because the API layer concentrates auth, keys, entitlements, rate limits, and financial data behind a single callable surface — and it is the layer teams hardest-consistently harden. The same mistake (an endpoint group missing a middleware, a key never rotated, a scope never enforced) repeats across thousands of programs.

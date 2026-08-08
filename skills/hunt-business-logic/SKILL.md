@@ -10,20 +10,6 @@ sources: hackerone_public, github
 > until you reach that marker. Never test/payload/report before you have seen it.
 
 
-### Contents
-- `## Crown Jewel Targets` — ~L27
-- `## Attack Surface Signals` — ~L46
-- `## Step-by-Step Hunting Methodology` — ~L127
-- `## Payload & Detection Patterns` — ~L203
-- `## Additional Business Logic Patterns (from AABB)` — ~L362
-- `## Common Root Causes` — ~L445
-- `## Bypass Techniques` — ~L481
-- `## Gate 0 Validation` — ~L500
-- `## Real Impact Examples` — ~L515
-- `## Disclosed Report Citations` — ~L534
-- `## Validation Subagent` — ~L775
-- `## Related Skills & Chains` — ~L786
-
 ## Crown Jewel Targets
 
 Business logic vulnerabilities pay highest in platforms where financial transactions, identity verification, and access controls intersect with real-world consequences. The richest targets are:

@@ -10,21 +10,6 @@ sources: github, hackerone_public, bugcrowd_public, github_security_advisories
 > until you reach that marker. Never test/payload/report before you have seen it.
 
 
-### Contents
-- `## Crown Jewel Targets` — ~L28
-- `## Attack Surface Signals` — ~L45
-- `## Step-by-Step Hunting Methodology` — ~L134
-- `## Payload & Detection Patterns` — ~L204
-- `## Common Root Causes` — ~L509
-- `## Bypass Techniques` — ~L575
-- `## On-Site Request Forgery (OSRF)` — ~L757
-- `## Gate 0 Validation` — ~L805
-- `## Real Impact Examples` — ~L815
-- `## Disclosed Report Citations` — ~L830
-- `## Duende BFF — Role-Partitioned Antiforgery (2024-2026 surface)` — ~L897
-- `## Validation Subagent` — ~L933
-- `## Related Skills & Chains` — ~L944
-
 ## Crown Jewel Targets
 
 CSRF becomes high-value when it touches **state-changing actions with account-level or financial consequences**. The highest-paying targets are:

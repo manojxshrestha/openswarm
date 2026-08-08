@@ -10,19 +10,6 @@ sources: github, hackerone_public
 > until you reach that marker. Never test/payload/report before you have seen it.
 
 
-### Contents
-- `## Crown Jewel Targets` — ~L26
-- `## Attack Surface Signals` — ~L52
-- `## Step-by-Step Hunting Methodology` — ~L92
-- `## Payload & Detection Patterns` — ~L144
-- `## Common Root Causes` — ~L231
-- `## Bypass Techniques` — ~L271
-- `## Gate 0 Validation` — ~L330
-- `## Real Impact Examples` — ~L350
-- `## Disclosed Report Citations` — ~L363
-- `## Validation Subagent` — ~L1131
-- `## Related Skills & Chains` — ~L1142
-
 ## Crown Jewel Targets
 
 **Why IDOR pays big:**

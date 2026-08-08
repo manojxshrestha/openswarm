@@ -10,19 +10,6 @@ sources: authorized-engagement, hackerone_public
 > until you reach that marker. Never test/payload/report before you have seen it.
 
 
-### Contents
-- `## Crown Jewel Targets` — ~L26
-- `## Attack Surface Signals` — ~L38
-- `## Step-by-Step Hunting Methodology` — ~L48
-- `## Payload & Detection Patterns` — ~L116
-- `## Common Root Causes` — ~L137
-- `## Bypass Techniques` — ~L145
-- `## Gate 0 Validation` — ~L153
-- `## Real Impact Examples` — ~L174
-- `## Disclosed Report Citations` — ~L188
-- `## Validation Subagent` — ~L203
-- `## Related Skills & Chains` — ~L214
-
 ## Crown Jewel Targets
 
 - **`console` / `app` / `dashboard` / `portal` / `admin` / `panel` / `manage` / `internal` subdomains** — SPAs with an OAuth/SSO-gated login

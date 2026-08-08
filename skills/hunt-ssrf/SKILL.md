@@ -10,20 +10,6 @@ sources: github, hackerone_public, portswigger_research, binarysecurity_research
 > until you reach that marker. Never test/payload/report before you have seen it.
 
 
-### Contents
-- `## Crown Jewel Targets` — ~L27
-- `## OOB-Or-It-Didn't-Happen Gate (Read First)` — ~L46
-- `## Attack Surface Signals` — ~L76
-- `## Step-by-Step Hunting Methodology` — ~L199
-- `## Payload & Detection Patterns` — ~L269
-- `## Common Root Causes` — ~L516
-- `## Bypass Techniques` — ~L554
-- `## Gate 0 Validation` — ~L681
-- `## Real Impact Examples` — ~L704
-- `## Disclosed Report Citations` — ~L720
-- `## Validation Subagent` — ~L867
-- `## Related Skills & Chains` — ~L878
-
 ## Crown Jewel Targets
 
 SSRF is highest-value when the target runs on cloud infrastructure (AWS, GCP, Azure) where metadata services expose credentials, or when the server sits inside a complex internal network (Kubernetes clusters, microservice meshes, internal APIs). Priority targets:
