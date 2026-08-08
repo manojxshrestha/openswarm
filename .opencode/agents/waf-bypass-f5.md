@@ -93,7 +93,7 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 
 
 
-## Skill Methodology (Inlined from skills/waf-bypass-f5/SKILL.md)
+## Skill Methodology (Inlined)
 
 # F5 BIG-IP ASM WAF Bypass
 

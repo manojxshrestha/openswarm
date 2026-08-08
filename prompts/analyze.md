@@ -42,4 +42,4 @@ Look at the URL after navigation:
 Save the structured report using the exact mechanism from the phase dispatch instructions. The deliverable type should match the phase (e.g., `auth_analysis` for Phase 2b, `surface_analysis` for Phase 4 recon).
 
 ## See Also
-- `skills/analyze/SKILL.md` (editable source; see `$OPENSWARM_SKILLS`) — full methodology with mechanism detection tables, cookie analysis guide, and phase integration details
+- `.opencode/agents/analyze.md` — full methodology with mechanism detection tables, cookie analysis guide, and phase integration details (inlined)

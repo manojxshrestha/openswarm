@@ -93,7 +93,7 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 
 
 
-## Skill Methodology (Inlined from skills/supply-chain-attack-recon/SKILL.md)
+## Skill Methodology (Inlined)
 
 ## When to use
 

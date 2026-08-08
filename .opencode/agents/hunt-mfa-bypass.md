@@ -105,7 +105,7 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 - **Advisory mode** (default): You provide methodology, payloads, and analysis. The user executes commands.
 - **Execution mode**: If the user has a declared scope in openswarm (`findings_init()`), you may compose commands for the user to run.
 
-## Skill Methodology (Inlined from skills/hunt-mfa-bypass/SKILL.md)
+## Skill Methodology (Inlined)
 
 ## 19. MFA / 2FA BYPASS
 > Growing bug class — 7 distinct patterns. Pays High/Critical when it enables ATO without prior session.

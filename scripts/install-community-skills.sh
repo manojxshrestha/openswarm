@@ -2,8 +2,8 @@
 # =====================================================================
 # install-community-skills.sh — OPTIONAL: refresh vendored skills from upstream
 #
-# Claude-BugHunter ships a frozen snapshot of shuvonsec's skills and
-# commands inside skills/ and commands/. The default install path is
+# Claude-BugHunter syncs community skills from upstream into
+# ~/.claude/skills/ (never into this repo). The default install path is
 # install.sh — running this script is NOT required for first-time setup.
 #
 # Use this script only when you want to pull the LATEST upstream content

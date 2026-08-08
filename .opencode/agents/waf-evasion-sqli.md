@@ -93,7 +93,7 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 
 
 
-## Skill Methodology (Inlined from skills/waf-evasion-sqli/SKILL.md)
+## Skill Methodology (Inlined)
 
 # WAF Evasion - SQL Injection
 

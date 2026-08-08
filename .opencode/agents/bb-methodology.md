@@ -92,7 +92,7 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 
 
 
-## Skill Methodology (Inlined from skills/bb-methodology/SKILL.md)
+## Skill Methodology (Inlined)
 
 # Bug Bounty Methodology: 12-Phase Pipeline + Mindset
 

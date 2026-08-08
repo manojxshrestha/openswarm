@@ -16,7 +16,7 @@ Every hunt subagent MUST follow this workflow in order.
 ### Step 0: Authoritative Methodology (already inlined)
 
 Your authoritative skill methodology is **already inlined** in your system
-prompt (see the `## Skill Methodology (Inlined from skills/...)` section
+prompt (see the `## Skill Methodology (Inlined)` section
 below your identity block). It contains:
 - Vulnerability-class-specific detection strategies
 - Context-specific payload construction rules

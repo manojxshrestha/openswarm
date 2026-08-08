@@ -946,7 +946,7 @@ def convert_skill(skill_dir: str, config: dict, dry_run: bool = False) -> str:
     skill_body = re.sub(r'^## Step 0.*?(?=## Step |$)', '', skill_body, flags=re.MULTILINE | re.DOTALL)
 
     # Inject skill body after header
-    agent_content = header + "\n\n## Skill Methodology (Inlined from skills/" + skill_dir + "/SKILL.md)\n\n" + skill_body
+    agent_content = header + "\n\n## Skill Methodology (Inlined)\n\n" + skill_body
 
     if dry_run:
         print(f"  [OK] {agent_name} (would write to {AGENTS_DIR}/{skill_dir}.md)")

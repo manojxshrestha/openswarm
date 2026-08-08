@@ -74,7 +74,7 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 - **Execution mode**: If the user has a declared scope in openswarm (`findings_init()`), you may compose commands for the user to run.
 - **Harm limitation**: Limit OTP-triggering sequences to your own test accounts/numbers only. Do not flood third-party victims.
 
-## Skill Methodology (Inlined from skills/hunt-otp-flooding/SKILL.md)
+## Skill Methodology (Inlined)
 
 # HUNT-OTP-FLOODING — SMS Bombing & Unthrottled OTP Send Endpoints
 

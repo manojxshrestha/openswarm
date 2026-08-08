@@ -189,7 +189,7 @@ If Cloudflare: redirect 80% of effort to API subdomain (api.*), use the headed b
 | WAF Fingerprints | `knowledge/waf/waf-knowledge-base/02-waf-fingerprints/` | 144 vendor fingerprints |
 | WAF Bypasses | `knowledge/waf/waf-knowledge-base/04-known-bypasses/` | 24 vendor bypass files |
 | WAF Evasion | `knowledge/waf/waf-knowledge-base/03-evasion-techniques/` | 21 evasion categories |
-| WAF Skills | `skills/waf-*/` | 15 WAF-bypass methodologies |
+| WAF Bypass Agents | `.opencode/agents/waf-*.md` | 15 inlined WAF bypass methodologies |
 | PAT Test Harnesses | `scripts/payloads/` | 12 test.sh for automated class testing |
 
 ---

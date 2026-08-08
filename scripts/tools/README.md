@@ -20,11 +20,11 @@ graph TD
         P3["authentication.md"]:::node
         P4["... 13 total"]:::node
     end
-    subgraph S["skills/"]
-        S1["web2-recon/SKILL.md"]:::node
-        S2["hunt-xss/SKILL.md"]:::node
-        S3["hunt-sqli/SKILL.md"]:::node
-        S4["... 96 skills"]:::node
+    subgraph A["agent methodology (inlined)"]
+        S1["hunt-xss — inlined XSS methodology"]:::node
+        S2["hunt-sqli — inlined SQLi methodology"]:::node
+        S3["web2-recon — subdomain/endpoint discovery"]:::node
+        S4["... all agents self-contained"]:::node
     end
     subgraph T["scripts/tools/"]
         T1["auto_recon.sh"]:::node
@@ -34,22 +34,22 @@ graph TD
         T6["xss_payloads.txt"]:::node
     end
 
-    WSTG -->|"reference material"| S
-    P -->|"which WSTG tests to run"| S
-    S -->|"automated execution"| T
-    T4 -->|"gf_*.txt →"| S2
-    T6 -->|"payloads →"| S2
+    WSTG -->|"reference material"| A
+    P -->|"which WSTG tests to run"| A
+    A -->|"automated execution"| T
+    T4 -->|"gf_*.txt →"| A
+    T6 -->|"payloads →"| A
 
     style WSTG fill:#cce5ff,stroke:#333,color:#000
     style P fill:#e0f2f1,stroke:#333,color:#000
-    style S fill:#ffcccc,stroke:#333,color:#000
+    style A fill:#ffcccc,stroke:#333,color:#000
     style T fill:#ffe5cc,stroke:#333,color:#000
 ```
 
 **How an agent uses all four:**
 
 1. **`prompts/`** — Agent reads the WSTG checklist for the current phase (e.g., `input-validation.md` lists WSTG-INPV-01 for reflected XSS).
-2. **`skills/`** — Agent loads the relevant hunt skill (e.g., `hunt-xss/SKILL.md` for payloads, detection patterns, bypass techniques).
+2. **Agent methodology (inlined)** — Each agent carries its full hunt tradecraft in its system prompt (payloads, detection patterns, bypass techniques); no separate skill file read.
 3. **`scripts/tools/`** — Agent runs the automation scripts (e.g., `param_extract.sh` → `gf_xss.txt` → fire payloads from `xss_payloads.txt`).
 4. **`knowledge/wstg/`** — Agent references the full OWASP WSTG guide for in-depth technique validation.
 
@@ -57,7 +57,7 @@ graph TD
 |-------|-----------|------|---------|
 | Reference | `knowledge/wstg/` | Full OWASP WSTG methodology | 96 test cases across 13 categories |
 | Checklist | `prompts/` | Which WSTG tests to run | 13 brief test lists (WSTG-INFO-01, WSTG-INPV-01, etc.) |
-| Tactical | `skills/` | How to execute each hunt | 69+ agent workflows with commands, payloads, bypass chains |
+| Tactical | `.opencode/agents/` | How to execute each hunt (inlined) | 74+ self-contained agent workflows with commands, payloads, bypass chains |
 | Automation | `scripts/tools/` | Run the recon pipeline | 9 scripts + payloads file + orchestrator |
 
 ---

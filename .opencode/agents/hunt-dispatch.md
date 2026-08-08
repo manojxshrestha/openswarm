@@ -82,7 +82,7 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 
 ## Dispatch Testing
 
-## Skill Methodology (Inlined from skills/hunt-dispatch/SKILL.md)
+## Skill Methodology (Inlined)
 
 invocation contract:
 

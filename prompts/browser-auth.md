@@ -44,6 +44,6 @@ state = browser_analyze(engagement_id)
 ```
 
 ## See Also
-- `skills/browser-auth/SKILL.md` (editable source; see `$OPENSWARM_SKILLS`) — full methodology with auth category deep-dives
+- `.opencode/agents/browser-auth.md` — full methodology with auth category deep-dives (inlined)
 - `docs/browser-flow.md` — technical reference for all browser tools
 - `prompts/authentication.md` — API-level auth testing (Phase 2)

@@ -85,7 +85,7 @@ Phase 2b is a conditional sub-phase of Phase 2 (AUTH). It runs when the target r
 This is the central mechanism. The LLM drives the browser step-by-step using
 MCP browser tools (`browser_analyze`, `browser_act`, `browser_login`, etc.).
 
-See `docs/phases/browser-auth.md` for the full Phase 2b methodology and `skills/browser-auth/SKILL.md` for the auth flow details.
+See `docs/phases/browser-auth.md` for the full Phase 2b methodology and `.opencode/agents/browser-auth.md` for the auth flow details (methodology inlined).
 
 ### The Interaction Loop
 

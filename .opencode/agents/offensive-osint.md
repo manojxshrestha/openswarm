@@ -93,7 +93,7 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 
 
 
-## Skill Methodology (Inlined from skills/offensive-osint/SKILL.md)
+## Skill Methodology (Inlined)
 
 # Offensive OSINT — External Red-Team Arsenal
 

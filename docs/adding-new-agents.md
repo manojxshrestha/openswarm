@@ -108,9 +108,9 @@ Then, with `$OPENSWARM_SKILLS` set:
 python3 scripts/inline_skills.py hunt-<name>
 ```
 
-This appends `## Skill Methodology (Inlined from skills/hunt-<name>/SKILL.md)`
-with the full skill body + `END-OF-SKILL` marker so the methodology is part of
-the system prompt — no runtime file read, no truncation gate.
+This appends `## Skill Methodology (Inlined)` with the full skill body +
+`END-OF-SKILL` marker so the methodology is part of the system prompt — no
+runtime file read, no truncation gate.
 
 The `_hunt_workflow.md` handles: inlined methodology confirmation → Burp
 health check → WSTG methodology → payload banks → witness payloads → browser
@@ -209,7 +209,7 @@ needed — the directory is auto-discovered.
 
 ```bash
 # 1. Author the skill methodology (editable source)
-#    skills/hunt-<name>/SKILL.md in the checkout $OPENSWARM_SKILLS points to
+#    skills/hunt-<name>/SKILL.md — in the $OPENSWARM_SKILLS checkout
 #    vim skills/hunt-<name>/SKILL.md
 
 # 2. Create agent file (frontmatter + identity + structural sections)

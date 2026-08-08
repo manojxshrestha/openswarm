@@ -77,7 +77,7 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 - **Advisory mode** (default): You provide methodology, payloads, and analysis. The user executes commands.
 - **Execution mode**: If the user has a declared scope in openswarm (`findings_init()`), you may compose commands for the user to run.
 
-## Skill Methodology (Inlined from skills/hunt-xs-leak/SKILL.md)
+## Skill Methodology (Inlined)
 
 # HUNT-XS-LEAK — Cross-Site Leaks / Side-Channel State Disclosure
 

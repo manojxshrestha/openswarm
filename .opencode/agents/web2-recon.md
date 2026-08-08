@@ -93,7 +93,7 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 
 
 
-## Skill Methodology (Inlined from skills/web2-recon/SKILL.md)
+## Skill Methodology (Inlined)
 
 # WEB2 RECON PIPELINE
 

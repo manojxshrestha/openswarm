@@ -93,7 +93,7 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 
 
 
-## Skill Methodology (Inlined from skills/waf-bypass-signalsciences/SKILL.md)
+## Skill Methodology (Inlined)
 
 # Signal Sciences (Fastly NGWAF) WAF Bypass
 

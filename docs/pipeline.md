@@ -372,7 +372,7 @@ graph TB
     User["User reviews results, calls agent: @pintel / @recon / @hunt"]:::user
     MCP["MCP Server - get_wstg_test, log_finding, track_test"]:::tool
     Burp["Burp Suite MCP Server - sends HTTP requests"]:::tool
-    Refs["Reference Libraries - skills/, knowledge/waf/, payloads/"]:::refs
+    Refs["Reference Libraries - agent crafts/ knowledge/waf/, payloads/"]:::refs
 
     Pipeline --> User
     User --> Agent

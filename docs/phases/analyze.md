@@ -90,11 +90,11 @@ If blocked (CAPTCHA, Cloudflare challenge, JS challenge):
 
 `save_deliverable(engagement_id, deliverable_type, content, producer_agent="analyze")`
 
-The deliverable is consumed by the calling phase agent. Full report format reference: `skills/analyze/SKILL.md` (Section 7).
+The deliverable is consumed by the calling phase agent. Full report format reference: `.opencode/agents/analyze.md` (Section 7 of the inlined methodology).
 
 ---
 
 ## Reference
 
 - Agent: `.opencode/agents/analyze.md`
-- Full methodology: `skills/analyze/SKILL.md`
+- Full methodology: inlined in the agent file

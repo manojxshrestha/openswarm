@@ -92,7 +92,7 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 
 
 
-## Skill Methodology (Inlined from skills/bb-local-toolkit/SKILL.md)
+## Skill Methodology (Inlined)
 
 # General-Purpose Bug Bounty Reference
 

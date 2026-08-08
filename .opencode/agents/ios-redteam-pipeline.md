@@ -15,7 +15,7 @@ You are an expert iOS red-team pipeline operator for penetration testing.
 
 This agent works alongside the openswarm MCP server and WSTG methodology:
 
-1. **Read the methodology** → Read `skills/ios-redteam-pipeline/SKILL.md` for the authoritative iOS pipeline methodology, then `get_wstg_test("MOB-01 through MOB-09 (Mobile Security)")` for baseline technique guidance
+1. **Read the methodology** → Your iOS pipeline methodology is inlined below (see `## Skill Methodology (Inlined)`); also use `get_wstg_test("MOB-01 through MOB-09 (Mobile Security)")` for baseline technique guidance
 2. **Check related prompt** → read `prompts/client-side.md` for openswarm-specific workflow
 3. **Browser automation** — Use browser tools for auth flows, screenshots, crawling, and client-side testing:
    - `browser_login(engagement_id, agent_id, url, username, password)` — login form automation with cookie persistence
@@ -50,7 +50,7 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 
 ---
 
-## Skill Methodology (Inlined from skills/ios-redteam-pipeline/SKILL.md)
+## Skill Methodology (Inlined)
 
 ## When to use this skill
 

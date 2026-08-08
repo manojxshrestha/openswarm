@@ -93,7 +93,7 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 
 
 
-## Skill Methodology (Inlined from skills/web3-audit/SKILL.md)
+## Skill Methodology (Inlined)
 
 # WEB3 SMART CONTRACT AUDIT
 

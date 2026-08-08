@@ -93,7 +93,7 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 
 
 
-## Skill Methodology (Inlined from skills/bugcrowd-reporting/SKILL.md)
+## Skill Methodology (Inlined)
 
 # BUGCROWD REPORTING — Program-Specific Tactics
 

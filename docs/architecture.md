@@ -125,12 +125,10 @@ Supplementary wordlists for recon and fuzzing: API endpoints, common paths, para
 
 ### 6. Skill Sources
 
-The editable skill methodology source files (all `skills/*/SKILL.md`) live
-outside this repository and are resolved via `$OPENSWARM_SKILLS`. Each hunt-*
-agent has its skill methodology **inlined** into its system prompt
-(`## Skill Methodology (Inlined from skills/<name>/SKILL.md)`), so no runtime
-file read is needed. To regenerate an agent from the source, point
-`$OPENSWARM_SKILLS` at a checkout containing `skills/` and run
+The editable skill methodology source files are resolved via `$OPENSWARM_SKILLS`
+(external checkout). Each hunt-* agent has its skill methodology **inlined** into
+its system prompt (`## Skill Methodology (Inlined)` + `END-OF-SKILL` marker), so
+no runtime file read is needed. To regenerate an agent from the source, run
 `scripts/inline_skills.py` (see `scripts/lib_skills.py`).
 
 ### 7. MCP Configuration (`.mcp.json`)

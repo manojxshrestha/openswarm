@@ -55,5 +55,5 @@ If page is blocked (CAPTCHA, Cloudflare challenge, etc.): document the blocking 
 Save structured report via `save_deliverable(engagement_id, deliverable_type, content, "analyze")` where `deliverable_type` matches the phase (e.g., `auth_analysis` for Phase 2b).
 
 ## Reference
-Full methodology: `skills/analyze/SKILL.md` (editable source; set `$OPENSWARM_SKILLS` to point at the checkout)
+Full methodology: inlined in this file
 Subagent prompt: `prompts/analyze.md`

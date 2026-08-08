@@ -109,7 +109,7 @@ get_waf_bypass(waf_vendor, vuln_class, bypass_level)
 WAF reference libraries:
 - `knowledge/waf/waf-knowledge-base/02-waf-fingerprints/` — 144 vendor fingerprints
 - `knowledge/waf/waf-knowledge-base/04-known-bypasses/` — 24 vendor bypass files
-- `skills/waf-*/` — 15 WAF bypass methodologies (inlined into their agents)
+- `waf-*` agents (`.opencode/agents/waf-*.md`) — 15 WAF bypass methodologies (inlined)
 
 ---
 

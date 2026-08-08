@@ -104,7 +104,7 @@ def inline_agent(skill_dir: str, desc_only: bool = False) -> tuple[bool, bool]:
         r"^> ## READ COMPLETENESS \(MANDATORY\)\n.*?(?=^# |^## )", "", skill_body, flags=re.MULTILINE | re.DOTALL
     ).strip()
 
-    new_text = "---" + frontmatter + "---\n" + new_body.rstrip() + "\n\n## Skill Methodology (Inlined from skills/" + skill_dir + "/SKILL.md)\n\n" + skill_body.rstrip() + "\n"
+    new_text = "---" + frontmatter + "---\n" + new_body.rstrip() + "\n\n## Skill Methodology (Inlined)\n\n" + skill_body.rstrip() + "\n"
     agent_path.write_text(new_text, encoding="utf-8")
     print(f"  [OK] {skill_dir} -> inlined ({len(new_text.splitlines())} lines)")
     return True, desc_changed

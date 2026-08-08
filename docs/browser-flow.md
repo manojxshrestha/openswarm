@@ -200,7 +200,7 @@ For **any** website, the analyze agent can discover the signup/login page by fol
 6. Save deliverable: save_deliverable(engagement_id, "auth_page_discovery", report, "analyze")
 ```
 
-The AI never hardcodes paths — it reads each page and decides what to click. See `skills/analyze/SKILL.md` §8 for the full algorithm with detection patterns by site type.
+The AI never hardcodes paths — it reads each page and decides what to click. See the `analyze` agent (`.opencode/agents/analyze.md`, §8 of its inlined methodology) for the full algorithm with detection patterns by site type.
 
 ## Performance Tips
 
@@ -236,9 +236,9 @@ The `analyze` and `browser-auth` agents are already registered in the agent regi
 
 ## See Also
 
-- `skills/analyze/SKILL.md` — Read-only page analysis methodology (auth mechanism, tech fingerprinting, storage analysis)
+- `.opencode/agents/analyze.md` — Read-only page analysis methodology (auth mechanism, tech fingerprinting, storage analysis)
 - `prompts/analyze.md` — Subagent prompt for the `analyze` agent
-- `skills/browser-auth/SKILL.md` — Full browser auth methodology for the subagent
+- `.opencode/agents/browser-auth.md` — Full browser auth methodology for the subagent (inlined)
 - `prompts/browser-auth.md` — Subagent prompt for Phase 2b browser auth
 - `agents/registry.yaml` — Agent registry (analyze + browser-auth under auth-session/specialized)
 - `docs/virtual-environments.md` — Python venv setup for all browser tools

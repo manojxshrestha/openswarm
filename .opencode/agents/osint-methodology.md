@@ -93,7 +93,7 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 
 
 
-## Skill Methodology (Inlined from skills/osint-methodology/SKILL.md)
+## Skill Methodology (Inlined)
 
 # OSINT Methodology — External Red-Team Edition
 

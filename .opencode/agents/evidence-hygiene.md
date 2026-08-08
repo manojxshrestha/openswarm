@@ -93,7 +93,7 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 
 
 
-## Skill Methodology (Inlined from skills/evidence-hygiene/SKILL.md)
+## Skill Methodology (Inlined)
 
 # EVIDENCE HYGIENE — PoC Capture & Redaction Discipline
 

@@ -93,7 +93,7 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 
 
 
-## Skill Methodology (Inlined from skills/enterprise-vpn-attack/SKILL.md)
+## Skill Methodology (Inlined)
 
 ## When to use this skill
 

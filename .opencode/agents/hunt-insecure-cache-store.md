@@ -72,7 +72,7 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 - **Execution mode**: If the user has a declared scope in openswarm (`findings_init()`), you may compose commands for the user to run.
 - **Harm limitation**: Use read-only / non-destructive probes only. Do not flush or overwrite store data.
 
-## Skill Methodology (Inlined from skills/hunt-insecure-cache-store/SKILL.md)
+## Skill Methodology (Inlined)
 
 # HUNT-INSECURE-CACHE-STORE — Exposed Redis / Memcached / Elasticsearch / NoSQL
 
