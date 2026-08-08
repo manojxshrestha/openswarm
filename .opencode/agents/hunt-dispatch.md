@@ -1,5 +1,5 @@
 ---
-description: Hunt dispatcher — routes to the correct hunting agent based on target fingerprinting. Mode selection, technology stack identification, agent delegation.
+description: Skill-set loader for /hunt orchestrator. Fingerprints the target, picks the right platform attack skills, and loads the Red Team or WAPT skill set. Use when /hunt has just received a mode answer (redteam or wapt + blackbox|greybox) and needs to load the appropriate skills and print the taxonomy. Not for direct user invocation.
 mode: subagent
 permission:
   read: allow
@@ -350,3 +350,4 @@ This gate prevents false positives, hallucinated impact, and non-reproducible fi
 - **`okta-attacker`** / **`m365-attacker`** / **`vpn-attacker`** / **`vcenter-attacker`** / **`cloud-iam-auditor`** / **`supply-chain-hunter`** / **`apk-analyzer`** — When fingerprint signals match. Workflow primitive: step 1's curl fingerprint scan against `$RECON_BASE/<target>/live-hosts.txt` maps banner / domain signals to one or more of these platform skills.
 - **`rce-hunter`** / **`sqli-hunter`** / **`ssrf-hunter`** / **`ato-hunter`** / **all other hunt-* skills** — When the mode-specific skill set is being printed. Workflow primitive: this skill is the loader; it names the hunt-* skills but does not run probes — actual hunting happens after step 4 returns control to `/hunt`.
 - **`report-writing`** vs **`redteam-reporter`** — When the taxonomy print specifies the report format. Workflow primitive: `mode=wapt` ends with `report-writing` as the deliverable format; `mode=redteam` ends with `redteam-reporter` instead.
+<!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

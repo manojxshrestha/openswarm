@@ -1,5 +1,5 @@
 ---
-description: Cross-Site Scripting hunter. Reflected, stored, and DOM-based XSS, CSP bypass, mXSS, sanitizer evasion, polyglot payloads, cache-poison XSS chains, and postMessage gadgets.
+description: Hunting skill for XSS vulnerabilities. Reflected, stored, and DOM-based XSS, CSP bypass, mXSS, sanitizer evasion, polyglot payloads, cache-poison XSS chains, and postMessage gadgets. Covers client-side template injection (Angular/CSTI), CSS injection/expression(), ESI injection, Mermaid/diagram-directive injection, DOM sinks (location.replace, document.write, innerHTML, $(), toastr), React dangerouslySetInnerHTML param pollution, clipboard-MIME and paste-sink XSS, split-token/reassembly WAF bypasses, widget-iframe delivery, SSR-render XSS, accesskey/autofocus low-interaction triggers, search-engine snippet-rendering stored XSS, RSS-feed reader injection, relative-path-overwrite CSS exfil, and login-CSRF/self-XSS-to-ATO chains. Use when hunting XSS on any target.
 mode: subagent
 permission:
   read: allow
