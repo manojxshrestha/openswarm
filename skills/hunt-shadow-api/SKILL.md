@@ -10,6 +10,19 @@ sources: owasp_api_top10_2023, portswigger_research, public_research, hackerone_
 > until you reach that marker. Never test/payload/report before you have seen it.
 
 
+### Contents
+- `## Crown Jewel Targets` — ~L26
+- `## Attack Surface Signals` — ~L43
+- `## Step-by-Step Hunting Methodology` — ~L57
+- `## Payload & Detection Patterns` — ~L136
+- `## Common Root Causes` — ~L176
+- `## Bypass Techniques` — ~L188
+- `## Gate 0 Validation` — ~L199
+- `## Real Impact Examples` — ~L220
+- `## Disclosed Report Citations` — ~L234
+- `## Validation Subagent` — ~L268
+- `## Related Skills & Chains` — ~L279
+
 ## Crown Jewel Targets
 
 As an API evolves, old versions and internal/staging routes routinely stay reachable without receiving the same security fixes as the current version — because nobody tracks that they still exist. The bug is rarely in one endpoint; it's in the **delta** between what an old version enforces and what the current version enforces on the same operation.

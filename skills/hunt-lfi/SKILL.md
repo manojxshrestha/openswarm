@@ -10,6 +10,19 @@ sources: hackerone_public, github
 > until you reach that marker. Never test/payload/report before you have seen it.
 
 
+### Contents
+- `## Crown Jewel Targets` — ~L26
+- `## Attack Surface Signals` — ~L43
+- `## Step-by-Step Hunting Methodology` — ~L96
+- `## Payload & Detection Patterns` — ~L336
+- `## Common Root Causes` — ~L426
+- `## Bypass Techniques` — ~L447
+- `## Gate 0 Validation` — ~L469
+- `## Real Impact Examples` — ~L483
+- `## Disclosed Report Citations` — ~L495
+- `## Validation Subagent` — ~L610
+- `## Related Skills & Chains` — ~L624
+
 ## Crown Jewel Targets
 
 LFI bugs that reach RCE are Critical. File-read-only is High when it exposes secrets/credentials.

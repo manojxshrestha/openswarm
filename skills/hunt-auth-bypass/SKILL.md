@@ -10,6 +10,27 @@ sources: github, hackerone_public, github_security_lab, projectdiscovery_researc
 > until you reach that marker. Never test/payload/report before you have seen it.
 
 
+### Contents
+- `## Crown Jewel Targets` — ~L34
+- `## Attack Surface Signals` — ~L49
+- `## Step-by-Step Hunting Methodology` — ~L101
+- `## Legacy-Protocol Matrix (Probe These First on Any Custom-Branded Login)` — ~L142
+- `## Payload & Detection Patterns` — ~L181
+- `## Common Root Causes` — ~L270
+- `## Bypass Techniques` — ~L286
+- `## Gate 0 Validation` — ~L318
+- `## Real Impact Examples` — ~L333
+- `## Duende BFF — Token-Confusion & Session-Fixation (2024-2026 surface)` — ~L346
+- `## Wider Auth-Bug Class Inventory` — ~L382
+- `## Attack Surface Signals — check these FIRST on any target` — ~L503
+- `## Verify gate` — ~L514
+- `## 403 / Forbidden Bypass Techniques` — ~L527
+- `## Function-Level Access Control (Broken Authorization)` — ~L588
+- `## Validate with headed browser` — ~L618
+- `## Disclosed Report Citations` — ~L635
+- `## Validation Subagent` — ~L689
+- `## Related Skills & Chains` — ~L700
+
 ## Crown Jewel Targets
 
 Auth bypass is consistently one of the highest-paying vulnerability classes in bug bounty because it directly violates the most fundamental security control. High-value targets include:

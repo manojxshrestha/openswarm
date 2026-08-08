@@ -10,6 +10,19 @@ sources: github, hackerone_public, portswigger_research, flatt_security
 > until you reach that marker. Never test/payload/report before you have seen it.
 
 
+### Contents
+- `## Crown Jewel Targets` — ~L26
+- `## Attack Surface Signals` — ~L46
+- `## Step-by-Step Hunting Methodology` — ~L103
+- `## Payload & Detection Patterns` — ~L153
+- `## Common Root Causes` — ~L435
+- `## Bypass Techniques` — ~L467
+- `## Gate 0 Validation` — ~L509
+- `## Real Impact Examples` — ~L550
+- `## Disclosed Report Citations` — ~L578
+- `## Validation Subagent` — ~L668
+- `## Related Skills & Chains` — ~L679
+
 ## Crown Jewel Targets
 
 Race conditions are high-severity findings because they break financial, access control, and integrity assumptions that defenders rarely stress-test. Highest payouts come from:
