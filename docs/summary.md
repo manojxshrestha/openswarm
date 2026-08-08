@@ -11,7 +11,7 @@ openswarm is a self-contained OpenCode agent bundle + WSTG MCP server for offens
 - **`@consult`** — interactive: same pipeline but pauses at every phase transition with approval, calls `pipeline.sh` per-phase, dispatches AI analysis. Best for learning or guided testing.
 
 **Stats:**
-- 99 MCP tools · 137 agents (75 hunt-* + 18 pipeline + 44 specialty)
+- 99 MCP tools · 136 agents (74 hunt-* + 18 pipeline + 44 specialty)
 - 12 WSTG categories · 109 test cases
 - 46 CLI tool wrapper scripts · 20 GF patterns for parameter discovery
 - 12-phase autonomous pipeline (autopilot)

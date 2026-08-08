@@ -23,7 +23,7 @@
 
 <p align="center">
   OpenSwarm is a self-contained OpenCode agent bundle + MCP server for bug hunting,
-  external red-team work, and authorized pentests — <b>137 agents</b> · <b>99 MCP tools</b> ·
+  external red-team work, and authorized pentests — <b>136 agents</b> · <b>99 MCP tools</b> ·
   OWASP WSTG v4.2 · OWASP Top 10 · OWASP API Security Top 10 · OWASP ASI ·
   OWASP CRS/WAF bypass · CWE · MITRE ATT&CK · CVSS ·
   custom payload libraries ·
@@ -45,7 +45,7 @@ OpenSwarm works with any LLM provider that OpenCode supports — OpenAI GPT-4o/5
 Four layers stack:
 
 - **Methodology + agents** — *how to think.* 12-phase pipeline (scope→auth→intel→recon→surface→hunt→deepthink→exploit→search→capture→validate→report), critical-thinking framework, developer-psychology heuristics, anomaly detection patterns, and the red-team operator-discipline corrections (when scope is "external red team" not "bug hunting / WAPT"). Available as auto-loading OpenCode agents.
-- **75 `@hunt-*` agents** — *what to look for in webapps.* Per-class detection patterns, payloads, bypass tables, and chain templates — curated from OWASP WSTG v4.2 methodology across 25+ vulnerability classes, plus 25+ framework/surface skills (Next.js, Spring Boot, Laravel, Kubernetes, CI/CD, WebSocket, deserialization, CAPTCHA bypass, JWT crypto, shadow APIs, RAG vector stores, ...).
+- ***@hunt-*` agents** — *what to look for in webapps.* Per-class detection patterns, payloads, bypass tables, and chain templates — curated from OWASP WSTG v4.2 methodology across 25+ vulnerability classes, plus 25+ framework/surface skills (Next.js, Spring Boot, Laravel, Kubernetes, CI/CD, WebSocket, deserialization, CAPTCHA bypass, JWT crypto, shadow APIs, RAG vector stores, ...).
 - **Credential-attack pipeline** — *password spray as a parallel branch to web vuln hunting.* 4-stage pipeline: company-specific wordlist generation (cewler + hashcat rules) → HIBP k-anonymity breach ranking → OSINT employee discovery (theHarvester + username-anarchy) → low-rate spray (http-form / oauth / o365 / okta). Legal guardrails, lockout math, and spray → authenticated hunt chain template.
 - **Enterprise platform attack chains** — *what to look for on the perimeter.* M365/Entra ID, Okta, cloud IAM, VMware vCenter, enterprise VPN, SharePoint, ASP.NET, NTLM, APK + iOS red-team pipelines, supply-chain recon — current CVE chains, AADSTS error references, version-fingerprint matrices, and post-credential escalation paths.
 - **Validation + reporting** — *how to ship it.* 7-Question Gate, VRT category fallback, severity-request paragraphs, OOS rebuttals, cookie/PII redaction, client-facing red-team deliverable format, and SOC-patch / mid-engagement attacker detection methodology.
@@ -88,7 +88,7 @@ If you're running an internal red team that includes domain-takeover chains via 
 
 ## Capability Map
 
-137 agents group into 18 pipeline agents + 75 `@hunt-*` + 44 specialty (enterprise attack, OSINT, red-team ops, reporting, WAF bypass, auth-session, browser). Agents auto-load when their description keywords match what you're describing to OpenCode.
+136 agents group into 18 pipeline agents + *@hunt-*` + 44 specialty (enterprise attack, OSINT, red-team ops, reporting, WAF bypass, auth-session, browser). Agents auto-load when their description keywords match what you're describing to OpenCode.
 
 > **OpenCode vs openswarm:** `/plan` and `/build` are OpenCode's built-in modes. openswarm adds 12 pipeline phases below — invoke via `@agent-name` or let `@autopilot`/`@consult` run them sequentially.
 
@@ -104,7 +104,7 @@ If you're running an internal red team that includes domain-takeover chains via 
 | 3b | **OSINT** | `@osint` | Email & subdomain enumeration via theHarvester |
 | 4 | **RECON** | `@recon` | Subdomains, crawl, params, secrets |
 | 5 | **SURFACE** | `@surface` | Classify endpoints, prioritize attack surface |
-| 6 | **HUNT** | `@hunt` | Test all bug classes via 75 `@hunt-*` |
+| 6 | **HUNT** | `@hunt` | Test all bug classes via *@hunt-*` |
 | 7 | **DEEPTHINK** | `@deepthink` | *(conditional)* First-principles gap analysis |
 | 8 | **EXPLOIT** | `@exploit` | Deep-research exploitation + WAF bypass |
 | 9 | **SEARCH** | `@search` | *(conditional)* Re-dispatch for uncovered classes |
@@ -153,7 +153,7 @@ graph TB
         R4["@dirbrute<br/>AI-driven ffuf wrapper"]:::recon
     end
 
-    subgraph HUNT ["Hunt — Web App (75 @hunt-* agents)"]
+    subgraph HUNT ["Hunt — Web App (74 @hunt-* agents)"]
         direction TB
         H1["Injection<br/>@hunt-sqli · @hunt-xss · @hunt-ssti · @hunt-rce"]:::hunt
         H2["Authorization<br/>@hunt-idor · @hunt-auth-bypass · @hunt-csrf"]:::hunt
@@ -239,7 +239,7 @@ flowchart TD
     Surface["5. SURFACE<br/>Rank Tier 0/1/2<br/>endpoint_map_raw → endpoint_map_ranked<br/>agent: @surface"]:::phase
     Surface --> Hunt
 
-    Hunt["6. HUNT<br/>Test bug-class hypotheses<br/>Apply payloads from Pattern Libraries<br/>75 @hunt-* agents auto-load by keyword"]:::phase
+    Hunt["6. HUNT<br/>Test bug-class hypotheses<br/>Apply payloads from Pattern Libraries<br/>74 @hunt-* agents auto-load by keyword"]:::phase
     Hunt --> Think
 
     Think{"Gaps found?"}:::decision
@@ -291,7 +291,7 @@ flowchart TD
 
 ## How agents work
 
-openswarm agents are flat `.md` files invoked via `@agent-name`. **18 pipeline agents**: `@bug-bounty` → `@autopilot` → `@consult` → `@scope` → `@auth` → `@browser-auth` → `@pintel` → `@osint` → `@recon` → `@surface` → `@hunt` → `@deepthink` → `@exploit` → `@search` → `@capture` → `@validate` → `@report` → `@web2-vuln-classes`. **75 `@hunt-*` agents** for per-class tradecraft. **44 specialty agents** for enterprise attack, OSINT, red-team ops, reporting, and WAF bypass.
+openswarm agents are flat `.md` files invoked via `@agent-name`. **18 pipeline agents**: `@bug-bounty` → `@autopilot` → `@consult` → `@scope` → `@auth` → `@browser-auth` → `@pintel` → `@osint` → `@recon` → `@surface` → `@hunt` → `@deepthink` → `@exploit` → `@search` → `@capture` → `@validate` → `@report` → `@web2-vuln-classes`. ***@hunt-*` agents** for per-class tradecraft. **44 specialty agents** for enterprise attack, OSINT, red-team ops, reporting, and WAF bypass.
 
 | How to invoke | What happens |
 |---|---|---|
@@ -336,7 +336,7 @@ openswarm/
 │   │   ├── hunt-api-misconfig.md      # mass assignment, JWT, prototype pollution
 │   │   ├── hunt-soap.md               # SOAP/XML — WSDL, XXE, WS-Security, XPath
 │   │   ├── hunt-aspnet.md             # ASP.NET ViewState, machineKey, WebForms
-│   │   ├── ... (75 @hunt-* agents)    # per-class hunting tradecraft
+│   │   ├── ... (74 @hunt-* agents)    # per-class hunting tradecraft
 │   │   ├── m365-entra-attack.md       # M365/Entra full chain
 │   │   ├── meme-coin-audit.md         # token rug-pull + SPL audit
 │   │   ├── offensive-osint.md         # 15-reference probe arsenal
@@ -392,7 +392,7 @@ openswarm/
 
 ## Agent Index
 
-137 agents across 18 pipeline + 75 `@hunt-*` + 44 specialty agents. **Agents auto-load by `@name`** — invoke the pipeline agents directly (`@scope` → `@recon` → ...) or describe what you're testing and the matching `@hunt-*` agent loads.
+136 agents across 18 pipeline + *@hunt-*` + 44 specialty agents. **Agents auto-load by `@name`** — invoke the pipeline agents directly (`@scope` → `@recon` → ...) or describe what you're testing and the matching `@hunt-*` agent loads.
 
 ### Quick lookup — find an agent by what you're seeing
 
@@ -651,7 +651,7 @@ openswarm provides the methodology ("what to test and how to exploit it"), Burp 
 
 1. **Knowledge layer** — WSTG v4.2 (109 tests, 12 categories) + payload libraries and WAF bypass references
 2. **Engagement layer** — scope registration, findings database, test tracking, phase gates, QA review, reporting
-3. **Agent layer** — 137 OpenCode agents: 18 pipeline agents, 75 `@hunt-*` agents, 44 specialty agents
+3. **Agent layer** — 137 OpenCode agents: 18 pipeline agents, *@hunt-*` agents, 44 specialty agents
 
 ### Integration points
 

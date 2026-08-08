@@ -26,7 +26,7 @@ F --- S --- X --- T
 %% MATRIX MACRO
 
 A1[Agents]:::feature
-A2[137 agents<br/>75 Hunt<br/>18 Pipeline<br/>44 Specialty]:::openswarm
+A2[136 agents<br/>74 Hunt<br/>18 Pipeline<br/>44 Specialty]:::openswarm
 A3[Dynamic sub-agents<br/>Task spawned<br/>Max 5 skills]:::strix
 A4[No agents<br/>Tool execution only]:::tools
 
