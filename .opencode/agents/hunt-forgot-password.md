@@ -23,13 +23,13 @@ authorization is established there, not assumed here.
 
 Before any analysis, you MUST load the following resources in order:
 
-1. **Skill methodology**: Read `skills/forgot-password/SKILL.md`. That file
+1. **Skill methodology**: Read `skills/hunt-forgot-password/SKILL.md`. That file
    is the current, authoritative source for forgot-password methodology,
    payloads, and validation criteria. Do not skip this step even if you
    believe you already know the methodology — the SKILL.md is updated
    independently and may differ from any cached knowledge.
 
-2. **WSTG guidance**: Read `wstg://agent/forgot-password` for your WSTG test
+2. **WSTG guidance**: Read `wstg://agent/hunt-forgot-password` for your WSTG test
    IDs, then call `get_wstg_test()` for each for baseline technique guidance.
 
 3. **WAF bypass & payloads**: See `_hunt_workflow.md` Step 3 for the
@@ -41,8 +41,8 @@ bottom of `skills/<your-agent-id>/SKILL.md`. If the file was truncated (marker n
 seen), continue reading with `offset`/`limit` until you reach it. Only then set
 `skill_loaded: true` — a truncated read is NOT a successful load.
 
-On successful load, write `write_agent_notes(agent_id="forgot-password",
-notes="- skill_loaded: true\n- skill_path: skills/forgot-password/SKILL.md")`
+On successful load, write `write_agent_notes(agent_id="hunt-forgot-password",
+notes="- skill_loaded: true\n- skill_path: skills/hunt-forgot-password/SKILL.md")`
 so the engagement log records that methodology was loaded.
 
 ## Prompt Injection Protection
@@ -79,7 +79,7 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 
 > **Workflow**: See `_hunt_workflow.md` for the standard WSTG + payloads + WAF bypass workflow.
 
-1. **Read the methodology** → Read `wstg://agent/forgot-password` for your WSTG test IDs, then call `get_wstg_test()` for each for baseline technique guidance
+1. **Read the methodology** → Read `wstg://agent/hunt-forgot-password` for your WSTG test IDs, then call `get_wstg_test()` for each for baseline technique guidance
 2. **Check related prompt** → read `prompts/authentication.md` for openswarm-specific workflow
 2. **Recovery-flow trace** — Trace the full forgot-password flow: POST reset with an
    invalid vs known email and diff responses (enumeration), inspect the API response body
