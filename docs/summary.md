@@ -2,7 +2,7 @@
 
 ## Overview
 
-openswarm is a self-contained OpenCode agent bundle + WSTG MCP server for offensive security: bug hunting, external red-team engagements, and authorized penetration tests. It provides the complete OWASP Web Security Testing Guide methodology as an MCP server with 99 tools, paired with 137 autonomous agents covering vulnerability hunting, enterprise platform attacks, WAF bypass, and full engagement lifecycle management.
+openswarm is a self-contained OpenCode agent bundle + WSTG MCP server for offensive security: bug hunting, external red-team engagements, and authorized penetration tests. It provides the complete OWASP Web Security Testing Guide methodology as an MCP server with 99 tools, paired with 136 autonomous agents covering vulnerability hunting, enterprise platform attacks, WAF bypass, and full engagement lifecycle management.
 
 **Goal:** Turn an LLM into an autonomous, methodical, reference-informed bug hunter that can run a full penetration test from scope to report — discovering subdomains, crawling endpoints, fingerprinting WAFs, dispatching per-class exploit agents, validating PoCs, capturing redacted evidence, and generating a submission-ready report — without human intervention between phases. The pipeline is modeled on real bug bounty workflows: triage by attack surface, read disclosed reports for technique guidance, bypass WAFs before exploiting, and run every finding through a 7-Question Gate before drafting.
 
@@ -25,7 +25,7 @@ openswarm is a self-contained OpenCode agent bundle + WSTG MCP server for offens
 
 ```
 Layer 1: Methodology + Agents        — how to think (12-phase pipeline, critical thinking)
-Layer 2: 75 hunt-* agents            — what to look for (per-class detection + bypass)
+Layer 2: 74 hunt-* agents            — what to look for (per-class detection + bypass)
 Layer 3: Enterprise attack chains    — what to hit on the perimeter (M365, Okta, K8s, VPN, IAM)
 Layer 4: Validation + Reporting      — how to ship it (7-Question Gate, VRT, redaction)
 ```
@@ -50,7 +50,7 @@ Layer 4: Validation + Reporting      — how to ship it (7-Question Gate, VRT, r
 │   ├── tool_verification.py    Tool output quality verification
 │   └── data/                   WSTG test cases, technique guides
 ├── .opencode/
-│   ├── agents/                 137 agent definition files
+│   ├── agents/                 136 agent definition files
 │   ├── commands/                14 CLI command files
 │   └── rules/                  Agent permission rules
 ├── .mcp.json                   MCP server config (wstg via server/venv/bin/python3, burp via uv run)
@@ -92,7 +92,7 @@ Layer 4: Validation + Reporting      — how to ship it (7-Question Gate, VRT, r
 | 3  INTEL     | phase-intel.sh | WHOIS, M365/Azure, spoof check, cloud bucket enum | — |
 | 4  RECON     | recon.md      | Subdomain enum, DNS, crawl, params, secrets | phase_completed=4 |
 | 5  SURFACE   | surface.md    | Prioritize endpoints, rank attack surface | phase_completed=5 |
-| 6  HUNT      | hunt.md       | Dispatch 75 hunt-* sub-agents, test all bug classes | phase_completed=6 |
+| 6  HUNT      | hunt.md       | Dispatch 74 hunt-* sub-agents, test all bug classes | phase_completed=6 |
 | 7  DEEPTHINK | deepthink.md | (conditional) First-principles gap analysis when HUNT yields zero | — |
 | 8  EXPLOIT   | exploit.md    | Second-wave exploitation: PoC all findings, WAF bypass, chaining | — |
 | 9  SEARCH    | search.md     | (conditional) 13-resource retrieval when EXPLOIT stalls | — |
@@ -211,12 +211,12 @@ Autopilot is a thin orchestrator (248 lines) — phases 4-12 are dispatched via 
 
 ---
 
-## Agents (137)
+## Agents (136)
 
 ### Pipeline Agents (18)
 analyze, auth, autopilot, browser-auth, capture, consult, deepthink, exploit, hunt, osint, pintel, recon, report, scope, search, surface, validate, web2-vuln-classes
 
-### Bug Class Agents (75 hunt-*)
+### Bug Class Agents (74 hunt-*)
 api-misconfig, aspnet, ato, auth-bypass, bopla, brute-force, business-logic, cache-poison, captcha-bypass, cicd, clickjacking, cloud-misconfig, cookie-tossing, cors, crlf, csrf, dependency-confusion, deserialization, dispatch, dns-rebinding, dom, exceptional-conditions, file-upload, forgot-password, graphql, grpc, host-header, html-injection, http-param-pollution, http-smuggling, idor, insecure-cache-store, jwt-confusion, jwt-crypto, k8s, laravel, ldap, lfi, llm-ai, markup-injection, mass-assignment, mfa-bypass, misc, nextjs, nodejs, nosqli, ntlm-info, oauth, open-redirect, otp-flooding, prototype-pollution, race-condition, rag-vector, rce, redos, saml, service-worker, session, shadow-api, sharepoint, soap, source-leak, spa-api, springboot, sqli, ssrf, ssrf-cloud, ssti, subdomain, tls-network, type-juggling, websocket, xs-leak, xss, xxe
 
 ### Specialty Agents (44)
@@ -374,7 +374,7 @@ Browser automation uses **browser-use** `Browser` class imported directly in `se
 
 ---
 
-## Appendix A: Agent Roster (137)
+## Appendix A: Agent Roster (136)
 
 ### Pipeline & Dispatch (18)
 `analyze` `auth` `autopilot` `browser-auth` `capture` `consult` `deepthink` `exploit` `hunt` `osint` `pintel` `recon` `report` `scope` `search` `surface` `validate` `web2-vuln-classes`

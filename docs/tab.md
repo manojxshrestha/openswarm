@@ -4,7 +4,7 @@ In OpenCode, pressing **Tab** cycles through **primary agents**. Only agents wit
 
 ## The Problem
 
-18 pipeline agents now have `mode: all`, which makes them visible in Tab. The 75 `@hunt-*` agents remain `mode: subagent` (Tab-hidden, accessible via `@`).
+18 pipeline agents now have `mode: all`, which makes them visible in Tab. The 74 `@hunt-*` agents remain `mode: subagent` (Tab-hidden, accessible via `@`).
 
 ## The Fix
 
