@@ -200,7 +200,7 @@ Only `git add skills/<name>/SKILL.md` — **never** `skillupdateplan.md` / `late
 | 26 | **DOS** | 323 | `hunt-redos` (133) + `hunt-misc` (476) | | ⬜ |
 | 27 | **MOBILE** | 183 | `apk-redteam-pipeline` + mobile hunt agents | | ⬜ (optional) |
 
-**Current status (2026-08-07): 20 updated / 8 remaining.**
+**Current status (2026-08-08): 20 updated / 8 remaining.**
 Updated ✅: SQLI, XSS (polish pending: strip citation URLs), SSRF, RCE, CSRF, IDOR, AUTH,
 UPLOAD, OAUTH, OPENID (via hunt-oauth), OPENREDIRECT, WEBCACHE, XXE, BUSINESSLOGIC, CLICKJACKING,
 SSTI, API (hunt-api-misconfig + hunt-shadow-api + hunt-spa-api), SUBDOMAINTAKEOVER (hunt-subdomain),
@@ -214,6 +214,11 @@ before distillation.
 **Priority order rationale:** Done (in flight originally): XSS → RCE → IDOR → AUTH → WEBCACHE → XXE → OAUTH/OPENID → UPLOAD → CSRF → SSRF.
 Remaining work is ordered by "corpus ready + density + skill-thinness": BUSINESSLOGIC (135 bodies ready, 91 gaps) → AUTHORIZATION (corpus needs extract) → FILEREADING → INFODISCLOSURE → API → rest.
 Thin skills (`http-smuggling` 93, `open-redirect` 206) get proportionally bigger lifts.
+
+---
+
+### Agent file updates (2026-08-08)
+All 74 `.opencode/agents/hunt-*.md` files now include a **Consuming gf Pattern Outputs** section documenting the path convention (`engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-<class>.txt`), primary/secondary patterns from `docs/gf-pattern-agent-matrix.md`, and usage notes (feed to Burp Intruder, `auto-*.sh`, curl loops). New `clickjacking.json` gf pattern added (126 total patterns); `category-index.json` updated; `docs/gf-pattern-agent-matrix.md` typo fixed (`hunt-xss-leak` → `hunt-xs-leak`).
 
 **Corpus readiness snapshot (check before picking the next category):**
 | Category | raw/ | read/ (bodies ready) | Next step |
