@@ -62,7 +62,7 @@ def inline_agent(skill_dir: str, desc_only: bool = False) -> tuple[bool, bool]:
     desc = skill_description(skill)
     desc_changed = sync_description(agent_path, desc)
 
-    already_inlined = "## Skill Methodology (Inlined from" in agent_path.read_text(encoding="utf-8")
+    already_inlined = "## Skill Methodology (Inlined)" in agent_path.read_text(encoding="utf-8")
     if desc_only:
         print(f"  {'[DESC]' if desc_changed else '[SAME]'} {skill_dir} desc synced" if desc_changed else f"  [SAME] {skill_dir} desc unchanged")
         return False, desc_changed
