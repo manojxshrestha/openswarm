@@ -1,6 +1,6 @@
 """Synchronous wrapper around browser-use Browser for use by browser_tools.py.
 
-Same persistent-browser pattern as scripts/browser_driver.py:
+Same persistent-browser pattern as scripts/browser-driver.py:
 1. Launch Chromium via subprocess on port 9222 (if not already running)
 2. Connect to it via browser-use's Browser.connect()
 3. Browser persists across invocations
@@ -41,7 +41,7 @@ except ImportError:  # pragma: no cover - platform-specific
             pass
 
 
-# Ensure Chromium can find NSS/NSPR libraries (same as browser_driver.py)
+# Ensure Chromium can find NSS/NSPR libraries (same as browser-driver.py)
 _lib_path = os.path.expanduser("~/.local/lib")
 if os.path.isdir(_lib_path):
     existing = os.environ.get("LD_LIBRARY_PATH", "")
@@ -80,7 +80,7 @@ def _clear_state():
 
 
 def _resolve_chromium():
-    """Resolve Chromium path (same as browser_driver.py)."""
+    """Resolve Chromium path (same as browser-driver.py)."""
     import glob
 
     playwright_cache = os.path.expanduser("~/.cache/ms-playwright")

@@ -1,6 +1,6 @@
 # Coverage Matrix — Agent Dispatch Tracking
 
-The coverage matrix is a CSV file at `engagements/<domain>/hunt/coverage_matrix.csv` that tracks which hunt-* agents were dispatched, their results, and their status for gate enforcement and resume.
+The coverage matrix is a CSV file at `engagements/<domain>/hunt/coverage-matrix.csv` that tracks which hunt-* agents were dispatched, their results, and their status for gate enforcement and resume.
 
 ## Format
 
@@ -31,7 +31,7 @@ hunt-nextjs,framework,tech-stack-match,,,skipped
 
 When a Phase 6 run is interrupted (timeout, token limit, API error):
 
-1. Read `coverage_matrix.csv`
+1. Read `coverage-matrix.csv`
 2. Identify agents with `status = pending` or `status = failed`
 3. Only dispatch those agents
 4. Do NOT re-dispatch `status = complete` or `status = skipped` agents
@@ -40,14 +40,14 @@ When a Phase 6 run is interrupted (timeout, token limit, API error):
 
 ```bash
 # Generate fresh coverage matrix from dispatch_list.json
-bash $HOME/openswarm/scripts/coverage_matrix.sh generate <domain>
+bash $HOME/openswarm/scripts/coverage-matrix.sh generate <domain>
 
 # View current coverage summary
-bash $HOME/openswarm/scripts/coverage_matrix.sh status <domain>
+bash $HOME/openswarm/scripts/coverage-matrix.sh status <domain>
 
 # Resume — list pending+failed agents
-bash $HOME/openswarm/scripts/coverage_matrix.sh resume <domain>
+bash $HOME/openswarm/scripts/coverage-matrix.sh resume <domain>
 
 # Mark an agent as complete with findings
-bash $HOME/openswarm/scripts/coverage_matrix.sh update <domain> <agent-id> complete --findings 3 --targets 12
+bash $HOME/openswarm/scripts/coverage-matrix.sh update <domain> <agent-id> complete --findings 3 --targets 12
 ```

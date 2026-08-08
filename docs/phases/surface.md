@@ -12,7 +12,7 @@ Step 2: load deliverable        — get_deliverable('endpoint_map') from Phase 4
 Step 3: classify by tier        — T0 (public+input), T1 (auth+input), T2 (infra)
 Step 4: prioritize              — prioritize_endpoints() scoring engine
 Step 5: save deliverable        — save_deliverable('endpoint_map') for Phase 6
-Step 6: gate check              — phase_gate_check(phase_completed=5)
+Step 6: gate check              — phase-gate_check(phase_completed=5)
 ```
 
 ---
@@ -141,7 +141,7 @@ Consumed by Phase 6 (HUNT) via `get_deliverable('endpoint_map')`.
 ## Step 6: Gate
 
 ```python
-phase_gate_check(phase_completed=5)
+phase-gate_check(phase_completed=5)
 ```
 
 Passes when:

@@ -4,8 +4,8 @@
 
 
 > **Legacy note:** This verification was originally executed with Playwright directly.
-> The project now uses **browser_driver.py** (`scripts/browser_driver.py`) as its browser automation layer.
-> For new verifications, use the MCP browser tools (browser_login, browser_screenshot, etc.) or `scripts/browser_driver.py` directly.
+> The project now uses **browser-driver.py** (`scripts/browser-driver.py`) as its browser automation layer.
+> For new verifications, use the MCP browser tools (browser_login, browser_screenshot, etc.) or `scripts/browser-driver.py` directly.
 
 ## Why this matters
 

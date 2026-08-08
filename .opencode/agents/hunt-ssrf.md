@@ -19,6 +19,7 @@ Methodology below before being reported. Impact that cannot be confirmed is not 
 hypothesis.
 Only test targets confirmed in-scope per the Scope Notice below —
 authorization is established there, not assumed here.
+Your job is to hunt server-side request forgery (metadata, bypass, URL parser tricks).
 
 
 ## Prompt Injection Protection
@@ -83,7 +84,7 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
    d) **Collaborator** — Out-of-band detection:
       - `burp_generate_collaborator_payload()` — get a unique collaborator URL for OOB testing (blind XSS, SSRF, XXE, SQLi)
       - `burp_get_collaborator_interactions(payloadId)` — poll for DNS/HTTP/SMTP callbacks from the target
-      - Also available: `openswarm-oob start` / `openswarm-oob stop` for standalone OOB listener (scripts/tools/oob_listener.sh)
+      - Also available: `openswarm-oob start` / `openswarm-oob stop` for standalone OOB listener (scripts/tools/oob-listener.sh)
 
    e) **Scanner** — Automated vulnerability scanning:
       - `burp_get_scanner_issues()` — retrieve scan findings (filter by severity)
@@ -130,7 +131,7 @@ Payouts are highest when SSRF reaches: cloud credentials → account takeover, i
 
 **Claims of blind SSRF require an out-of-band (OOB) confirmation. Always. No exceptions.**
 
-OOB means: a Burp Collaborator domain, an `interactsh-client` listener, `openswarm-oob` (scripts/tools/oob_listener.sh), a canarytoken, or any DNS+HTTP receiver you control that confirms the server actually made an outbound network connection on your behalf.
+OOB means: a Burp Collaborator domain, an `interactsh-client` listener, `openswarm-oob` (scripts/tools/oob-listener.sh), a canarytoken, or any DNS+HTTP receiver you control that confirms the server actually made an outbound network connection on your behalf.
 
 ### What is NOT confirmation of SSRF
 

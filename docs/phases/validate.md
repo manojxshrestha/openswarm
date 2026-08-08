@@ -55,7 +55,7 @@ get_findings(engagement_id=<eid>)
 ### Step 4: Update Finding & Regenerate PoC Report
 
 - `update_finding()` with verdict and adjusted severity
-- `generate_poc_report.sh <eid> <finding-id> --domain <domain>` — regenerates with validated data
+- `generate-poc-report.sh <eid> <finding-id> --domain <domain>` — regenerates with validated data
 
 ---
 

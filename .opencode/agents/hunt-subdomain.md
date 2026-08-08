@@ -19,6 +19,7 @@ Methodology below before being reported. Impact that cannot be confirmed is not 
 hypothesis.
 Only test targets confirmed in-scope per the Scope Notice below —
 authorization is established there, not assumed here.
+Your job is to hunt subdomain takeover (dangling CNAME across DNS/CDN/hosting providers).
 
 
 ## Prompt Injection Protection
@@ -83,7 +84,7 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
    d) **Collaborator** — Out-of-band detection:
       - `burp_generate_collaborator_payload()` — get a unique collaborator URL for OOB testing (blind XSS, SSRF, XXE, SQLi)
       - `burp_get_collaborator_interactions(payloadId)` — poll for DNS/HTTP/SMTP callbacks from the target
-      - Also available: `openswarm-oob start` / `openswarm-oob stop` for standalone OOB listener (scripts/tools/oob_listener.sh)
+      - Also available: `openswarm-oob start` / `openswarm-oob stop` for standalone OOB listener (scripts/tools/oob-listener.sh)
 
    e) **Scanner** — Automated vulnerability scanning:
       - `burp_get_scanner_issues()` — retrieve scan findings (filter by severity)
@@ -172,8 +173,8 @@ Subdomain takeover is high-value because it allows an attacker to serve content 
 
 ## Step-by-Step Hunting Methodology
 
-1. **Enumerate all subdomains** for the target using `subdomain_enum.sh`:
-   - `bash $HOME/openswarm/scripts/tools/subdomain_enum.sh target.com`
+1. **Enumerate all subdomains** for the target using `subdomain-enum.sh`:
+   - `bash $HOME/openswarm/scripts/tools/subdomain-enum.sh target.com`
    - Also check Certificate transparency: `crt.sh/?q=%.target.com`
 
 2. **Resolve all subdomains** and flag those with:

@@ -5,7 +5,7 @@ their inlined methodology, payloads, and server mappings to the openswarm
 system.
 
 > **Inlined-methodology model (current):** raw skill methodology is **inlined**
-> into each agent's system prompt via `scripts/inline_skills.py`. The agent file
+> into each agent's system prompt via `scripts/inline-skills.py`. The agent file
 > is the self-contained, always-loaded copy. The editable skill source
 > (`skills/hunt-<name>/SKILL.md`) is resolved via `$OPENSWARM_SKILLS`;
 
@@ -23,7 +23,7 @@ Every hunt agent needs entries in **three** places:
 
 (The old `agents/registry.yaml` dispatch registry described below is
 retained where it exists, but the commissioned dispatch path uses the agent
-frontmatter `description` + `scripts/dispatch_hunt.sh`.)
+frontmatter `description` + `scripts/dispatch-hunt.sh`.)
 
 ---
 
@@ -105,7 +105,7 @@ You are a bug bounty hunter for hunt-<name>.
 Then, with `$OPENSWARM_SKILLS` set:
 
 ```bash
-python3 scripts/inline_skills.py hunt-<name>
+python3 scripts/inline-skills.py hunt-<name>
 ```
 
 This appends `## Skill Methodology (Inlined)` with the full skill body +
@@ -216,7 +216,7 @@ needed — the directory is auto-discovered.
 vim .opencode/agents/hunt-<name>.md
 
 # 3. Inline the skill into the agent
-python3 scripts/inline_skills.py hunt-<name>   # uses $OPENSWARM_SKILLS
+python3 scripts/inline-skills.py hunt-<name>   # uses $OPENSWARM_SKILLS
 
 # 4. Update server.py mappings (4 dicts)
 vim server/server.py
@@ -226,7 +226,7 @@ vim server/server.py
 #   - HUNT_WAF_MAPPING
 
 # 5. Validate
-python3 scripts/tools/agent_tools.py --validate
+python3 scripts/tools/agent-tools.py --validate
 
 # 6. Run lint
 ruff check server/server.py
@@ -240,11 +240,11 @@ ruff check server/server.py
 |---------|------|
 | Skill methodology (editable source) | `skills/hunt-<name>/SKILL.md` in the `$OPENSWARM_SKILLS` checkout |
 | Inlined methodology (self-contained agent) | `.opencode/agents/hunt-<name>.md` (under `## Skill Methodology`) |
-| Skill↔agent inlining tool | `scripts/inline_skills.py` |
-| Skills path resolver | `scripts/lib_skills.py` (env `$OPENSWARM_SKILLS`) |
+| Skill↔agent inlining tool | `scripts/inline-skills.py` |
+| Skills path resolver | `scripts/lib-skills.py` (env `$OPENSWARM_SKILLS`) |
 | WSTG test mapping | `server/server.py` → `AGENT_TO_WSTG` |
 | Sink context mapping | `server/server.py` → `AGENT_TO_SINK` |
 | Payload slug mapping | `server/server.py` → `AGENT_TO_PAYLOAD_SLUG` |
 | WAF vendor mapping | `server/server.py` → `HUNT_WAF_MAPPING` |
-| Agent validation | `scripts/tools/agent_tools.py --validate` |
+| Agent validation | `scripts/tools/agent-tools.py --validate` |
 | Workflow reference | `.opencode/agents/_hunt_workflow.md` |

@@ -29,7 +29,7 @@ Also sourced by `pipeline.sh`:
 
 - **`scripts/tools/_phase_defs.sh`** — Defines the 12-phase array: names, descriptions, order
 - **`scripts/findings.sh`** — SQLite findings database CLI: `init`, `add vuln`, `add host`, `list`, `stats`, `export`, `handoff`
-- **`scripts/tools/phase_gate.sh`** — Quality gate called after each phase; enforces pipeline ordering and Phase 6 coverage threshold (≥90% agent dispatch)
+- **`scripts/tools/phase-gate.sh`** — Quality gate called after each phase; enforces pipeline ordering and Phase 6 coverage threshold (≥90% agent dispatch)
 - **`scripts/tools/validate-env.sh`** — Pre-flight check: verifies repo root, core tools, RECON_BASE, PATH
 - **`scripts/tools/todo-export.sh`** — Exports completed phases from checkpoint file as JSON for AI todowrite integration
 
@@ -77,7 +77,7 @@ curl -sI "https://$TARGET" --connect-timeout 5
 **What it does:**
 - WAF fingerprinting via curl response headers (detects CloudFront, Cloudflare, Akamai, ModSecurity, Istio/Envoy, etc.)
 - Captures full response headers for analysis
-- Launches basic `auto_auth.py` in background as a lightweight auth attempt (signup → verify → login)
+- Launches basic `auto-auth.py` in background as a lightweight auth attempt (signup → verify → login)
 - Skips auto-auth if `BBHUNT_AUTH_HEADERS`, `BBHUNT_COOKIE`, `BBHUNT_BEARER` env vars are set, or if `auth/session.json` already exists
 - **For full browser-based auth (OAuth, SSO, MFA, SPA login) → see Phase 2b below**
 
@@ -85,12 +85,12 @@ curl -sI "https://$TARGET" --connect-timeout 5
 ```bash
 curl -sI "https://$TARGET" 2>&1 | grep -iE "server:|cf-ray|x-sucuri|x-iinfo|x-mod-security|x-waf|cloudflare|akamai|fastly" || true
 curl -sI "https://$TARGET" 2>&1
-nohup bash -c "python3 'auto_auth.py' '$TARGET' --output-dir '$OUT_DIR'" > auto_auth.log 2>&1 &
+nohup bash -c "python3 'auto-auth.py' '$TARGET' --output-dir '$OUT_DIR'" > auto-auth.log 2>&1 &
 ```
 
 **Output:**
 - `auth/waf_detection.txt` — WAF headers + full response headers
-- `auth/auto_auth.log` — basic auth attempt log (if launched)
+- `auth/auto-auth.log` — basic auth attempt log (if launched)
 - `auth/session.json` — cookies/session from basic auto-auth (if successful)
 
 ---
@@ -111,7 +111,7 @@ nohup bash -c "python3 'auto_auth.py' '$TARGET' --output-dir '$OUT_DIR'" > auto_
 |--------|------|-------------|
 | `browser_login()` | Standard form login with known credentials | Yes |
 | `browser_analyze()` + `browser_act()` loop | SPA/CSP/anti-bot pages where auto-detection fails | Yes |
-| `browser_auto_auth()` | Autonomous signup → verify email → login | No (auto-generates via Guerrilla Mail) |
+| `browser_auto-auth()` | Autonomous signup → verify email → login | No (auto-generates via Guerrilla Mail) |
 | Cookie/token injection | Have tokens from another source | No |
 
 - Session verification: navigates to a protected endpoint after login
@@ -189,11 +189,11 @@ python3 -c "import json; items = json.load(open('theharvester_emails.json'))['em
 
 ## Phase 4 — Reconnaissance (`scripts/tools/phase-recon.sh`)
 
-**Dependency chain:** subdomain_enum ─WAIT→ crawlers (parallel) ─WAIT→ merge ─→ modules (parallel) ─WAIT→ done
+**Dependency chain:** subdomain-enum ─WAIT→ crawlers (parallel) ─WAIT→ merge ─→ modules (parallel) ─WAIT→ done
 
 All jobs use `nohup` to survive session timeout; all stages use `wait` on captured PIDs to enforce ordering with zero polling.
 
-### Sub-phase 4a: Subdomain Enumeration (`scripts/tools/subdomain_enum.sh`)
+### Sub-phase 4a: Subdomain Enumeration (`scripts/tools/subdomain-enum.sh`)
 
 **What it does:**
 - Passive subdomain discovery via subfinder + assetfinder + findomain
@@ -219,33 +219,33 @@ grep "^https://" live_urls.txt > https-subs.txt
 - `live_urls.txt` — live HTTPS URLs (protocol+host)
 - `alive-domains.txt` — clean domain names (resolved + alive)
 - `https-subs.txt` — HTTPS-only URLs for downstream tools
-- `subdomain_enum.log` — full run log
+- `subdomain-enum.log` — full run log
 
-### Sub-phase 4a.5: DNS Bruteforce (sequential, subdomain_enum MUST complete first)
+### Sub-phase 4a.5: DNS Bruteforce (sequential, subdomain-enum MUST complete first)
 
-**`dns_bruteforce.sh`** (`scripts/tools/dns_bruteforce.sh`):
+**`dns-bruteforce.sh`** (`scripts/tools/dns-bruteforce.sh`):
 ```bash
-bash "$SCRIPT_DIR/dns_bruteforce.sh" "$TARGET"
+bash "$SCRIPT_DIR/dns-bruteforce.sh" "$TARGET"
 ```
-Runs `puredns bruteforce` with curated wordlists (20K subdomains) against the target domain. Runs immediately after `subdomain_enum.sh` — not in the parallel module pool.
+Runs `puredns bruteforce` with curated wordlists (20K subdomains) against the target domain. Runs immediately after `subdomain-enum.sh` — not in the parallel module pool.
 
 **Output:**
-- `dns_bruteforce.txt` — resolved subdomains from wordlist bruteforce
+- `dns-bruteforce.txt` — resolved subdomains from wordlist bruteforce
 
 ### Sub-phase 4b: Web Crawling (3 parallel, nohup + wait)
 
-**gospider** (`scripts/tools/web_gospider.sh`):
+**gospider** (`scripts/tools/web-gospider.sh`):
 ```bash
 gospider -S https-subs.txt -o gooutput -c 10 -d 3 -t 20 2>/dev/null || true
 find gooutput -type f -exec cat {} + | grep -Eo 'https?://[^ ]+' | grep -i "$TARGET" | grep -viE "(woff|png|jpg|jpeg|gif|ico|bmp|webp|map)" | sort -u > alivesubsurls.txt
 ```
 
-**katana** (`scripts/tools/web_katana.sh`):
+**katana** (`scripts/tools/web-katana.sh`):
 ```bash
 katana -u https-subs.txt -d 5 -kf -jc -fx -ef woff,woff2,ttf,eot,otf,png,svg,jpg,jpeg,gif,ico,bmp,webp,mp4,mp3,pdf,css -o cleansubskatanaurls.txt
 ```
 
-**waymore** (`scripts/tools/web_waymore.sh`):
+**waymore** (`scripts/tools/web-waymore.sh`):
 ```bash
 waymore -i "$TARGET" -mode U -oU waygauurls.txt
 ```
@@ -272,7 +272,7 @@ The merge runs **only after** sub-phase 4b's `wait` completes, guaranteeing all 
 ### Sub-phase 4c: Recon Modules (6 parallel, nohup + wait)
 
 ```bash
-for module in param_extract cariddi_scan vhost_fuzz zone_transfer github_dork s3_buckets; do
+for module in param-extract cariddi-scan vhost-fuzz zone-transfer github-dork s3-buckets; do
   nohup bash -c "bash '$SCRIPT_DIR/${module}.sh' '$TARGET'" > "${module}.log" 2>&1 &
 done
 ```
@@ -281,7 +281,7 @@ All six launch in parallel. The orchestrator waits for **every PID** before prin
 
 Each module:
 
-**`param_extract.sh` — GF-pattern parameter extraction**
+**`param-extract.sh` — GF-pattern parameter extraction**
 ```bash
 cat crawledurls.txt | grep -E '\?' | sort -u > paramurls.txt
 cat paramurls.txt | gf xss > gf_xss.txt
@@ -295,7 +295,7 @@ cat paramurls.txt | gf rce > gf_rce.txt
 ```
 Filters crawled URLs through GF patterns to find potential vulnerability vectors.
 
-**`cariddi_scan.sh` — Automated scanning (two-pass)**
+**`cariddi-scan.sh` — Automated scanning (two-pass)**
 ```bash
 # Pass 1: Full intensive
 cat alive-domains.txt | cariddi -intensive -s -info -e -err -ext 1 -c 30 -d 1 -plain -oh pass1 -ot pass1
@@ -304,19 +304,19 @@ cat alive-domains.txt | cariddi -intensive -e -ef high-value-paths.txt -c 30 -d 
 ```
 Scans for secrets, info disclosure, endpoints, errors, and juicy files across two passes.
 
-**`vhost_fuzz.sh` — Virtual host fuzzing**
+**`vhost-fuzz.sh` — Virtual host fuzzing**
 ```bash
 ffuf -w wordlist.txt -H "Host: FUZZ.$TARGET" -u "$base_url" -ac -t 50 -o vhost_results.json
 ```
 Discovers hidden virtual hosts that respond to the right Host header but have no DNS record.
 
-**`zone_transfer.sh` — DNS zone transfer (AXFR) check**
+**`zone-transfer.sh` — DNS zone transfer (AXFR) check**
 ```bash
 dig ns "$TARGET" | awk '{print $5}' | dig axfr "$TARGET" @"$ns"
 ```
 Enumerates NS records and attempts full zone transfer against each nameserver.
 
-**`github_dork.sh` — GitHub dorking**
+**`github-dork.sh` — GitHub dorking**
 ```bash
 gh search code "org:$TARGET password" --limit 100
 gh search code "org:$TARGET secret" --limit 100
@@ -324,7 +324,7 @@ gh search code "org:$TARGET api_key" --limit 100
 ```
 Searches GitHub via gh CLI for exposed secrets, credentials, and API keys.
 
-**`s3_buckets.sh` — S3 / cloud bucket scanner**
+**`s3-buckets.sh` — S3 / cloud bucket scanner**
 ```bash
 # cloud_enum on discovered subdomains
 python3 cloud_enum.py -k "$company" -k "$domain" -t 50 -qs
@@ -382,7 +382,7 @@ Part B — AI agent dispatch (generates dispatch list for 48+ hunt agents)
 
 **1. Parameter extraction:**
 ```bash
-nohup bash -c "bash '$SCRIPT_DIR/param_extract.sh' '$TARGET'" > hunt/param_extract.log 2>&1 &
+nohup bash -c "bash '$SCRIPT_DIR/param-extract.sh' '$TARGET'" > hunt/param-extract.log 2>&1 &
 ```
 
 **2. Active parameter discovery (conditional, requires `--active-param`):**
@@ -392,20 +392,20 @@ nohup bash -c "bash '$SCRIPT_DIR/param-x8.sh' -l 'crawl/crawledurls.txt' -o '${O
 
 **3. Secrets hunting (on JS bundles or crawl filesystem):**
 ```bash
-nohup bash -c "bash '$SCRIPT_DIR/secrets_hunter.sh' --js-bundle '$OUT_DIR'" > hunt/secrets_hunter.log 2>&1 &
+nohup bash -c "bash '$SCRIPT_DIR/secrets-hunter.sh' --js-bundle '$OUT_DIR'" > hunt/secrets-hunter.log 2>&1 &
 # or
-nohup bash -c "bash '$SCRIPT_DIR/secrets_hunter.sh' --filesystem '$CRAWL_DIR'" > hunt/secrets_hunter.log 2>&1 &
-nohup bash -c "bash '$SCRIPT_DIR/auto_secrets.sh' '$TARGET'" > hunt/auto_secrets.log 2>&1 &
+nohup bash -c "bash '$SCRIPT_DIR/secrets-hunter.sh' --filesystem '$CRAWL_DIR'" > hunt/secrets-hunter.log 2>&1 &
+nohup bash -c "bash '$SCRIPT_DIR/auto-secrets.sh' '$TARGET'" > hunt/auto-secrets.log 2>&1 &
 ```
 
 **4. Vhost fuzzing:**
 ```bash
-nohup bash -c "bash '$SCRIPT_DIR/vhost_fuzz.sh' '$TARGET'" > hunt/vhost_fuzz.log 2>&1 &
+nohup bash -c "bash '$SCRIPT_DIR/vhost-fuzz.sh' '$TARGET'" > hunt/vhost-fuzz.log 2>&1 &
 ```
 
 **5. 403 bypass:**
 ```bash
-nohup bash -c "bash '$SCRIPT_DIR/bypass_403.sh' '$TARGET' --quick" > hunt/bypass_403.log 2>&1 &
+nohup bash -c "bash '$SCRIPT_DIR/bypass-403.sh' '$TARGET' --quick" > hunt/bypass-403.log 2>&1 &
 ```
 
 **Output:** `hunt/*.log` files, `params/gf_*.txt`, `secrets/`, `vhost/`
@@ -419,13 +419,13 @@ nohup bash -c "bash '$SCRIPT_DIR/bypass_403.sh' '$TARGET' --quick" > hunt/bypass
 
 **Commands it runs:**
 ```bash
-bash $HOME/openswarm/scripts/dispatch_hunt.sh target.com --tech nextjs,wordpress,cloudfront,istio,aws
+bash $HOME/openswarm/scripts/dispatch-hunt.sh target.com --tech nextjs,wordpress,cloudfront,istio,aws
 ```
 
 **Output (in `hunt/`):**
 - `dispatch_list.json` — ordered list of 48+ hunt agents to dispatch
-- `coverage_matrix.csv` — tracking CSV with agent category, priority, status
-- `dispatch_hunt.log` — run log
+- `coverage-matrix.csv` — tracking CSV with agent category, priority, status
+- `dispatch-hunt.log` — run log
 
 ### Part B Execution (AI Action)
 
@@ -443,7 +443,7 @@ Each hunt agent:
 2. Sends payloads via Burp/browser/cURL
 3. Runs `validate_poc()` to confirm findings
 4. Logs findings to the SQLite findings database via `findings_add_vuln()`
-5. Marks coverage status in `coverage_matrix.csv`
+5. Marks coverage status in `coverage-matrix.csv`
 
 ---
 
@@ -508,7 +508,7 @@ $FINDINGS_CLI list vulns "$ENGAGEMENT_ID" | python3 -c "import json,sys; data=js
 
 **Commands it runs:**
 ```bash
-bash $HOME/openswarm/scripts/generate_poc_report.sh "$ENGAGEMENT_ID" all --domain "$TARGET"
+bash $HOME/openswarm/scripts/generate-poc-report.sh "$ENGAGEMENT_ID" all --domain "$TARGET"
 # Inline Python: reads SQLite DB, generates SUMMARY.md
 ```
 
@@ -595,15 +595,15 @@ Phase 12 (Report)   ──>   final report context
 |--------|---------|
 | `scripts/pipeline.sh` | Optional 12-phase orchestrator with checkpoint/resume/skip |
 | `scripts/tools/_phase_defs.sh` | Phase 0-12 definitions (names, descriptions, order) |
-| `scripts/tools/phase_gate.sh` | Post-phase quality gate (Phase 6 coverage ≥90%) |
+| `scripts/tools/phase-gate.sh` | Post-phase quality gate (Phase 6 coverage ≥90%) |
 | `scripts/tools/validate-env.sh` | Pre-flight environment validation (repo root, tools, PATH) |
 | `scripts/tools/todo-export.sh` | Export completed phases as JSON for AI todo tracking |
 | `scripts/findings.sh` | SQLite findings database CLI (init, add, list, stats, export, handoff) |
-| `scripts/generate_poc_report.sh` | Generate evidence.md/request.txt/poc-report.md per finding |
-| `scripts/dispatch_hunt.sh` | Generate Phase 6 AI agent dispatch list + coverage matrix |
-| `scripts/coverage_matrix.sh` | Update coverage matrix from hunt agent output |
+| `scripts/generate-poc-report.sh` | Generate evidence.md/request.txt/poc-report.md per finding |
+| `scripts/dispatch-hunt.sh` | Generate Phase 6 AI agent dispatch list + coverage matrix |
+| `scripts/coverage-matrix.sh` | Update coverage matrix from hunt agent output |
 | `scripts/handoff.sh` | Generate session handoff report for resume between sessions |
-| `scripts/auto_hunt.sh` | Legacy quick-start script: runs phase-recon + auto_xss + auto_sqli + auto_secrets |
+| `scripts/auto-hunt.sh` | Legacy quick-start script: runs phase-recon + auto-xss + auto-sqli + auto-secrets |
 | `scripts/tools/extracturls.sh` | Extract scoped URLs from gospider output folder + httpx probe |
 
 ## Pipeline Orchestration (optional)

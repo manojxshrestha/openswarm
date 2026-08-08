@@ -40,7 +40,7 @@ Phase 4:
      c. Assess criticality → profile (light/standard/deep)
      d. Write scan_plan.json
      e. Dry-run to confirm budget
-     f. Execute: bash dir_bruteforce.sh --plan <file>
+     f. Execute: bash dir-bruteforce.sh --plan <file>
      g. Read critical_exposure.txt + interesting_surface.txt
      h. Add paths to endpoint map
      i. Critical finds? → log finding, consider deep scan
@@ -60,7 +60,7 @@ Results feed into the endpoint map for Phase 6 hunters and into findings for cri
 
 | Component | Path | Purpose |
 |-----------|------|---------|
-| **Script** | `scripts/tools/dir_bruteforce.sh` | ffuf wrapper — scan plan execution, evidence, reports |
+| **Script** | `scripts/tools/dir-bruteforce.sh` | ffuf wrapper — scan plan execution, evidence, reports |
 | **Agent** | `.opencode/agents/dirbrute.md` | Subagent — methodology inlined; produces scan plans, instructs main agent |
 | **Wordlists** | `wordlists/dirbust/` (23 files) | Curated wordlists per tech stack |
 | **Registry** | `agents/registry.yaml` | Registered for Phase 6 dispatch |
@@ -109,13 +109,13 @@ All output under `${RECON_BASE}/<domain>/directories/`:
 
 ```bash
 # Scan plan mode (preferred)
-bash $HOME/openswarm/scripts/tools/dir_bruteforce.sh --plan /tmp/scan_plan.json
+bash $HOME/openswarm/scripts/tools/dir-bruteforce.sh --plan /tmp/scan_plan.json
 
 # Single host mode
-bash $HOME/openswarm/scripts/tools/dir_bruteforce.sh --url http://target.com --intent api --profile standard
+bash $HOME/openswarm/scripts/tools/dir-bruteforce.sh --url http://target.com --intent api --profile standard
 
 # Always dry-run first
-bash $HOME/openswarm/scripts/tools/dir_bruteforce.sh --plan /tmp/scan_plan.json --dry-run
+bash $HOME/openswarm/scripts/tools/dir-bruteforce.sh --plan /tmp/scan_plan.json --dry-run
 ```
 
 ## Anti-Patterns

@@ -175,8 +175,8 @@ def recon_subdomains_via_crtsh(target: str) -> set[str]:
 
 
 def recon_subdomains_via_subdomain_enum(target: str) -> set[str]:
-    """Run subdomain_enum.sh and read results from its output directory."""
-    script = str(REPO_ROOT / "scripts" / "tools" / "subdomain_enum.sh")
+    """Run subdomain-enum.sh and read results from its output directory."""
+    script = str(REPO_ROOT / "scripts" / "tools" / "subdomain-enum.sh")
     rc, _, _ = run_cmd(["bash", script, target], timeout=300)
     if rc != 0:
         return set()
@@ -256,9 +256,9 @@ def cmd_recon(args: argparse.Namespace) -> int:
     if sf:
         before = len(subs)
         subs |= sf
-        say(f"  subdomain_enum.sh: {len(sf)} candidates (new: {len(subs) - before})")
+        say(f"  subdomain-enum.sh: {len(sf)} candidates (new: {len(subs) - before})")
     else:
-        say(f"  subdomain_enum.sh: {color('no results', 'dim')}")
+        say(f"  subdomain-enum.sh: {color('no results', 'dim')}")
     if not subs:
         subs.add(target)
     subs.add(target)
@@ -698,10 +698,10 @@ def cmd_report(args: argparse.Namespace) -> int:
 
 # ============================================================
 # ============================================================
-# validate — run browser_driver.py on a finding
+# validate — run browser-driver.py on a finding
 # ============================================================
 def cmd_validate(args: argparse.Namespace) -> int:
-    """Navigate to a finding URL via browser_driver.py and capture evidence."""
+    """Navigate to a finding URL via browser-driver.py and capture evidence."""
     finding_path = Path(args.finding)
     if not finding_path.exists():
         print(f"ERROR: Finding file not found: {finding_path}", file=sys.stderr)
@@ -716,7 +716,7 @@ def cmd_validate(args: argparse.Namespace) -> int:
         return 1
 
     url = url_match.group(1)
-    driver = str(REPO_ROOT / "scripts" / "browser_driver.py")
+    driver = str(REPO_ROOT / "scripts" / "browser-driver.py")
     venv_python = REPO_ROOT / ".venv" / "bin" / "python"
     py = str(venv_python) if venv_python.exists() else sys.executable
     env = os.environ.copy()
@@ -728,7 +728,7 @@ def cmd_validate(args: argparse.Namespace) -> int:
             paths.insert(0, str(lib_path))
         env["LD_LIBRARY_PATH"] = ":".join(paths)
 
-    print(f"[bughunt] Navigating to {url} via browser_driver.py...", flush=True)
+    print(f"[bughunt] Navigating to {url} via browser-driver.py...", flush=True)
 
     result = subprocess.run(
         [py, driver, "navigate", url, "--wait=3"],
@@ -801,7 +801,7 @@ def main() -> int:
                        help="Route HTTP through Burp Suite proxy (auto-detects 127.0.0.1:8080)")
         p.add_argument("--proxy", help="Explicit proxy URL (overrides --burp)")
         p.add_argument("--browser", action="store_true",
-                       help="Use browser_driver.py for validation instead of curl/Burp")
+                       help="Use browser-driver.py for validation instead of curl/Burp")
 
     p_recon = sub.add_parser("recon", help="passive recon + live-host probe + summary")
     p_recon.add_argument("target", help="root domain, e.g. hackerone.com")
@@ -824,7 +824,7 @@ def main() -> int:
     p_report.add_argument("--out", help="write draft to this path (else print to stdout)")
     p_report.set_defaults(func=cmd_report)
 
-    p_validate = sub.add_parser("validate", help="validate a finding with browser_driver.py")
+    p_validate = sub.add_parser("validate", help="validate a finding with browser-driver.py")
     p_validate.add_argument("finding", help="path to finding markdown file")
     p_validate.add_argument("--headless", action="store_true",
                             help="Run browser headless (default: headed)")

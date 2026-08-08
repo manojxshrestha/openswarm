@@ -112,7 +112,7 @@ Label all findings as `[AUTHENTICATED]` or `[UNAUTHENTICATED]`.
 
 ### 2. API Fuzzing (Hidden Params)
 
-Run `bash "$HOME/openswarm/scripts/tools/param_extract.sh" <target>` to discover hidden params.
+Run `bash "$HOME/openswarm/scripts/tools/param-extract.sh" <target>` to discover hidden params.
 Look for: `admin`, `role`, `is_admin`, `is_public`, `user_id`, `debug`, `bypass`, `override`, `test`.
 
 ### 3. HTTP Method Override
@@ -191,24 +191,24 @@ bash "$HOME/openswarm/scripts/tools/phase-hunt.sh" <domain> --skip vhost
 
 | Step | Script | Trigger | What it finds | Output |
 |------|--------|---------|---------------|--------|
-| Param extraction | `param_extract.sh` | Always | GF-filtered candidate URLs by bug class | `params/gf_*.txt` |
+| Param extraction | `param-extract.sh` | Always | GF-filtered candidate URLs by bug class | `params/gf_*.txt` |
 | Active params | `param-x8.sh` | `--active-param` or `.run_active_param` trigger | Hidden parameters via `x8` fuzzing | `params/x8_summary.txt` |
-| JS secrets | `secrets_hunter.sh` | JS files exist in crawl output | API keys, tokens, endpoints in JS bundles | `secrets/js_*` |
-| Auto secrets | `auto_secrets.sh` | Always (after JS scan) | Regex-based secret discovery in all files | `secrets/auto_*` |
-| Vhost fuzzing | `vhost_fuzz.sh` | Always | Virtual hosts on the same IP | `vhost/vhosts.txt` |
-| 403 bypass | `bypass_403.sh` | Always (`--quick` mode) | 403 restrictions that can be bypassed | `vhost/bypass_403.txt` |
+| JS secrets | `secrets-hunter.sh` | JS files exist in crawl output | API keys, tokens, endpoints in JS bundles | `secrets/js_*` |
+| Auto secrets | `auto-secrets.sh` | Always (after JS scan) | Regex-based secret discovery in all files | `secrets/auto_*` |
+| Vhost fuzzing | `vhost-fuzz.sh` | Always | Virtual hosts on the same IP | `vhost/vhosts.txt` |
+| 403 bypass | `bypass-403.sh` | Always (`--quick` mode) | 403 restrictions that can be bypassed | `vhost/bypass-403.txt` |
 
 All jobs use `nohup` to survive shell death.
 
 **Output directory structure** (under `$RECON_BASE/<domain>/`):
 ```
 hunt/
-├── param_extract.log
+├── param-extract.log
 ├── param-x8.log         (if --active-param)
-├── secrets_hunter.log
-├── auto_secrets.log
-├── vhost_fuzz.log
-└── bypass_403.log
+├── secrets-hunter.log
+├── auto-secrets.log
+├── vhost-fuzz.log
+└── bypass-403.log
 params/
 ├── gf_sqli.txt
 ├── gf_xss.txt
@@ -222,11 +222,11 @@ params/
 └── x8_summary.txt       (if active param run)
 secrets/
 ├── js_secrets.txt
-├── auto_secrets.txt
+├── auto-secrets.txt
 └── api_keys.txt
 vhost/
 ├── vhosts.txt
-└── bypass_403.txt
+└── bypass-403.txt
 ```
 
 ---
@@ -314,7 +314,7 @@ Before loading any `@hunt-*` agent, run the deep testing sequence on every candi
 
 | # | Technique | Command | Time |
 |---|-----------|---------|------|
-| 1 | Parameter fuzzing | `bash $HOME/openswarm/scripts/tools/param_extract.sh <target>` | ~2m |
+| 1 | Parameter fuzzing | `bash $HOME/openswarm/scripts/tools/param-extract.sh <target>` | ~2m |
 | 2 | HTTP method mutation | Test all verbs + override headers | ~2m |
 | 3 | Content-Type switching | JSON→XML→form→multipart | ~2m |
 | 4 | IDOR probes | Numeric enumeration + UUID manipulation | ~2m |
@@ -613,7 +613,7 @@ After all agents complete:
 
 2. **Chain findings**: `findings_add_chain()` to record multi-step attack paths
 
-3. **Gate check**: `phase_gate_check(engagement_id='<eid>', phase_completed=6)`
+3. **Gate check**: `phase-gate_check(engagement_id='<eid>', phase_completed=6)`
 
 4. **Next phase**: If via `@autopilot`, proceed to `@capture` automatically. If loaded directly, tell the user what was found and ask how to proceed.
 
@@ -653,8 +653,8 @@ When any `@hunt-*` agent encounters a blocker:
                                ▼
 ┌──────────────────────────────────────────────────────────────────┐
 │ LAYER A — PREP (phase-hunt.sh)        [✔ track_tool() required] │
-│   param_extract.sh → param-x8.sh → secrets_hunter.sh →          │
-│   auto_secrets.sh → vhost_fuzz.sh → bypass_403.sh               │
+│   param-extract.sh → param-x8.sh → secrets-hunter.sh →          │
+│   auto-secrets.sh → vhost-fuzz.sh → bypass-403.sh               │
 │   All via nohup in parallel                                       │
 └──────────────────────────────────────────────────────────────────┘
                                │
@@ -713,7 +713,7 @@ When any `@hunt-*` agent encounters a blocker:
 │ PIPELINE ADMIN                                                   │
 │   track_tool() for phase-hunt.sh + payloads-hunt.sh             │
 │   findings_add_chain() ── multi-step attack paths                │
-│   phase_gate_check(phase_completed=6) ── quality gate           │
+│   phase-gate_check(phase_completed=6) ── quality gate           │
 │   If autopilot: proceed to DEEPTHINK → EXPLOIT → CAPTURE        │
 └──────────────────────────────────────────────────────────────────┘
                                │
@@ -771,12 +771,12 @@ From `hunt-dispatch.md` — applies to all dispatched agents:
 
 ### Scripts (in `scripts/`)
 - `tools/phase-hunt.sh` — Layer A: prep pipeline (param extraction, secrets, vhost, 403 bypass)
-- `tools/param_extract.sh` — GF parameter extraction
+- `tools/param-extract.sh` — GF parameter extraction
 - `tools/param-x8.sh` — Active parameter discovery via x8
-- `tools/secrets_hunter.sh` — JS bundle secret scanning
-- `tools/auto_secrets.sh` — Auto regex secret hunting
-- `tools/vhost_fuzz.sh` — Virtual host discovery
-- `tools/bypass_403.sh` — 403 bypass probing
+- `tools/secrets-hunter.sh` — JS bundle secret scanning
+- `tools/auto-secrets.sh` — Auto regex secret hunting
+- `tools/vhost-fuzz.sh` — Virtual host discovery
+- `tools/bypass-403.sh` — 403 bypass probing
 - `tools/_env.sh` — Environment and logging setup
 - `payloads/hunt.sh` — Layer B: 17-class batch test pipeline
 - `payloads/<class>/test.sh` — Per-class payload detection executors

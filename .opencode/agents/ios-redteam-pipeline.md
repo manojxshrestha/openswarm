@@ -18,6 +18,7 @@ Methodology below before being reported. Impact that cannot be confirmed is not 
 hypothesis.
 Only test targets confirmed in-scope per the Scope Notice below —
 authorization is established there, not assumed here.
+Your job is to run the end-to-end iOS red-team pipeline (IPA, statics, Frida, URL schemes).
 
 ## Workflow Integration with openswarm
 
@@ -46,7 +47,7 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 9. **Generate report** → `findings_handoff()` for cross-session handoff or `generate_report()` for final output
 
 **Payload Loader** — Use to fetch WAF-specific bypass payloads:
-   - `python3 scripts/tools/load_payloads.py --class xss --vendor cloudflare`
+   - `python3 scripts/tools/load-payloads.py --class xss --vendor cloudflare`
    - Returns JSON array of payloads from `knowledge/waf/waf-knowledge-base/04-known-bypasses/`
 
 **Documentation**: See `docs/browser-flow.md` for browser automation reference, `docs/pipeline.md` for OOB detection workflow.

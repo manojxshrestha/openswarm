@@ -34,7 +34,7 @@ authentication:
   #
   # Option B: Set env vars BBHUNT_AUTH_HEADERS / BBHUNT_COOKIE / BBHUNT_BEARER
   #
-  # Option C: No creds — auto_auth.py handles autonomous signup via browser
+  # Option C: No creds — auto-auth.py handles autonomous signup via browser
 
   # SSO-specific settings (only needed if login_type: sso)
   # sso:

@@ -3,7 +3,7 @@
 #
 # This file is the SINGLE source of truth for Phase 6 dispatch.
 # The AI MUST read this file before dispatching hunters.
-# registry.yaml is read by scripts/dispatch_hunt.sh which generates the
+# registry.yaml is read by scripts/dispatch-hunt.sh which generates the
 # dispatch list and coverage matrix.
 #
 # Priority levels:
@@ -422,7 +422,7 @@ agents:
     description: SPA-to-API hunter — reconstruct a SPA's hidden backend API from its public JS bundle (grep for hosts, base paths, resource-route strings), establish a gated control endpoint, then test every route family unauthenticated for missing auth / broken access control.
 
 # ============================================================================
-# Tech Stack → Agent Mapping (used by dispatch_hunt.sh --tech filtering)
+# Tech Stack → Agent Mapping (used by dispatch-hunt.sh --tech filtering)
 # ============================================================================
 # Each key is a tech stack label detected during surface analysis (Phase 5).
 # The listed agents have priority=tech-stack-match and will only be dispatched

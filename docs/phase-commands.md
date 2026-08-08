@@ -60,7 +60,7 @@ Creates engagement directory tree (`scope/`, `intel/`, `recon/`, `crawl/`, `subd
 **Doc:** `$OPENSWARM_HOME/docs/phases/scope.md`
 
 ### Sub-tool scripts called
-- `$OPENSWARM_HOME/scripts/tools/phase_gate.sh` (called by pipeline.sh after phase)
+- `$OPENSWARM_HOME/scripts/tools/phase-gate.sh` (called by pipeline.sh after phase)
 
 ### External binaries invoked
 - `curl` (connectivity check to `https://<domain>`)
@@ -81,7 +81,7 @@ load_engagement_config(engagement_id, config_yaml)
 create_task_tree(engagement_id)
 findings_init(engagement_id, client, etype, scope)
 findings_add_host(engagement_id, hostname, role)
-phase_gate_check(engagement_id, phase_completed=0)
+phase-gate_check(engagement_id, phase_completed=0)
 ```
 
 ---
@@ -93,12 +93,12 @@ phase_gate_check(engagement_id, phase_completed=0)
 **Doc:** `$OPENSWARM_HOME/docs/phases/auth.md`
 
 ### Sub-tool scripts called
-- `$OPENSWARM_HOME/scripts/tools/auto_auth.py` — Playwright browser auth (signup→verify→login→cookie capture)
+- `$OPENSWARM_HOME/scripts/tools/auto-auth.py` — Playwright browser auth (signup→verify→login→cookie capture)
 
 ### External binaries invoked
 - `curl -sI` (WAF header detection)
-- `python3` (runs auto_auth.py)
-- `playwright` / `selenium-wire` (via auto_auth.py)
+- `python3` (runs auto-auth.py)
+- `playwright` / `selenium-wire` (via auto-auth.py)
 
 ### Command
 ```bash
@@ -115,7 +115,7 @@ BBHUNT_AUTH_HEADERS="X-Api-Key: xxx" bash $OPENSWARM_HOME/scripts/tools/phase-au
 ```bash
 # Browser login with explicit fields
 python3 -c "
-from scripts.tools.auth_session import browser_login
+from scripts.tools.auth-session import browser_login
 browser_login(engagement_id, agent_id='auth-agent', url='https://<domain>/login',
               username='user', password='pass')
 "
@@ -127,18 +127,18 @@ identify_waf(response_headers, response_body, status_code)
 browser_login(engagement_id, agent_id, url, username, password)
 browser_extract_storage(engagement_id, agent_id, url)
 get_waf_bypass(waf_vendor, vuln_class, bypass_level)
-phase_gate_check(engagement_id, phase_completed=1)
+phase-gate_check(engagement_id, phase_completed=1)
 ```
 
 ### What it does
 Fingerprints WAF vendor from response headers. Launches background browser auto-auth (signup→email verify→login→cookie capture). Saves `auth/waf_detection.txt` and `auth/session.json`.
 
 ### Wrapper expansion (Phase 2)
-**Replaced:** `run_bg "auto_auth" "$AUTH_DIR/auto_auth.log" "python3 'auto_auth.py' '$TARGET' --output-dir '$OUT_DIR'"`
+**Replaced:** `run_bg "auto-auth" "$AUTH_DIR/auto-auth.log" "python3 'auto-auth.py' '$TARGET' --output-dir '$OUT_DIR'"`
 **Expanded:**
 ```bash
-nohup bash -c "python3 '<phase-script-dir>/auto_auth.py' '$TARGET' --output-dir '$OUT_DIR'" \
-  > "$OUT_DIR/auth/auto_auth.log" 2>&1 &
+nohup bash -c "python3 '<phase-script-dir>/auto-auth.py' '$TARGET' --output-dir '$OUT_DIR'" \
+  > "$OUT_DIR/auth/auto-auth.log" 2>&1 &
 ```
 
 ---
@@ -178,7 +178,7 @@ bash $OPENSWARM_HOME/scripts/tools/phase-intel.sh <domain> [output_dir]
 ```python
 save_deliverable(engagement_id, 'osint_analysis', content, 'pintel')
 track_tool(tool_name='pintel', status='run', notes='WHOIS + Spoofy + cloud_enum')
-phase_gate_check(engagement_id, phase_completed=2)
+phase-gate_check(engagement_id, phase_completed=2)
 ```
 
 ### What it does
@@ -264,43 +264,43 @@ Runs theHarvester with two source sets:
 
 | Script | Full Path |
 |--------|-----------|
-| subdomain_enum.sh | `$OPENSWARM_HOME/scripts/tools/subdomain_enum.sh` |
-| web_gospider.sh | `$OPENSWARM_HOME/scripts/tools/web_gospider.sh` |
-| web_katana.sh | `$OPENSWARM_HOME/scripts/tools/web_katana.sh` |
-| web_waymore.sh | `$OPENSWARM_HOME/scripts/tools/web_waymore.sh` |
+| subdomain-enum.sh | `$OPENSWARM_HOME/scripts/tools/subdomain-enum.sh` |
+| web-gospider.sh | `$OPENSWARM_HOME/scripts/tools/web-gospider.sh` |
+| web-katana.sh | `$OPENSWARM_HOME/scripts/tools/web-katana.sh` |
+| web-waymore.sh | `$OPENSWARM_HOME/scripts/tools/web-waymore.sh` |
 | extracturls.sh | `$OPENSWARM_HOME/scripts/tools/extracturls.sh` |
-| dns_bruteforce.sh | `$OPENSWARM_HOME/scripts/tools/dns_bruteforce.sh` |
-| param_extract.sh | `$OPENSWARM_HOME/scripts/tools/param_extract.sh` |
-| cariddi_scan.sh | `$OPENSWARM_HOME/scripts/tools/cariddi_scan.sh` |
-| vhost_fuzz.sh | `$OPENSWARM_HOME/scripts/tools/vhost_fuzz.sh` |
-| zone_transfer.sh | `$OPENSWARM_HOME/scripts/tools/zone_transfer.sh` |
-| github_dork.sh | `$OPENSWARM_HOME/scripts/tools/github_dork.sh` |
-| s3_buckets.sh | `$OPENSWARM_HOME/scripts/tools/s3_buckets.sh` |
+| dns-bruteforce.sh | `$OPENSWARM_HOME/scripts/tools/dns-bruteforce.sh` |
+| param-extract.sh | `$OPENSWARM_HOME/scripts/tools/param-extract.sh` |
+| cariddi-scan.sh | `$OPENSWARM_HOME/scripts/tools/cariddi-scan.sh` |
+| vhost-fuzz.sh | `$OPENSWARM_HOME/scripts/tools/vhost-fuzz.sh` |
+| zone-transfer.sh | `$OPENSWARM_HOME/scripts/tools/zone-transfer.sh` |
+| github-dork.sh | `$OPENSWARM_HOME/scripts/tools/github-dork.sh` |
+| s3-buckets.sh | `$OPENSWARM_HOME/scripts/tools/s3-buckets.sh` |
 
 ### External binaries invoked (by sub-tools)
 
 | Binary | Called By |
 |--------|-----------|
-| `subfinder` | subdomain_enum.sh |
-| `assetfinder` | subdomain_enum.sh |
-| `findomain` | subdomain_enum.sh |
-| `dnsx` | subdomain_enum.sh |
-| `httpx` | subdomain_enum.sh |
-| `gospider` | web_gospider.sh |
-| `katana` | web_katana.sh |
-| `waymore` | web_waymore.sh |
-| `uro` | web_waymore.sh |
+| `subfinder` | subdomain-enum.sh |
+| `assetfinder` | subdomain-enum.sh |
+| `findomain` | subdomain-enum.sh |
+| `dnsx` | subdomain-enum.sh |
+| `httpx` | subdomain-enum.sh |
+| `gospider` | web-gospider.sh |
+| `katana` | web-katana.sh |
+| `waymore` | web-waymore.sh |
+| `uro` | web-waymore.sh |
 | `httpx` | extracturls.sh |
-| `puredns` / `massdns` | dns_bruteforce.sh |
-| `gf` | param_extract.sh |
-| `cariddi` | cariddi_scan.sh |
-| `ffuf` | vhost_fuzz.sh |
-| `dig` | zone_transfer.sh |
-| `gh` | github_dork.sh |
-| `s3scanner` | s3_buckets.sh |
-| `trufflehog` | s3_buckets.sh |
+| `puredns` / `massdns` | dns-bruteforce.sh |
+| `gf` | param-extract.sh |
+| `cariddi` | cariddi-scan.sh |
+| `ffuf` | vhost-fuzz.sh |
+| `dig` | zone-transfer.sh |
+| `gh` | github-dork.sh |
+| `s3scanner` | s3-buckets.sh |
+| `trufflehog` | s3-buckets.sh |
 | `anew` | sub-tool dedup |
-| `cloud_enum` (venv) | s3_buckets.sh, cloud_recon.sh |
+| `cloud_enum` (venv) | s3-buckets.sh, cloud-recon.sh |
 
 ### Command
 ```bash
@@ -316,20 +316,20 @@ SKIP_LIST="gospider,katana" bash $OPENSWARM_HOME/scripts/tools/phase-recon.sh <d
 
 ### Standalone sub-tool commands (run individually)
 ```bash
-bash $OPENSWARM_HOME/scripts/tools/subdomain_enum.sh <domain>
-bash $OPENSWARM_HOME/scripts/tools/dns_bruteforce.sh <domain>
-bash $OPENSWARM_HOME/scripts/tools/web_waymore.sh <domain>
-bash $OPENSWARM_HOME/scripts/tools/web_gospider.sh <domain>
-bash $OPENSWARM_HOME/scripts/tools/web_katana.sh <domain>
+bash $OPENSWARM_HOME/scripts/tools/subdomain-enum.sh <domain>
+bash $OPENSWARM_HOME/scripts/tools/dns-bruteforce.sh <domain>
+bash $OPENSWARM_HOME/scripts/tools/web-waymore.sh <domain>
+bash $OPENSWARM_HOME/scripts/tools/web-gospider.sh <domain>
+bash $OPENSWARM_HOME/scripts/tools/web-katana.sh <domain>
 bash $OPENSWARM_HOME/scripts/tools/extracturls.sh -f /path/to/crawl -d <domain>
-bash $OPENSWARM_HOME/scripts/tools/param_extract.sh <domain>
-bash $OPENSWARM_HOME/scripts/tools/cariddi_scan.sh <domain>
-bash $OPENSWARM_HOME/scripts/tools/bypass_403.sh <domain>
-bash $OPENSWARM_HOME/scripts/tools/vhost_fuzz.sh <domain>
-bash $OPENSWARM_HOME/scripts/tools/zone_transfer.sh <domain>
-bash $OPENSWARM_HOME/scripts/tools/github_dork.sh <domain>
-bash $OPENSWARM_HOME/scripts/tools/s3_buckets.sh <domain>
-bash $OPENSWARM_HOME/scripts/tools/cloud_recon.sh --keyword <company>
+bash $OPENSWARM_HOME/scripts/tools/param-extract.sh <domain>
+bash $OPENSWARM_HOME/scripts/tools/cariddi-scan.sh <domain>
+bash $OPENSWARM_HOME/scripts/tools/bypass-403.sh <domain>
+bash $OPENSWARM_HOME/scripts/tools/vhost-fuzz.sh <domain>
+bash $OPENSWARM_HOME/scripts/tools/zone-transfer.sh <domain>
+bash $OPENSWARM_HOME/scripts/tools/github-dork.sh <domain>
+bash $OPENSWARM_HOME/scripts/tools/s3-buckets.sh <domain>
+bash $OPENSWARM_HOME/scripts/tools/cloud-recon.sh --keyword <company>
 ```
 
 ### What it does
@@ -347,18 +347,18 @@ nohup bash -c "bash '<phase-script-dir>/<script>.sh' '$TARGET'" > "<logfile>" 2>
 
 | Sub-tool | Log file |
 |----------|----------|
-| `subdomain_enum.sh` | `$OUT_DIR/subdomains/subdomain_enum.log` |
-| `web_gospider.sh` | `$CRAWL_DIR/gospider.log` |
-| `web_katana.sh` | `$CRAWL_DIR/katana.log` |
-| `web_waymore.sh` | `$CRAWL_DIR/waymore.log` |
+| `subdomain-enum.sh` | `$OUT_DIR/subdomains/subdomain-enum.log` |
+| `web-gospider.sh` | `$CRAWL_DIR/gospider.log` |
+| `web-katana.sh` | `$CRAWL_DIR/katana.log` |
+| `web-waymore.sh` | `$CRAWL_DIR/waymore.log` |
 | `extracturls.sh` | `$CRAWL_DIR/extracturls.log` |
-| `dns_bruteforce.sh` | `$OUT_DIR/dns_bruteforce.log` |
-| `param_extract.sh` | `$OUT_DIR/param_extract.log` |
-| `cariddi_scan.sh` | `$OUT_DIR/cariddi_scan.log` |
-| `vhost_fuzz.sh` | `$OUT_DIR/vhost_fuzz.log` |
-| `zone_transfer.sh` | `$OUT_DIR/zone_transfer.log` |
-| `github_dork.sh` | `$OUT_DIR/github_dork.log` |
-| `s3_buckets.sh` | `$OUT_DIR/s3_buckets.log` |
+| `dns-bruteforce.sh` | `$OUT_DIR/dns-bruteforce.log` |
+| `param-extract.sh` | `$OUT_DIR/param-extract.log` |
+| `cariddi-scan.sh` | `$OUT_DIR/cariddi-scan.log` |
+| `vhost-fuzz.sh` | `$OUT_DIR/vhost-fuzz.log` |
+| `zone-transfer.sh` | `$OUT_DIR/zone-transfer.log` |
+| `github-dork.sh` | `$OUT_DIR/github-dork.log` |
+| `s3-buckets.sh` | `$OUT_DIR/s3-buckets.log` |
 
 ---
 
@@ -384,7 +384,7 @@ bash $OPENSWARM_HOME/scripts/tools/phase-surface.sh <domain> [output_dir]
 get_deliverable(engagement_id, 'endpoint_map')
 prioritize_endpoints(engagement_id, endpoints_json)
 save_deliverable(engagement_id, 'endpoint_map', content, 'surface')
-phase_gate_check(engagement_id, phase_completed=5)
+phase-gate_check(engagement_id, phase_completed=5)
 ```
 
 ### Scoring engine
@@ -406,23 +406,23 @@ Collects all URLs from 7 recon sources, deduplicates, classifies into Tier 0 (pu
 
 | Script | Full Path |
 |--------|-----------|
-| param_extract.sh | `$OPENSWARM_HOME/scripts/tools/param_extract.sh` |
+| param-extract.sh | `$OPENSWARM_HOME/scripts/tools/param-extract.sh` |
 | param-x8.sh | `$OPENSWARM_HOME/scripts/tools/param-x8.sh` |
-| secrets_hunter.sh | `$OPENSWARM_HOME/scripts/tools/secrets_hunter.sh` |
-| auto_secrets.sh | `$OPENSWARM_HOME/scripts/tools/auto_secrets.sh` |
-| vhost_fuzz.sh | `$OPENSWARM_HOME/scripts/tools/vhost_fuzz.sh` |
-| bypass_403.sh | `$OPENSWARM_HOME/scripts/tools/bypass_403.sh` |
+| secrets-hunter.sh | `$OPENSWARM_HOME/scripts/tools/secrets-hunter.sh` |
+| auto-secrets.sh | `$OPENSWARM_HOME/scripts/tools/auto-secrets.sh` |
+| vhost-fuzz.sh | `$OPENSWARM_HOME/scripts/tools/vhost-fuzz.sh` |
+| bypass-403.sh | `$OPENSWARM_HOME/scripts/tools/bypass-403.sh` |
 
 ### External binaries invoked (by sub-tools)
 
 | Binary | Called By |
 |--------|-----------|
-| `gf` | param_extract.sh |
+| `gf` | param-extract.sh |
 | `x8` | param-x8.sh |
-| `trufflehog` / `noseyparker` / `gitleaks` | secrets_hunter.sh |
-| `curl` | auto_secrets.sh, bypass_403.sh |
-| `ffuf` | vhost_fuzz.sh |
-| `byp4xx` | bypass_403.sh (if installed) |
+| `trufflehog` / `noseyparker` / `gitleaks` | secrets-hunter.sh |
+| `curl` | auto-secrets.sh, bypass-403.sh |
+| `ffuf` | vhost-fuzz.sh |
+| `byp4xx` | bypass-403.sh (if installed) |
 
 ### Layer B — Batch test script
 ```bash
@@ -457,12 +457,12 @@ nohup bash -c "bash '<phase-script-dir>/<script>.sh' <args>" > "<logfile>" 2>&1 
 
 | Sub-tool | Arguments | Log file |
 |----------|-----------|----------|
-| `param_extract.sh` | `$TARGET` | `$HUNT_DIR/param_extract.log` |
+| `param-extract.sh` | `$TARGET` | `$HUNT_DIR/param-extract.log` |
 | `param-x8.sh` | `-l $CRAWLED -o $OUT_DIR/params` | `$HUNT_DIR/param-x8.log` |
-| `secrets_hunter.sh` | `--js-bundle $OUT_DIR` or `--filesystem $CRAWL_DIR` | `$HUNT_DIR/secrets_hunter.log` |
-| `auto_secrets.sh` | `$TARGET` | `$HUNT_DIR/auto_secrets.log` |
-| `vhost_fuzz.sh` | `$TARGET` | `$HUNT_DIR/vhost_fuzz.log` |
-| `bypass_403.sh` | `$TARGET --quick` | `$HUNT_DIR/bypass_403.log` |
+| `secrets-hunter.sh` | `--js-bundle $OUT_DIR` or `--filesystem $CRAWL_DIR` | `$HUNT_DIR/secrets-hunter.log` |
+| `auto-secrets.sh` | `$TARGET` | `$HUNT_DIR/auto-secrets.log` |
+| `vhost-fuzz.sh` | `$TARGET` | `$HUNT_DIR/vhost-fuzz.log` |
+| `bypass-403.sh` | `$TARGET --quick` | `$HUNT_DIR/bypass-403.log` |
 
 ### Agent dispatch (@hunt-dispatch — 4 tiers)
 
@@ -487,25 +487,25 @@ nohup bash -c "bash '<phase-script-dir>/<script>.sh' <args>" > "<logfile>" 2>&1 
 ### Standalone sub-tool commands
 ```bash
 # OOB listener (start before blind testing)
-bash $OPENSWARM_HOME/scripts/tools/oob_listener.sh start
+bash $OPENSWARM_HOME/scripts/tools/oob-listener.sh start
 
 # Automated SQLi
-bash $OPENSWARM_HOME/scripts/tools/auto_sqli.sh <domain>
+bash $OPENSWARM_HOME/scripts/tools/auto-sqli.sh <domain>
 
 # Automated XSS
-bash $OPENSWARM_HOME/scripts/tools/auto_xss.sh <domain>
+bash $OPENSWARM_HOME/scripts/tools/auto-xss.sh <domain>
 
 # AI-driven directory bruteforce
-bash $OPENSWARM_HOME/scripts/tools/dir_bruteforce.sh --url https://<domain> --intent api
+bash $OPENSWARM_HOME/scripts/tools/dir-bruteforce.sh --url https://<domain> --intent api
 
 # VHost fuzzing (standalone)
-bash $OPENSWARM_HOME/scripts/tools/vhost_fuzz.sh <domain>
+bash $OPENSWARM_HOME/scripts/tools/vhost-fuzz.sh <domain>
 
 # 403 bypass (standalone)
-bash $OPENSWARM_HOME/scripts/tools/bypass_403.sh <domain> --quick
+bash $OPENSWARM_HOME/scripts/tools/bypass-403.sh <domain> --quick
 
 # Stop OOB listener
-bash $OPENSWARM_HOME/scripts/tools/oob_listener.sh stop
+bash $OPENSWARM_HOME/scripts/tools/oob-listener.sh stop
 ```
 
 ### MCP calls (via @hunt agent)
@@ -518,7 +518,7 @@ log_finding(engagement_id, test_id, title, severity, ...)
 track_test(engagement_id, test_id, status, notes)
 create_exploitation_queue(engagement_id, vuln_class, vulnerabilities)
 findings_add_chain(engagement_id, name, steps)
-phase_gate_check(engagement_id, phase_completed=6)
+phase-gate_check(engagement_id, phase_completed=6)
 ```
 
 ---
@@ -554,7 +554,7 @@ search_wstg(query)
 find_chains(engagement_id)
 get_findings(engagement_id)
 write_agent_notes(engagement_id, agent_id='deepthink', notes)
-phase_gate_check(engagement_id, phase_completed=7)
+phase-gate_check(engagement_id, phase_completed=7)
 ```
 
 ### What it does
@@ -595,7 +595,7 @@ findings_add_chain(engagement_id, name, score, steps)
 burp_generate_collaborator_payload()
 burp_get_collaborator_interactions()
 find_chains(engagement_id)
-phase_gate_check(engagement_id, phase_completed=8)
+phase-gate_check(engagement_id, phase_completed=8)
 ```
 
 ### 5-Tier exploitation methodology
@@ -650,7 +650,7 @@ validate_poc(engagement_id, command, ...)
 **Doc:** `$OPENSWARM_HOME/docs/phases/capture.md`
 
 ### Sub-tool scripts called
-- `$OPENSWARM_HOME/scripts/generate_poc_report.sh <engagement_id> all --domain <domain>`
+- `$OPENSWARM_HOME/scripts/generate-poc-report.sh <engagement_id> all --domain <domain>`
 - `$OPENSWARM_HOME/scripts/findings.sh` (via embedded Python DB query)
 
 ### External binaries invoked
@@ -710,7 +710,7 @@ get_findings(engagement_id)
 validate_poc(engagement_id, command, ...)
 validate_finding_poc(engagement_id, finding_id)
 update_finding(engagement_id, finding_id, severity, description)
-generate_poc_report.sh <eid> <finding-id> --domain <domain>
+generate-poc-report.sh <eid> <finding-id> --domain <domain>
 ```
 
 ### 7-Question Gate
@@ -752,7 +752,7 @@ bash $OPENSWARM_HOME/scripts/tools/phase-report.sh <engagement_id> <domain> [out
 ```python
 get_coverage()
 get_tool_coverage()
-phase_gate_check(engagement_id, phase_completed=12)
+phase-gate_check(engagement_id, phase_completed=12)
 generate_report(engagement_id, target, tester, platform)
 ```
 
@@ -783,7 +783,7 @@ PIPELINE_TIMEOUT=1200 bash $OPENSWARM_HOME/scripts/pipeline.sh <domain>
 
 ### Phase gate
 ```bash
-bash $OPENSWARM_HOME/scripts/tools/phase_gate.sh <phase-num> <domain>
+bash $OPENSWARM_HOME/scripts/tools/phase-gate.sh <phase-num> <domain>
 ```
 
 ### Environment validation
@@ -808,8 +808,8 @@ bash $OPENSWARM_HOME/scripts/tools/todo-export.sh <domain>
 
 ### PoC report generator
 ```bash
-bash $OPENSWARM_HOME/scripts/generate_poc_report.sh <engagement-id> all --domain <domain>
-bash $OPENSWARM_HOME/scripts/generate_poc_report.sh <engagement-id> <finding-id> --domain <domain>
+bash $OPENSWARM_HOME/scripts/generate-poc-report.sh <engagement-id> all --domain <domain>
+bash $OPENSWARM_HOME/scripts/generate-poc-report.sh <engagement-id> <finding-id> --domain <domain>
 ```
 
 ### Environment variables (pre-set)
@@ -888,7 +888,7 @@ _run_tool_venv <logfile> <tool_name> <command>
 
 ### 5. `run_phase` — Phase script runner (removed)
 
-**Was defined in:** `scripts/tools/auto_hunt.sh:53` (now removed), `scripts/pipeline.sh:106` (now inlined)
+**Was defined in:** `scripts/tools/auto-hunt.sh:53` (now removed), `scripts/pipeline.sh:106` (now inlined)
 **Pattern:**
 ```bash
 # Original:
@@ -897,7 +897,7 @@ run_phase <name> <script>
 # Equivalent expanded:
 bash "<script-path>" "$TARGET"
 ```
-**Was used by:** `pipeline.sh` (1 call), `auto_hunt.sh` (4 calls) — all now expanded inline.
+**Was used by:** `pipeline.sh` (1 call), `auto-hunt.sh` (4 calls) — all now expanded inline.
 
 ---
 
@@ -910,21 +910,21 @@ Complete list of every tool in the project that depends on a Python virtual envi
 | 1 | msftrecon | `$HOME/.local/bin/msftrecon/venv/` | `source "$venv/bin/activate"` | `python3 $venv/../msftrecon/msftrecon.py -d $TARGET` | none | none | `phase-intel.sh` (formerly `_run_tool_venv`) |
 | 2 | Scopify | `$HOME/.local/bin/Scopify/venv/` | `source "$venv/bin/activate"` | `python3 $venv/../scopify.py -c $company` | none | none | `phase-intel.sh` (formerly `_run_tool_venv`) |
 | 3 | Spoofy | `$HOME/.local/bin/Spoofy/venv/` | `source "$venv/bin/activate"` | `python3 $venv/../spoofy.py -d $TARGET` | none | `$TOOLS_DIR/Spoofy` | `phase-intel.sh` (formerly `_run_tool_venv`) |
-| 4 | cloud_enum | `$HOME/.local/bin/cloud_enum/venv/` | `source "$venv/bin/activate"` | `python3 $venv/../cloud_enum.py -k $keyword -t 20` | `PYTHONWARNINGS=ignore` | none | `phase-intel.sh`, `s3_buckets.sh`, `cloud_recon.sh` |
+| 4 | cloud_enum | `$HOME/.local/bin/cloud_enum/venv/` | `source "$venv/bin/activate"` | `python3 $venv/../cloud_enum.py -k $keyword -t 20` | `PYTHONWARNINGS=ignore` | none | `phase-intel.sh`, `s3-buckets.sh`, `cloud-recon.sh` |
 | 5 | theHarvester | `$HOME/theHarvester/.venv/` | (direct binary) | `$venv/bin/theHarvester -d $TARGET -b $sources` | none | `$OSINT_DIR` | `phase-osint.sh` |
-| 6 | waymore | `$REPO_DIR/tools/waymore/venv/` | (direct binary) | `$venv/bin/waymore -i $TARGET -mode U` | none | none | `web_waymore.sh` |
-| 7 | Server Python | `$REPO_DIR/server/venv/` | `source "$venv/bin/activate"` | `$venv/bin/python3` (with `findings_db` module) | none | none | `findings.sh`, `handoff.sh`, `generate_poc_report.sh` |
-| 8 | openswarm Python | `$REPO_DIR/.venv/` | `source "$venv/bin/activate"` | `$venv/bin/python` (with Playwright) | none | none | `auto_auth.py`, `browser_driver.py` |
-| 9 | sqlmap | `$TOOLS_DIR/sqlmap/venv/` | `source "$venv/bin/activate"` | `python3 $venv/../sqlmap.py [args]` | none | none | `auto_sqli.sh` (direct) |
+| 6 | waymore | `$REPO_DIR/tools/waymore/venv/` | (direct binary) | `$venv/bin/waymore -i $TARGET -mode U` | none | none | `web-waymore.sh` |
+| 7 | Server Python | `$REPO_DIR/server/venv/` | `source "$venv/bin/activate"` | `$venv/bin/python3` (with `findings_db` module) | none | none | `findings.sh`, `handoff.sh`, `generate-poc-report.sh` |
+| 8 | openswarm Python | `$REPO_DIR/.venv/` | `source "$venv/bin/activate"` | `$venv/bin/python` (with Playwright) | none | none | `auto-auth.py`, `browser-driver.py` |
+| 9 | sqlmap | `$TOOLS_DIR/sqlmap/venv/` | `source "$venv/bin/activate"` | `python3 $venv/../sqlmap.py [args]` | none | none | `auto-sqli.sh` (direct) |
 | 10 | commix | `$TOOLS_DIR/commix/venv/` | `source "$venv/bin/activate"` | `python3 $venv/../commix.py [args]` | none | none | (direct invocation) |
 | 11 | sstimap | `$TOOLS_DIR/sstimap/venv/` | `source "$venv/bin/activate"` | `python3 $venv/../sstimap.py [args]` | none | none | (direct invocation) |
 | 12 | corscanner | `$TOOLS_DIR/corscanner/venv/` | `source "$venv/bin/activate"` | `python3 $venv/../cors_scan.py [args]` | none | none | (direct invocation) |
 | 13 | smuggler | `$TOOLS_DIR/smuggler/venv/` | `source "$venv/bin/activate"` | `python3 $venv/../smuggler.py [args]` | none | none | (direct invocation) |
 
-### Example: Full venv expansion (cloud_enum in s3_buckets.sh)
+### Example: Full venv expansion (cloud_enum in s3-buckets.sh)
 
 ```bash
-# Original wrapper-free invocation (s3_buckets.sh:63-71):
+# Original wrapper-free invocation (s3-buckets.sh:63-71):
 env PYTHONWARNINGS=ignore "$TOOLS_DIR/cloud_enum/venv/bin/python" \
     "$TOOLS_DIR/cloud_enum/cloud_enum.py" \
     -k "$company_name" -k "$TARGET" -k "${TARGET%%.*}" \
@@ -960,44 +960,44 @@ Every script in `scripts/` and `scripts/tools/` and how it executes external too
 | `phase-deepthink.sh` | 0 | `findings.sh` + `python3` | 0 | 0 | `python3` |
 | `phase-exploit.sh` | 0 | `findings.sh` + `python3` | 0 | 0 | `python3` |
 | `phase-search.sh` | 0 | `findings.sh` + `python3` | 0 | 0 | `python3` |
-| `phase-capture.sh` | 0 | `generate_poc_report.sh` + `python3` | 0 | 0 | `python3` |
+| `phase-capture.sh` | 0 | `generate-poc-report.sh` + `python3` | 0 | 0 | `python3` |
 | `phase-validate.sh` | 0 | 0 | 0 | 0 | `cat`, `find` |
 | `phase-report.sh` | 0 | `findings.sh` | 0 | 0 | `cat`, `find` |
-| `auto_hunt.sh` | 0 (replaced) | 4 bash sub-scripts | 0 | 0 | (delegates) |
-| `auto_xss.sh` | 0 | 2 | 0 | 0 | `dalfox`, `curl` |
-| `auto_sqli.sh` | 0 | 2 | 0 | 0 | `sqlmap` (system pip) |
-| `cloud_recon.sh` | 0 | 6 | **1** (cloud_enum) | 0 | `s3scanner`, `cloud_enum`, `cloudfail`, `curl`, `dig`, `python3` |
-| `s3_buckets.sh` | 0 | 6 | **1** (cloud_enum venv) | 0 | `cloud_enum`, `s3scanner`, `trufflehog`, `jq` |
-| `subdomain_enum.sh` | 0 | 5 | 0 | 0 | `subfinder`, `assetfinder`, `findomain`, `dnsx`, `httpx` |
-| `dns_bruteforce.sh` | 0 | 1 | 0 | 0 | `puredns`/`massdns` |
-| `web_gospider.sh` | 0 | 1 | 0 | 0 | `gospider` |
-| `web_katana.sh` | 0 | 1 | 0 | 0 | `katana` |
-| `web_waymore.sh` | 0 | 1 | **1** (waymore venv) | 0 | `waymore`, `uro` |
-| `vhost_fuzz.sh` | 0 | 4 | 0 | 0 | `curl`, `parallel`, `ffuf`, `python3` |
-| `bypass_403.sh` | 0 | 4 | 0 | 0 | `curl`, `byp4xx` |
-| `param_extract.sh` | 0 | 1 | 0 | 0 | `gf` |
+| `auto-hunt.sh` | 0 (replaced) | 4 bash sub-scripts | 0 | 0 | (delegates) |
+| `auto-xss.sh` | 0 | 2 | 0 | 0 | `dalfox`, `curl` |
+| `auto-sqli.sh` | 0 | 2 | 0 | 0 | `sqlmap` (system pip) |
+| `cloud-recon.sh` | 0 | 6 | **1** (cloud_enum) | 0 | `s3scanner`, `cloud_enum`, `cloudfail`, `curl`, `dig`, `python3` |
+| `s3-buckets.sh` | 0 | 6 | **1** (cloud_enum venv) | 0 | `cloud_enum`, `s3scanner`, `trufflehog`, `jq` |
+| `subdomain-enum.sh` | 0 | 5 | 0 | 0 | `subfinder`, `assetfinder`, `findomain`, `dnsx`, `httpx` |
+| `dns-bruteforce.sh` | 0 | 1 | 0 | 0 | `puredns`/`massdns` |
+| `web-gospider.sh` | 0 | 1 | 0 | 0 | `gospider` |
+| `web-katana.sh` | 0 | 1 | 0 | 0 | `katana` |
+| `web-waymore.sh` | 0 | 1 | **1** (waymore venv) | 0 | `waymore`, `uro` |
+| `vhost-fuzz.sh` | 0 | 4 | 0 | 0 | `curl`, `parallel`, `ffuf`, `python3` |
+| `bypass-403.sh` | 0 | 4 | 0 | 0 | `curl`, `byp4xx` |
+| `param-extract.sh` | 0 | 1 | 0 | 0 | `gf` |
 | `param-x8.sh` | 0 | 2 | 0 | 0 | `x8`, `python3` |
-| `secrets_hunter.sh` | 0 | 5 | 0 | 0 | `trufflehog`, `noseyparker`, `gitleaks`, `curl` |
-| `cariddi_scan.sh` | 0 | 2 | 0 | 0 | `cariddi` |
-| `zone_transfer.sh` | 0 | 2 | 0 | 0 | `dig` |
-| `github_dork.sh` | 0 | 2 | 0 | 0 | `gh` |
-| `cicd_scanner.sh` | 0 | 1 | 0 | 0 | `sisakulint` |
-| `takeover_scanner.sh` | 0 | 3 | 0 | 0 | `subjack`, `curl` |
-| `vuln_scanner.sh` | 0 | 5+ | 0 | 0 | `curl`, `python3`, `dig` |
-| `spray_orchestrator.sh` | 0 | 3 | 0 | 0 | `python3`, `trevorspray` |
-| `oob_listener.sh` | 0 | 1 | 0 | **1** (&) | `interactsh-client` |
-| `wordlist_engine.sh` | 0 | 2 | 0 | 0 | `cewler`, `hashcat` |
-| `dir_bruteforce.sh` | 0 | 5+ | 0 | 0 | `ffuf`, `curl`, `python3` |
-| `batch_subdomain_enum.sh` | 0 | 1 | 0 | **1** (&) | (delegates to subdomain_enum.sh) |
-| `auto_secrets.sh` | 0 | 1 | 0 | 0 | `curl` |
+| `secrets-hunter.sh` | 0 | 5 | 0 | 0 | `trufflehog`, `noseyparker`, `gitleaks`, `curl` |
+| `cariddi-scan.sh` | 0 | 2 | 0 | 0 | `cariddi` |
+| `zone-transfer.sh` | 0 | 2 | 0 | 0 | `dig` |
+| `github-dork.sh` | 0 | 2 | 0 | 0 | `gh` |
+| `cicd-scanner.sh` | 0 | 1 | 0 | 0 | `sisakulint` |
+| `takeover-scanner.sh` | 0 | 3 | 0 | 0 | `subjack`, `curl` |
+| `vuln-scanner.sh` | 0 | 5+ | 0 | 0 | `curl`, `python3`, `dig` |
+| `spray-orchestrator.sh` | 0 | 3 | 0 | 0 | `python3`, `trevorspray` |
+| `oob-listener.sh` | 0 | 1 | 0 | **1** (&) | `interactsh-client` |
+| `wordlist-engine.sh` | 0 | 2 | 0 | 0 | `cewler`, `hashcat` |
+| `dir-bruteforce.sh` | 0 | 5+ | 0 | 0 | `ffuf`, `curl`, `python3` |
+| `batch-subdomain-enum.sh` | 0 | 1 | 0 | **1** (&) | (delegates to subdomain-enum.sh) |
+| `auto-secrets.sh` | 0 | 1 | 0 | 0 | `curl` |
 | `extracturls.sh` | 0 | 2 | 0 | 0 | `httpx` |
-| `breach_checker.py` | 0 | 0 (pure Python) | 0 | 0 | `urllib` (stdlib) |
-| `token_scanner.py` | 0 | 0 (pure Python) | 0 | 0 | (none) |
-| `zero_day_fuzzer.py` | 0 | many | 0 | 0 | `curl` (via subprocess) |
-| `target_selector.py` | 0 | 2 | 0 | 0 | `curl` (via subprocess) |
+| `breach-checker.py` | 0 | 0 (pure Python) | 0 | 0 | `urllib` (stdlib) |
+| `token-scanner.py` | 0 | 0 (pure Python) | 0 | 0 | (none) |
+| `zero-day-fuzzer.py` | 0 | many | 0 | 0 | `curl` (via subprocess) |
+| `target-selector.py` | 0 | 2 | 0 | 0 | `curl` (via subprocess) |
 | `findings.sh` | 0 | `$PYTHON` (venv-aware) | **1** (server venv) | 0 | `python3` |
 | `handoff.sh` | 0 | `$PYTHON` (venv-aware) | **1** (server venv) | 0 | `python3` |
-| `generate_poc_report.sh` | 0 | `$PYTHON` (venv-aware) | **1** (server venv) | 0 | `python3` |
+| `generate-poc-report.sh` | 0 | `$PYTHON` (venv-aware) | **1** (server venv) | 0 | `python3` |
 | `pipeline.sh` | 0 | direct `bash` phase scripts | 0 | 0 | (delegates) |
 
 **Note:** `run_scanner()` has been removed — all scripts call tools directly with venv activation.

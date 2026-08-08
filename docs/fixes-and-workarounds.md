@@ -28,7 +28,7 @@ opencode mcp add      # adds to global config but doesn't restart
 
 ### Fix
 We abandoned the MCP tools entirely and built a standalone Python script
-(`scripts/browser_driver.py`) that uses Playwright directly. This is more reliable and
+(`scripts/browser-driver.py`) that uses Playwright directly. This is more reliable and
 avoids all MCP-layer issues.
 
 ---
@@ -97,8 +97,8 @@ await page.goto(url, wait_until="domcontentloaded", timeout=30000)
 ## 3. Browser Session Persistence Across Invocations
 
 ### Symptom
-Each bash command gets a fresh Python process. When `browser_driver.py navigate ...` exits,
-Playwright closes the browser — the next `browser_driver.py click ...` has no browser to
+Each bash command gets a fresh Python process. When `browser-driver.py navigate ...` exits,
+Playwright closes the browser — the next `browser-driver.py click ...` has no browser to
 use.
 
 ### Root Cause
@@ -187,7 +187,7 @@ find ~/.cache/ms-playwright -name "*.so*" | xargs -I{} cp -n {} ~/.local/lib/
 export LD_LIBRARY_PATH="$HOME/.local/lib:$LD_LIBRARY_PATH"
 ```
 
-This is now set automatically by `browser_driver.py`'s `_ensure_lib_path()` before
+This is now set automatically by `browser-driver.py`'s `_ensure_lib_path()` before
 launching Chrome. No manual setup needed.
 
 ---
@@ -377,12 +377,12 @@ uv pip install --python .venv/bin/python playwright
 
 `server/browser_tools.py` now checks for `.venv/bin/python` first before falling
 back to `sys.executable`, so the MCP server spawns the correct Python for
-`browser_driver.py` subprocesses.
+`browser-driver.py` subprocesses.
 
 ## 12. Chrome Process Dies When Python Exits
 
 ### Symptom
-After `browser_driver.py navigate ...` completes and Python exits,
+After `browser-driver.py navigate ...` completes and Python exits,
 the Chrome browser process is killed. The next invocation gets
 "Connection refused" on port 9222 and must launch Chrome again.
 
@@ -411,7 +411,7 @@ state file) and via `fuser -k PORT/tcp` as fallback.
 
 | File | Purpose |
 |------|---------|
-| `scripts/browser_driver.py` | Playwright-based headed browser driver (366 lines) |
+| `scripts/browser-driver.py` | Playwright-based headed browser driver (366 lines) |
 | `scripts/.venv/bin/python` | Project venv Python (Playwright installed here) |
 | `.mcp.json` | MCP server config (wstg, burp) |
 | `plan.md` | Full engagement plan with methodology |
@@ -427,19 +427,19 @@ uv pip install --python .venv/bin/python playwright
 .venv/bin/python -m playwright install chromium
 
 # 1. Start browser and navigate (auto-launches Chrome via subprocess.Popen)
-.venv/bin/python scripts/browser_driver.py navigate "https://target.com"
+.venv/bin/python scripts/browser-driver.py navigate "https://target.com"
 
 # 2. Interact — each call reconnects to the persistent Chrome
-.venv/bin/python scripts/browser_driver.py state --screenshot
-.venv/bin/python scripts/browser_driver.py click 3
-.venv/bin/python scripts/browser_driver.py type 3 "Hello World"
-.venv/bin/python scripts/browser_driver.py cookies
+.venv/bin/python scripts/browser-driver.py state --screenshot
+.venv/bin/python scripts/browser-driver.py click 3
+.venv/bin/python scripts/browser-driver.py type 3 "Hello World"
+.venv/bin/python scripts/browser-driver.py cookies
 
 # 3. Close browser (kills the independent Chrome process)
-.venv/bin/python scripts/browser_driver.py close
+.venv/bin/python scripts/browser-driver.py close
 ```
 
-No need to manually start Chrome — `browser_driver.py navigate` handles
+No need to manually start Chrome — `browser-driver.py navigate` handles
 everything: launches Chrome independently, waits for CDP, and connects.
 The `_ensure_lib_path()` function auto-sets `LD_LIBRARY_PATH`, so no
 environment setup is needed either.
@@ -459,25 +459,25 @@ Running `bash scripts/tools/phase-recon.sh <domain>` fails with "No such file or
 Run the individual recon scripts one-by-one in order:
 
 ```bash
-bash "$HOME/openswarm/scripts/tools/subdomain_enum.sh" <domain>
-bash "$HOME/openswarm/scripts/tools/dns_bruteforce.sh" <domain>
-bash "$HOME/openswarm/scripts/tools/web_waymore.sh" <domain>
-bash "$HOME/openswarm/scripts/tools/web_gospider.sh" <domain>
-bash "$HOME/openswarm/scripts/tools/web_katana.sh" <domain>
-bash "$HOME/openswarm/scripts/tools/param_extract.sh" <domain>
-bash "$HOME/openswarm/scripts/tools/cariddi_scan.sh" <domain>
-bash "$HOME/openswarm/scripts/tools/dir_bruteforce.sh" <domain>
-bash "$HOME/openswarm/scripts/tools/vhost_fuzz.sh" <domain>
-bash "$HOME/openswarm/scripts/tools/zone_transfer.sh" <domain>
-bash "$HOME/openswarm/scripts/tools/takeover_scanner.sh" <domain>
-bash "$HOME/openswarm/scripts/tools/cloud_recon.sh" --keyword <domain>
-bash "$HOME/openswarm/scripts/tools/s3_buckets.sh" <domain>
-bash "$HOME/openswarm/scripts/tools/auto_secrets.sh" <domain>
+bash "$HOME/openswarm/scripts/tools/subdomain-enum.sh" <domain>
+bash "$HOME/openswarm/scripts/tools/dns-bruteforce.sh" <domain>
+bash "$HOME/openswarm/scripts/tools/web-waymore.sh" <domain>
+bash "$HOME/openswarm/scripts/tools/web-gospider.sh" <domain>
+bash "$HOME/openswarm/scripts/tools/web-katana.sh" <domain>
+bash "$HOME/openswarm/scripts/tools/param-extract.sh" <domain>
+bash "$HOME/openswarm/scripts/tools/cariddi-scan.sh" <domain>
+bash "$HOME/openswarm/scripts/tools/dir-bruteforce.sh" <domain>
+bash "$HOME/openswarm/scripts/tools/vhost-fuzz.sh" <domain>
+bash "$HOME/openswarm/scripts/tools/zone-transfer.sh" <domain>
+bash "$HOME/openswarm/scripts/tools/takeover-scanner.sh" <domain>
+bash "$HOME/openswarm/scripts/tools/cloud-recon.sh" --keyword <domain>
+bash "$HOME/openswarm/scripts/tools/s3-buckets.sh" <domain>
+bash "$HOME/openswarm/scripts/tools/auto-secrets.sh" <domain>
 ```
 
 ### Files Updated
 - `scripts/tools/phase-recon.sh` → `scripts/tools/phase-recon.sh.disabled`
-- `scripts/tools/auto_hunt.sh` — removed phase-recon.sh call
+- `scripts/tools/auto-hunt.sh` — removed phase-recon.sh call
 - `.opencode/agents/autopilot.md` — removed phase-recon.sh reference
 - `.opencode/agents/recon.md` — already uses individual scripts (line 54 explicitly forbids phase-recon.sh)
 - `.opencode/agents/web2-recon.md` — docs examples still mention it (cosmetic only, not used by pipeline)
@@ -496,4 +496,4 @@ cat wayurls.txt waygauurls.txt alivesubsurls.txt cleansubskatanaurls.txt \
 cp merged-crawl.txt crawledurls.txt
 ```
 
-This runs `param_extract.sh`, `phase-hunt.sh`, and `phase-surface.sh` depend on `crawledurls.txt`.
+This runs `param-extract.sh`, `phase-hunt.sh`, and `phase-surface.sh` depend on `crawledurls.txt`.

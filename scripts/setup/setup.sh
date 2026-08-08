@@ -111,7 +111,7 @@ else
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# PHASE 2: Playwright (browser automation for browser_driver.py)
+# PHASE 2: Playwright (browser automation for browser-driver.py)
 # ═══════════════════════════════════════════════════════════════════════════════
 header "PHASE 2: Playwright (browser automation for browser-use)"
 
@@ -132,7 +132,7 @@ fi
 
 # Note: system Python is restricted on some OSes (e.g. Kali blocks pip).
 # Playwright is installed in the project venv below and used by the MCP server.
-# The auto_auth.py script auto-detects the venv Python, so no system install needed.
+# The auto-auth.py script auto-detects the venv Python, so no system install needed.
 
 if "$_PW_VENV/bin/python" -c "import playwright" 2>/dev/null; then
   info "Playwright — installing Chromium browser..."
@@ -324,7 +324,7 @@ alias openswarm-update='cd \$OPENSWARM_HOME && git pull'
 alias openswarm-recon='bash \$OPENSWARM_HOME/scripts/tools/auto_recon.sh'
 alias connect-burp='bash \$OPENSWARM_HOME/scripts/connect-burp.sh'
 # full-hunt removed — legacy auto-scan script. Use AI-driven pipeline instead.
-alias openswarm-browser='\$OPENSWARM_HOME/.venv/bin/python \$OPENSWARM_HOME/scripts/browser_driver.py'
+alias openswarm-browser='\$OPENSWARM_HOME/.venv/bin/python \$OPENSWARM_HOME/scripts/browser-driver.py'
 "
 
 if [ -n "$SHELL_RC" ]; then
@@ -390,7 +390,7 @@ echo "    openswarm-server — Start the WSTG MCP server"
 echo "    openswarm-recon — Run auto_recon.sh"
 echo "    connect-burp        — Connect/reconnect Burp MCP bridge"
 # echo "    full-hunt <target>  — (removed — legacy, use AI-driven pipeline)"
-    echo "    openswarm-browser — Run browser_driver.py (legacy headed Chromium CLI)"
+    echo "    openswarm-browser — Run browser-driver.py (legacy headed Chromium CLI)"
     echo "    openswarm-browser-use — Run browser_use_backend.py (browser-use debug CLI)"
 echo ""
 echo "  OpenCode:"

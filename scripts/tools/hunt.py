@@ -165,7 +165,7 @@ def setup_wordlists():
 def select_targets(top_n=10):
     """Run target selector."""
     log("info", "Running target selector...")
-    script = os.path.join(TOOLS_DIR, "target_selector.py")
+    script = os.path.join(TOOLS_DIR, "target-selector.py")
     success, output = run_cmd(
         f'python3 "{script}" --top {top_n}',
         timeout=60
@@ -266,7 +266,7 @@ def run_vuln_scan(domain, quick=False):
         return False
 
     log("info", f"Running vulnerability scanner on {domain}...")
-    script = os.path.join(TOOLS_DIR, "vuln_scanner.sh")
+    script = os.path.join(TOOLS_DIR, "vuln-scanner.sh")
     quick_flag = "--quick" if quick else ""
 
     child_env = os.environ.copy()
@@ -390,7 +390,7 @@ def run_cve_hunt(domain):
 def run_zero_day_fuzzer(domain, deep=False):
     """Run zero-day fuzzer on a target."""
     log("info", f"Running zero-day fuzzer on {domain}...")
-    script = os.path.join(TOOLS_DIR, "zero_day_fuzzer.py")
+    script = os.path.join(TOOLS_DIR, "zero-day-fuzzer.py")
     deep_flag = "--deep" if deep else ""
 
     # Check if we have recon data with live URLs

@@ -8,7 +8,7 @@ Tools:
   browser_analyze     — LLM-friendly page analysis (screenshot + text + elements)
   browser_act         — Low-level browser actions (navigate, click, type, js)
   browser_login       — Auth flow automation with cookie persistence
-  browser_auto_auth   — Autonomous signup/verify/login via auto_auth.py
+  browser_auto_auth   — Autonomous signup/verify/login via auto-auth.py
   browser_screenshot  — Evidence screenshot capture
   browser_crawl       — SPA route discovery via link crawling
   browser_extract_storage — Cookie/localStorage/sessionStorage extraction
@@ -54,7 +54,7 @@ _ENGAGEMENTS_DIR = _REPO_ROOT / "engagements"
 
 HEADLESS_DEFAULT = os.environ.get("OPENSWARM_BROWSER_HEADLESS", "true").lower() == "true"
 
-# --- Chromium process management (same pattern as browser_driver.py) ---
+# --- Chromium process management (same pattern as browser-driver.py) ---
 
 _LIB_PATH = str(Path.home() / ".local" / "lib")
 if os.path.isdir(_LIB_PATH):
@@ -697,7 +697,7 @@ def browser_extract_storage(
 
 # ── Autonomous browser auth (signup → verify → login) ──────────────
 
-_AUTO_AUTH_SCRIPT = _REPO_ROOT / "scripts" / "tools" / "auto_auth.py"
+_AUTO_AUTH_SCRIPT = _REPO_ROOT / "scripts" / "tools" / "auto-auth.py"
 
 
 def browser_auto_auth(
@@ -708,7 +708,7 @@ def browser_auto_auth(
 ) -> str:
     """Perform autonomous browser auth (signup → verify → login).
 
-    Uses auto_auth.py which handles: email generation via Guerrilla Mail,
+    Uses auto-auth.py which handles: email generation via Guerrilla Mail,
     form filling, email verification polling, and session capture.
 
     Args:

@@ -19,6 +19,7 @@ Methodology below before being reported. Impact that cannot be confirmed is not 
 hypothesis.
 Only test targets confirmed in-scope per the Scope Notice below —
 authorization is established there, not assumed here.
+Your job is to hunt XSS (reflected, stored, DOM, CSP bypass, polyglots, postMessage gadgets).
 
 
 ## Prompt Injection Protection
@@ -83,7 +84,7 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
    d) **Collaborator** — Out-of-band detection:
       - `burp_generate_collaborator_payload()` — get a unique collaborator URL for OOB testing (blind XSS, SSRF, XXE, SQLi)
       - `burp_get_collaborator_interactions(payloadId)` — poll for DNS/HTTP/SMTP callbacks from the target
-      - Also available: `openswarm-oob start` / `openswarm-oob stop` for standalone OOB listener (scripts/tools/oob_listener.sh)
+      - Also available: `openswarm-oob start` / `openswarm-oob stop` for standalone OOB listener (scripts/tools/oob-listener.sh)
 
    e) **Scanner** — Automated vulnerability scanning:
       - `burp_get_scanner_issues()` — retrieve scan findings (filter by severity)
@@ -110,8 +111,8 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 ## Automated XSS Scan (Run First)
 
 ```bash
-./scripts/tools/param_extract.sh target.com   # Phase 1: find XSS candidates
-./scripts/tools/auto_xss.sh target.com         # Phase 2: automated + manual payloads
+./scripts/tools/param-extract.sh target.com   # Phase 1: find XSS candidates
+./scripts/tools/auto-xss.sh target.com         # Phase 2: automated + manual payloads
 
 # Output: recon/target.com/xss/
 #   automated_results.txt     — automated scanner findings

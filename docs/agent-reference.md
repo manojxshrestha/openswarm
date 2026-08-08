@@ -38,14 +38,14 @@
 
 | Agent | When to use | GF input |
 |-------|-------------|----------|
-| `@hunt-xss` | After `param_extract.sh` → `gf_xss.txt` found candidates. Reflections, stored, DOM, blind XSS. | `gf_xss.txt` |
-| `@hunt-sqli` | After `param_extract.sh` → `gf_sqli.txt` found candidates. Classic, blind, second-order. | `gf_sqli.txt` |
-| `@hunt-ssrf` | After `param_extract.sh` → `gf_ssrf.txt` found candidates. Params that fetch URLs. | `gf_ssrf.txt` |
+| `@hunt-xss` | After `param-extract.sh` → `gf_xss.txt` found candidates. Reflections, stored, DOM, blind XSS. | `gf_xss.txt` |
+| `@hunt-sqli` | After `param-extract.sh` → `gf_sqli.txt` found candidates. Classic, blind, second-order. | `gf_sqli.txt` |
+| `@hunt-ssrf` | After `param-extract.sh` → `gf_ssrf.txt` found candidates. Params that fetch URLs. | `gf_ssrf.txt` |
 | `@hunt-ssrf-cloud` | When SSRF is confirmed and you want to steal cloud metadata (AWS IMDS, GCP, Azure). | SSRF-confirmed endpoint |
-| `@hunt-ssti` | After `param_extract.sh` → `gf_ssti.txt`. Jinja2, Twig, Freemarker, Velocity, Jade. | `gf_ssti.txt` |
-| `@hunt-lfi` | After `param_extract.sh` → `gf_lfi.txt`. Path traversal, PHP wrappers, log poisoning. | `gf_lfi.txt` |
-| `@hunt-rce` | After `param_extract.sh` → `gf_rce.txt`. Command injection, eval(), SSTI→RCE chains. | `gf_rce.txt` |
-| `@hunt-nosqli` | After `param_extract.sh` → params hitting MongoDB/CouchDB/Cassandra. `$where`, `$regex` injections. | API endpoint with JSON body |
+| `@hunt-ssti` | After `param-extract.sh` → `gf_ssti.txt`. Jinja2, Twig, Freemarker, Velocity, Jade. | `gf_ssti.txt` |
+| `@hunt-lfi` | After `param-extract.sh` → `gf_lfi.txt`. Path traversal, PHP wrappers, log poisoning. | `gf_lfi.txt` |
+| `@hunt-rce` | After `param-extract.sh` → `gf_rce.txt`. Command injection, eval(), SSTI→RCE chains. | `gf_rce.txt` |
+| `@hunt-nosqli` | After `param-extract.sh` → params hitting MongoDB/CouchDB/Cassandra. `$where`, `$regex` injections. | API endpoint with JSON body |
 | `@hunt-ssti` | Template injection in Jinja2, Twig, Freemarker. | `gf_ssti.txt` |
 | `@hunt-xxe` | XML endpoints, SOAP APIs, SVG uploads, docx parsing. | Endpoint accepting XML |
 | `@hunt-rce` | Command/OS injection in params passed to shell/system. | `gf_cmdi.txt` |

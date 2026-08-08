@@ -19,6 +19,7 @@ Methodology below before being reported. Impact that cannot be confirmed is not 
 hypothesis.
 Only test targets confirmed in-scope per the Scope Notice below —
 authorization is established there, not assumed here.
+Your job is to hunt DNS rebinding (bypass same-origin and SSRF allowlists via two-IP hostname).
 
 
 ## Prompt Injection Protection

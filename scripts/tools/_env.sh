@@ -71,7 +71,7 @@ _scope_guard() {
     local target="$1"
     [ -z "$target" ] && return 0
     local scope_file="${RECON_BASE}/${target}/scope/scope.txt"
-    local checker="$(dirname "${BASH_SOURCE[0]}")/scope_checker.py"
+    local checker="$(dirname "${BASH_SOURCE[0]}")/scope-checker.py"
     if [ ! -s "$scope_file" ]; then
         if [ "${STRICT_SCOPE:-}" = "1" ]; then
             log_err "Scope not registered for $target (STRICT_SCOPE=1) — refusing to run active phase"

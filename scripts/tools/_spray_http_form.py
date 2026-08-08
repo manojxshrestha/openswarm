@@ -2,7 +2,7 @@
 """
 HTTP form spray module — POST username/password to a URL, detect success.
 
-NOT a standalone entry point. Spawned by tools/spray_orchestrator.sh which
+NOT a standalone entry point. Spawned by tools/spray-orchestrator.sh which
 sets the required environment variables and runs scope_check + lockout
 warning + interactive confirmation first.
 
@@ -15,7 +15,7 @@ Success detection (any one of these matches):
   - Absence of SPRAY_FAIL_REGEX (if FAIL but no SUCCESS regex)
   - Status 200 + body length significantly different from baseline (heuristic)
 
-Env contract (all set by spray_orchestrator.sh):
+Env contract (all set by spray-orchestrator.sh):
   SPRAY_TARGET_URL        login form URL
   SPRAY_USERS_FILE        one username per line
   SPRAY_PASSES_FILE       one password per line

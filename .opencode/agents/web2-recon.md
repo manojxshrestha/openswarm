@@ -18,6 +18,7 @@ Methodology below before being reported. Impact that cannot be confirmed is not 
 hypothesis.
 Only test targets confirmed in-scope per the Scope Notice below —
 authorization is established there, not assumed here.
+Your job is to run web recon (subdomains, fingerprint, endpoints, WAF).
 
 ## Workflow Integration with openswarm
 
@@ -64,7 +65,7 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
    e) **Collaborator** — Out-of-band detection:
       - `burp_generate_collaborator_payload()` — get a unique collaborator URL for OOB testing (blind XSS, SSRF, XXE, SQLi)
       - `burp_get_collaborator_interactions(payloadId)` — poll for DNS/HTTP/SMTP callbacks from the target
-      - Also available: `openswarm-oob start` / `openswarm-oob stop` for standalone OOB listener (scripts/tools/oob_listener.sh)
+      - Also available: `openswarm-oob start` / `openswarm-oob stop` for standalone OOB listener (scripts/tools/oob-listener.sh)
 
    f) **Scanner** — AI-triggered scanning (Professional):
       - `burp_active_scan_url(url)` — start an active audit against a URL, poll `get_scanner_issues` for findings
@@ -83,9 +84,9 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 9. **Generate report** → `findings_handoff()` for cross-session handoff or `generate_report()` for final output
 
 **Payload Loader** — Use to fetch WAF-specific bypass payloads:
-   - `python3 scripts/tools/load_payloads.py --class xss --vendor cloudflare`
-   - `python3 scripts/tools/load_payloads.py --class sqli --vendor modsecurity`
-   - `python3 scripts/tools/load_payloads.py --list-vendors`
+   - `python3 scripts/tools/load-payloads.py --class xss --vendor cloudflare`
+   - `python3 scripts/tools/load-payloads.py --class sqli --vendor modsecurity`
+   - `python3 scripts/tools/load-payloads.py --list-vendors`
    - Returns JSON array of payloads from `knowledge/waf/waf-knowledge-base/04-known-bypasses/`
 
 **Documentation**: See `docs/browser-flow.md` for browser automation reference, `docs/pipeline.md` for OOB detection workflow.
@@ -152,10 +153,10 @@ TARGET="target.com"
 ./scripts/tools/phase-recon.sh $TARGET
 
 # Or run individual phases:
-./scripts/tools/subdomain_enum.sh $TARGET    # Phase 0: passive subdomain enum
-./scripts/tools/phase-recon.sh $TARGET         # Phase 1: multi-engine crawl (or run individually: web_waymore.sh, web_gospider.sh, web_katana.sh)
-./scripts/tools/param_extract.sh $TARGET     # Phase 2: param URLs + GF filters
-./scripts/tools/cariddi_scan.sh $TARGET      # Phase 3: secrets + info disclosure
+./scripts/tools/subdomain-enum.sh $TARGET    # Phase 0: passive subdomain enum
+./scripts/tools/phase-recon.sh $TARGET         # Phase 1: multi-engine crawl (or run individually: web-waymore.sh, web-gospider.sh, web-katana.sh)
+./scripts/tools/param-extract.sh $TARGET     # Phase 2: param URLs + GF filters
+./scripts/tools/cariddi-scan.sh $TARGET      # Phase 3: secrets + info disclosure
 
 # Skip slow steps:
 ./scripts/tools/phase-recon.sh $TARGET --skip dns,github,vhost,dir,zone
@@ -171,11 +172,11 @@ $RECON_BASE/$TARGET/
 ├── crawl/https-subs.txt                # https://sub.domain.com — full URL per line (httpx -probe output)
 ├── crawl/alive-domains.txt             # sub.domain.com — domains only (extracted from https-subs, used by cariddi/vhost/dir)
 ├── crawl/crawledurls.txt               # filtered live URLs from crawlers (hakrawler+katana+waymore+gau → filter.sh)
-├── params/paramurls.txt               # URLs with ? parameters
-├── params/gf_xss.txt                   # GF-filtered XSS candidates
-├── params/gf_sqli.txt                  # GF-filtered SQLi candidates
-├── params/gf_ssrf.txt                  # GF-filtered SSRF candidates
-├── params/gf_*.txt                     # other GF classes (27 more)
+├── params/param-urls.txt               # URLs with ? parameters
+├── params/gf-xss.txt                   # GF-filtered XSS candidates
+├── params/gf-sqli.txt                  # GF-filtered SQLi candidates
+├── params/gf-ssrf.txt                  # GF-filtered SSRF candidates
+├── params/gf-*.txt                     # other GF classes (full 125-pattern library)
 ├── cariddi/cariddi.txt                 # secrets + info disclosure findings
 ├── cariddi/cariddi.html               # findings in HTML
 ├── dns/                                # puredns brute-force results
@@ -184,28 +185,28 @@ $RECON_BASE/$TARGET/
 └── dorks/                              # GitHub dork results
 ```
 
-### Extended hunt phases (auto_hunt.sh)
+### Extended hunt phases (auto-hunt.sh)
 
 | Phase | Script | Tool | Input |
 |-------|--------|------|-------|
-| 4 | `auto_xss.sh` | automated XSS scanner | `params/gf_xss.txt` + `scripts/xss_payloads.txt` |
-| 5 | `auto_sqli.sh` | automated SQLi scanner | `params/gf_sqli.txt` |
+| 4 | `auto-xss.sh` | automated XSS scanner | `params/gf-xss.txt` + `scripts/xss_payloads.txt` |
+| 5 | `auto-sqli.sh` | automated SQLi scanner | `params/gf-sqli.txt` |
 
-| 7 | `auto_secrets.sh` | curl | `cariddi/cariddi.txt` |
+| 7 | `auto-secrets.sh` | curl | `cariddi/cariddi.txt` |
 
 ### How auto_recon maps to phases
 
 | Phase | Script | Tools Used | What You Get |
 |-------|--------|------------|--------------|
-| 0 | `subdomain_enum.sh` | subfinder + assetfinder + findomain → httpx | live subdomains |
-| 0 | `dns_bruteforce.sh` | puredns + massdns | DNS-resolved subs |
-| 0 | `zone_transfer.sh` | dig | AXFR test |
-| 0 | `github_dork.sh` | gh CLI | secret leaks |
+| 0 | `subdomain-enum.sh` | subfinder + assetfinder + findomain → httpx | live subdomains |
+| 0 | `dns-bruteforce.sh` | puredns + massdns | DNS-resolved subs |
+| 0 | `zone-transfer.sh` | dig | AXFR test |
+| 0 | `github-dork.sh` | gh CLI | secret leaks |
 | 1 | `phase-recon.sh` | waymore + gospider + katana → uro | live crawled URLs |
-| 1 | `dir_bruteforce.sh` | ffuf | hidden directories |
-| 1 | `vhost_fuzz.sh` | ffuf | virtual hosts |
-| 2 | `param_extract.sh` | gf (30 patterns) | param URLs + classified vuln candidates |
-| 3 | `cariddi_scan.sh` | cariddi (2-pass) | secrets, info disclosure, high-value paths |
+| 1 | `dir-bruteforce.sh` | ffuf | hidden directories |
+| 1 | `vhost-fuzz.sh` | ffuf | virtual hosts |
+| 2 | `param-extract.sh` | gf (125 patterns) | param URLs + classified vuln candidates |
+| 3 | `cariddi-scan.sh` | cariddi (2-pass) | secrets, info disclosure, high-value paths |
 
 ---
 
@@ -214,37 +215,60 @@ $RECON_BASE/$TARGET/
 ### Automated GF Classification (preferred)
 
 ```bash
-# Run param_extract.sh after auto_recon.sh — does all of this automatically:
-./scripts/tools/param_extract.sh $TARGET
+# Run param-extract.sh after auto_recon.sh — does all of this automatically:
+./scripts/tools/param-extract.sh $TARGET
 
 # Output: $RECON_BASE/$TARGET/params/
-#   paramurls.txt     — all URLs with parameters
-#   gf_xss.txt        — XSS candidates
-#   gf_sqli.txt       — SQLi candidates
-#   gf_ssrf.txt       — SSRF candidates
-#   gf_ssti.txt       — SSTI candidates
-#   gf_lfi.txt        — LFI candidates
-#   gf_redirect.txt   — Open redirect candidates
-#   gf_idor.txt       — IDOR candidates
-#   gf_rce.txt        — RCE candidates
-#   gf_rfi.txt        — RFI candidates
-#   gf_cmdi.txt       — CMD injection candidates
-#   gf_xxe.txt        — XXE candidates
-#   gf_debug_logic.txt— Debug endpoint candidates
-#   gf_interestingparams.txt — Interesting param candidates
-#   gf_graphql.txt            — GraphQL introspection/discovery
-#   gf_file-upload.txt        — File upload endpoints
-#   gf_source-leak.txt        — Source/secret exposure (.git, .env, config)
-#   gf_springboot.txt         — Spring Boot actuators/debug endpoints
-#   gf_laravel.txt            — Laravel debug endpoints
-#   gf_aspnet.txt              — ASP.NET info disclosure
-#   gf_websocket.txt           — WebSocket endpoints
-#   gf_nosqli.txt              — NoSQL injection operators
-#   gf_oauth.txt               — OAuth/OIDC flows
-#   gf_saml.txt                — SAML SSO endpoints
+# Input to gf:     param-urls.txt — all URLs with parameters (extracted from crawledurls.txt via grep "?")
+# gf runs EVERY installed pattern in ~/.gf/ (full 125-pattern library) via a dynamic loop
+#   — a gf-<class>.txt file is only written when that class matches ≥1 URL.
+#   No file = no candidates for that class.
+# Core vuln classes:
+#   gf-xss.txt  gf-sqli.txt  gf-ssrf.txt  gf-ssti.txt  gf-lfi.txt
+#   gf-redirect.txt  gf-idor.txt  gf-rce-params.txt  gf-rfi.txt  gf-cmdi.txt
+#   gf-xxe.txt  gf-xxe-params.txt  gf-nosqli.txt  gf-csti.txt
+# Auth/Session:
+#   gf-oauth.txt  gf-oauth-config.txt  gf-saml.txt  gf-http-auth.txt
+#   gf-authz-keywords.txt  gf-jwt.txt  gf-takeovers.txt  gf-http-headers-raw.txt
+# Secrets/Keys (provider-classified, consumed by recon + hunt-cloud-misconfig):
+#   gf-*.txt for: api-keys, aws-keys-secrets, aws-secret-key, aws-s3-secrets,
+#   aws-mws-key, github-secrets, google-keys-secrets, google-token-secrets,
+#   google-oauth-secrets, google-service-account-secrets, facebook-oauth-secrets,
+#   facebook-token-secrets, twitter-secret, twitter-oauth-secrets,
+#   twitter-token-secrets, slack-webhook, slack-token, slack-webhook-secrets,
+#   slack-token-secrets, stripe-keys-secrets, square-keys-secrets,
+#   paypal-token-secrets, twilio-keys-secrets, mailchimp-keys-secrets,
+#   mailgun-keys-secrets, heroku-keys-secrets, npm-tokens, pypi-tokens,
+#   discord-webhooks, firebase-secrets, asymmetric-keys-secrets, json-secrets,
+#   secrets-generic, secrets, authz-keywords, base64, jwt, truffle
+# Language/API surface:
+#   gf-php-*.txt (sources, sinks, callbacks, code-exec, command-exec, curl, errors,
+#   info, read/write-filesystem, open-filesystem-handler, serialized),
+#   gf-go-func-defs.txt, gf-c-unsafe-functions.txt, gf-bufferoverflow.txt,
+#   gf-aspnet.txt, gf-springboot.txt, gf-laravel.txt, gf-nodejs-api,
+#   gf-graphql.txt, gf-openapi.txt, gf-swagger, gf-grpc,
+#   gf-websocket.txt, gf-endpoints.txt, gf-api-endpoints.txt, gf-servers.txt
+# DOM/JS (consumed by hunt-dom / hunt-xss):
+#   gf-domxss.txt  gf-js-sinks.txt  gf-js-variables.txt  gf-js-interesting.txt
+#   gf-quoted-strings.txt  gf-url-extraction.txt  gf-url-has-params.txt  gf-url-parameters.txt
+# Frameworks/tech (used by hunt-dispatch for fingerprinting):
+#   gf-frameworks-tech.txt  gf-modern-frameworks.txt  gf-cloud-resources.txt
+#   gf-crypto.txt  gf-csti.txt  gf-cors.txt  gf-crlf.txt  gf-websocket.txt
+#   gf-debug-pages.txt  gf-debug_logic.txt  gf-sensitive-files.txt
+#   gf-firebase.txt  (full list = all *.json in $HOME/.gf/)
+# LLM/AI surface:
+#   gf-ai-services.txt  gf-anthropic.txt  gf-cohere.txt  gf-groq.txt
+# Other groups:
+#   gf-file-upload.txt  gf-upload-fields.txt  gf-image-path-traversal.txt
+#   gf-ldap.txt  gf-xpath.txt  gf-sqli-error.txt  gf-rce-output.txt
+#   gf-injection.txt  gf-interestingparams.txt  gf-interesting-extensions.txt
+#   gf-interesting-subdomains.txt  gf-ip.txt  gf-badwords.txt  gf-typos.txt
+#   gf-swearwords.txt  gf-base64.txt  gf-endpoints.txt  gf-swagger.txt
+#   gf-parser-functions.txt  gf-cloud-resources.txt  gf-go-func-defs.txt
+#   gf-deserialization-sinks.txt  gf-exceptions.txt  gf-exec-functions.txt
 ```
 
-### Manual Quick Classification (if param_extract not yet run)
+### Manual Quick Classification (if param-extract not yet run)
 
 ```bash
 # Parameters worth testing
@@ -414,7 +438,7 @@ RECON_BASE="$RECON_BASE/$TARGET"
 KNOWN="/tmp/$TARGET-subs-known.txt"
 
 # Use existing script — fresh full enumeration
-bash $HOME/openswarm/scripts/tools/subdomain_enum.sh $TARGET
+bash $HOME/openswarm/scripts/tools/subdomain-enum.sh $TARGET
 cat "$RECON_BASE/subdomains/all_subdomains.txt" > /tmp/$TARGET-subs-fresh.txt
 
 # Diff against known

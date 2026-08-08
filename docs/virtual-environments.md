@@ -4,9 +4,9 @@
 
 | Venv | Path | Python | Used By |
 |------|------|--------|---------|
-| **MCP Server** | `server/venv/` | `server/venv/bin/python3` | `server.py` (MCP), `browser_tools.py`, `handoff.sh`, `findings.sh`, `generate_poc_report.sh` |
-| **Project CLI** | `.venv/` | `.venv/bin/python` | `browser_driver.py`, `auto_auth.py`, `bughunt.py`, `browser_use_backend.py` |
-| **Third-party tools** | `$HOME/.local/bin/<name>/venv/` | per tool | `phase-intel.sh`, `s3_buckets.sh` |
+| **MCP Server** | `server/venv/` | `server/venv/bin/python3` | `server.py` (MCP), `browser_tools.py`, `handoff.sh`, `findings.sh`, `generate-poc-report.sh` |
+| **Project CLI** | `.venv/` | `.venv/bin/python` | `browser-driver.py`, `auto-auth.py`, `bughunt.py`, `browser_use_backend.py` |
+| **Third-party tools** | `$HOME/.local/bin/<name>/venv/` | per tool | `phase-intel.sh`, `s3-buckets.sh` |
 
 Each tool auto-detects its venv via `_run_with_timeout_in_venv()` — no manual activation needed.
 
@@ -42,7 +42,7 @@ Each tool auto-detects its venv via `_run_with_timeout_in_venv()` — no manual 
 | **browser_tools** | `server/browser_tools.py` | Imported by server.py → same venv |
 | **handoff.sh** | `scripts/handoff.sh` | `$SERVER_DIR/venv/bin/python3` (hardcoded) |
 | **findings.sh** | `scripts/findings.sh` | `$SERVER_DIR/venv/bin/python3` (hardcoded) |
-| **generate_poc_report.sh** | `scripts/generate_poc_report.sh` | `server/venv/bin/python3` (hardcoded) |
+| **generate-poc-report.sh** | `scripts/generate-poc-report.sh` | `server/venv/bin/python3` (hardcoded) |
 
 ---
 
@@ -65,11 +65,11 @@ Each tool auto-detects its venv via `_run_with_timeout_in_venv()` — no manual 
 
 | Tool | File | How it finds the venv |
 |------|------|-----------------------|
-| **browser_driver.py** | `scripts/browser_driver.py` | CLI: `.venv/bin/python scripts/browser_driver.py` |
-| **auto_auth.py** | `scripts/tools/auto_auth.py` | Auto-detects: `.venv/` → `server/venv/` → sys default |
+| **browser-driver.py** | `scripts/browser-driver.py` | CLI: `.venv/bin/python scripts/browser-driver.py` |
+| **auto-auth.py** | `scripts/tools/auto-auth.py` | Auto-detects: `.venv/` → `server/venv/` → sys default |
 | **browser_use_backend.py** | `server/browser_use_backend.py` | CLI: `.venv/bin/python server/browser_use_backend.py` |
 | **bughunt.py** | `scripts/bughunt.py` | Checks `.venv/bin/python` before sys default |
-| **openswarm-browser alias** | `.bashrc`/`.zshrc` | `$OPENSWARM_HOME/.venv/bin/python $OPENSWARM_HOME/scripts/browser_driver.py` |
+| **openswarm-browser alias** | `.bashrc`/`.zshrc` | `$OPENSWARM_HOME/.venv/bin/python $OPENSWARM_HOME/scripts/browser-driver.py` |
 
 ---
 
@@ -99,13 +99,13 @@ server/venv/bin/python3 server/server.py
 .venv/bin/python server/browser_use_backend.py navigate|state|click|type|...
 
 # Legacy browser CLI (playwright)
-.venv/bin/python scripts/browser_driver.py navigate|state|click|type|...
+.venv/bin/python scripts/browser-driver.py navigate|state|click|type|...
 
 # Autonomous auth (auto-detects venv)
-.venv/bin/python scripts/tools/auto_auth.py <domain>
+.venv/bin/python scripts/tools/auto-auth.py <domain>
 
 # Scripts
-server/venv/bin/python3 scripts/generate_poc_report.sh  # uses server/venv
+server/venv/bin/python3 scripts/generate-poc-report.sh  # uses server/venv
 .venv/bin/python scripts/bughunt.py                     # uses .venv
 ```
 
@@ -120,7 +120,7 @@ os.environ["LD_LIBRARY_PATH"] = "~/.local/lib:" + os.environ.get("LD_LIBRARY_PAT
 ```
 
 Set at module import time in:
-- `scripts/browser_driver.py` (via `_ensure_lib_path()`)
+- `scripts/browser-driver.py` (via `_ensure_lib_path()`)
 - `server/browser_tools.py` (module-level)
 - `server/browser_use_backend.py` (module-level)
 

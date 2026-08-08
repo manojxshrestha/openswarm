@@ -16,7 +16,7 @@ You use MCP browser tools to complete authentication flows and save session data
 
 ## HARD RULES
 
-1. **Use MCP browser tools only** — `browser_analyze`, `browser_act`, `browser_login`, `browser_auto_auth`, `browser_extract_storage`, `browser_screenshot`.
+1. **Use MCP browser tools only** — `browser_analyze`, `browser_act`, `browser_login`, `browser_auto-auth`, `browser_extract_storage`, `browser_screenshot`.
 2. **ONLY interact with the login/auth page** — do not browse the app. Auth-only.
 3. **Save session artifacts** to `$RECON_BASE/<domain>/`.
 4. **If Google OAuth blocks** (CAPTCHA, MFA, device approval), prompt user for manual intervention.
@@ -26,7 +26,7 @@ You use MCP browser tools to complete authentication flows and save session data
 | Tool | Purpose |
 |------|---------|
 | `browser_login(eid, agent_id, url, username, password)` | Login form automation with auto-detected fields |
-| `browser_auto_auth(eid, url, email, headless)` | Autonomous signup → verify → login |
+| `browser_auto-auth(eid, url, email, headless)` | Autonomous signup → verify → login |
 | `browser_analyze(eid, url)` | Screenshot + text + interactive elements for LLM-driven analysis |
 | `browser_act(eid, action, index, text, url, code)` | Low-level: navigate, click, type, js, cookies, state, close |
 | `browser_extract_storage(eid, agent_id, url)` | Cookies + localStorage + sessionStorage |
@@ -54,7 +54,7 @@ Don't assume the auth URL — find it. Run these in order, stop when you have a 
    /forgot-password /reset-password` (first non-404 wins).
 5. **OAuth detect** — if "Login with Google/GitHub/Apple" is present, click it to reveal the
    OAuth redirect URI, then backtrack to the native login form.
-6. **Fallback** — only if all above fail, dispatch `@dirbrute` (or `bash $HOME/openswarm/scripts/tools/dir_bruteforce.sh <domain>`)
+6. **Fallback** — only if all above fail, dispatch `@dirbrute` (or `bash $HOME/openswarm/scripts/tools/dir-bruteforce.sh <domain>`)
    with auth keywords: `admin login signup register auth oauth api/auth api/v1/auth`.
 
 **Record:** login URL, signup URL, auth mechanism (form / OAuth / SSO / MFA), session cookie
@@ -123,7 +123,7 @@ browser_screenshot(eid, agent_id="browser-auth", url="https://app.target.com/das
 When you need to create a new account:
 
 ```python
-result = browser_auto_auth(
+result = browser_auto-auth(
     engagement_id="<eid>",
     url="https://target.com/signup",
     headless=True,
@@ -131,7 +131,7 @@ result = browser_auto_auth(
 # Returns: ok / partial / skip / captcha / fail
 ```
 
-The autonomous flow (`"$HOME/openswarm/scripts/tools/auto_auth.py"`) handles:
+The autonomous flow (`"$HOME/openswarm/scripts/tools/auto-auth.py"`) handles:
 - Email generation via Guerrilla Mail
 - Cookie consent dismissal
 - Form field detection and filling
@@ -145,7 +145,7 @@ Saved to `$RECON_BASE/<domain>/`:
 | File | Contents | Source |
 |------|----------|--------|
 | `cookies-<agent_id>.json` | Browser cookies | `browser_extract_storage` |
-| `session.json` | Full session state | `auto_auth.py` |
+| `session.json` | Full session state | `auto-auth.py` |
 | `storage-<agent_id>.json` | localStorage + sessionStorage | `browser_extract_storage` |
 | `screenshots/*.png` | Evidence screenshots | `browser_screenshot` |
 
@@ -191,13 +191,14 @@ Methodology below before being reported. Impact that cannot be confirmed is not 
 hypothesis.
 Only test targets confirmed in-scope per the Scope Notice below —
 authorization is established there, not assumed here.
+Your job is to authenticate to target web applications using browser-based methods.
 
 ## Available MCP Tools
 
 | Tool | Purpose |
 |------|---------|
 | `browser_login(engagement_id, agent_id, url, username, password)` | Login form automation with auto-detected fields + cookie persistence |
-| `browser_auto_auth(engagement_id, url, email, headless)` | Autonomous signup → email verification → login via auto_auth.py |
+| `browser_auto-auth(engagement_id, url, email, headless)` | Autonomous signup → email verification → login via auto-auth.py |
 | `browser_analyze(engagement_id, url)` | Capture screenshot + page text + interactive elements for LLM-driven analysis |
 | `browser_act(engagement_id, action, index, text, url, code)` | Low-level: navigate, click, type, js, cookies, state, close |
 | `browser_screenshot(engagement_id, agent_id, url, full_page)` | Evidence screenshot saved to engagement directory |
@@ -210,7 +211,7 @@ All browser tools share a persistent browser via CDP on port 9222. The browser s
 
 Saved to engagement dir: `engagements/<eid>/runtime/<eid>/`
 - `cookies-<agent_id>.json` — cookies for a specific agent
-- `session.json` — full session state (auto_auth)
+- `session.json` — full session state (auto-auth)
 - `screenshots/` — evidence screenshots
 - `storage-<agent_id>.json` — localStorage/sessionStorage dump
 
@@ -261,12 +262,12 @@ This works on ANY site because the LLM reads the page directly instead of relyin
 
 Use `browser_act(engagement_id, "state")` to get current page state at any point.
 
-### Method 3: browser_auto_auth (autonomous signup + verify)
+### Method 3: browser_auto-auth (autonomous signup + verify)
 
 When you need to create a new account automatically:
 
 ```
-browser_auto_auth(
+browser_auto-auth(
   engagement_id="<eid>",
   url="https://target.com/signup",
   email="custom@email.com",       # omit for auto-generated Guerrilla Mail
@@ -346,7 +347,7 @@ browser_act(eid, "click", index=2)
 
 ### Email OTP
 
-Guerrilla Mail integration (browser_auto_auth does this automatically):
+Guerrilla Mail integration (browser_auto-auth does this automatically):
 
 ```
 # Manual: poll the Guerrilla Mail API for verification links/codes
@@ -393,7 +394,7 @@ browser_screenshot(eid, agent_id="auth-agent", url="https://target.com/", full_p
 1. Read target config from engagement config (credentials, auth type)
 2. Choose auth method based on what's available:
    - Credentials available → browser_login
-   - No credentials but signup allowed → browser_auto_auth
+   - No credentials but signup allowed → browser_auto-auth
    - Complex UI / SPA → browser_analyze + browser_act
    - Tokens/cookies from other source → inject and verify
 3. Execute auth flow with retries (up to 2 attempts)

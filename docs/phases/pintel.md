@@ -72,7 +72,7 @@ Each tool runs in its own venv, created by `install.sh` at `$HOME/.local/bin/<to
 ## Gate
 
 ```python
-phase_gate_check(engagement_id, phase_completed=2)
+phase-gate_check(engagement_id, phase_completed=2)
 ```
 
 Gate passes when:

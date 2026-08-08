@@ -18,7 +18,7 @@ Browser-based authentication for flows that cannot be completed via simple API c
 | Dependency | Required | Notes |
 |------------|----------|-------|
 | Playwright | Yes | Browser automation engine |
-| Python 3 | Yes | For `auto_auth.py` |
+| Python 3 | Yes | For `auto-auth.py` |
 | Guerrilla Mail API | For auto-signup | Email verification polling |
 | Browser running | Yes | Headed mode on port 9222 |
 
@@ -62,12 +62,12 @@ loop: observe → decide → act
   4. Repeat until authenticated or blocked
 ```
 
-### Method 3: `browser_auto_auth` (autonomous signup → verify → login)
+### Method 3: `browser_auto-auth` (autonomous signup → verify → login)
 
 When no credentials exist and signup is available:
 
 ```python
-browser_auto_auth(
+browser_auto-auth(
     engagement_id="<eid>",
     url="https://target.com/signup",
     email="custom@email.com",    # omit for auto-generated Guerrilla Mail
@@ -130,7 +130,7 @@ Standard email/password with submit button. Use `browser_login` first. If auto-d
 | Type | Handling |
 |------|----------|
 | TOTP | Generate code via `pyotp.TOTP(secret)` if shared secret is available |
-| Email OTP | Guerrilla Mail polling + OTP code entry (automated by `browser_auto_auth`) |
+| Email OTP | Guerrilla Mail polling + OTP code entry (automated by `browser_auto-auth`) |
 | SMS / Phone | Cannot automate → report `captcha` status |
 | Push notification | Cannot automate → report `captcha` status |
 
@@ -166,7 +166,7 @@ Saved to `engagements/<eid>/runtime/<eid>/`:
 | File | Contents | Source |
 |------|----------|--------|
 | `cookies-<agent_id>.json` | Browser cookies | `browser_extract_storage` |
-| `session.json` | Full session state | `auto_auth.py` |
+| `session.json` | Full session state | `auto-auth.py` |
 | `storage-<agent_id>.json` | localStorage + sessionStorage | `browser_extract_storage` |
 | `screenshots/` | Evidence screenshots | `browser_screenshot` |
 
@@ -179,7 +179,7 @@ Saved to `engagements/<eid>/runtime/<eid>/`:
 2. Run analyze agent to discover auth page and classify mechanism
 3. Choose auth method:
    - Credentials known → browser_login
-   - No creds, signup allowed → browser_auto_auth
+   - No creds, signup allowed → browser_auto-auth
    - Complex UI / SPA → browser_analyze + browser_act loop
    - Tokens/cookies from other source → inject and verify
 4. Execute auth flow (max 2 retries)
@@ -200,4 +200,4 @@ Saved to `engagements/<eid>/runtime/<eid>/`:
 | `.opencode/agents/analyze.md` | Read-only page analysis agent (methodology inlined) |
 | `docs/phases/auth.md` | Phase 2 (AUTH) — API-level auth + WAF detection |
 | `docs/browser-flow.md` | Browser tools technical reference |
-| `scripts/tools/auto_auth.py` | Autonomous browser auth pipeline |
+| `scripts/tools/auto-auth.py` | Autonomous browser auth pipeline |

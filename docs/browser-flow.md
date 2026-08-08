@@ -7,7 +7,7 @@ openswarm uses **browser-use** (`Browser` class) for browser-based testing via `
 | Tool | Purpose |
 |------|---------|
 | `browser_login(engagement_id, agent_id, url, username, password)` | Login form automation with auto-detected fields + cookie persistence |
-| `browser_auto_auth(engagement_id, url, email, headless)` | Full autonomous signup → email verification → login. Uses auto_auth.py with Guerrilla Mail |
+| `browser_auto-auth(engagement_id, url, email, headless)` | Full autonomous signup → email verification → login. Uses auto-auth.py with Guerrilla Mail |
 | `browser_analyze(engagement_id, url)` | Capture screenshot + page text + interactive elements for LLM-driven analysis |
 | `browser_act(engagement_id, action, ...)` | Low-level browser control: navigate, click, type, js, state, cookies, html |
 | `browser_screenshot(engagement_id, agent_id, url, full_page)` | Evidence screenshot save to engagement evidence dir |
@@ -31,9 +31,9 @@ For direct CLI testing, use `server/browser_use_backend.py`:
 
 The browser is shared across all commands — MCP tools reuse the same persistent browser process.
 
-## Auto-Auth (browser_auto_auth)
+## Auto-Auth (browser_auto-auth)
 
-Autonomous signup → email verification → login for any platform. Uses `scripts/tools/auto_auth.py` with:
+Autonomous signup → email verification → login for any platform. Uses `scripts/tools/auto-auth.py` with:
 
 1. **Email**: Auto-generated via Guerrilla Mail (openswarm-NNNNNNNN@guerrillamailblock.com)
 2. **Password/Username**: Randomly generated per run
@@ -42,7 +42,7 @@ Autonomous signup → email verification → login for any platform. Uses `scrip
 5. **Session**: Saves cookies + env vars to `engagements/<id>/runtime/<id>/session.json`
 
 ```python
-browser_auto_auth(
+browser_auto-auth(
     engagement_id="my-engagement",
     url="https://target.com",
     email="optional@override.com",  # omit for auto-generated
@@ -59,7 +59,7 @@ Returns:
 
 ### Auto-detect venv Python
 
-`auto_auth.py` automatically finds the project venv Python (`.venv/bin/python`) before the system Python so playwright is always available. Checks:
+`auto-auth.py` automatically finds the project venv Python (`.venv/bin/python`) before the system Python so playwright is always available. Checks:
 1. `repo_root/.venv/bin/python`
 2. `repo_root/server/venv/bin/python`
 3. Falls back to `sys.executable`
@@ -100,7 +100,7 @@ browser_login(
 
 Form fields are auto-detected. Cookies saved to `engagements/<id>/runtime/<id>/cookies-<agent_id>.json`.
 
-### Method 2: browser_auto_auth (autonomous signup + verify + login)
+### Method 2: browser_auto-auth (autonomous signup + verify + login)
 
 For fully automated account creation. See section above.
 
@@ -125,7 +125,7 @@ Drop a cookie JSON file into `engagements/<id>/runtime/<id>/cookies-<agent_id>.j
 Browser → Burp Proxy → Target
 
 1. Set HTTP_PROXY/HTTPS_PROXY or configure Burp system proxy
-2. `scripts/browser_driver.py` respects `HTTP_PROXY` env var
+2. `scripts/browser-driver.py` respects `HTTP_PROXY` env var
 3. All browser traffic flows through Burp — check `burp_get_proxy_http_history_latest()` to review (newest-first)
 
 ## Per-Phase Browser Workflow
@@ -156,7 +156,7 @@ Browser → Burp Proxy → Target
 
 ### Engine: browser-use (hands)
 
-`server/browser_tools.py` imports browser-use's `Browser` class directly (NOT `browser_driver.py` subprocess). The `_ensure_browser()` function:
+`server/browser_tools.py` imports browser-use's `Browser` class directly (NOT `browser-driver.py` subprocess). The `_ensure_browser()` function:
 1. Launches Chromium on CDP port 9222 via `_ensure_chromium()`
 2. Connects via `Browser.connect(cdp_url=ws_url)`
 3. Attaches watchdogs via `Browser.attach_all_watchdogs()` (required for DOM scanning)

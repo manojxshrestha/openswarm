@@ -46,20 +46,20 @@ if [ "$ROOT_ONLY" = true ]; then
 fi
 
 # 1. Parameter extraction (passive) - GF patterns on crawled URLs.
-# P-M3: recon (phase 4) already runs param_extract. Only run it here when recon
+# P-M3: recon (phase 4) already runs param-extract. Only run it here when recon
 # left no params/ output (e.g. hunt invoked standalone) to avoid duplicate work
 # racing on the same params/ directory.
-if [ -f "$SCRIPT_DIR/param_extract.sh" ]; then
-  if _skip_check "param_extract"; then
-    log_info "Skipping param_extract (--skip)"
-  elif [ -d "$OUT_DIR/params" ] && [ -n "$(find "$OUT_DIR/params" -type f -name 'gf_*.txt' 2>/dev/null | head -n1)" ]; then
-    log_info "param_extract: recon already produced params/ output — skipping (no duplicate)"
+if [ -f "$SCRIPT_DIR/param-extract.sh" ]; then
+  if _skip_check "param-extract"; then
+    log_info "Skipping param-extract (--skip)"
+  elif [ -d "$OUT_DIR/params" ] && [ -n "$(find "$OUT_DIR/params" -type f -name 'gf-*.txt' 2>/dev/null | head -n1)" ]; then
+    log_info "param-extract: recon already produced params/ output — skipping (no duplicate)"
   else
-    nohup bash -c "bash '$SCRIPT_DIR/param_extract.sh' '$TARGET'" \
-      > "$HUNT_DIR/param_extract.log" 2>&1 &
+    nohup bash -c "bash '$SCRIPT_DIR/param-extract.sh' '$TARGET'" \
+      > "$HUNT_DIR/param-extract.log" 2>&1 &
   fi
 else
-  log_warn "param_extract: script not found, skipped"   # P-M2
+  log_warn "param-extract: script not found, skipped"   # P-M2
 fi
 
 # 2. Active parameter discovery (conditional) - x8 probing
@@ -84,63 +84,63 @@ else
 fi
 
 # 3. Secrets hunting
-if [ -f "$SCRIPT_DIR/secrets_hunter.sh" ]; then
-  if _skip_check "secrets_hunter"; then
-    log_info "Skipping secrets_hunter (--skip)"
+if [ -f "$SCRIPT_DIR/secrets-hunter.sh" ]; then
+  if _skip_check "secrets-hunter"; then
+    log_info "Skipping secrets-hunter (--skip)"
   else
     JS_LIST="$OUT_DIR/urls/js_files.txt"
     if [ -s "$JS_LIST" ]; then
-      nohup bash -c "bash '$SCRIPT_DIR/secrets_hunter.sh' --js-bundle '$OUT_DIR'" \
-        > "$HUNT_DIR/secrets_hunter.log" 2>&1 &
+      nohup bash -c "bash '$SCRIPT_DIR/secrets-hunter.sh' --js-bundle '$OUT_DIR'" \
+        > "$HUNT_DIR/secrets-hunter.log" 2>&1 &
     else
       if [ -d "$CRAWL_DIR" ] && [ "$(find "$CRAWL_DIR" -type f 2>/dev/null | wc -l)" -gt 0 ]; then
-        nohup bash -c "bash '$SCRIPT_DIR/secrets_hunter.sh' --filesystem '$CRAWL_DIR'" \
-          > "$HUNT_DIR/secrets_hunter.log" 2>&1 &
+        nohup bash -c "bash '$SCRIPT_DIR/secrets-hunter.sh' --filesystem '$CRAWL_DIR'" \
+          > "$HUNT_DIR/secrets-hunter.log" 2>&1 &
       else
         log_warn "No crawl output for secrets scanning — skipping (run web crawlers first)"
       fi
     fi
   fi
 else
-  log_warn "secrets_hunter: script not found, skipped"   # P-M2
+  log_warn "secrets-hunter: script not found, skipped"   # P-M2
 fi
-if [ -f "$SCRIPT_DIR/auto_secrets.sh" ]; then
-  if _skip_check "auto_secrets"; then
-    log_info "Skipping auto_secrets (--skip)"
+if [ -f "$SCRIPT_DIR/auto-secrets.sh" ]; then
+  if _skip_check "auto-secrets"; then
+    log_info "Skipping auto-secrets (--skip)"
   else
-    nohup bash -c "bash '$SCRIPT_DIR/auto_secrets.sh' '$TARGET'" \
-      > "$HUNT_DIR/auto_secrets.log" 2>&1 &
+    nohup bash -c "bash '$SCRIPT_DIR/auto-secrets.sh' '$TARGET'" \
+      > "$HUNT_DIR/auto-secrets.log" 2>&1 &
   fi
 else
-  log_warn "auto_secrets: script not found, skipped"   # P-M2
+  log_warn "auto-secrets: script not found, skipped"   # P-M2
 fi
 
 # 4. Vhost fuzzing
-if [ -f "$SCRIPT_DIR/vhost_fuzz.sh" ]; then
-  if _skip_check "vhost_fuzz"; then
-    log_info "Skipping vhost_fuzz (--skip)"
+if [ -f "$SCRIPT_DIR/vhost-fuzz.sh" ]; then
+  if _skip_check "vhost-fuzz"; then
+    log_info "Skipping vhost-fuzz (--skip)"
   else
-    nohup bash -c "bash '$SCRIPT_DIR/vhost_fuzz.sh' '$TARGET'" \
-      > "$HUNT_DIR/vhost_fuzz.log" 2>&1 &
+    nohup bash -c "bash '$SCRIPT_DIR/vhost-fuzz.sh' '$TARGET'" \
+      > "$HUNT_DIR/vhost-fuzz.log" 2>&1 &
   fi
 else
-  log_warn "vhost_fuzz: script not found, skipped"   # P-M2
+  log_warn "vhost-fuzz: script not found, skipped"   # P-M2
 fi
 
 # 5. 403 bypass
-if [ -f "$SCRIPT_DIR/bypass_403.sh" ]; then
-  if _skip_check "bypass_403"; then
-    log_info "Skipping bypass_403 (--skip)"
+if [ -f "$SCRIPT_DIR/bypass-403.sh" ]; then
+  if _skip_check "bypass-403"; then
+    log_info "Skipping bypass-403 (--skip)"
   else
-    nohup bash -c "bash '$SCRIPT_DIR/bypass_403.sh' '$TARGET' --quick" \
-      > "$HUNT_DIR/bypass_403.log" 2>&1 &
+    nohup bash -c "bash '$SCRIPT_DIR/bypass-403.sh' '$TARGET' --quick" \
+      > "$HUNT_DIR/bypass-403.log" 2>&1 &
   fi
 else
-  log_warn "bypass_403: script not found, skipped"   # P-M2
+  log_warn "bypass-403: script not found, skipped"   # P-M2
 fi
 
 log_ok "Candidate generation complete"
-log_info "Agent input files in: $OUT_DIR/params/ (gf_*.txt, x8_summary.txt if active)"
+log_info "Agent input files in: $OUT_DIR/params/ (gf-*.txt, x8_summary.txt if active)"
 log_info "Review findings in: $OUT_DIR (subdirs: params/, secrets/, vhost/)"
 log_info "Then call @hunt agent for AI-driven analysis of results"
 log_ok "Phase 6 (hunt) complete"

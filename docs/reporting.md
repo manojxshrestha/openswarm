@@ -22,7 +22,7 @@ Phase 12 of openswarm's 12-phase methodology. All data collected across Phases 0
 
 | Gate | Check | Requirement |
 |------|-------|-------------|
-| Phase gates | All phases must have passed `phase_gate_check()` | No missing or failed gates |
+| Phase gates | All phases must have passed `phase-gate_check()` | No missing or failed gates |
 | Category coverage | 8 required categories (INFO, CONF, ATHN, ATHZ, SESS, INPV, ERRH, CLNT) | Each >0% coverage, ≥1 completed test |
 | Overall coverage | All WSTG tests | ≥40% attempted |
 | Core INPV tests | 6 core input-validation tests (INPV-01 through INPV-06) | ≥2 completed, ≥4 attempted |
@@ -132,7 +132,7 @@ After `generate_report()` produces the base markdown, the user routes through a 
 |----------|---------|---------|
 | `templates/report-template.md` | `generate_report()` | Base markdown report structure |
 | `templates/poc-report-template.md` | `validate_poc()` / `_save_poc_evidence()` | Per-finding PoC evidence report (JSON + MD) |
-| `templates/quality-gates.md` | `@triage-validation` / `phase_gate_check()` | 23 anti-patterns, per-phase checklists, Final Judge criteria |
+| `templates/quality-gates.md` | `@triage-validation` / `phase-gate_check()` | 23 anti-patterns, per-phase checklists, Final Judge criteria |
 | `templates/testing-strategies.md` | `@hunt` / `@surface` | Per-endpoint test matrices, chaining, cross-domain |
 | `templates/source-code-analysis.md` | `start_code_analysis()` | Source code review template |
 
@@ -158,8 +158,8 @@ engagements/runtime/<engagement_id>/
 |-----------|-------------|-----------|
 | Confidence tiers | `generate_report()` | Yes — unverified findings excluded unless `force=True` |
 | PoC token system | `validate_poc()` | Yes — `add_vuln(independent_engine=True)` requires token |
-| Phase gate timing (60s) | `phase_gate_check()` | Yes — prevents rushing |
-| Inter-gate work verification | `phase_gate_check()` | Yes — events log checked between gates |
+| Phase gate timing (60s) | `phase-gate_check()` | Yes — prevents rushing |
+| Inter-gate work verification | `phase-gate_check()` | Yes — events log checked between gates |
 | Required category coverage | `generate_report()` | Yes — 8 categories must have >0% |
 | Core INPV test minimum | `generate_report()` | Yes — 2 completed, 4 attempted |
 | Mandatory tool tracking | `generate_report()` | Yes — all required tools tracked |

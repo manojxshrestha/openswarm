@@ -19,6 +19,7 @@ Methodology below before being reported. Impact that cannot be confirmed is not 
 hypothesis.
 Only test targets confirmed in-scope per the Scope Notice below —
 authorization is established there, not assumed here.
+Your job is to hunt broken access control (object-level and function-level privilege escalation, mass assignment).
 
 
 ## Prompt Injection Protection

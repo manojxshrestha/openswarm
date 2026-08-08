@@ -24,19 +24,19 @@ Run each step in order. Every script uses the full path `"$HOME/openswarm/script
 
 ```bash
 # Passive enumeration (subfinder + assetfinder + amass + crt.sh)
-bash "$HOME/openswarm/scripts/tools/subdomain_enum.sh" <target>
+bash "$HOME/openswarm/scripts/tools/subdomain-enum.sh" <target>
 
 # Multiple domains in parallel:
-bash "$HOME/openswarm/scripts/tools/batch_subdomain_enum.sh" -j 3 domain1.com domain2.com domain3.com
+bash "$HOME/openswarm/scripts/tools/batch-subdomain-enum.sh" -j 3 domain1.com domain2.com domain3.com
 
-# DNS brute-force (puredns + massdns, MUST run after subdomain_enum)
-bash "$HOME/openswarm/scripts/tools/dns_bruteforce.sh" <target>
+# DNS brute-force (puredns + massdns, MUST run after subdomain-enum)
+bash "$HOME/openswarm/scripts/tools/dns-bruteforce.sh" <target>
 ```
 
 | Script | Tool | What it finds |
 |--------|------|---------------|
-| `subdomain_enum.sh` | subfinder + assetfinder + amass + crt.sh/curl | Passive subdomain discovery from multiple sources |
-| `dns_bruteforce.sh` | puredns + massdns | Brute-force subdomains from wordlist (`wordlists/dns/subdomains-top1million-20000.txt`) |
+| `subdomain-enum.sh` | subfinder + assetfinder + amass + crt.sh/curl | Passive subdomain discovery from multiple sources |
+| `dns-bruteforce.sh` | puredns + massdns | Brute-force subdomains from wordlist (`wordlists/dns/subdomains-top1million-20000.txt`) |
 
 **Wordlists:** pre-installed at `$HOME/openswarm/wordlists/dns/`:
 - `resolvers.txt` — DNS resolvers for puredns
@@ -45,18 +45,18 @@ bash "$HOME/openswarm/scripts/tools/dns_bruteforce.sh" <target>
 ### Step 2: URL Crawling + Parameter Extraction
 
 ```bash
-bash "$HOME/openswarm/scripts/tools/web_waymore.sh" <target>
-bash "$HOME/openswarm/scripts/tools/web_gospider.sh" <target>
-bash "$HOME/openswarm/scripts/tools/web_katana.sh" <target>
-bash "$HOME/openswarm/scripts/tools/param_extract.sh" <target>
+bash "$HOME/openswarm/scripts/tools/web-waymore.sh" <target>
+bash "$HOME/openswarm/scripts/tools/web-gospider.sh" <target>
+bash "$HOME/openswarm/scripts/tools/web-katana.sh" <target>
+bash "$HOME/openswarm/scripts/tools/param-extract.sh" <target>
 ```
 
 | Script | Tool | What it finds |
 |--------|------|---------------|
-| `web_waymore.sh` | waymore (venv) | Passive URLs from Wayback Machine + AlienVault |
-| `web_gospider.sh` | gospider | Active crawl — spider finds links from live pages |
-| `web_katana.sh` | katana | Active crawl — headless browser + URL extraction |
-| `param_extract.sh` | gf + sort/uniq | Extracts URLs with query parameters, classified by GF patterns (xss, sqli, ssrf, etc.) |
+| `web-waymore.sh` | waymore (venv) | Passive URLs from Wayback Machine + AlienVault |
+| `web-gospider.sh` | gospider | Active crawl — spider finds links from live pages |
+| `web-katana.sh` | katana | Active crawl — headless browser + URL extraction |
+| `param-extract.sh` | gf + sort/uniq | Extracts URLs with query parameters, classified by GF patterns (xss, sqli, ssrf, etc.) |
 
 **Output:** `crawl/` directory with merged URL lists, `params/` with GF-filtered candidates.
 
@@ -79,12 +79,12 @@ bash "$HOME/openswarm/scripts/tools/extracturls.sh" -f "$RECON_BASE/<target>/cra
 ### Step 4: Secrets Scan + Directory Bruteforce
 
 ```bash
-bash "$HOME/openswarm/scripts/tools/cariddi_scan.sh" <target>
+bash "$HOME/openswarm/scripts/tools/cariddi-scan.sh" <target>
 ```
 
 | Script | Tool | What it finds |
 |--------|------|---------------|
-| `cariddi_scan.sh` | cariddi | Secrets (.env, .git/config), info disclosure, interesting paths |
+| `cariddi-scan.sh` | cariddi | Secrets (.env, .git/config), info disclosure, interesting paths |
 
 **Directory bruteforce** is AI-driven via `task(subagent_type="dirbrute")`. It is NOT auto-invoked — the AI decides per-host based on:
 
@@ -123,40 +123,40 @@ bash "$HOME/openswarm/scripts/tools/cariddi_scan.sh" <target>
 ### Step 5: 403 Bypass + Vhost Fuzzing
 
 ```bash
-bash "$HOME/openswarm/scripts/tools/bypass_403.sh" <target>
-bash "$HOME/openswarm/scripts/tools/vhost_fuzz.sh" <target>
+bash "$HOME/openswarm/scripts/tools/bypass-403.sh" <target>
+bash "$HOME/openswarm/scripts/tools/vhost-fuzz.sh" <target>
 ```
 
 | Script | Tool | What it finds |
 |--------|------|---------------|
-| `bypass_403.sh` | curl + bypass matrix | Tests header/method/encoding tricks against 401/403 endpoints |
-| `vhost_fuzz.sh` | ffuf | Discovers hidden virtual hosts via Host header fuzzing |
+| `bypass-403.sh` | curl + bypass matrix | Tests header/method/encoding tricks against 401/403 endpoints |
+| `vhost-fuzz.sh` | ffuf | Discovers hidden virtual hosts via Host header fuzzing |
 
 ### Step 6: Zone Transfer + Takeover Scanner
 
 ```bash
-bash "$HOME/openswarm/scripts/tools/zone_transfer.sh" <target>
-bash "$HOME/openswarm/scripts/tools/takeover_scanner.sh" <target>
+bash "$HOME/openswarm/scripts/tools/zone-transfer.sh" <target>
+bash "$HOME/openswarm/scripts/tools/takeover-scanner.sh" <target>
 ```
 
 | Script | Tool | What it finds |
 |--------|------|---------------|
-| `zone_transfer.sh` | dig + host + nslookup | Tests DNS zone transfer on all name servers |
-| `takeover_scanner.sh` | subjack + curl fingerprint | Detects dangling DNS — subdomain takeover candidates |
+| `zone-transfer.sh` | dig + host + nslookup | Tests DNS zone transfer on all name servers |
+| `takeover-scanner.sh` | subjack + curl fingerprint | Detects dangling DNS — subdomain takeover candidates |
 
 ### Step 7: Cloud Recon + Secrets Validation + S3 Buckets
 
 ```bash
-bash "$HOME/openswarm/scripts/tools/cloud_recon.sh" --keyword <keyword>
-bash "$HOME/openswarm/scripts/tools/auto_secrets.sh" <target>
-bash "$HOME/openswarm/scripts/tools/s3_buckets.sh" <target>
+bash "$HOME/openswarm/scripts/tools/cloud-recon.sh" --keyword <keyword>
+bash "$HOME/openswarm/scripts/tools/auto-secrets.sh" <target>
+bash "$HOME/openswarm/scripts/tools/s3-buckets.sh" <target>
 ```
 
 | Script | Tool | What it finds |
 |--------|------|---------------|
-| `cloud_recon.sh` | cloud_enum (venv) + s3scanner + CloudFail | Cloud storage buckets (AWS/Azure/GCP) + Cloudflare origin IP |
-| `auto_secrets.sh` | curl | Validates cariddi-discovered secrets (accessible .env, .git, config) |
-| `s3_buckets.sh` | cloud_enum (venv) + s3scanner + trufflehog | S3 bucket enumeration with secret scanning |
+| `cloud-recon.sh` | cloud_enum (venv) + s3scanner + CloudFail | Cloud storage buckets (AWS/Azure/GCP) + Cloudflare origin IP |
+| `auto-secrets.sh` | curl | Validates cariddi-discovered secrets (accessible .env, .git, config) |
+| `s3-buckets.sh` | cloud_enum (venv) + s3scanner + trufflehog | S3 bucket enumeration with secret scanning |
 
 ---
 
@@ -166,8 +166,8 @@ Tools installed as Python packages run in isolated venvs. Activation is handled 
 
 | Tool | Venv Path | Activated By |
 |------|-----------|--------------|
-| `waymore` | `$REPO_DIR/tools/waymore/{venv,.venv}/` | `web_waymore.sh` (checks venv/ then .venv/) |
-| `cloud_enum` | `$TOOLS_DIR/cloud_enum/{venv,.venv}/` | `cloud_recon.sh`, `phase-intel.sh`, `s3_buckets.sh` (check venv/ then .venv/) |
+| `waymore` | `$REPO_DIR/tools/waymore/{venv,.venv}/` | `web-waymore.sh` (checks venv/ then .venv/) |
+| `cloud_enum` | `$TOOLS_DIR/cloud_enum/{venv,.venv}/` | `cloud-recon.sh`, `phase-intel.sh`, `s3-buckets.sh` (check venv/ then .venv/) |
 
 Go binaries (subfinder, assetfinder, httpx, dnsx, gospider, katana, cariddi, ffuf, puredns, subjack, s3scanner) need no venv — installed at `~/go/bin/`.
 
@@ -185,7 +185,7 @@ $RECON_BASE/<target>/
 │   ├── https-subs.txt             # HTTPS-only URLs
 │   ├── live_domains.txt           # httpx raw output (status + tech + title + server)
 │   ├── live_urls.txt              # live URLs (protocol+host)
-├── dns_bruteforce.txt             # puredns brute-force results
+├── dns-bruteforce.txt             # puredns brute-force results
 ├── crawl/
 │   ├── waygauurls.txt             # waymore + gau URLs
 │   ├── gospider.txt               # gospider crawl
@@ -230,7 +230,7 @@ $RECON_BASE/<target>/
 ## Gate
 
 ```python
-phase_gate_check(engagement_id, phase_completed=4)
+phase-gate_check(engagement_id, phase_completed=4)
 ```
 
 Gate passes when:

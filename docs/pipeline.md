@@ -130,7 +130,7 @@ flowchart LR
 | 2 | Scaffold output directories | auto creates `$RECON_BASE/<domain>/{scope,intel,recon,...}` |
 | 3 | Check target reachability | curl connectivity test |
 | 4 | Write target metadata | `scope/target.txt`, `scope/started.txt` |
-| 5 | Gate check | `scripts/tools/phase_gate.sh 1 <domain>` |
+| 5 | Gate check | `scripts/tools/phase-gate.sh 1 <domain>` |
 
 **Output:** `$RECON_BASE/<domain>/scope/` — scaffolded engagement.
 
@@ -144,7 +144,7 @@ flowchart LR
 | 2 | WAF fingerprint check | `scripts/tools/phase-auth.sh <domain>` |
 | 3 | Save auth context | output in `$RECON_BASE/<domain>/auth/waf_detection.txt` |
 | 4 | Configure API key (AI agent features) | `bash $HOME/openswarm/scripts/setup/setup.sh` Phase 0 — auto-detects provider: `sk-or-`→OpenRouter, `sk-ant-`→Anthropic, `sk-`→OpenAI |
-| 5 | Gate check | `scripts/tools/phase_gate.sh 2 <domain>` |
+| 5 | Gate check | `scripts/tools/phase-gate.sh 2 <domain>` |
 
 **CRITICAL:** If Cloudflare detected, redirect 80% effort to API subdomain; use the headed browser for CF pages. Check WAF fingerprints at `knowledge/waf/`.
 
@@ -161,7 +161,7 @@ flowchart LR
 | 1 | WHOIS lookup, M365/Azure tenant discovery | `scripts/tools/phase-intel.sh <domain>` |
 | 2 | SPF/DMARC spoofability check | auto (Spoofy — not auto-installed) |
 | 3 | Cloud storage bucket enumeration | auto (manual — not auto-installed) |
-| 4 | Gate check | `scripts/tools/phase_gate.sh 3 <domain>` |
+| 4 | Gate check | `scripts/tools/phase-gate.sh 3 <domain>` |
 
 **Script:** `bash $HOME/openswarm/scripts/tools/phase-intel.sh <domain>`
 
@@ -173,12 +173,12 @@ flowchart LR
 
 | Step | Action | Script |
 |------|--------|--------|
-| 1 | Subdomain enumeration + DNS bruteforce | `scripts/tools/subdomain_enum.sh <domain>` → `scripts/tools/dns_bruteforce.sh <domain>` |
-| 2 | URL crawl (waymore → gospider → katana) + param extraction | `scripts/tools/web_waymore.sh`, `web_gospider.sh`, `web_katana.sh`, `param_extract.sh` |
-| 3 | Secrets / info disclosure scan | `scripts/tools/cariddi_scan.sh <domain>` |
-| 4 | 403 bypass + vhost fuzzing | `scripts/tools/bypass_403.sh <domain>` + `scripts/tools/vhost_fuzz.sh <domain>` |
-| 5 | Zone transfer + subdomain takeover | `scripts/tools/zone_transfer.sh <domain>` + `scripts/tools/takeover_scanner.sh <domain>` |
-| 6 | Cloud recon + secrets validation + S3 buckets | `scripts/tools/cloud_recon.sh`, `auto_secrets.sh`, `s3_buckets.sh` |
+| 1 | Subdomain enumeration + DNS bruteforce | `scripts/tools/subdomain-enum.sh <domain>` → `scripts/tools/dns-bruteforce.sh <domain>` |
+| 2 | URL crawl (waymore → gospider → katana) + param extraction | `scripts/tools/web-waymore.sh`, `web-gospider.sh`, `web-katana.sh`, `param-extract.sh` |
+| 3 | Secrets / info disclosure scan | `scripts/tools/cariddi-scan.sh <domain>` |
+| 4 | 403 bypass + vhost fuzzing | `scripts/tools/bypass-403.sh <domain>` + `scripts/tools/vhost-fuzz.sh <domain>` |
+| 5 | Zone transfer + subdomain takeover | `scripts/tools/zone-transfer.sh <domain>` + `scripts/tools/takeover-scanner.sh <domain>` |
+| 6 | Cloud recon + secrets validation + S3 buckets | `scripts/tools/cloud-recon.sh`, `auto-secrets.sh`, `s3-buckets.sh` |
 
 **CRITICAL:** Never invoke tool binaries directly or install tools. All tools pre-installed.
 
@@ -196,7 +196,7 @@ flowchart LR
 | 2 | Classify into Tiers | Tier 0 (public+input), Tier 1 (auth+input), Tier 2 (infra) |
 | 3 | Count endpoints per tier | auto |
 | 4 | Save ranked endpoint map | `surface/endpoint_map_ranked.txt` |
-| 5 | Gate check | `scripts/tools/phase_gate.sh 5 <domain>` |
+| 5 | Gate check | `scripts/tools/phase-gate.sh 5 <domain>` |
 
 **Script:** `bash $HOME/openswarm/scripts/tools/phase-surface.sh <domain>`
 
@@ -208,21 +208,21 @@ flowchart LR
 
 | Step | Action | Script |
 |------|--------|--------|
-| 1 | Parameter extraction + fuzzing | `scripts/tools/param_extract.sh` |
-| 2 | Secrets hunting | `scripts/tools/secrets_hunter.sh <domain>` |
-| 3 | SQLi automation | `scripts/tools/auto_sqli.sh <domain>` |
-| 4 | XSS automation | `scripts/tools/auto_xss.sh <domain>` |
+| 1 | Parameter extraction + fuzzing | `scripts/tools/param-extract.sh` |
+| 2 | Secrets hunting | `scripts/tools/secrets-hunter.sh <domain>` |
+| 3 | SQLi automation | `scripts/tools/auto-sqli.sh <domain>` |
+| 4 | XSS automation | `scripts/tools/auto-xss.sh <domain>` |
 | 5 | Directory bruteforce | `AI-driven — see docs/directory-bruteforce.md` |
-| 6 | VHost fuzzing | `scripts/tools/vhost_fuzz.sh <domain>` |
-| 7 | 403 bypass checks | `scripts/tools/bypass_403.sh <domain> --quick` |
+| 6 | VHost fuzzing | `scripts/tools/vhost-fuzz.sh <domain>` |
+| 7 | 403 bypass checks | `scripts/tools/bypass-403.sh <domain> --quick` |
 | 8 | **AI-led testing** — call `@hunt` agent | analyzes results, guides per-class testing |
-| 9 | Gate check | `scripts/tools/phase_gate.sh 6 <domain>` |
+| 9 | Gate check | `scripts/tools/phase-gate.sh 6 <domain>` |
 
 **Script:** `bash $HOME/openswarm/scripts/tools/phase-hunt.sh <domain>` (runs steps 1-7 automatically, dirbust excluded — AI-driven)
 
 **For AI-driven analysis (step 8):** Call `@hunt` agent with the surface map. It loads the per-class tradecraft automatically. For automated browser-based testing (SPA flows, DOM XSS, OAuth), use `openswarm-browser agent "<task>"` — describes what to do in natural language.
 
-**OOB (Out-of-Band) detection:** For blind XSS, SSRF, and XXE, start the OOB listener before testing: `bash $HOME/openswarm/scripts/tools/oob_listener.sh start`. Inject the returned callback URL into payloads, then poll with `bash $HOME/openswarm/scripts/tools/oob_listener.sh stop` after testing.
+**OOB (Out-of-Band) detection:** For blind XSS, SSRF, and XXE, start the OOB listener before testing: `bash $HOME/openswarm/scripts/tools/oob-listener.sh start`. Inject the returned callback URL into payloads, then poll with `bash $HOME/openswarm/scripts/tools/oob-listener.sh stop` after testing.
 
 | Class | Load with… |
 
@@ -268,7 +268,7 @@ flowchart LR
 |------|--------|--------|
 | 1 | Prepare gap analysis context | `scripts/tools/phase-deepthink.sh <domain>` |
 | 2 | Call `@deepthink` agent | AI performs first-principles gap analysis |
-| 3 | Gate check | `scripts/tools/phase_gate.sh 7 <domain>` |
+| 3 | Gate check | `scripts/tools/phase-gate.sh 7 <domain>` |
 
 **Script:** `bash $HOME/openswarm/scripts/tools/phase-deepthink.sh <domain>`
 **Agent:** `@deepthink` — reads gap context, identifies blind spots
@@ -283,7 +283,7 @@ flowchart LR
 | 2 | Call `@exploit` agent | AI deepens findings, chains, escalates |
 | 3 | Multi-auth-context probing | AI replays findings with all sessions |
 | 4 | Exploitation gate | Every finding must have PoC or bypass exhaustion |
-| 5 | Gate check | `scripts/tools/phase_gate.sh 8 <domain>` |
+| 5 | Gate check | `scripts/tools/phase-gate.sh 8 <domain>` |
 
 **Script:** `bash $HOME/openswarm/scripts/tools/phase-exploit.sh <domain>`
 **Agent:** `@exploit` — loads compiled findings, attempts PoC exploitation
@@ -312,7 +312,7 @@ flowchart LR
 | 3 | Save sanitized evidence | `$RECON_BASE/<domain>/evidence/<finding-id>/` |
 
 **Script:** `bash $HOME/openswarm/scripts/tools/phase-capture.sh <domain>`
-**Browser rules:** Use `openswarm-browser screenshot <url> -o <file>` for visual evidence. For blind XSS/SSRF/XXE, use the OOB listener: `bash $HOME/openswarm/scripts/tools/oob_listener.sh start` → inject callback URL → `bash $HOME/openswarm/scripts/tools/oob_listener.sh stop` to collect interactions.
+**Browser rules:** Use `openswarm-browser screenshot <url> -o <file>` for visual evidence. For blind XSS/SSRF/XXE, use the OOB listener: `bash $HOME/openswarm/scripts/tools/oob-listener.sh start` → inject callback URL → `bash $HOME/openswarm/scripts/tools/oob-listener.sh stop` to collect interactions.
 
 ---
 
@@ -348,12 +348,12 @@ Q7: Not on never-submit list?
 | 1 | Compile report context | `scripts/tools/phase-report.sh <engagement_id> <domain>` |
 | 2 | Call `@report-writing` agent | AI generates submission-ready report |
 | 3 | Choose platform | HackerOne (`@report-writing`) / Bugcrowd (`@bugcrowd-reporting`) / Client (`@redteam-report-template`) |
-| 4 | Final gate | `scripts/tools/phase_gate.sh 12 <domain>` |
+| 4 | Final gate | `scripts/tools/phase-gate.sh 12 <domain>` |
 
 **Script:** `bash $HOME/openswarm/scripts/tools/phase-report.sh <engagement_id> <domain>`
 **Output:** `$RECON_BASE/<domain>/report/report_context.txt` → AI generates final report.
 
-**CVSS scoring:** The PoC report generator (`generate_poc_report.sh`) auto-computes CVSS 3.1 scores. It maps severity (Info/Low/Medium/High/Critical) to a CVSS vector string using the `cvss` Python library via `compute_cvss()`.
+**CVSS scoring:** The PoC report generator (`generate-poc-report.sh`) auto-computes CVSS 3.1 scores. It maps severity (Info/Low/Medium/High/Critical) to a CVSS vector string using the `cvss` Python library via `compute_cvss()`.
 
 ---
 
@@ -414,7 +414,7 @@ bash $HOME/openswarm/scripts/tools/phase-recon.sh target.com
 
 1. **Script-driven, not agent-driven** — `pipeline.sh` runs phases in order; the AI never decides "what's next"
 2. **AI for analysis only** — agents analyze results and guide testing, they don't orchestrate phases
-3. **Phase gates enforce ordering** — `phase_gate.sh` tracks completed phases and warns on skips
+3. **Phase gates enforce ordering** — `phase-gate.sh` tracks completed phases and warns on skips
 4. **Each phase has one script** — `scripts/tools/phase-<name>.sh` — run it or call it via pipeline.sh
 5. **Validate before drafting** — the 7-Question Gate prevents wasted effort on N/A findings
 6. **MCP tracks everything** — findings, tests, tools, coverage — nothing gets lost

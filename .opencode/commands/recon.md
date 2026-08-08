@@ -9,7 +9,7 @@ Run the full recon pipeline on a target and produce a prioritized attack surface
 
 ## What This Does
 
-1. Enumerates subdomains (subdomain_enum.sh — subfinder + assetfinder + findomain)
+1. Enumerates subdomains (subdomain-enum.sh — subfinder + assetfinder + findomain)
 2. Resolves DNS and finds live hosts (dnsx + httpx with status/title/tech)
 3. Crawls URLs (katana deep crawl + waybackurls historical)
 4. Classifies URLs by bug class (gf patterns)
@@ -42,8 +42,8 @@ curl -s "https://crt.sh/?q=%.${TARGET}&output=json" \
   | sed 's/\*\.//g' \
   | sort -u > $RECON_BASE/$TARGET/subdomains.txt 2>/dev/null || true
 
-# subdomain_enum.sh — subfinder + assetfinder + findomain + dnsx + httpx
-bash "$HOME/openswarm/scripts/tools/subdomain_enum.sh" $TARGET
+# subdomain-enum.sh — subfinder + assetfinder + findomain + dnsx + httpx
+bash "$HOME/openswarm/scripts/tools/subdomain-enum.sh" $TARGET
 
 echo "[+] Subdomains: $(find $RECON_BASE/$TARGET/subdomains/ -name '*.txt' -exec cat {} + 2>/dev/null | sort -u | wc -l)"
 ```

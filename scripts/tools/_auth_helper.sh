@@ -1,6 +1,6 @@
 #!/bin/bash
 # =============================================================================
-# Auth-helper — sourced by recon_engine.sh, vuln_scanner.sh.
+# Auth-helper — sourced by recon_engine.sh, vuln-scanner.sh.
 #
 # Reads BBHUNT_AUTH_HEADERS (newline-separated "Name: value" entries) and
 # BBHUNT_SESSION_ID from the environment, exposes them as:

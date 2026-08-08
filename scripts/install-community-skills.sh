@@ -12,9 +12,9 @@
 # ~/security-research/community-skills/ and runs its installer.
 #
 # Note: this updates ~/.claude/ but does NOT update the original skills
-# source used by scripts/inline_skills.py. To refresh that source, copy from
+# source used by scripts/inline-skills.py. To refresh that source, copy from
 # ~/.claude/skills/ into the checkout that $OPENSWARM_SKILLS points to, then
-# re-run scripts/inline_skills.py.
+# re-run scripts/inline-skills.py.
 #
 # Idempotent: safe to re-run.
 # Requires: git, bash.

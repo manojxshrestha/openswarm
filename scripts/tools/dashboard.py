@@ -11,12 +11,12 @@ Two usage modes:
 1) Python API:
        from tools.dashboard import Dashboard
        db = Dashboard(title="HUNT", target="target.com",
-                      phases=[("subdomain_enum", "Subdomain enum"),
+                      phases=[("subdomain-enum", "Subdomain enum"),
                               ("live_probe",     "Live host probe"), ...])
        db.start()
-       db.phase_start("subdomain_enum")
-       db.phase_update("subdomain_enum", note="1,247 subs")
-       db.phase_done("subdomain_enum", note="1,247 subs", elapsed="12s")
+       db.phase_start("subdomain-enum")
+       db.phase_update("subdomain-enum", note="1,247 subs")
+       db.phase_done("subdomain-enum", note="1,247 subs", elapsed="12s")
        db.latest("katana   https://api.target.com/v2/orders/...")
        db.stop()
 
@@ -25,7 +25,7 @@ Two usage modes:
            | python3 tools/dashboard.py --tail --kind recon --target target.com
 
    The tail parser recognizes the existing log_info / log_done / log_ok
-   markers in recon_engine.sh and vuln_scanner.sh — no script changes
+   markers in recon_engine.sh and vuln-scanner.sh — no script changes
    required.
 
 Falls back to plain pass-through output when stdout is not a TTY (piped,
@@ -435,7 +435,7 @@ class Dashboard:
 # Recon phases — keyed to recon_engine.sh's "Phase N: Name" log_info lines.
 # Order matches the script's pipeline.
 RECON_PHASES = [
-    ("subdomain_enum", "Subdomain enum"),
+    ("subdomain-enum", "Subdomain enum"),
     ("live_probe",     "Live host probe"),
     ("port_scan",      "Port scan"),
     ("url_collect",    "URL collection"),
@@ -449,7 +449,7 @@ RECON_PHASES = [
 
 # Map "Phase N" → phase key. Phase 6a collapses into config_expose.
 RECON_PHASE_BY_NUM = {
-    "1":   "subdomain_enum",
+    "1":   "subdomain-enum",
     "2":   "live_probe",
     "3":   "port_scan",
     "4":   "url_collect",

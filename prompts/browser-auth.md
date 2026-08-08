@@ -2,7 +2,7 @@
 
 ## MCP Tools
 - `browser_login(engagement_id, agent_id, url, username, password)` — Login form with auto-detected fields
-- `browser_auto_auth(engagement_id, url, email)` — Autonomous signup → verify → login
+- `browser_auto-auth(engagement_id, url, email)` — Autonomous signup → verify → login
 - `browser_analyze(engagement_id, url)` — Screenshot + text + elements for LLM-driven analysis
 - `browser_act(engagement_id, action, index, text, url, code)` — navigate, click, type, js, cookies, state
 - `browser_extract_storage(engagement_id, agent_id, url)` — Cookies + localStorage + sessionStorage
@@ -14,7 +14,7 @@
 |--------|------|
 | `browser_login` | Credentials known, standard login form |
 | `browser_analyze` + `browser_act` | SPA, CSP-blocked, custom UI, anti-bot pages |
-| `browser_auto_auth` | Need to create account automatically |
+| `browser_auto-auth` | Need to create account automatically |
 | Cookie injection | Tokens/cookies from other source |
 
 ## Flow

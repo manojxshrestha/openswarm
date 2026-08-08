@@ -72,7 +72,7 @@ ORCHESTRATOR(0) → SCOPE(1) → AUTH(2) → INTEL(3) → RECON(4) → SURFACE(5
 
 | Step | Action | What Happens |
 |------|--------|--------------|
-| 1 | `@recon` or `bash $HOME/openswarm/scripts/tools/phase-recon.sh <target>` | Full recon pipeline: subdomain_enum → dns_bruteforce → gospider/katana/waymore crawl → merge → param_extract → cariddi → vhost_fuzz → zone_transfer → github_dork → s3_buckets |
+| 1 | `@recon` or `bash $HOME/openswarm/scripts/tools/phase-recon.sh <target>` | Full recon pipeline: subdomain-enum → dns-bruteforce → gospider/katana/waymore crawl → merge → param-extract → cariddi → vhost-fuzz → zone-transfer → github-dork → s3-buckets |
 | 3 | Inspect results | Attack surface understood |
 | 4 | For deeper recon | `@web2-recon`, `@offensive-osint`, `@osint-methodology` |
 
@@ -268,7 +268,7 @@ Runs the entire Phase1–Phase12 pipeline **autonomously** — no prompts at eac
 **What it does:**
 1. Asks for target + platform + scope (once at the start)
 2. Gets credentials (Phase 2) and saves auth_analysis deliverable
-3. Runs full recon via scripts (batch_subdomain_enum, web_crawl, cariddi, etc.)
+3. Runs full recon via scripts (batch-subdomain-enum, web_crawl, cariddi, etc.)
 4. Ranks attack surface (endpoint_map_raw → endpoint_map_ranked)
 5. Loads auth context, tests every bug class with candidates using `@hunt-*` tradecraft
 6. Exploits validated findings with deep-research techniques and WAF bypass (Phase 8)

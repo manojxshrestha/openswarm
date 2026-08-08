@@ -13,7 +13,7 @@ POST application/x-www-form-urlencoded to TARGET_URL with:
 Success = HTTP 200 with "access_token" present in JSON response.
 Failure = HTTP 4xx (typically 400 "invalid_grant" or 401).
 
-NOT a standalone entry point. Spawned by tools/spray_orchestrator.sh.
+NOT a standalone entry point. Spawned by tools/spray-orchestrator.sh.
 
 Env contract (set by orchestrator):
   SPRAY_TARGET_URL        OAuth /token endpoint

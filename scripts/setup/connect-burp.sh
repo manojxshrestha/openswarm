@@ -2,7 +2,7 @@
 # connect-burp.sh — Burp MCP connection helper (WSL / Kali / Parrot / macOS)
 #
 # Auto-detects the platform then:
-#   WSL2        → Deploys burp_proxy.py on Windows, bridges Burp MCP through 9872
+#   WSL2        → Deploys burp-proxy.py on Windows, bridges Burp MCP through 9872
 #   Native Linux → Connects directly to Burp MCP on 127.0.0.1:9876
 #
 # Always toggles OpenCode config + starts WSTG MCP server.
@@ -130,7 +130,7 @@ fi
 
 WIN_IP=$(ip route | grep default | awk '{print $3}')
 WIN_PROXY_PORT=9872
-PROXY_SRC="$DST/scripts/burp_proxy.py"
+PROXY_SRC="$DST/scripts/burp-proxy.py"
 
 # ── Step 1: Kill stale bridge processes ──────────────────────────────────────
 info "Cleaning up stale bridge processes..."
@@ -171,8 +171,8 @@ info "Setting up Python proxy on Windows..."
 # Auto-detect Windows paths (no hardcoded usernames)
 WIN_HOME_RAW=$(cmd.exe /c "echo %USERPROFILE%" 2>/dev/null | tr -d '\r\n')
 WIN_HOME_WSL=$(echo "$WIN_HOME_RAW" | sed 's|C:|/mnt/c|' | sed 's|\\|/|g')
-PROXY_DST_RAW="$WIN_HOME_RAW\\burp_proxy.py"
-PROXY_DST_WSL="$WIN_HOME_WSL/burp_proxy.py"
+PROXY_DST_RAW="$WIN_HOME_RAW\\burp-proxy.py"
+PROXY_DST_WSL="$WIN_HOME_WSL/burp-proxy.py"
 
 # Copy proxy script to Windows
 cp "$PROXY_SRC" "$PROXY_DST_WSL"

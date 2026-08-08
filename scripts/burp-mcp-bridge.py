@@ -2,7 +2,7 @@
 # Burp MCP bridge — auto-detects WSL vs native Linux then connects accordingly.
 #
 # Behaviour:
-#   WSL2        → Gets Windows host IP from default gateway, connects via burp_proxy.py (port 9872)
+#   WSL2        → Gets Windows host IP from default gateway, connects via burp-proxy.py (port 9872)
 #   Native      → Connects directly to 127.0.0.1:9876 (Kali/Parrot/Ubuntu/macOS)
 #
 # Usage (invoked by opencode.json mcp.burp entry):

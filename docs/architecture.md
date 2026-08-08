@@ -109,15 +109,15 @@ Slash commands in `.opencode/commands/` that route to specific agents:
 | `scripts/bughunt.py` | Terminal-native CLI runner |
 | `scripts/hunt.sh` | Engagement-folder scaffolder |
 | `scripts/install.sh` | Installer |
-| `scripts/convert_skills.py` | Legacy skill-to-agent converter (deprecated in favor of inline_skills.py) |
-| `scripts/convert_commands.py` | Command converter |
+| `scripts/convert-skills.py` | Legacy skill-to-agent converter (deprecated in favor of inline-skills.py) |
+| `scripts/convert-commands.py` | Command converter |
 | `scripts/connect-burp.sh` | Burp MCP connection |
-| `scripts/dork_runner.py` | Google dork automation |
+| `scripts/dork-runner.py` | Google dork automation |
 | `scripts/tools/` (48 files) | Scanners, testers, helpers |
-| `scripts/browser_driver.py` | Legacy headed Chromium driver (replaced by browser-use MCP tools) |
-| `server/browser_tools.py` | browser-use Browser class — MCP tools for browser_analyze, browser_act, browser_login, browser_auto_auth, browser_screenshot, browser_crawl, browser_extract_storage |
+| `scripts/browser-driver.py` | Legacy headed Chromium driver (replaced by browser-use MCP tools) |
+| `server/browser_tools.py` | browser-use Browser class — MCP tools for browser_analyze, browser_act, browser_login, browser_auto-auth, browser_screenshot, browser_crawl, browser_extract_storage |
 | `server/venv/` | MCP server venv — contains browser-use, playwright, all MCP deps |
-| `scripts/tools/oob_listener.sh` | OOB listener wrapper — interactsh-client start/stop/url for blind XSS/SSRF/XXE |
+| `scripts/tools/oob-listener.sh` | OOB listener wrapper — interactsh-client start/stop/url for blind XSS/SSRF/XXE |
 
 ### 5. Wordlists (`wordlists/`)
 
@@ -129,7 +129,7 @@ The editable skill methodology source files are resolved via `$OPENSWARM_SKILLS`
 (external checkout). Each hunt-* agent has its skill methodology **inlined** into
 its system prompt (`## Skill Methodology (Inlined)` + `END-OF-SKILL` marker), so
 no runtime file read is needed. To regenerate an agent from the source, run
-`scripts/inline_skills.py` (see `scripts/lib_skills.py`).
+`scripts/inline-skills.py` (see `scripts/lib-skills.py`).
 
 ### 7. MCP Configuration (`.mcp.json`)
 
@@ -140,7 +140,7 @@ The project `.mcp.json` registers 2 MCP servers for OpenCode integration:
 | `wstg` | 93 | Methodology, findings database, engagement management, reporting, browser automation |
 | `burp` | 35 | Burp Suite proxy integration, repeater, scanner, collaborator |
 
-Browser automation is provided via MCP tools (`browser_analyze`, `browser_act`, `browser_auto_auth`, `browser_login`, `browser_screenshot`, `browser_crawl`, `browser_extract_storage`) using **browser-use** imported directly in `server/browser_tools.py`. See `docs/browser-flow.md`.
+Browser automation is provided via MCP tools (`browser_analyze`, `browser_act`, `browser_auto-auth`, `browser_login`, `browser_screenshot`, `browser_crawl`, `browser_extract_storage`) using **browser-use** imported directly in `server/browser_tools.py`. See `docs/browser-flow.md`.
 
 These are relative-path servers — no installation needed beyond the project clone.
 
@@ -162,7 +162,7 @@ Example: *"I see a `?url=` parameter on this endpoint"* → `hunt-ssrf` loads au
 - **Auto-trigger**: Agents load when their `description` matches your prompt
 - **Inlined methodology**: Each agent embeds its full skill methodology in its system prompt (`## Skill Methodology (Inlined from …)`), ending with an `END-OF-SKILL` marker
 - **Commands**: Explicit invocations (`/triage`, `/report`, etc.) force-load specific agents
-- **Editable skill sources**: Raw `SKILL.md` source is resolved via `$OPENSWARM_SKILLS` (`scripts/lib_skills.py`) for regeneration/linting tools
+- **Editable skill sources**: Raw `SKILL.md` source is resolved via `$OPENSWARM_SKILLS` (`scripts/lib-skills.py`) for regeneration/linting tools
 
 ---
 

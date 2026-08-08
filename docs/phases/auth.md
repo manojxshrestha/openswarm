@@ -40,7 +40,7 @@ curl -sI "https://<domain>" > auth/waf_detection.txt
 If no credentials are provided via env vars (`BBHUNT_AUTH_HEADERS`, `BBHUNT_COOKIE`, `BBHUNT_BEARER`) or an existing `session.json`, the pipeline launches autonomous browser auth:
 
 ```bash
-python3 scripts/tools/auto_auth.py <domain> --output-dir <out_dir>
+python3 scripts/tools/auto-auth.py <domain> --output-dir <out_dir>
 ```
 
 The auto-auth flow:
@@ -51,7 +51,7 @@ The auto-auth flow:
 5. **Login** — Use created credentials to authenticate
 6. **Session capture** — Extract cookies and save to `auth/session.json`
 
-Runs in background — log at `auth/auto_auth.log`.
+Runs in background — log at `auth/auto-auth.log`.
 
 ### 3. Manual Auth via Browser Login
 
@@ -131,7 +131,7 @@ Every finding in Phase 8 (EXPLOIT) is replayed against ALL contexts.
 ## Gate
 
 ```python
-phase_gate_check(engagement_id, phase_completed=1)
+phase-gate_check(engagement_id, phase_completed=1)
 ```
 
 Gate passes when:
@@ -146,7 +146,7 @@ Gate passes when:
 |----------|----------|-------------|
 | waf_detection.txt | `auth/waf_detection.txt` | Raw response headers + WAF analysis |
 | session.json | `auth/session.json` | Captured cookies and session metadata |
-| auto_auth.log | `auth/auto_auth.log` | Browser auto-auth output |
+| auto-auth.log | `auth/auto-auth.log` | Browser auto-auth output |
 | auth_analysis | deliverable | Structured auth context for downstream phases |
 
 ---

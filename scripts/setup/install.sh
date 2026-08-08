@@ -612,7 +612,7 @@ fi
   fi
 
 # ════════════════════════════════════════════════════════════════════════════════
-# PHASE 6: Playwright (browser automation for browser_driver.py)
+# PHASE 6: Playwright (browser automation for browser-driver.py)
 # ═══════════════════════════════════════════════════════════════════════════════
 header "PHASE 6: Playwright (browser automation for browser-use)"
 
@@ -633,7 +633,7 @@ fi
 
 # Note: system Python is restricted on this OS (Kali blocks pip/pip3).
 # Playwright is installed in the project venv below and used by the MCP server.
-# The auto_auth.py script auto-detects the venv Python, so no system install needed.
+# The auto-auth.py script auto-detects the venv Python, so no system install needed.
 
 info "Playwright — installing Chromium browser..."
 "$_PW_VENV/bin/python" -m playwright install chromium 2>&1 | tail -3
@@ -722,7 +722,7 @@ if [ -d "$REPO_DIR/.opencode/commands" ]; then
 fi
 
 # skills/ is not part of this repo — editable skill sources live outside it
-# (see lib_skills.py + $OPENSWARM_SKILLS). No symlink needed.
+# (see lib-skills.py + $OPENSWARM_SKILLS). No symlink needed.
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # PHASE 9: OpenCode config (MCP servers)
@@ -854,7 +854,7 @@ alias openswarm-update='cd \$OPENSWARM_HOME && git pull'
 alias openswarm-recon='bash \$OPENSWARM_HOME/scripts/tools/auto_recon.sh'
 alias connect-burp='bash \$OPENSWARM_HOME/scripts/connect-burp.sh'
 # full-hunt removed — legacy auto-scan script. Use AI-driven pipeline instead.
-alias openswarm-browser='\$OPENSWARM_HOME/.venv/bin/python \$OPENSWARM_HOME/scripts/browser_driver.py'
+alias openswarm-browser='\$OPENSWARM_HOME/.venv/bin/python \$OPENSWARM_HOME/scripts/browser-driver.py'
 "
 
 if [ -n "$SHELL_RC" ]; then

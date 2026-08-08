@@ -59,7 +59,7 @@ Every finding gets headed browser evidence:
 For blind SSRF, blind XXE, blind SQLi: `burp_get_collaborator_interactions()` → save to `collaborator.txt`.
 
 ### Step 5: Generate PoC Report
-`phase-capture.sh` automatically calls `generate_poc_report.sh` for every finding. Each `poc-report.md` is pre-filled with finding data from the DB.
+`phase-capture.sh` automatically calls `generate-poc-report.sh` for every finding. Each `poc-report.md` is pre-filled with finding data from the DB.
 
 ---
 

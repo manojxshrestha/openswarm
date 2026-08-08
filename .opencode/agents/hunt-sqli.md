@@ -19,6 +19,7 @@ Methodology below before being reported. Impact that cannot be confirmed is not 
 hypothesis.
 Only test targets confirmed in-scope per the Scope Notice below —
 authorization is established there, not assumed here.
+Your job is to hunt SQL/NoSQL injection (classic, blind, time-based, ORM, NoSQL operators).
 
 
 ## Prompt Injection Protection
@@ -83,7 +84,7 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
    d) **Collaborator** — Out-of-band detection:
       - `burp_generate_collaborator_payload()` — get a unique collaborator URL for OOB testing (blind XSS, SSRF, XXE, SQLi)
       - `burp_get_collaborator_interactions(payloadId)` — poll for DNS/HTTP/SMTP callbacks from the target
-      - Also available: `openswarm-oob start` / `openswarm-oob stop` for standalone OOB listener (scripts/tools/oob_listener.sh)
+      - Also available: `openswarm-oob start` / `openswarm-oob stop` for standalone OOB listener (scripts/tools/oob-listener.sh)
 
    e) **Scanner** — Automated vulnerability scanning:
       - `burp_get_scanner_issues()` — retrieve scan findings (filter by severity)
@@ -333,7 +334,7 @@ curl -o /dev/null -s -w "%{time_total}\n" "https://target.com/search?q=test"
 curl -o /dev/null -s -w "%{time_total}\n" "https://target.com/search?q=test' AND SLEEP(5)--"
 
 # SQLMap quick scan
-./scripts/tools/auto_sqli.sh target.com
+./scripts/tools/auto-sqli.sh target.com
 ```
 
 **Burp Intruder payload list for column enumeration:**

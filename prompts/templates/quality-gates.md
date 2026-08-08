@@ -45,7 +45,7 @@ These are common mistakes that reduce pentest quality. Flag any you see:
 
 19. **Finding duplication**: The same underlying vulnerability logged as 3+ separate findings under different WSTG test IDs. Example: CORS misconfiguration logged under CONF-13, CLNT-07, and SESS-09. Consolidate into ONE finding and reference all test IDs. Missing headers logged under CONF-07, CONF-12, CONF-14, and CLNT-09. Consolidate per domain.
 
-20. **Simultaneous phase gate checks**: Calling phase_gate_check() for multiple phases within seconds of each other (e.g., phases 3, 4, 5 all checked at the same timestamp). This indicates the phases were batched/rushed rather than properly executed with testing, review, and Quality Reviewer between each.
+20. **Simultaneous phase gate checks**: Calling phase-gate_check() for multiple phases within seconds of each other (e.g., phases 3, 4, 5 all checked at the same timestamp). This indicates the phases were batched/rushed rather than properly executed with testing, review, and Quality Reviewer between each.
 
 21. **Missing chaining analysis**: Finding multiple related vulnerabilities but not analyzing how they combine. No lockout + No MFA = critical credential attack chain. CORS + No CSP + Clickjacking = cross-origin exploit chain. Open redirect + Cookie injection = auth token theft. Each combination must be explicitly evaluated and noted in findings.
 

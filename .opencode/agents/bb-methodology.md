@@ -18,6 +18,7 @@ Methodology below before being reported. Impact that cannot be confirmed is not 
 hypothesis.
 Only test targets confirmed in-scope per the Scope Notice below —
 authorization is established there, not assumed here.
+Your job is to run the nonlinear bug-bounty methodology with mode selection and bounty optimization.
 
 ## Workflow Integration with openswarm
 
@@ -63,7 +64,7 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
    e) **Collaborator** — Out-of-band detection:
       - `burp_generate_collaborator_payload()` — get a unique collaborator URL for OOB testing (blind XSS, SSRF, XXE, SQLi)
       - `burp_get_collaborator_interactions(payloadId)` — poll for DNS/HTTP/SMTP callbacks from the target
-      - Also available: `openswarm-oob start` / `openswarm-oob stop` for standalone OOB listener (scripts/tools/oob_listener.sh)
+      - Also available: `openswarm-oob start` / `openswarm-oob stop` for standalone OOB listener (scripts/tools/oob-listener.sh)
 
    f) **Scanner** — AI-triggered scanning (Professional):
       - `burp_active_scan_url(url)` — start an active audit against a URL, poll `get_scanner_issues` for findings
@@ -82,9 +83,9 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 9. **Generate report** → `findings_handoff()` for cross-session handoff or `generate_report()` for final output
 
 **Payload Loader** — Use to fetch WAF-specific bypass payloads:
-   - `python3 scripts/tools/load_payloads.py --class xss --vendor cloudflare`
-   - `python3 scripts/tools/load_payloads.py --class sqli --vendor modsecurity`
-   - `python3 scripts/tools/load_payloads.py --list-vendors`
+   - `python3 scripts/tools/load-payloads.py --class xss --vendor cloudflare`
+   - `python3 scripts/tools/load-payloads.py --class sqli --vendor modsecurity`
+   - `python3 scripts/tools/load-payloads.py --list-vendors`
    - Returns JSON array of payloads from `knowledge/waf/waf-knowledge-base/04-known-bypasses/`
 
 **Documentation**: See `docs/browser-flow.md` for browser automation reference, `docs/pipeline.md` for OOB detection workflow.
@@ -275,7 +276,7 @@ flowchart LR
 | 4 | Register all domains with types | `register_scope()` / `register_scope_batch()` |
 | 5 | Create engagement in database | `findings_init()` |
 | 6 | Create phase tracking tree | `create_task_tree()` |
-| 7 | Gate check | `phase_gate_check(phase_completed=0)` |
+| 7 | Gate check | `phase-gate_check(phase_completed=0)` |
 
 **Output:** Registered engagement with scope boundaries, task tree created.
 
@@ -347,7 +348,7 @@ Pass headers + body through `identify_waf()` MCP tool. If identified, check vend
 
 | Step | Action | MCP Tools |
 |------|--------|-----------|
-| 1 | Subdomain enumeration | `bash $HOME/openswarm/scripts/tools/subdomain_enum.sh <domain>` |
+| 1 | Subdomain enumeration | `bash $HOME/openswarm/scripts/tools/subdomain-enum.sh <domain>` |
 | 2 | Web crawling, parameter extraction | `track_tool()` |
 | 3 | Cariddi, directory bruteforce | `track_tool()` |
 | 4 | 403 bypass, vhost fuzzing | `track_tool()` |
@@ -355,11 +356,11 @@ Pass headers + body through `identify_waf()` MCP tool. If identified, check vend
 | 6 | Cloud recon, CVE scan, secrets discovery | `track_tool()` |
 | 7 | Answer 3 triage questions per endpoint | — |
 | 8 | Save endpoint map deliverable | `save_deliverable('endpoint_map_raw', ...)` |
-| 9 | Gate check | `phase_gate_check(phase_completed=1)` |
+| 9 | Gate check | `phase-gate_check(phase_completed=1)` |
 
 **Wide approach** (initial sweep):
 ```
-bash $HOME/openswarm/scripts/tools/subdomain_enum.sh <domain>
+bash $HOME/openswarm/scripts/tools/subdomain-enum.sh <domain>
 ```
 
 **Deep approach** (targeted):
@@ -374,7 +375,7 @@ Google Dorks -> JS file download -> Hidden param discovery -> API mapping
 | Cloud resources (S3, Firebase) | Test permissions (read/write/list) |
 | Nothing after 5 min on a host | Skip, try next host (5-minute rule) |
 
-**Note**: `subdomain_enum.sh` runs subfinder + assetfinder + findomain → dnsx → httpx, outputting to `$RECON_BASE/<domain>/subdomains/`.
+**Note**: `subdomain-enum.sh` runs subfinder + assetfinder + findomain → dnsx → httpx, outputting to `$RECON_BASE/<domain>/subdomains/`.
 
 ### Phase 5: SURFACE (Mapping & Analysis)
 
@@ -390,7 +391,7 @@ Google Dorks -> JS file download -> Hidden param discovery -> API mapping
 | 6 | **Classify endpoints into functional groups** (auth, profile, api, admin, search, file, payment, infra) by path prefix — endpoints in the same group should be tested as a unit | — |
 | 7 | Risk-score each endpoint | `prioritize_endpoints()` |
 | 8 | Save ranked deliverable | `save_deliverable('endpoint_map_ranked', ...)` |
-| 9 | Gate check | `phase_gate_check(phase_completed=5)` |
+| 9 | Gate check | `phase-gate_check(phase_completed=5)` |
 
 **Checklist:**
 - [ ] Map all endpoints (Burp/Caido sitemap + JS analysis)
@@ -694,7 +695,7 @@ Q7: Is this NOT on the never-submit list?
 |------|--------|-----------|
 | 1 | Check WSTG coverage | `get_coverage()` |
 | 2 | Check tool coverage | `get_tool_coverage()` |
-| 3 | Final gate check | `phase_gate_check(phase_completed=5)` |
+| 3 | Final gate check | `phase-gate_check(phase_completed=5)` |
 | 4 | Generate full report | `generate_report()` |
 | 5 | Present report summary | — |
 | 6 | Ask which platform (H1/Bugcrowd/Client) | — |
@@ -742,7 +743,7 @@ Run /report
 
 | I'm stuck because... | Go to... |
 |----------------------|----------|
-| Can't find any subdomains | Phase 4: Run subdomain_enum.sh, try different recon sources |
+| Can't find any subdomains | Phase 4: Run subdomain-enum.sh, try different recon sources |
 | Found subdomain but don't know what to test | Phase 5: Map the app, download JS, classify functional groups |
 | Testing but nothing works | Phase 6: Switch vuln class (20-min rotation rule) |
 | Found a bug but impact is low | Phase 8: Escalation paths or gadget chaining |
@@ -776,7 +777,7 @@ Before pushing back with "I think we're done because X," do this:
 
 | Phase | Tools | Why this order |
 |-------|-------|----------------|
-| Recon: Subdomains | `subdomain_enum.sh` (subfinder + assetfinder + findomain → dnsx → httpx) | Passive first (no detection) -> resolve DNS -> probe HTTP + tech stack |
+| Recon: Subdomains | `subdomain-enum.sh` (subfinder + assetfinder + findomain → dnsx → httpx) | Passive first (no detection) -> resolve DNS -> probe HTTP + tech stack |
 | Recon: URLs | `gau` + `waymore` -> `katana` -> `uro` | Archive (forgotten endpoints) -> active crawl (JS-rendered) -> deduplicate |
 | Recon: JS | `jsluice` + `mantra` + `trufflehog --only-verified` | Extract URLs/secrets -> find API keys -> verify keys actually work |
 | Recon: Ports | `naabu` (wide) -> `rustscan` (deep) | Fast top-1000 sweep -> full 65535 on interesting targets |

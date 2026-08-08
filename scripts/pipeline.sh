@@ -132,7 +132,7 @@ for entry in "${PHASES[@]}"; do
     if [ "$num" -eq 7 ] && [ "$PHASE_START" -ne 7 ]; then
       # Phase 7 (deepthink): skip only if hunt produced real candidate output.
       # P-M1: previously counted files in hunt/ (which holds dispatch_list.json,
-      # coverage_matrix.csv and *.log — dispatch artifacts, NOT findings), with
+      # coverage-matrix.csv and *.log — dispatch artifacts, NOT findings), with
       # a find `-o` precedence bug that ignored *.txt. Count non-empty files in
       # the actual hunt output dirs (params/, secrets/) instead.
       findings_count=0
@@ -173,11 +173,11 @@ for entry in "${PHASES[@]}"; do
         fi
       }
       step "4" "recon — Individual module scripts"
-      _recon_step "subdomain_enum.sh"
-      _recon_step "dns_bruteforce.sh"
-      _recon_step "web_waymore.sh"
-      _recon_step "web_gospider.sh"
-      _recon_step "web_katana.sh"
+      _recon_step "subdomain-enum.sh"
+      _recon_step "dns-bruteforce.sh"
+      _recon_step "web-waymore.sh"
+      _recon_step "web-gospider.sh"
+      _recon_step "web-katana.sh"
       # extracturls.sh needs special args
       info "  Recon module: extracturls.sh"
       if [ -f "$TOOLS_DIR/extracturls.sh" ]; then
@@ -186,19 +186,19 @@ for entry in "${PHASES[@]}"; do
       else
         warn "  extracturls.sh not found — skipping"
       fi
-      _recon_step "param_extract.sh"
-      _recon_step "github_dork.sh"
-      _recon_step "s3_buckets.sh"
-      _recon_step "cariddi_scan.sh"
-      _recon_step "vhost_fuzz.sh"
-      _recon_step "zone_transfer.sh"
+      _recon_step "param-extract.sh"
+      _recon_step "github-dork.sh"
+      _recon_step "s3-buckets.sh"
+      _recon_step "cariddi-scan.sh"
+      _recon_step "vhost-fuzz.sh"
+      _recon_step "zone-transfer.sh"
       ok "Phase 4 (recon) completed — all individual modules finished"
       mark_checkpoint "4"
       if [ -n "${ENGAGEMENT_ID:-}" ]; then
         bash "$SCRIPT_DIR/findings.sh" log "$ENGAGEMENT_ID" "pipeline" "phase_4_recon" "completed" 2>/dev/null || true
       fi
-      if [ -f "$TOOLS_DIR/phase_gate.sh" ]; then
-        bash "$TOOLS_DIR/phase_gate.sh" "4" "$TARGET" || err "Phase 4 gate failed"
+      if [ -f "$TOOLS_DIR/phase-gate.sh" ]; then
+        bash "$TOOLS_DIR/phase-gate.sh" "4" "$TARGET" || err "Phase 4 gate failed"
       fi
       continue
     fi
@@ -233,10 +233,10 @@ for entry in "${PHASES[@]}"; do
       rc=$?   # P-L3: capture immediately rather than relying on a later $?
       warn "Phase $num ($name) exited with code $rc"
     fi
-    if [ -f "$TOOLS_DIR/phase_gate.sh" ]; then
+    if [ -f "$TOOLS_DIR/phase-gate.sh" ]; then
       # P-H1: honour the gate's exit code so an enforced gate (Phase 6 coverage,
       # or ordering when STRICT_GATES=1) actually stops the pipeline.
-      if ! bash "$TOOLS_DIR/phase_gate.sh" "$num" "$TARGET"; then
+      if ! bash "$TOOLS_DIR/phase-gate.sh" "$num" "$TARGET"; then
         err "Phase $num gate failed — stopping pipeline"
         exit 1
       fi

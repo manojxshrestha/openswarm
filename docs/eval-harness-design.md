@@ -8,7 +8,7 @@ judgment better or worse?**
 ## Data source
 
 Labeled cases are exported from the findings SQLite database via
-`scripts/tools/export_eval_cases.py`. Two columns on the `vulns` table drive
+`scripts/tools/export-eval-cases.py`. Two columns on the `vulns` table drive
 the labeling:
 
 | Column | Type | Values | Set by |
@@ -85,10 +85,10 @@ comprehensive benchmark.
 
 ```bash
 # Export labeled cases from the findings database
-python3 scripts/tools/export_eval_cases.py --out eval_cases/
+python3 scripts/tools/export-eval-cases.py --out eval_cases/
 
 # Run the harness against a judge with baseline comparison
-python3 scripts/eval_harness.py --baseline --cases eval_cases/ \
+python3 scripts/eval-harness.py --baseline --cases eval_cases/ \
     --out results/run_001.json --judge-version v1
 ```
 
@@ -97,7 +97,7 @@ prints a comparison block. The baseline precision equals the eval set's
 true_positive prevalence — it answers "what if we submitted everything?" A
 real judge must beat this precision to be worth integrating.
 
-The stub judge in `eval_harness.py` always returns `PASS` — replace
+The stub judge in `eval-harness.py` always returns `PASS` — replace
 `real_judge_stub` with a call to the actual judge (model call, gate logic,
 etc.) once implemented.
 

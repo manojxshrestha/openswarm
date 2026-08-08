@@ -35,7 +35,7 @@ jobs:
 
       - name: Extract FALSE_POSITIVE test cases
         run: |
-          python scripts/regression/extract_kills.py "${{ github.event.inputs.engagement_id || '' }}" \
+          python scripts/regression/extract-kills.py "${{ github.event.inputs.engagement_id || '' }}" \
             > /tmp/fp_test_cases.json
           cat /tmp/fp_test_cases.json
 
@@ -43,7 +43,7 @@ jobs:
         id: regression
         continue-on-error: true
         run: |
-          python scripts/regression/run_regression.py \
+          python scripts/regression/run-regression.py \
             /tmp/fp_test_cases.json \
             --threshold "${{ github.event.inputs.threshold || '1.0' }}" \
             --timeout 30 \

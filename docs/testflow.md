@@ -60,7 +60,7 @@ SCOPE(1) → AUTH(2) → INTEL(3) → RECON(4) → SURFACE(5) → HUNT(6) → [D
 - **Deep testing** — API fuzzing, method override, content-type switch, GraphQL probing, race conditions, UUID analysis, JWT manipulation
 - **Group-based testing** — For each functional group, pick 1-2 representative endpoints and test ALL applicable bug classes. If clean for a class, skip the whole group. If vulnerable, follow up on non-representative siblings.
 - **WAF handling** — apply vendor-specific bypass payloads from `get_waf_bypass()` + `knowledge/waf/`
-- **Parallel: credential-attack** — if login endpoint found and program permits, run `skill("credential-attack")`: wordlist-gen → breach-check → phase-osint → spray. See `scripts/tools/wordlist_engine.sh`, `breach_checker.py`, `scripts/tools/phase-osint.sh`, `spray_orchestrator.sh`.
+- **Parallel: credential-attack** — if login endpoint found and program permits, run `skill("credential-attack")`: wordlist-gen → breach-check → phase-osint → spray. See `scripts/tools/wordlist-engine.sh`, `breach-checker.py`, `scripts/tools/phase-osint.sh`, `spray-orchestrator.sh`.
 - **Ralph Wiggum loop** — Before passing the HUNT gate, cross-reference every endpoint in the ranked deliverable against `track_test()` calls. Any endpoint with zero coverage triggers a re-dispatch.
 - For each endpoint tier, dispatch applicable `@hunt-*` agents:
   - Tier 0 endpoints → full battery (XSS, SSRF, SQLi, SSTI, CMDI, IDOR, CSRF, etc.)
@@ -124,7 +124,7 @@ SCOPE(1) → AUTH(2) → INTEL(3) → RECON(4) → SURFACE(5) → HUNT(6) → [D
 ### Phase P12: REPORT
 - Check WSTG coverage: `get_coverage()`
 - Check tool coverage: `get_tool_coverage()`
-- Gate check: `phase_gate_check(phase_completed=6)`
+- Gate check: `phase-gate_check(phase_completed=6)`
 - Generate `generate_report()`
 - Submit via platform-specific reporter (H1, Bugcrowd, or client)
 

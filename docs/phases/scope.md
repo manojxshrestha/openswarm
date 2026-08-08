@@ -127,7 +127,7 @@ Paths, features, or endpoints to avoid. Examples:
 ## Gate
 
 ```python
-phase_gate_check(engagement_id, phase_completed=0)
+phase-gate_check(engagement_id, phase_completed=0)
 ```
 
 Gate passes when:

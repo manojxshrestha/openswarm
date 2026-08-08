@@ -35,7 +35,7 @@ jobs:
           pip install --upgrade pip
           pip-audit --local
       - name: Validate agent files
-        run: python scripts/tools/agent_tools.py --validate
+        run: python scripts/tools/agent-tools.py --validate
 
   test:
     runs-on: ubuntu-latest

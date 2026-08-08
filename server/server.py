@@ -3601,7 +3601,7 @@ def _get_phase_brainstorming(
 
 
 @mcp.tool()
-def phase_gate_check(
+def phase-gate_check(
     engagement_id: str,
     phase_completed: int,
     force: bool = False,
@@ -3945,7 +3945,7 @@ def phase_gate_check(
     _append_event(
         engagement_id,
         {
-            "tool": "phase_gate_check",
+            "tool": "phase-gate_check",
             "args": {"phase": phase_completed, "result": result},
             "result": f"Phase {phase_completed}: {result}",
         },
@@ -4002,7 +4002,7 @@ def generate_report(
         # Check 1: Phase gate tracking
         gate_file = GATE_TRACKING_DIR / f"{engagement_id}.json"
         if not gate_file.exists():
-            pre_flight_blockers.append("No phase gate checks have been run. " "Call phase_gate_check() after each phase before generating.")
+            pre_flight_blockers.append("No phase gate checks have been run. " "Call phase-gate_check() after each phase before generating.")
         else:
             gate_data = json.loads(gate_file.read_text(encoding="utf-8"))
             # Build latest result per phase
@@ -4014,11 +4014,11 @@ def generate_report(
             expected_phases = set(range(max_gated + 1))
             unchecked = expected_phases - set(latest_per_phase.keys())
             if unchecked:
-                pre_flight_blockers.append(f"Phase gate checks missing for phases: {sorted(unchecked)}. " "Run phase_gate_check() for each.")
+                pre_flight_blockers.append(f"Phase gate checks missing for phases: {sorted(unchecked)}. " "Run phase-gate_check() for each.")
 
             still_failing = [p for p, r in latest_per_phase.items() if r == "FAIL"]
             if still_failing:
-                pre_flight_blockers.append(f"Phase gate FAILED for phases: {sorted(still_failing)}. " "Address blockers and re-run phase_gate_check().")
+                pre_flight_blockers.append(f"Phase gate FAILED for phases: {sorted(still_failing)}. " "Address blockers and re-run phase-gate_check().")
 
         # Check 2: Required category coverage (Gate 2)
         tracking_file = TRACKING_DIR / f"{engagement_id}.json"
@@ -4716,7 +4716,7 @@ def save_checkpoint(engagement_id: str, description: str = "") -> str:
     """Save a checkpoint of the current engagement state.
     Checkpoints capture progress so an engagement can be resumed after interruption.
 
-    Automatically called when phase_gate_check returns PASS, but can also be
+    Automatically called when phase-gate_check returns PASS, but can also be
     called manually at any time.
 
     Args:

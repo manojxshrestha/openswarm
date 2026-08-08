@@ -41,20 +41,20 @@ elif [ -f "$AUTH_DIR/session.json" ] && [ -s "$AUTH_DIR/session.json" ]; then
 else
   log_info "No credentials found — launching autonomous browser auth in background..."
 
-  AUTO_AUTH_SCRIPT="$(dirname "$0")/auto_auth.py"
+  AUTO_AUTH_SCRIPT="$(dirname "$0")/auto-auth.py"
   if [ -f "$AUTO_AUTH_SCRIPT" ]; then
-    if _skip_check "auto_auth"; then
-      log_info "Skipping auto_auth (--skip auto_auth)"
+    if _skip_check "auto-auth"; then
+      log_info "Skipping auto-auth (--skip auto-auth)"
     else
       nohup bash -c "python3 '$AUTO_AUTH_SCRIPT' '$TARGET' --output-dir '$OUT_DIR'" \
-        > "$AUTH_DIR/auto_auth.log" 2>&1 &
+        > "$AUTH_DIR/auto-auth.log" 2>&1 &
       local _aa_pid=$!
       log_info "Auto-auth running in background (PID: $_aa_pid)"
-      log_info "  Log: $AUTH_DIR/auto_auth.log"
-      log_info "  Check later: cat $AUTH_DIR/auto_auth.log"
+      log_info "  Log: $AUTH_DIR/auto-auth.log"
+      log_info "  Check later: cat $AUTH_DIR/auto-auth.log"
     fi
   else
-    log_warn "auto_auth.py not found — skipping browser auth"
+    log_warn "auto-auth.py not found — skipping browser auth"
   fi
 fi
 

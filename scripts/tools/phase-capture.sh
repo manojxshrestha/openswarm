@@ -80,9 +80,9 @@ fi
 # ── Generate evidence for all findings ────────────────────────────────────
 log_info "Generating evidence for engagement $ENGAGEMENT_ID → $TARGET"
 
-GENERATE_SCRIPT="$OPENSWARM_ROOT/scripts/generate_poc_report.sh"
+GENERATE_SCRIPT="$OPENSWARM_ROOT/scripts/generate-poc-report.sh"
 if [ ! -f "$GENERATE_SCRIPT" ]; then
-  log_err "generate_poc_report.sh not found at $GENERATE_SCRIPT"
+  log_err "generate-poc-report.sh not found at $GENERATE_SCRIPT"
   exit 1
 fi
 
