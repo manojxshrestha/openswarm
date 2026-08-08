@@ -189,7 +189,7 @@ $RECON_BASE/$TARGET/
 
 | Phase | Script | Tool | Input |
 |-------|--------|------|-------|
-| 4 | `auto-xss.sh` | automated XSS scanner | `params/gf-xss.txt` + `scripts/xss_payloads.txt` |
+| 4 | `auto-xss.sh` | automated XSS scanner | `params/gf-xss.txt` + `scripts/payloads/xss/payloads.txt` |
 | 5 | `auto-sqli.sh` | automated SQLi scanner | `params/gf-sqli.txt` |
 
 | 7 | `auto-secrets.sh` | curl | `cariddi/cariddi.txt` |

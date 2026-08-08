@@ -31,7 +31,7 @@ graph TD
         T2["subdomain-enum.sh"]:::node
         T4["param-extract.sh"]:::node
         T5["cariddi-scan.sh"]:::node
-        T6["xss_payloads.txt"]:::node
+        T6["payloads/xss/payloads.txt"]:::node
     end
 
     WSTG -->|"reference material"| A
@@ -50,7 +50,7 @@ graph TD
 
 1. **`prompts/`** — Agent reads the WSTG checklist for the current phase (e.g., `input-validation.md` lists WSTG-INPV-01 for reflected XSS).
 2. **Agent methodology (inlined)** — Each agent carries its full hunt tradecraft in its system prompt (payloads, detection patterns, bypass techniques); no separate skill file read.
-3. **`scripts/tools/`** — Agent runs the automation scripts (e.g., `param-extract.sh` → `gf-xss.txt` → fire payloads from `xss_payloads.txt`).
+3. **`scripts/tools/`** — Agent runs the automation scripts (e.g., `param-extract.sh` → `gf-xss.txt` → fire payloads from `payloads/xss/payloads.txt`).
 4. **`knowledge/wstg/`** — Agent references the full OWASP WSTG guide for in-depth technique validation.
 
 | Layer | Directory | Role | Content |
@@ -157,7 +157,7 @@ High-value paths probed: `.env`, `.git/config`, `config.json`, `wp-config.php`, 
 
 ## XSS Payload Testing
 
-When testing endpoints from `gf-xss.txt`, use payloads from `scripts/xss_payloads.txt`.
+When testing endpoints from `gf-xss.txt`, use payloads from `scripts/payloads/xss/payloads.txt`.
 
 **Payloads cover these bypass techniques:**
 
@@ -185,7 +185,7 @@ When testing endpoints from `gf-xss.txt`, use payloads from `scripts/xss_payload
 **Testing workflow:**
 
 1. Take each URL from `gf-xss.txt`
-2. Append/replace each parameter value with payloads from `xss_payloads.txt`
+2. Append/replace each parameter value with payloads from `payloads/xss/payloads.txt`
 3. Check if payload renders unescaped in response
 4. Watch for: reflected payload in `<script>`, `<img>`, `<svg>`, event handlers, or template literals
 
