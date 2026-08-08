@@ -171,6 +171,27 @@ curl http://nexus.example.com/          # user=anonymous pass=anonymous
 # Webhook create blocked but edit/delete allowed (permission asymmetry)
 # build-and-republish / alternate-create / clone/import bypasses creation restriction
 POST /nextcloud/apps/deck/boards/<id>/clone     # "limit board creation to groups" bypass
+
+# MR artifact endpoints that carry their own (weak) authz boundary
+GET /merge_requests/<id>/widget.json                            # head_pipeline leak, unauth
+GET /merge_requests/<id>/container_scanning_reports             # scan results leak, unauth
+GET /merge_requests/<id>/dependency_scanning_reports
+
+# Predictable-token / sequential-id object leaks
+GET https://delivery.shopifyapps.com/products/<product_id>      # app+config leak by id from page source
+GET /apps/social/@user/<message_id>  -H 'Accept: application/activity+json'   # private msg via predictable token
+
+# GitLab impersonation-session takeover (copy admin's session, stop impersonating)
+document.cookie = "_gitlab_session=<copied impersonation session>";
+
+# External-user token with INTERNAL privilege (bot user outranks creator)
+curl --header "Authorization: Bearer <TOKEN>" https://gitlab.domain.com/api/v4/projects
+
+# Forgot-password ATO via sequential-id email+PIN leak endpoint
+GET /api/<sequential_id>          # returns mail_address + pin; pin validates password reset
+
+# GitLab pipeline-schedule variable leak to non-owner
+curl --header "Private-Token: <token>" https://gitlab.com/api/v4/projects/<id>/pipeline_schedules/<sid>
 ```
 
 ## Common Root Causes
@@ -191,6 +212,11 @@ POST /nextcloud/apps/deck/boards/<id>/clone     # "limit board creation to group
 13. **Monitoring/exposed admin frames** — debug panels (/dwr/index.html, elmah.axd, Actuator heapdump, /mw-config), installer ready to reinstall, test/staging hosts exposed.
 14. **Mass assignment root causes** — no DTO; too-broad whitelist ($guarded=[], permit all), missing read_only_fields/editable=False, create/update share a loose serializer, nested relations; responding raw ORM object.
 15. **SAML/SSO edge cases** — email param injection (`%0d%0a`), entityId trim/space mismatch, source-code access via single-tenant SSO bypass.
+16. **Token-principal skew** — an access token's bot/service-account inherits a HIGHER privilege than the creator owns (external-user token having INTERNAL read), or impersonation state is session-cookie-reusable (copy admin's impersonation session, stop impersonating → you are admin); a group admin deleting a reserved-UID user removes arbitrary dirs (1193062, 493324, 508493).
+17. **Artifact/channel endpoints with their own authz** — MR `widget.json` (head pipeline), container/dependency scanning reports, delivery CDN URLs keyed by predictable product ids, `displayPost` with predictable token: each surface ships its own auth boundary that leaks cross-tenant or unauthenticated; user-event subscriptions deliver private-project commit mails to non-members (667408, 676976, 848625, 921717, 962462, 502593).
+18. **Non-expiring/never-rotated verification material** — OTP tokens that never expire and are brute-forceable online, per-IP-only rate limits bypassed by proxy rotation, GDPR-recovery that trusts a spoofable From header, email-normalization (trailing `<`) bypass of uniqueness and recovery (766578, 819930, 928255, 781281).
+19. **Client-side presentation leaks** — inadequate Cache-Control so the browser Back button/history re-displays private pages; unauthorized endpoints keyed by sequential id that hand out email+PIN enabling forgot-password ATO; share-permission propagation/implied-delete on shares; storage masking via same-named external mount (407763, 1061736, 633245, 165229).
+20. **Enumeration & infra-side** — one-shot permission gates bypassed by re-triggering through a popup; `/wp-json/wp/v2/users/` username enumeration feeding credential attacks; a Grafana datasource configured with InfluxDB admin credentials proxying privileged queries (245340, 772744, 802011).
 
 ## Bypass Techniques
 
@@ -207,6 +233,10 @@ POST /nextcloud/apps/deck/boards/<id>/clone     # "limit board creation to group
 | Client-controlled flags | Remove the flag (`nullcast_flag`), toggle to allowed (`enableAuthorize:false`), override response verdict |
 | IP allowlist | X-Forwarded-For spoof (only when trust chain unsafe) |
 | Status/page tokens | Preview token without store binding (`?_bt`), reuse cross-store |
+| One-shot permission gate | Re-trigger the action (popup/second submit) — the gate fires once then allows |
+| Rate limit (per-IP only) | Rotate proxies so the per-IP cap never binds globally |
+| Non-expiring OTP / verify token | Brute force online; map sequential IDs to email+PIN endpoints |
+| MR/CI-visibility gate | Hit `widget.json`, `.tar.gz` analysis, scan reports, user-subscriptions unauth'd |
 
 ## Gate 0 Validation
 
@@ -283,6 +313,41 @@ POST /nextcloud/apps/deck/boards/<id>/clone     # "limit board creation to group
 ### Privilege at registration/self-promotion
 - **H1 #796379 / #403039 / #501081** — registration `user_type` tamper; WooCommerce shop_manager→editor privilege chain (`edit_users`, `unfiltered_html` stored XSS→admin); Rocket.Chat guest adds `bot` role → server-side `Roles.addUserRoles("id","admin")`.
 - **H1 #837018 / #272570 / #751299** — promote self to admin; org owner→self-role-change→takeover; Stripo owner-role demote via disabled-input enable.
+
+### Token-principal & impersonation skew
+- **H1 #1193062** — GitLab EXTERNAL user (Maintainer on one project) creates a project access token whose bot user has INTERNAL privileges → reads internal projects/snippets.
+- **H1 #493324** — attacker copies an admin's impersonation session ID from Active Sessions, sets the cookie to it, then "stop impersonating" → admin. 
+- **H1 #508493** — Nextcloud group admin creates a user with a reserved UID (`files_external`, `appdata_*`), then deletes the user → removes arbitrary `data/` folders.
+
+### MR/artifact channel leaks (GitLab)
+- **H1 #667408 / #676976** — blocking-MR `widget.json` and container/dependency-scanning report endpoints return pipeline/scan data to users (and unauthenticated) beyond "project members only".
+- **H1 #962462** — `GET /pipeline_schedules/<id>` leaks custom variables+values to non-owner/non-member users.
+
+### Predictable-token & sequential-id data leaks
+- **H1 #848625** — app-delivery URL keyed by product_id (leaked in page source) discloses installed apps + product config.
+- **H1 #921717** — `displayPost` streams private/direct messages via a predictable message token (no auth).
+- **H1 #1061736** — unauthenticated endpoint lists every account's email + PIN by sequential id; PIN is accepted on the forgot-password page → reset password → full account takeover.
+
+### Notification / subscriber-boundary leaks
+- **H1 #502593** — attacker subscribes to a victim's user events; commit comments on an internal project (visibility "Only Team Members") are emailed to the non-member attacker.
+
+### OTP / rate-limit / identity-verification edges
+- **H1 #766578** — Affirm SMS-login: `/api/v3/login/phone/<TOKEN>` token never expires; OTP response online-brute-forced → account takeover.
+- **H1 #819930** — MoPub login rate limit is per-IP only; rotating proxies enables unlimited online password guessing.
+- **H1 #928255** — GDPR right-to-delete runs on a spoofed From: header with no identity verification → delete a victim GitLab account.
+
+### Storage / share / filesystem edge cases
+- **H1 #633245** — share-permission propagation: reader+share re-share adds delete bit → deletes owner files (implied-delete on share root).
+- **H1 #165229** — Nextcloud: non-privileged user creates an external storage named exactly like an admin-shared mount, masking it so group members see the attacker's storage.
+
+### Client-side / presentation disclosures
+- **H1 #407763** — GitLab private-project pages lack `Cache-Control`; browser Back button / history reveals private content after sign-out.
+- **H1 #781281** — email with trailing `<` on ThroughProvider uniquely-checks (trim on QR generation); recovery logs in as the real user.
+
+### Enumeration & one-shot gates
+- **H1 #772744** — WordPress `/wp-json/wp/v2/users/` lists admin usernames → credential attacks.
+- **H1 #802011** — Grafana test-infra datasource is proxied with InfluxDB admin (not read-only): `show databases`, create-admin execute.
+- **H1 #245340** — leaderboard member edits the owner's display name: first attempt 403, second attempt through the popup passes (one-shot gate).
 
 ## Validation Subagent
 
