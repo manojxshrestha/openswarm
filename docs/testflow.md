@@ -220,7 +220,7 @@ For each endpoint tier:
     │                   @hunt-brute-force, @hunt-aspnet, @hunt-laravel,
     │                   @hunt-springboot, @hunt-sharepoint, @hunt-nodejs,
     │                   @hunt-nextjs, @hunt-saml,
-    │                   @hunt-clickjacking, @hunt-mass-assignment
+    │                   @hunt-clickjacking, @hunt-authorization
     │
     └── T2 → dispatch: @hunt-subdomain, @hunt-tls-network,
                         @hunt-cloud-misconfig, @hunt-ntlm-info,

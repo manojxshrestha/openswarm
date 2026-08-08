@@ -166,7 +166,7 @@ When a user asks about a specific vulnerability class or phase, dispatch to the 
 | XXE | `xxe-hunter` |
 | Prototype pollution | `hunt-prototype-pollution` |
 | Deserialization | `deserialization-hunter` |
-| Mass assignment | `hunt-mass-assignment` |
+| Mass assignment | `hunt-authorization` |
 | Subdomain takeover | `subdomain-hunter` |
 | Cloud misconfig (S3, Firebase, K8s) | `cloud-misconfig-hunter` |
 | CI/CD pipeline (GitHub Actions) | `cicd-hunter` |

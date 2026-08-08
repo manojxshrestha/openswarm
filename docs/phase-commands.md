@@ -480,7 +480,7 @@ nohup bash -c "bash '<phase-script-dir>/<script>.sh' <args>" > "<logfile>" 2>&1 
 @hunt-websocket  @hunt-grpc  @hunt-laravel  @hunt-soap  @hunt-springboot
 @hunt-k8s  @hunt-cicd  @hunt-source-leak  @hunt-tls-network
 @hunt-clickjacking  @hunt-crlf  @hunt-dependency-confusion
-@hunt-http-param-pollution  @hunt-mass-assignment  @hunt-prototype-pollution
+@hunt-http-param-pollution  @hunt-prototype-pollution
 @hunt-jwt-confusion  @hunt-ssrf-cloud
 ```
 

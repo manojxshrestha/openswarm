@@ -144,10 +144,10 @@
       "path": ".opencode/agents/hunt-auth-bypass.md"
     },
     {
-      "name": "hunt-bopla",
-      "description": "BOPLA / Mass Assignment hunter. Broken Object Property Level Authorization \u2014 writing attacker-influenced properties onto objects that should be read-only. Admin-flag escalation, price/balance tampering, role/payment-state overwrite, extra-field injection. OWASP API2:2023.",
+      "name": "hunt-authorization",
+      "description": "Authorization hunter (Broken Access Control / BOPLA). Broken Object Property Level Authorization and Mass Assignment \u2014 writing attacker-influenced properties onto objects that should be read-only. Admin-flag escalation, price/balance tampering, role/payment-state overwrite, extra-field injection. Function-level + object-level privilege escalation, UI-only restriction bypass, hidden admin endpoints, email-confirmation bypass, stale/revoked privilege reuse. OWASP API1:2023 + API2:2023.",
       "mode": "subagent",
-      "path": ".opencode/agents/hunt-bopla.md"
+      "path": ".opencode/agents/hunt-authorization.md"
     },
     {
       "name": "hunt-brute-force",
@@ -358,12 +358,6 @@
       "description": "Markup/engine injection hunter. LaTeX injection (file read via \\input/\\include, RCE via \\write18), XSLT injection (XXE in stylesheet, Java extensions RCE, php:function()), Server-Side Include (SSI) injection (<!--#exec cmd= -->). Targets PDF/resume generators, report builders, docx/xml processors.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-markup-injection.md"
-    },
-    {
-      "name": "hunt-mass-assignment",
-      "description": "Mass Assignment hunter. Extra field injection in JSON/XML bodies, ORM parameter binding bypass, admin flag escalation, framework-specific (Rails/Django/Laravel).",
-      "mode": "subagent",
-      "path": ".opencode/agents/hunt-mass-assignment.md"
     },
     {
       "name": "hunt-mfa-bypass",

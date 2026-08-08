@@ -159,15 +159,10 @@ agents:
     priority: mandatory
     description: Insecure Direct Object Reference — UUID enumeration, sequential IDs, GraphQL IDOR, multi-tenant data access, mass assignment chaining, parameter-based object reference bypass.
 
-  - id: hunt-mass-assignment
+  - id: hunt-authorization
     category: api-web
     priority: mandatory
-    description: Mass Assignment — extra field injection in JSON/XML, ORM parameter binding bypass, admin flag escalation, framework-specific (Rails/Django/Laravel).
-
-  - id: hunt-bopla
-    category: api-web
-    priority: mandatory
-    description: Broken Object Property Level Authorization (BOPLA) — writing attacker-influenced properties onto objects that should be read-only. Admin-flag escalation, price/balance tampering, role/payment-state overwrite, extra-field injection. OWASP API2:2023.
+    description: Authorization (Broken Access Control, API1:2023) — function-level and object-level privilege escalation, UI-only restriction bypass, hidden/menu-disabled admin endpoints, email-confirmation & verification bypass, stale/revoked privilege reuse, default credentials, admin-panel exposure, cross-tenant object reference. Absorbed BOPLA / Mass Assignment (API2:2023) — admin-flag/role/price/payment-state overwrite, ORM parameter binding bypass.
 
   - id: hunt-websocket
     category: api-web

@@ -203,7 +203,7 @@ hunt-websocket       hunt-grpc            hunt-laravel
 hunt-springboot      hunt-k8s             hunt-cicd
 hunt-source-leak     hunt-tls-network
 hunt-xs-leak         hunt-redos           hunt-markup-injection
-hunt-dns-rebinding   hunt-type-juggling   hunt-bopla
+hunt-dns-rebinding   hunt-type-juggling   hunt-authorization
 hunt-cookie-tossing  hunt-otp-flooding    hunt-insecure-cache-store
 hunt-service-worker  hunt-captcha-bypass  hunt-exceptional-conditions
 hunt-forgot-password hunt-html-injection  hunt-jwt-crypto
@@ -238,7 +238,7 @@ loaded for red team: {N} skills
 ```
 loaded for wapt ({blackbox|greybox}): {N} skills
   inj:        hunt-xss, hunt-sqli, hunt-ssrf, hunt-rce, hunt-xxe, hunt-ssti, hunt-file-upload
-  authz:      hunt-idor, hunt-auth-bypass, hunt-ato
+  authz:      hunt-idor, hunt-auth-bypass, hunt-ato, hunt-authorization
   auth:       hunt-oauth, hunt-saml, hunt-mfa-bypass
   api:        hunt-graphql, hunt-api-misconfig
   logic:      hunt-business-logic, hunt-race-condition

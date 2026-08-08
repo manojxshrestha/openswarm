@@ -75,7 +75,7 @@ When a user asks about a specific vulnerability class or phase, dispatch to the 
 | XXE | `hunt-xxe` |
 | Prototype pollution | `hunt-prototype-pollution` |
 | Deserialization | `hunt-deserialization` |
-| Mass assignment | `hunt-mass-assignment` |
+| Mass assignment | `hunt-authorization` |
 | Subdomain takeover | `hunt-subdomain` |
 | Cloud misconfig (S3, Firebase, K8s) | `hunt-cloud-misconfig` |
 | CI/CD pipeline (GitHub Actions) | `hunt-cicd` |

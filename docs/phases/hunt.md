@@ -276,7 +276,7 @@ bash "$HOME/openswarm/scripts/payloads/hunt.sh" <engagement-id> --deep
 | Clickjacking | `payloads/clickjacking/test.sh` | `@hunt-clickjacking` |
 | Prototype Pollution | `payloads/prototype-pollution/test.sh` | `@hunt-prototype-pollution` |
 | HTTP Param Pollution | `payloads/http-param-pollution/test.sh` | `@hunt-http-param-pollution` |
-| Mass Assignment | `payloads/mass-assignment/test.sh` | `@hunt-mass-assignment` |
+| Mass Assignment | `payloads/mass-assignment/test.sh` | `@hunt-authorization` |
 | Dependency Confusion | `payloads/dependency-confusion/test.sh` | `@hunt-dependency-confusion` |
 
 ### Output Structure
@@ -363,7 +363,7 @@ Each class with hits in `recon/hits/<class>/` adds its agent to the top of the d
 | `clickjacking` | `@hunt-clickjacking` |
 | `prototype-pollution` | `@hunt-prototype-pollution` |
 | `http-param-pollution` | `@hunt-http-param-pollution` |
-| `mass-assignment` | `@hunt-mass-assignment` |
+| `mass-assignment` | `@hunt-authorization` |
 | `dependency-confusion` | `@hunt-dependency-confusion` |
 
 If `hit_classes` is empty, skip Tier 1.
@@ -448,7 +448,7 @@ These agents fire on **every** target. They are the floor — no target gets few
 @hunt-springboot,  @hunt-k8s,  @hunt-cicd,
 @hunt-source-leak,  @hunt-tls-network,
 @hunt-clickjacking,  @hunt-crlf,  @hunt-dependency-confusion,
-@hunt-http-param-pollution,  @hunt-mass-assignment,  @hunt-prototype-pollution,
+@hunt-http-param-pollution,  @hunt-authorization,  @hunt-prototype-pollution,
 @hunt-jwt-confusion, @hunt-ssrf-cloud
 ```
 
@@ -577,7 +577,7 @@ For each agent in the dispatch list:
 | `@hunt-crlf` | CRLF Injection | Header injection, response split | N/A (custom) |
 | `@hunt-dependency-confusion` | Dependency Confusion | Package squatting | N/A (custom) |
 | `@hunt-http-param-pollution` | HTTP Parameter Pollution | Duplicate params | WSTG-INPV-04 |
-| `@hunt-mass-assignment` | Mass Assignment | Extra JSON fields | WSTG-BUSL-01 |
+| `@hunt-authorization` | Authorization / Mass Assignment | Extra JSON fields, role/perm overwrite | WSTG-ATHZ-03, WSTG-BUSL-01 |
 | `@hunt-prototype-pollution` | Prototype Pollution | `__proto__`, constructor | WSTG-CLNT-14 |
 | `@hunt-jwt-confusion` | JWT Algorithm Confusion | alg:none, kid injection | WSTG-SESS-10 |
 | `@hunt-nosqli` | NoSQL Injection | MongoDB `$where`, `$regex` | WSTG-INPV-05 |

@@ -21,7 +21,7 @@ openswarm has dedicated hunt agents for API security testing spanning OWASP WSTG
 | `hunt-cors` | CORS — origin reflection, wildcard with credentials, preflight bypass, null origin | WSTG-CLNT-07 | API6, API8 |
 | `hunt-csrf` | CSRF — token bypass, SameSite bypass, JSON Content-Type, multi-step | WSTG-SESS-05 | API6 |
 | `hunt-websocket` | WebSocket — message injection, origin bypass, CSWSH, proxy misconfig | WSTG-CLNT-09 | API2, API5 |
-| `hunt-mass-assignment` | Mass assignment — extra fields, admin flag escalation, framework-specific | WSTG-BUSL-01 | API3 |
+| `hunt-authorization` | Authorization — privilege escalation, UI-only restriction bypass, email-confirm bypass, stale/revoked privilege reuse, mass assignment/BOPLA | WSTG-ATHN-01, WSTG-BUSL-01 | API1, API2, API3 |
 
 ## OWASP WSTG API Test Categories
 
@@ -248,6 +248,6 @@ router_v2 = APIRouter(prefix="/api/v2", dependencies=[Depends(auth_check)])
 - `.opencode/agents/hunt-cors.md` — CORS misconfiguration agent
 - `.opencode/agents/hunt-csrf.md` — CSRF agent
 - `.opencode/agents/hunt-websocket.md` — WebSocket security agent
-- `.opencode/agents/hunt-mass-assignment.md` — Mass assignment agent
+- `.opencode/agents/hunt-authorization.md` — Authorization / broken access control agent
 - `docs/pipeline.md` — Phase 6 (hunt) pipeline flow
 - `docs/summary.md` — Anchored session summary

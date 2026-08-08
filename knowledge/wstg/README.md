@@ -110,7 +110,7 @@ dedicated WSTG test — they rely on custom methodology defined in their SKILL.m
 | hunt-idor | WSTG-ATHZ-01 | Testing for Insecure Direct Object References |
 |  | WSTG-ATHZ-02 | Testing for Bypassing Authorization Schema |
 |  | WSTG-ATHZ-04 | Testing for Insecure Direct Object References |
-| hunt-mass-assignment | WSTG-ATHZ-03 | Testing for Privilege Escalation |
+| hunt-authorization | WSTG-ATHZ-03 | Testing for Privilege Escalation |
 
 ### Session Management
 

@@ -382,11 +382,11 @@ Browser automation uses **browser-use** `Browser` class imported directly in `se
 ### Web Application Hunting (20)
 `hunt-aspnet` `hunt-clickjacking` `hunt-crlf` `hunt-csrf` `hunt-dom` `hunt-exceptional-conditions` `hunt-file-upload` `hunt-host-header` `hunt-html-injection` `hunt-idor` `hunt-lfi` `hunt-markup-injection` `hunt-nosqli` `hunt-open-redirect` `hunt-service-worker` `hunt-sqli` `hunt-ssti` `hunt-xss` `hunt-xs-leak` `hunt-xxe`
 
-### Authentication & Identity (14)
-`hunt-ato` `hunt-auth-bypass` `hunt-brute-force` `hunt-captcha-bypass` `hunt-cookie-tossing` `hunt-forgot-password` `hunt-jwt-crypto` `hunt-mass-assignment` `hunt-mfa-bypass` `hunt-oauth` `hunt-otp-flooding` `hunt-saml` `hunt-session` `hunt-type-juggling`
+### Authentication & Identity (13)
+`hunt-ato` `hunt-auth-bypass` `hunt-brute-force` `hunt-captcha-bypass` `hunt-cookie-tossing` `hunt-forgot-password` `hunt-jwt-crypto` `hunt-mfa-bypass` `hunt-oauth` `hunt-otp-flooding` `hunt-saml` `hunt-session` `hunt-type-juggling`
 
 ### API & Infrastructure (26)
-`hunt-api-misconfig` `hunt-bopla` `hunt-cicd` `hunt-cloud-misconfig` `hunt-cors` `hunt-dependency-confusion` `hunt-deserialization` `hunt-dns-rebinding` `hunt-graphql` `hunt-grpc` `hunt-http-param-pollution` `hunt-insecure-cache-store` `hunt-jwt-confusion` `hunt-k8s` `hunt-ldap` `hunt-prototype-pollution` `hunt-rce` `hunt-soap` `hunt-source-leak` `hunt-ssrf` `hunt-ssrf-cloud` `hunt-shadow-api` `hunt-spa-api` `hunt-subdomain` `hunt-tls-network` `hunt-websocket`
+`hunt-api-misconfig` `hunt-authorization` `hunt-cicd` `hunt-cloud-misconfig` `hunt-cors` `hunt-dependency-confusion` `hunt-deserialization` `hunt-dns-rebinding` `hunt-graphql` `hunt-grpc` `hunt-http-param-pollution` `hunt-insecure-cache-store` `hunt-jwt-confusion` `hunt-k8s` `hunt-ldap` `hunt-prototype-pollution` `hunt-rce` `hunt-soap` `hunt-source-leak` `hunt-ssrf` `hunt-ssrf-cloud` `hunt-shadow-api` `hunt-spa-api` `hunt-subdomain` `hunt-tls-network` `hunt-websocket`
 
 ### Framework-Specific (4)
 `hunt-laravel` `hunt-nextjs` `hunt-nodejs` `hunt-springboot`

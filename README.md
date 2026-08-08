@@ -455,7 +455,7 @@ If none of the above match: tell the LLM *"I want to test for X"* (where X is th
 | `@hunt-xs-leak` | Cross-site leaks — window.length/history/timing side channels, account-state enumeration | curated |
 | `@hunt-xxe` | XML external entity (in-band, OOB, XXE-via-DOCX) | WSTG-INPV-20 |
 
-### Authentication & Identity (14 agents)
+### Authentication & Identity (13 agents)
 
 | Agent | What it covers | Coverage source |
 |---|---|---|
@@ -466,7 +466,6 @@ If none of the above match: tell the LLM *"I want to test for X"* (where X is th
 | `@hunt-cookie-tossing` | Cookie tossing / session fixation — parent-domain cookie override, `__Host-`/`__Secure-` prefix abuse, path-based shadowing | curated |
 | `@hunt-forgot-password` | Forgot-password / recovery flow — username enumeration, token-in-response, token replay, no rate limit | curated |
 | `@hunt-jwt-crypto` | JWT crypto failures — alg:none, RS256→HS256 key confusion, kid/jku/x5u header injection | curated |
-| `@hunt-mass-assignment` | Mass assignment / parameter binding — admin field injection, ORM auto-binding abuse | curated |
 | `@hunt-mfa-bypass` | MFA / 2FA bypass — 7 patterns (OTP brute, race, recovery dump, factor downgrade) | curated |
 | `@hunt-oauth` | OAuth 2.0 / OIDC flaws · open-redirect chain · state-parameter abuse | curated |
 | `@hunt-otp-flooding` | OTP flooding / SMS bombing — unthrottled send endpoints, OTP brute-force resilience | curated |
@@ -479,7 +478,7 @@ If none of the above match: tell the LLM *"I want to test for X"* (where X is th
 | Agent | What it covers | Coverage source |
 |---|---|---|
 | `@hunt-api-misconfig` | API misconfig — mass assignment, JWT attacks, excessive data exposure | curated |
-| `@hunt-bopla` | BOPLA / mass assignment — writing attacker-controlled props onto read-only objects, admin-flag escalation, price/balance tampering | curated |
+| `@hunt-authorization` | Authorization — broken access control: privilege escalation, UI-only restriction bypass, hidden admin endpoints, email-confirm bypass, stale/revoked privilege reuse, mass assignment/BOPLA (admin-flag, price, role overwrite) | curated |
 | `@hunt-cicd` | CI/CD pipelines — GH Actions `pull_request_target` injection, Jenkins RCE, runner tokens, Terraform state | community v3 |
 | `@hunt-cloud-misconfig` | Cloud misconfig — public S3, Lambda URLs, GCS/Blob, IMDS-via-SSRF | curated |
 | `@hunt-cors` | CORS misconfig — reflect-any-origin + credentials, null origin, subdomain-regex bypass | community v3 |

@@ -18,7 +18,7 @@ All **130 skills** in the bundle, grouped by domain. Each auto-loads when your p
 | `hunt-aspnet` | Hunt ASP.NET-specific surface — ViewState deserialization (signed-only vs encrypted), machineKey recovery, dual-parser MAC-bypass anti-pattern, request-validator bypass, trace.axd/elmah.axd disclosure, load-balanced ViewState cross-node… |
 | `hunt-ato` | Hunt account takeover taxonomy — 12 distinct paths to ATO, plus chains. |
 | `hunt-auth-bypass` | Hunting skill for auth bypass vulnerabilities. |
-| `hunt-bopla` | Hunt Broken Object Property Level Authorization (BOPLA, aka Mass Assignment / object property manipulation) — writing attacker-influenced properties onto objects that should be read-only or server-controlled. |
+| `hunt-authorization` | Hunt broken access control (API1:2023) — function-level and object-level privilege escalation, UI-only restriction bypass via direct API, hidden admin endpoints, email-confirmation & verification bypass, stale/revoked privilege reuse, default credentials, cross-tenant object reference. Absorbed BOPLA / Mass Assignment (API2:2023) — writing attacker-influenced properties (admin-flag, role, price, payment-state) onto read-only or server-controlled objects, ORM parameter binding bypass. |
 | `hunt-brute-force` | Hunt Missing/Weak Rate Limiting — login brute force, OTP/2FA brute force (10^6), credential stuffing, username/email enumeration via error differences or timing, weak password policy, missing CAPTCHA, IP-based rate limit bypass via… |
 | `hunt-business-logic` | Hunting skill for business logic vulnerabilities. |
 | `hunt-cache-poison` | Hunting skill for cache poison vulnerabilities. |
@@ -54,7 +54,6 @@ All **130 skills** in the bundle, grouped by domain. Each auto-loads when your p
 | `hunt-lfi` | Hunt Local File Inclusion (LFI), Remote File Inclusion (RFI), and Path Traversal — /etc/passwd read, log poisoning → RCE, PHP wrappers, zip:// and phar:// chains, directory traversal read/write/delete. |
 | `hunt-llm-ai` | LLM/AI security hunter. |
 | `hunt-markup-injection` | Hunt markup/engine injection — LaTeX injection, XSLT injection, Server-Side Include (SSI) injection, and related template engines (SSTI overlaps in hunt-ssti). |
-| `hunt-mass-assignment` | Hunt Mass Assignment — extra field injection in JSON/XML bodies, ORM parameter binding bypass, admin flag escalation, framework-specific (Rails/Django/Laravel). |
 | `hunt-mfa-bypass` | Hunt MFA / 2FA bypass — 14 patterns: MFA not enforced on sensitive endpoints, step-skip via direct post-login URL, token replay, rate-limit OTP brute force, race condition on OTP validation, recovery-code dump via /api/me, backup factor… |
 | `hunt-misc` | Hunting skill for misc vulnerabilities. |
 | `hunt-nextjs` | Hunt Next.js specific vulnerabilities — Server Actions arbitrary function execution, Middleware auth bypass via static asset paths, ISR cache poisoning, Image Optimization SSRF (/_next/image), RSC payload leakage, getServerSideProps… |
