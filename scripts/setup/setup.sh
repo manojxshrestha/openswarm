@@ -277,11 +277,8 @@ if [ -d "$DST/.opencode/commands" ]; then
   done
 fi
 
-# Skills symlink (for manual browse)
-SKILLS_LINK="$HOME/.openswarm/skills"
-mkdir -p "$HOME/.openswarm"
-[ -L "$SKILLS_LINK" ] && rm "$SKILLS_LINK"
-ln -s "$DST/skills" "$SKILLS_LINK"
+# (skills/ is not part of this repo — editable skill source lives outside it;
+#  point $OPENSWARM_SKILLS at a checkout when regeneration is needed.)
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # PHASE 5: Shell aliases

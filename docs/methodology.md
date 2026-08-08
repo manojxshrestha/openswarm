@@ -1,6 +1,6 @@
 # Bug Bounty Methodology Reference
 
-This is the single source of truth for bug bounty hunting methodology. Both `skills/bug-bounty/SKILL.md` and `.opencode/agents/bug-bounty.md` reference this file rather than duplicating its content.
+This is the single source of truth for bug bounty hunting methodology. The `bug-bounty` agent (`.opencode/agents/bug-bounty.md`) and its skill source (`skills/bug-bounty/SKILL.md`, resolved via `$OPENSWARM_SKILLS`) reference this file rather than duplicating its content.
 
 ---
 

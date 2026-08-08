@@ -15,8 +15,9 @@ import re
 import sys
 from pathlib import Path
 
+from lib_skills import skills_dir
+
 AGENTS_DIR = Path(".opencode/agents")
-SKILLS_DIR = Path("skills")
 
 STEP0_RE = re.compile(r"^## Step 0.*?(?=^## (?:Prompt Injection Protection|Structured Reasoning))", re.MULTILINE | re.DOTALL)
 
@@ -48,7 +49,8 @@ def sync_description(agent_path: Path, desc: str) -> bool:
 def inline_agent(skill_dir: str, desc_only: bool = False) -> tuple[bool, bool]:
     """Returns (inlined_new, desc_updated)."""
     agent_path = AGENTS_DIR / f"{skill_dir}.md"
-    skill_path = SKILLS_DIR / skill_dir / "SKILL.md"
+    skills_dir_p = skills_dir()
+    skill_path = skills_dir_p / skill_dir / "SKILL.md" if skills_dir_p else None
     if not agent_path.exists():
         print(f"  [SKIP] {skill_dir}: no agent file")
         return False, False

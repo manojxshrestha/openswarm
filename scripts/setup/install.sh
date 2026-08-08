@@ -722,12 +722,8 @@ if [ -d "$REPO_DIR/.opencode/commands" ]; then
   ok "Commands installed ($(ls "$REPO_DIR/.opencode/commands"/*.md 2>/dev/null | wc -l) files)"
 fi
 
-# Skills symlink (for manual browsing)
-OPENSWARM_SKILLS="$HOME/.openswarm/skills"
-mkdir -p "$HOME/.openswarm"
-[ -L "$OPENSWARM_SKILLS" ] && rm "$OPENSWARM_SKILLS"
-ln -s "$REPO_DIR/skills" "$OPENSWARM_SKILLS"
-ok "Skills linked at $OPENSWARM_SKILLS"
+# skills/ is not part of this repo — editable skill sources live outside it
+# (see lib_skills.py + $OPENSWARM_SKILLS). No symlink needed.
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # PHASE 9: OpenCode config (MCP servers)

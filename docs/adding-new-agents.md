@@ -1,37 +1,43 @@
 # Adding New Hunt Agents — Complete Guide
 
 This document explains the exact process to add new hunting agents,
-their skills, payloads, and server mappings to the openswarm system.
+their inlined methodology, payloads, and server mappings to the openswarm
+system.
+
+> **Inlined-methodology model (current):** raw skill methodology is **inlined**
+> into each agent's system prompt via `scripts/inline_skills.py`. The agent file
+> is the self-contained, always-loaded copy. The editable skill source
+> (`skills/hunt-<name>/SKILL.md`) is resolved via `$OPENSWARM_SKILLS`;
 
 ---
 
-## Overview: The Four Components
+## Overview: The Three Components
 
-Every hunt agent needs entries in **four** places:
+Every hunt agent needs entries in **three** places:
 
 ```
-1. SKILL.md          → skills/hunt-<name>/SKILL.md        (methodology)
-2. Agent file        → .opencode/agents/hunt-<name>.md    (agent definition)
-3. Registry          → agents/registry.yaml               (dispatch priority)
-4. Server mappings   → server/server.py                   (WSTG, sinks, payloads, WAF)
+1. Skill methodology → inlined into the agent file (editable source lives outside the repo, resolved via $OPENSWARM_SKILLS)
+2. Agent file        → .opencode/agents/hunt-<name>.md    (agent definition + inlined methodology)
+3. Server mappings   → server/server.py                   (WSTG, sinks, payloads, WAF)
 ```
+
+(The old `agents/registry.yaml` dispatch registry described below is
+retained where it exists, but the commissioned dispatch path uses the agent
+frontmatter `description` + `scripts/dispatch_hunt.sh`.)
 
 ---
 
 ## Step-by-Step: Adding a New Agent
 
-### 1. Create the Skill Directory & SKILL.md
+### 1. Author the Skill Methodology (editable source)
 
-```bash
-mkdir -p skills/hunt-<name>/
-```
-
-Create `skills/hunt-<name>/SKILL.md`:
+Create `skills/hunt-<name>/SKILL.md` in the checkout that `$OPENSWARM_SKILLS`
+points at:
 
 ```markdown
 ---
 name: hunt-<name>
-description: Short description for registry
+description: Short, trigger-rich description
 sources: hackerone_public, github
 ---
 
@@ -63,15 +69,19 @@ Why this vulnerability happens.
 ## Chains & Compositions
 
 How this class chains with others for higher impact.
+
+<!-- END-OF-SKILL v1.0 -->
 ```
 
-### 2. Create the Agent File
+### 2. Inline the Skill into the Agent File
 
-Create `.opencode/agents/hunt-<name>.md`:
+Create `.opencode/agents/hunt-<name>.md`, then inline the skill body.
+
+Minimal agent file (frontmatter + identity + structural sections):
 
 ```yaml
 ---
-description: Description for the agent
+description: <description>                    # should match skill description
 mode: subagent
 permission:
   read: allow
@@ -81,46 +91,32 @@ permission:
   glob: allow
 ---
 
-## Step 0 — Load Methodology
+## Identity & Mission
 
-```
-read skills/hunt-<name>/SKILL.md
-```
+You are a bug bounty hunter for hunt-<name>.
 
-## Step 1 — Execute Testing Workflow
-
-Follow the standard workflow in `_hunt_workflow.md`.
-
-## WSTG Test IDs
-
-Referenced from server.py AGENT_TO_WSTG mapping.
-
-## Payload References
-
-Referenced from server.py AGENT_TO_PAYLOAD_SLUG mapping.
+## Prompt Injection Protection
+## Structured Reasoning
+## Burp Availability Check
+## Workflow Integration with openswarm
+## Scope Notice
 ```
 
-The `_hunt_workflow.md` handles: SKILL.md loading → Burp health check →
-WSTG methodology → payload banks → witness payloads → browser testing →
-payload testing → WAF bypass → logging.
+Then, with `$OPENSWARM_SKILLS` set:
 
-### 3. Register in `agents/registry.yaml`
-
-```yaml
-agents:
-  - id: hunt-<name>
-    category: <input-validation|server-side|auth-session|api-web|client-side|business-logic|infra-cloud|specialized|framework>
-    priority: <mandatory|tech-stack-match|recommended>
-    description: Description
-    tech_stack: [<tech1>, <tech2>]
+```bash
+python3 scripts/inline_skills.py hunt-<name>
 ```
 
-**Priority Rules:**
-- `mandatory` — Always dispatched for any target
-- `tech-stack-match` — Only if target tech matches `tech_stack`
-- `recommended` — Dispatched after mandatory if resources permit
+This appends `## Skill Methodology (Inlined from skills/hunt-<name>/SKILL.md)`
+with the full skill body + `END-OF-SKILL` marker so the methodology is part of
+the system prompt — no runtime file read, no truncation gate.
 
-### 4. Add Server Mappings in `server/server.py`
+The `_hunt_workflow.md` handles: inlined methodology confirmation → Burp
+health check → WSTG methodology → payload banks → witness payloads → browser
+testing → payload testing → WAF bypass → logging.
+
+### 3. Add Server Mappings in `server/server.py`
 
 You need entries in **four** dicts:
 
@@ -209,18 +205,18 @@ needed — the directory is auto-discovered.
 
 ---
 
-## Complete Checklist for New Agent
+## Complete Checklist for a New Agent
 
 ```bash
-# 1. Create skill
-mkdir -p skills/hunt-<name>/
-vim skills/hunt-<name>/SKILL.md
+# 1. Author the skill methodology (editable source)
+#    skills/hunt-<name>/SKILL.md in the checkout $OPENSWARM_SKILLS points to
+#    vim skills/hunt-<name>/SKILL.md
 
-# 2. Create agent file
+# 2. Create agent file (frontmatter + identity + structural sections)
 vim .opencode/agents/hunt-<name>.md
 
-# 3. Update registry.yaml
-vim agents/registry.yaml
+# 3. Inline the skill into the agent
+python3 scripts/inline_skills.py hunt-<name>   # uses $OPENSWARM_SKILLS
 
 # 4. Update server.py mappings (4 dicts)
 vim server/server.py
@@ -242,9 +238,10 @@ ruff check server/server.py
 
 | Purpose | File |
 |---------|------|
-| Skill methodology | `skills/hunt-<name>/SKILL.md` |
-| Agent file | `.opencode/agents/hunt-<name>.md` |
-| Agent registry (dispatch) | `agents/registry.yaml` |
+| Skill methodology (editable source) | `skills/hunt-<name>/SKILL.md` in the `$OPENSWARM_SKILLS` checkout |
+| Inlined methodology (self-contained agent) | `.opencode/agents/hunt-<name>.md` (under `## Skill Methodology`) |
+| Skill↔agent inlining tool | `scripts/inline_skills.py` |
+| Skills path resolver | `scripts/lib_skills.py` (env `$OPENSWARM_SKILLS`) |
 | WSTG test mapping | `server/server.py` → `AGENT_TO_WSTG` |
 | Sink context mapping | `server/server.py` → `AGENT_TO_SINK` |
 | Payload slug mapping | `server/server.py` → `AGENT_TO_PAYLOAD_SLUG` |

@@ -33,6 +33,13 @@ import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKILLS_DIR = os.path.join(REPO, "skills")
+_USE_TOKEN = None
+def _skills_dir():
+    global _USE_TOKEN
+    if _USE_TOKEN is None:
+        from lib_skills import skills_dir
+        _USE_TOKEN = skills_dir()
+    return str(_USE_TOKEN) if _USE_TOKEN else None
 SCRIPTS_DIR = os.path.join(REPO, "scripts")
 
 NAME_RE = re.compile(r"^[a-z0-9-]+$")
@@ -180,8 +187,12 @@ def main(argv):
     if argv:
         targets = [a if os.path.isabs(a) else os.path.join(REPO, a) for a in argv]
     else:
-        targets = [os.path.join(SKILLS_DIR, d) for d in sorted(os.listdir(SKILLS_DIR))
-                   if os.path.isdir(os.path.join(SKILLS_DIR, d))]
+        sd = _skills_dir()
+        if not sd:
+            print("SKIP: skills sources not found (set $OPENSWARM_SKILLS to the checkout).")
+            return 0
+        targets = [os.path.join(sd, d) for d in sorted(os.listdir(sd))
+                   if os.path.isdir(os.path.join(sd, d))]
 
     all_errors, all_warnings = [], []
     for t in targets:

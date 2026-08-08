@@ -109,7 +109,7 @@ Slash commands in `.opencode/commands/` that route to specific agents:
 | `scripts/bughunt.py` | Terminal-native CLI runner |
 | `scripts/hunt.sh` | Engagement-folder scaffolder |
 | `scripts/install.sh` | Installer |
-| `scripts/convert_skills.py` | Legacy skill-to-agent converter (deprecated — agents now manual in .opencode/agents/) |
+| `scripts/convert_skills.py` | Legacy skill-to-agent converter (deprecated in favor of inline_skills.py) |
 | `scripts/convert_commands.py` | Command converter |
 | `scripts/connect-burp.sh` | Burp MCP connection |
 | `scripts/dork_runner.py` | Google dork automation |
@@ -123,9 +123,15 @@ Slash commands in `.opencode/commands/` that route to specific agents:
 
 Supplementary wordlists for recon and fuzzing: API endpoints, common paths, parameters, sensitive files.
 
-### 6. Skills Reference (`skills/`)
+### 6. Skill Sources
 
-Reference copies of all agent SKILL.md files (102 total). The active versions are in `.opencode/agents/`.
+The editable skill methodology source files (all `skills/*/SKILL.md`) live
+outside this repository and are resolved via `$OPENSWARM_SKILLS`. Each hunt-*
+agent has its skill methodology **inlined** into its system prompt
+(`## Skill Methodology (Inlined from skills/<name>/SKILL.md)`), so no runtime
+file read is needed. To regenerate an agent from the source, point
+`$OPENSWARM_SKILLS` at a checkout containing `skills/` and run
+`scripts/inline_skills.py` (see `scripts/lib_skills.py`).
 
 ### 7. MCP Configuration (`.mcp.json`)
 
@@ -156,8 +162,9 @@ Example: *"I see a `?url=` parameter on this endpoint"* → `hunt-ssrf` loads au
 ## Agent-loading mechanics
 
 - **Auto-trigger**: Agents load when their `description` matches your prompt
-- **Progressive disclosure**: Large agents keep SKILL.md lean, put detailed content in subfolders
+- **Inlined methodology**: Each agent embeds its full skill methodology in its system prompt (`## Skill Methodology (Inlined from …)`), ending with an `END-OF-SKILL` marker
 - **Commands**: Explicit invocations (`/triage`, `/report`, etc.) force-load specific agents
+- **Editable skill sources**: Raw `SKILL.md` source is resolved via `$OPENSWARM_SKILLS` (`scripts/lib_skills.py`) for regeneration/linting tools
 
 ---
 

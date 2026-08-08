@@ -73,7 +73,7 @@ Layer 4: Validation + Reporting      — how to ship it (7-Question Gate, VRT, r
 │   └── tools/                  46 CLI tool wrapper scripts (+12 phase-*.sh)
 ├── prompts/                    13 per-category prompt templates
 ├── templates/                  Report templates, quality gates, guides
-├── skills/                     70+ openswarm tradecraft skills
+├── .opencode/agents/           74+ hunt agents with inlined methodology
 ├── engagements/                Active engagement directories (gitignored)
 │   └── runtime/                Runtime data (findings, evidence cache)
 └── configs/                    Config examples (anthropic, router, schema)

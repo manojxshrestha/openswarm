@@ -41,7 +41,7 @@ import urllib.request
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SKILLS_DIR = REPO_ROOT / "skills"
+AGENTS_DIR = REPO_ROOT / ".opencode" / "agents"
 REPORTS_DIR = REPO_ROOT / "docs" / "disclosed-reports"
 
 
@@ -350,24 +350,20 @@ SKILL_DESC_CACHE: dict[str, str] = {}
 
 
 def load_skill_descriptions() -> dict[str, str]:
-    """Read the `description:` frontmatter of each SKILL.md."""
+    """Read the `description:` frontmatter of each agent (skills are inlined
+    into .opencode/agents/*.md)."""
     if SKILL_DESC_CACHE:
         return SKILL_DESC_CACHE
-    for skill_dir in SKILLS_DIR.iterdir():
-        if not skill_dir.is_dir():
-            continue
-        sm = skill_dir / "SKILL.md"
-        if not sm.exists():
-            continue
+    for agent_file in AGENTS_DIR.glob("*.md"):
         try:
-            text = sm.read_text(encoding="utf-8")
+            text = agent_file.read_text(encoding="utf-8")
         except Exception:
             continue
         m = re.search(r"^description:\s*(.+?)(?=\n[a-z_]+:|^---|\Z)",
                       text, re.M | re.S)
         if m:
             desc = m.group(1).strip().strip('"').strip("'").strip()
-            SKILL_DESC_CACHE[skill_dir.name] = desc[:2000]
+            SKILL_DESC_CACHE[agent_file.stem] = desc[:2000]
     return SKILL_DESC_CACHE
 
 
@@ -456,9 +452,9 @@ def cmd_classify(args: argparse.Namespace) -> int:
         report = REPORTS_DIR / f"{skill}.md"
         if report.exists():
             say(f"      📖 Pattern Library: {color(str(report), 'cyan')}")
-        skill_path = SKILLS_DIR / skill / "SKILL.md"
+        skill_path = AGENTS_DIR / f"{skill}.md"
         if skill_path.exists():
-            say(f"      📋 Skill:           {color(str(skill_path), 'cyan')}")
+            say(f"      📋 Agent:          {color(str(skill_path), 'cyan')}")
         say()
     say(color("Next moves:", "bold"))
     say("  1. Read the Pattern Library docs for each matched skill")

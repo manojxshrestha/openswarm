@@ -26,7 +26,8 @@ def list_agents() -> set[str]:
 
 
 def list_skills() -> set[str]:
-    return {p.parent.name for p in (ROOT / "skills").glob("*/SKILL.md")}
+    """Skill-set = agent names (agent files carry the inlined active methodology)."""
+    return {p.stem for p in (ROOT / ".opencode" / "agents").glob("*.md")}
 
 
 def used_agent_ids(db_path: Path) -> set[str]:

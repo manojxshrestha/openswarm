@@ -13,10 +13,10 @@
 | Scheduled / CI / scripted runs | **`bughunt`** — deterministic exit codes, identical output across runs |
 | Bulk passive recon (hundreds of subdomains) | **`bughunt recon`** — real `subfinder`/`dig`/`curl`, no LLM in the loop |
 | Verifying labs / reproducing claims | **`bughunt`** — every Phase 2 doc's curls work via `bughunt` too |
-| Reading skills without Claude Code installed | **`bughunt`** + browsing `skills/` and `docs/disclosed-reports/` |
+| Reading skills without Claude Code installed | **`bughunt`** + browsing `.opencode/agents/` (inlined methodology) and `docs/disclosed-reports/` |
 | Triage gate at PR time / pre-submit linting | **`bughunt triage`** — deterministic keyword-match against the 7-Question Gate |
 
-The two interfaces consume the same content (`skills/` + `docs/disclosed-reports/`). They produce different outputs because they execute differently. Pick by context, not by preference.
+The two interfaces consume the same content (`.opencode/agents/` with inlined methodology + `docs/disclosed-reports/`). They produce different outputs because they execute differently. Pick by context, not by preference.
 
 ## Operating modes for the CLI
 

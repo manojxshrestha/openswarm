@@ -13,26 +13,24 @@ permission:
 
 Every hunt subagent MUST follow this workflow in order.
 
-### Step 0: Load Authoritative Methodology (SKILL.md)
+### Step 0: Authoritative Methodology (already inlined)
 
-Read your authoritative methodology file first — it has the deepest domain knowledge:
-
-```
-read skills/hunt-<your-agent-id>/SKILL.md
-```
-
-This file contains:
+Your authoritative skill methodology is **already inlined** in your system
+prompt (see the `## Skill Methodology (Inlined from skills/...)` section
+below your identity block). It contains:
 - Vulnerability-class-specific detection strategies
 - Context-specific payload construction rules
 - WAF bypass techniques tailored to your class
 - Chain paths to other vulnerability classes
 
-The SKILL.md takes precedence over generic workflows. After reading it, proceed with the steps below.
+Your inlined methodology takes precedence over generic workflows. Confirm you
+can see the `END-OF-SKILL` marker at the end of your prompt — if you cannot,
+stop and report an initialization error rather than testing on partial
+methodology. Then proceed with the steps below.
 
-> **Read-completeness gate:** before proceeding, confirm you reached the `END-OF-SKILL`
-> marker at the bottom of `skills/hunt-<your-agent-id>/SKILL.md`. If the file was
-> truncated (marker not seen), continue reading with `offset`/`limit` until you reach
-> it. Only then set `skill_loaded: true` — a truncated read is NOT a successful load.
+> **Note:** your prompt carries the inlined, active methodology. The raw
+> `skills/` source files (resolved via `$OPENSWARM_SKILLS`) are the editable
+> originals — keep this prompt as the copy you rely on.
 
 ### Step 1: Burp Health Check
 

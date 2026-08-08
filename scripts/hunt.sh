@@ -66,7 +66,7 @@ Files in this folder:
 2. **Recon** — `offensive-osint`, `web2-recon`, and `bb-local-toolkit` for
    discovery. Pipe Burp through every browser session for proxy history.
 
-3. **Hunt** — `web2-vuln-classes` (or per-class `hunt-*` skills if installed)
+3. **Hunt** — `web2-vuln-classes` (or the inlined per-class `hunt-*` agents)
    plus `security-arsenal` for payloads.
 
 4. **Validate** — run `/triage` on every lead BEFORE drafting a report.

@@ -11,9 +11,10 @@
 # ~/.claude/. It clones shuvonsec/claude-bug-bounty into
 # ~/security-research/community-skills/ and runs its installer.
 #
-# Note: this updates ~/.claude/ but does NOT update the bundled snapshot
-# in this repo's skills/ — to refresh that, copy from ~/.claude/skills/
-# back into the repo manually after running this.
+# Note: this updates ~/.claude/ but does NOT update the original skills
+# source used by scripts/inline_skills.py. To refresh that source, copy from
+# ~/.claude/skills/ into the checkout that $OPENSWARM_SKILLS points to, then
+# re-run scripts/inline_skills.py.
 #
 # Idempotent: safe to re-run.
 # Requires: git, bash.

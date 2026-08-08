@@ -26,7 +26,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent.parent
 HOME = Path.home()
 OPENSWARM_ROOT = Path(os.environ.get("OPENSWARM_ROOT", SCRIPT_DIR))
 HOME = Path.home()
-BH_SKILLS = SCRIPT_DIR / "skills"
+BH_SKILLS = Path(os.environ.get("OPENSWARM_SKILLS", SCRIPT_DIR / "skills"))
 AGENTS_DIR = SCRIPT_DIR / ".opencode/agents"
 
 # ── Phase 1: Core Web Hunters ───────────────────────────────────────────────
