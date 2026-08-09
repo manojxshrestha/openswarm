@@ -988,6 +988,7 @@ This gate prevents false positives, hallucinated impact, and non-reproducible fi
 ## Related Skills & Chains
 
 - **`cloud-iam-deep`** — SSRF is the canonical entry to cloud metadata service. Chain primitive: SSRF → IMDSv1 token theft → `cloud-iam-deep` privilege escalation reaches `iam:CreateUser` / `sts:AssumeRole` on cross-account roles.
+- **`hunt-graphql`** — Resolver args that accept URLs are SSRF sinks in disguise (`allTicks(source:"<url>")` → server-side GET → blind SSRF, #1864188). Chain primitive: GraphQL resolver URL arg + OOB collaborator → internal service probe.
 - **`hunt-rce`** — Internal Redis/Memcached are unauthenticated by default and reachable via `gopher://`, `git://` + CRLF, or IPFS gateway API. Chain primitive: SSRF + Gopher/git-CRLF → internal Redis `CONFIG SET dir` → RCE via cron / SSH authorized_keys write (#441090); or SSRF → internal Jolokia JMX `jvmtiAgentLoad` → JVM-agent RCE (#1547877).
 - **`hunt-ssti` / `hunt-xxe`** — Template/XML renderers that fetch remote URLs server-side are SSRF sinks too (PlantUML `!include`, SVG `fill=url()`/`xlink:href`, XXE external entities). Shared surface: "render untrusted structured content". See #689245, #265050, #409701, #742808.
 - **`hunt-xss`** — Headless/PDF sinks that execute attacker JS make XSS ≈ SSRF: `<iframe>`, `fetch`, `window.location` reach internal+metadata (#341876, #1115139). Chain primitive: stored XSS in a render-on-server feature → full-read SSRF.

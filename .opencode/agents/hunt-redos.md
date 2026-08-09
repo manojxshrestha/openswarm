@@ -211,7 +211,8 @@ r'''
 
 ## Related Skills & Chains
 
-- **`hunt-dos` / `hunt-misc`** — ReDoS is one DoS family; compare with slowloris, integer-overflow DoS, and resource-exhaustion chains.
+- **`hunt-graphql`** — String args that get wrapped into server regexes are ReDoS carriers (`search(q:"\u0000)")` → regex-echo error → catastrophic backtracking, #1000567). Chain primitive: GraphQL regex-echo probe + bomb → response-time DoS.
+- **`hunt-dos` / `hunt-misc`** — ReDoS is one DoS family; compare with slowloris, integer-overflow DoS, and resource-exhaustion NULL pointer chains.
 - **`hunt-cache-poison`** — a ReDoS in a CDN/cache key function is a DoS primitive; if the same regex also normalizes URLs, test for normalization differences that bypass cache-key isolation.
 - **`waf-regex-reversing`** — WAF regexes are themselves ReDoS targets; run catastrophic payloads against the WAF to identify rule timing side-channels and infer rule structure.
 - **`triage-validation`** — the severity ladder (exponential vs polynomial vs linear) is exactly the kind of claim a reviewer should re-measure; include the raw timing table in evidence.

@@ -787,6 +787,7 @@ This gate prevents false positives, hallucinated impact, and non-reproducible fi
 
 ## Related Skills & Chains
 
+- **`hunt-graphql`** — GraphQL aliases let one request execute a mutation N times, and batching collapses N mutations into one HTTP packet (alias template, #3287208). Chain primitive: aliased GraphQL mutation + missing atomicity → single-packet double-spend/rate-limit bypass.
 - **`hunt-business-logic`** — Race conditions are the "concurrency arm" of every business-logic state machine. Chain primitive: business logic (coupon/promo) + race-condition single-packet attack → coupon redeemed N times → direct financial loss.
 - **`hunt-mfa-bypass`** — OTP-expiry windows and replay protection are classic race targets. Chain primitive: race + MFA-validate endpoint → bypass OTP expiry by submitting N concurrent validations within the validity window.
 - **`hunt-ato`** — Race conditions on password reset, email change, and account creation enable persistent ATO. Chain primitive: race on email-change endpoint + atomic-update missing → swap victim email + read reset token before user notice.

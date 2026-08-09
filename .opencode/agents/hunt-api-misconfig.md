@@ -530,6 +530,7 @@ This gate prevents false positives, hallucinated impact, and non-reproducible fi
 
 ## Related Skills & Chains
 
+- **`hunt-graphql`** — GraphQL mutations receive client-trusted input objects that mirror this skill's mass-assignment surface (`UpdateInvitationPreferencesMutation` min_bounty #981036), and GraphQL operation/field authz gaps ARE broken-object-level-authz. Chain primitive: GraphQL field-level read of a sensitive scalar + `hunt-graphql` → cross-tenant PII.
 - **`hunt-ato`** — Mass assignment on signup/profile and email-rebind chains are the fastest path to account takeover. Chain primitive: API mass assignment of the recovery anchor (`email`/`phone` on a profile endpoint lacking re-auth) + `hunt-ato` → `forgot_password` delivers a reset link to the attacker-controlled address.
 - **`hunt-auth-bypass`** — JWT flaws and account-state/ban bypasses collapse the auth layer. Chain primitive: banned/expired account's pre-issued API token still working + `hunt-auth-bypass` → continued privileged API access after revocation.
 - **`hunt-shadow-api`** — Shadow-surface discovery (non-prod endpoints, internal GraphQL twins, deprecated routes, spec inventory) feeds this skill's misconfig matrix; a leaked key validated on a non-prod plane is a shared finding (scope/rotation must cover every plane).
