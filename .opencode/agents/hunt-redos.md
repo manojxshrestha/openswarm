@@ -209,13 +209,48 @@ r'''
 
 **Cache-key regex DoS:** A CDN sanitizes cache keys with a regex applied to every request. One slow path through the regex on a cached-asset hostname delays all requests on that node — fleet-wide latency, high payout due to global scope.
 
-## Related Skills & Chains
+## Disclosed Report Citations
 
-- **`hunt-graphql`** — String args that get wrapped into server regexes are ReDoS carriers (`search(q:"\u0000)")` → regex-echo error → catastrophic backtracking, #1000567). Chain primitive: GraphQL regex-echo probe + bomb → response-time DoS.
-- **`hunt-dos` / `hunt-misc`** — ReDoS is one DoS family; compare with slowloris, integer-overflow DoS, and resource-exhaustion NULL pointer chains.
-- **`hunt-cache-poison`** — a ReDoS in a CDN/cache key function is a DoS primitive; if the same regex also normalizes URLs, test for normalization differences that bypass cache-key isolation.
-- **`waf-regex-reversing`** — WAF regexes are themselves ReDoS targets; run catastrophic payloads against the WAF to identify rule timing side-channels and infer rule structure.
-- **`triage-validation`** — the severity ladder (exponential vs polynomial vs linear) is exactly the kind of claim a reviewer should re-measure; include the raw timing table in evidence.
+The following real, verified bug-bounty / CVE / coordinated-disclosure cases extend this skill with **modern** (2016-2025) ReDoS findings — framework validators, XML parsers, Ruby stdlib, and JavaScript/Node toolchain regexes. Every bullet teaches a transferable technique.
+
+### Framework validators (Rails / Rack / Django)
+
+- **H1 #1627159** — Rack: multipart `Content-Disposition` header parsing via the `BROKEN_QUOTED` / `BROKEN_UNQUOTED` regexes catastrophically backtracks on a crafted header inside the multipart POST body; Rails POST parsers inherit it. Body-embedded, so it bypasses header-size limits.
+- **H1 #2012121** — Rack/Rails (CVE-2022-44570): ReDoS in the `Range` request-header parsing regex, reachable unauthenticated on streaming/file-serving endpoints and Rails public dirs; only Ruby ≥3.2 regexp memoization mitigates.
+- **H1 #2012122** — Rack/Rails (CVE-2022-44571): ReDoS in the `Content-Disposition` header regex within multipart bodies — affects virtually all Rails apps.
+- **H1 #2012125** — Rack (CVE-2022-44572): ReDoS in the RFC2183 multipart-boundary parsing regex; explicitly NOT fixed by Ruby 3.2 memoization — the boundary regex is the one place memoization does not help.
+- **H1 #2012131** — Rails ActiveSupport (CVE-2023-22796): catastrophic backtracking in `String#underscore`, inherited by `titleize` / `tableize` / `foreign_key`; craft one string, hit all four.
+- **H1 #2012135** — Rails GlobalID (CVE-2023-22799): ReDoS in model-name URI parsing, reachable via ActiveJob + GraphQL Ruby where user input becomes a GlobalID.
+- **H1 #1023899** — Rails ActiveRecord: PostgreSQL `Money` OID regex `/^-?\D*[\d,]+\.\d{2}$/` is quadratic (`\D*` overlapping `[\d,]+`); `"$" + ","*100000 + ".11!"` = ~40s CPU on a single field validation.
+- **H1 #1746098** — Django (CVE-2022-36359): the i18n `locale` URL parameter is treated as a regular expression; a crafted regex string → ReDoS on every localized page.
+- **H1 #2402193** — Django (CVE-2024-27351): `Truncator.words(html=True)` / `truncatewords_html` filter backtracks on `'<'*65535` → ~40s CPU; follow-up to CVE-2019-14232 / CVE-2023-43665.
+- **H1 #2795558** — Django `html.utils.urlize()`: repeated `'.;'` grows exponentially slower (`80k` = 0.5s … `1M` = 100s) whenever `urlize` runs on large user-controlled strings.
+- **H1 #2881639** — Django `urlize('&' + ';:'*n)`: same super-linear family as #2795558 — one pattern family, many entry points.
+- **H1 #2446433** — Rack: crafted `Accept` / `Forwarded` headers make Rack header parsing take much longer than expected (advisory 84942).
+- **H1 #2446437** — Rack: crafted `Content-Type` headers make the media-type parser take much longer (advisory 84941) — the sibling of #2446433.
+
+### XML parsers (REXML / libxml2-adjacent)
+
+- **H1 #2645836** — Rails/REXML: `Hash.from_xml(request.body.read)` on a crafted attribute value with repeated `>` parses in exponential time with length → ReDoS from any XML-accepting controller.
+- **H1 #3002543** — REXML (CVE-2024-43398): nested elements (`'<a xml:b="" b="">' + '<D>'*2000`) take very long at 100% CPU — O(n²) attribute handling in `REXML::Document.new`.
+
+### Ruby standard library
+
+- **H1 #1404789** — Ruby `date` gem (CVE-2021-41817): `Date.parse` internal regexes are ReDoS-prone on untrusted input; fix = 128-byte input limit (date ≥3.2.1/3.1.2/3.0.2/2.0.1). Lesson: even stdlib date parsing is a regex sink.
+- **H1 #3013913** — Ruby `CGI::Cookie.parse` takes super-linear time on crafted cookie strings → ReDoS (Feb-2025 security advisory; follow-up to #2936778).
+- **H1 #661722** — Ruby WEBrick `DigestAuth#split_param_value` regex `^\s*([\w\-\.\*\%\!]+)=\s*\"((\\.|[^\"])*)\"\s*,?` backtracks catastrophically: `Authorization: Digest a="\b\b\b..."` → 9s+ at 100% CPU on a single auth header.
+
+### JavaScript / Node toolchain
+
+- **H1 #1784449** — undici (Node): `Headers.set`/`append` ReDoS in the `headerValueNormalize` regex — `"a" + "\t".repeat(50_000) + "\ta"` = 2.6–2.9s, quadratic, in the fetch stack.
+- **H1 #317548** — `is-my-json-valid` npm: email-format regex `/^\S+@\S+$/` ReDoS — ~90K-char input = ~10s matching, blocking the event loop; hit any endpoint that validates email format.
+- **H1 #903521** — Fastify 2.14.1/3.0.0-rc4: ajv `allErrors:true` (PR 1398) means `maxLength`/`maxItems`-guarded schemas are still slow-validation-DoSable; a 90000-`'@'` string against pattern `"^[^/]+@.+#$"` plus a 20000-element `uniqueItems` array exhausts CPU.
+- **H1 #1538157** — reddit: `subscriptions-transport-ws` bundles the `ws` package with ReDoS CVE-2021-32640 (header parser). Lesson: vulnerable-dependency ReDoS is reportable even without a live PoC when the dependency is pinned.
+
+### Markdown / app-level algorithmic regex
+
+- **H1 #1543584** — GitLab: moving an issue whose description is `'![l'*100000` → `Gitlab::Gfm` `uploads_rewriter.rb` `@text.scan(MARKDOWN_PATTERN)` — polynomial regex, one CPU burned 60s.
+- **H1 #993582** — cs.money `3d.cs.money /api/skin/search?name=`: payload `(((((()0)))))` takes the host down for minutes; more parentheses = longer outage (nested-paren parse).
 
 ## Validation Subagent
 
@@ -227,6 +262,14 @@ Before logging a finding, spawn a dedicated subagent to independently confirm ex
 4. Only after validation succeeds, capture evidence, assign severity, and log the finding.
 
 This gate prevents false positives, hallucinated impact, and non-reproducible findings from entering the report.
+
+## Related Skills & Chains
+
+- **`hunt-graphql`** — String args that get wrapped into server regexes are ReDoS carriers (`search(q:"\u0000)")` → regex-echo error → catastrophic backtracking, #1000567). Chain primitive: GraphQL regex-echo probe + bomb → response-time DoS.
+- **`hunt-dos` / `hunt-misc`** — ReDoS is one DoS family; compare with slowloris, integer-overflow DoS, and resource-exhaustion NULL pointer chains.
+- **`hunt-cache-poison`** — a ReDoS in a CDN/cache key function is a DoS primitive; if the same regex also normalizes URLs, test for normalization differences that bypass cache-key isolation.
+- **`waf-regex-reversing`** — WAF regexes are themselves ReDoS targets; run catastrophic payloads against the WAF to identify rule timing side-channels and infer rule structure.
+- **`triage-validation`** — the severity ladder (exponential vs polynomial vs linear) is exactly the kind of claim a reviewer should re-measure; include the raw timing table in evidence.
 
 ---
 
