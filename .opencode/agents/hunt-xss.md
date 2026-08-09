@@ -3163,6 +3163,4 @@ This gate prevents false positives, hallucinated impact, and non-reproducible fi
 
 ---
 
----
-
 <!-- END-OF-SKILL v1.0 — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
