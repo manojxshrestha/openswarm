@@ -384,24 +384,31 @@ your own request stream is NOT proof of exploitation. Do not claim impact unless
 - **H1 #726773** — Data.gov (labs.data.gov) — CL.TE + Host-collab; stored-XSS at scale (Yoast canonicals / script tags on victim pages).
 - **H1 #866382** — Brave (publishers.basicattentiontoken.org) — CL.TE `Transfer-Encoding: chunked` + chunk `35` on `/registrations.json` — 200 vs 401 boundary.
 - **H1 #867952** — Helium console — CL.TE (`Transfer-Encoding: chunked` + 39 bytes, `api/sessions`) — post-auth route reached.
-- **H1 #1120982, 1063493, 1063627** — generic CL.TE family with `GET https://<host>` absolute-form host swap; Acronis console/consumer — CL.TE with tab.
+- **H1 #1120982** — generic CL.TE with `GET https://<absolute-host>` absolute-form host swap → mass redirect.
+- **H1 #1063493** — Acronis (promosandbox.acronis.com) — CL.TE with tab-dialect `Transfer-Encoding\t:\tchunked`; body hex size mirrors the second POST request (93 bytes); changing `Host:` to attacker collab on `/sf` forces a **mass redirect of every user** to attacker-controlled host; `socat` 302 stand-in collab capture.
+- **H1 #1063627** — Acronis (consumer.acronis.com) — same CL.TE tab-dialect `/sf` Host-collab mass redirect (64-byte inner request); Burp Intruder + collab capture evidence.
 - **H1 #777651** — my.stripo.email — CL.TE with Host.
 - **H1 #643225** — Host-header only (Misdirected 421, defensive) — out-of-class non-find.
+- **H1 #526880** — backend **socket poisoning** — combined-route proxy regards `\n` (back) vs `\r\n` (front) as header end differently: parse `Fooz: bar\nTransfer-Encoding: chunked` → CL math (77) hidden behind LF linebreak → smuggled `GET` hijacks the next victim's response on the same socket (turbo-intruder, `requestsPerConnection=1`); unauthenticated, no-interaction mass redirect of **other users**.
 
 ### TE.TE / double Transfer-Encoding
 - **H1 #867577** — 37signals launchpad — `Transfer-Encoding: chunked` + `Transfer-Encoding: foo` (TE.TE). Front inspects only the 2nd, falls into CL math; back takes the 1st (chunked).
   `X-Forwarded-Host` rewrite on every victim request, stored.
 - **H1 #919175** — Basecamp 2 — TE.TE + `X-Forwarded-Host` off-site 301 — **cache
   poison** on cached URLs.
-- **H1 #1002182** — Node & HAProxy — Node takes the *first* `chunked`, the second
-  is invalid → smuggled `/flag` past the deny rule.
+- **H1 #1002188** — Node & HAProxy 1.5.3 — Node accepts two `Transfer-Encoding` headers, takes the *first* (`chunked`) and ignores the second false value (`chunked-false`) → escaped GET `/flag` (HAProxy `path_beg -i /flag` deny) → TE.TE ACL bypass; full haproxy.cfg + app.js repro.
 
 ### Parser-layer (Node llhttp / WEBrick)
+- **H1 #713285** — Periscope (pscp.tv / periscope.tv) — 3-tier detection: (1) **time-delay oracle** — chunked encode with a large hex size → 504 with 30s/60s delay proves smuggling (DoS); (2) "two requests / two responses" low-impact proof (add two CRLFs at end of 2nd GET; use exact CL for POST); (3) **victim-request poisoning** — inject a GET into the victim's request, `content-length` larger than the body, no trailing CRLFs so the poisoned prefix lands next — high-traffic prod (www.pscp.tv) can only be proven by editing a victim's own request (account-description edit at scale). Impact: DoS, CSRF-token bypass + cookie injection → link attacker account with **google/twitter victim account** (see #704489).
+- **H1 #715996** — Twitter — same vuln class re-reported on twitter.com (cf. #713285): detection = valid chunked accepted by backend, then large hex chunk size → response delay; exploit = the TWEET request as the smuggled 2nd request — a successful desync **tweets from the victim's account** (state-changing confirmation).
 - **H1 #1501679** — Node llhttp — multi-line (obs-fold) `TE` (`chunked` + newline, `identity`)
-  — Node reads chunked, proxy reads identity (CVE-2022-32215); #1665156 incomplete fix.
+  — Node reads chunked, proxy reads identity (CVE-2022-32215); **#1665156** incomplete fix (Node 16.16/18.7 still affected).
+- **H1 #1630667** — duplicate re-post of #1501679 (Node/Noble misparse family; cache-poison + credential-theft impact, no new technique).
 - **H1 #1524555** — Node `Transfer-Encoding: chunkedchunked` — substring match
   (CVE-2022-32214).
+- **H1 #1630668** — duplicate re-post of #1524555 (same chunkedchunked substring family).
 - **H1 #1524692** — Node LF-only header delimiters (CVE-2022-32213).
+- **H1 #1630669** — duplicate re-post of #1524692 (LF delimiter family).
 - **H1 #1238099** — Node llhttp chunk-extension `\n` vs ATS — end-of-chunk confusion.
 - **H1 #1238709** — Node `Content-Length : 5` space-before-colon.
 - **H1 #2001873 / #2032842** — CR-only header delimiter `X-Abc:\rxTransfer-Encoding`.
@@ -411,9 +418,9 @@ your own request stream is NOT proof of exploitation. Do not claim impact unless
 - **H1 #965267** — WEBrick `/chunked/io` regex substring `AAAchunkedBBB`.
 
 ### Apache Tomcat / Tomcat-focused
-- **H1 #2299692** — Tomcat ≤10.1.13 / 9.0.80 / 8.5.93 — trailer-section no-colon → lines eaten → 2nd request smuggled.
-- **H1 #2280391** — Tomcat 9 — oversized trailer (8190, IOException) → one request parses as two.
-- **H1 #2327341** — Tomcat client-side de-sync (CVE-2023-46589) — CL misparse leaks request.
+- **H1 #2299692** — Tomcat trailer-section no-colon parse bug (prior to 11.0.0-M11 / 10.1.13 / 9.0.80 / 8.5.93) — a trailer line without a colon (`Content: hello` style) causes Tomcat to skip following lines until the last valid colon-separated key-value pair → the 2nd request's headers get eaten as trailer and only its body is processed as the next request (nginx/other parsers treat lines 12–21 as a 2nd request → multi-implementation desync).
+- **H1 #2280391** — Tomcat 9 — an oversized trailer header (`testtrailer: aaa…` 8179×a, total > header-size limit, IOException) makes Tomcat treat a single request as multiple requests → request smuggling when behind a reverse proxy.
+- **H1 #2327341** — Tomcat **client-side de-sync (CSD)** (CVE-2023-46589) — server fails to correctly process the `Content-Length` of POST requests; attacker forces the victim's *browser* to desync its connection, smuggling sensitive data from server/client connections.
 - **H1 #1594627** — Apache mod_proxy_ajp (CVE-2022-26317) — info disclosure / possible RCE via planted request.
 - **H1 #3484431** — curl `curl_add_custom_headers` lacks CRLF validation → header injection → HRS + SSRF.
 - **H1 #3249936** — curl ignores the CL+TE conflict — toolchain advisory.
