@@ -130,275 +130,240 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 - **Advisory mode** (default): You provide methodology, payloads, and analysis. The user executes commands.
 - **Execution mode**: If the user has a declared scope in openswarm (`findings_init()`), you may compose commands for the user to run.
 
-## Skill Methodology (Inlined)
 
-# HUNT-BRUTE-FORCE — Rate Limiting / Brute Force / Enumeration
+## Skill Methodology (Inlined)
 
 ## Crown Jewel Targets
 
-OTP brute force (6-digit = 1,000,000 combinations) without rate limit = Critical ATO bypass.
+Rate limiting is the control that makes online credential guessing economically infeasible. Absent/permissive/bypassable limits collapse both sides of the choose-one dilemma (many accounts × few guesses, or one account × many guesses). Ranked by (value of a successful credential/code) × (likelihood the endpoint is unthrottled):
 
-**Highest-value chains:**
-- **OTP brute force → MFA bypass → ATO** — no rate limit on /verify-otp, brute 000000-999999
-- **Password reset token brute** — short/predictable tokens without expiry + no rate limit → ATO
-- **Username enumeration → targeted credential stuffing** — different responses for valid/invalid + breach data
-- **Coupon code brute** — no rate limit on discount code validation → 100% discount
-- **ReDoS** — attacker-controlled regex causes exponential CPU spike → DoS
+1. **Primary login endpoints** — `/login`, `/sessions`, `/api/auth/login`, GraphQL `customerAccessTokenCreate`-style mutations (#708013). Success = ATO.
+2. **Password reset initiation** — `POST /users/password`, `/forgot-password`. No limit = email bombing + (if token guessable) ATO (#159497, #170310).
+3. **Password reset token / OTP verification** — `POST /users/password/reset`, `/verify-code`. If the token is 4–8 digits, the endpoint IS the crown jewel: code space 10^6 or 10^4, no secret needed beyond the victim's email (#1075827 is the canonical case).
+4. **2FA / two-step verification code submission** — a missing or racy limit here is a 2FA bypass, often Medium/High (#1747978). No username needed once the session is half-authenticated.
+5. **Email/phone verification during signup or 2FA enrollment** — brute-forcing `confirmationCode` while setting up 2FA locks the victim out of their own account (pre-ATO, #1394984).
+6. **Invite codes & promo/discount codes** — numeric/short alphanumeric; guessing turns into free credits/signup abuse.
+7. **Verification codes for sensitive actions** — password change, email change, API key confirmation, device authorization, gift-card redemption.
+8. **Signup email domains / account-enumeration oracles** — the enumeration primitive that makes credential stuffing effective.
+9. **WebDAV / Basic-auth surfaces** — `/remote.php/webdav`, admin VPN portals, ESXi/Horizon gateways (#1278072). Basic auth has no built-in throttling.
+10. **Admin/backoffice panels** — higher reward per credential; frequently MFA-protected (lowers severity, #1278072) or default creds + no limit (OpenEMR-class, CVE-2023-54347).
 
----
+Also scan the two always-skipped surfaces: **mobile app API mirrors** of the web login/reset flow (same account store, often a parallel unthrottled implementation) and **`/.well-known`/autodiscover/SMTP-IMAP auth** endpoints where a mail protocol exposes the same password hash with no web rate limiting.
+
+## Attack Surface Signals
+
+- Response headers exposing a rate-limit scheme: `Retry-After`, `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `429` — a limit present IS a signal to hunt a bypass; absence after 50+ attempts is the finding itself.
+- Inconsistent enforcement across endpoints: rate-limited on `/login` but not `/api/v2/login`, mobile endpoint, OTP-verify, or "resend code".
+- **Staging vs production drift**: limit on `www`, absent on `staging`/`dev`/`admin` subdomains or the partner API.
+- Rate limiting keyed on **client-supplied identity**: `X-Forwarded-For`, `X-Real-IP`, `X-Originating-IP`, `X-Client-IP`, `CF-Connecting-IP`, `True-Client-IP`, `Forwarded`, `X-Remote-IP` (#210417, CVE-2026-55501). If the CDN/LB doesn't strip these, the attacker controls the bucket key.
+- Login flow with different messages/status for "no such user" vs "wrong password" vs "lockout active" — username-enumeration and lockout-status oracles.
+- Lockout per-IP instead of per-account; throttle counter incremented only on **invalid** passwords (valid bypasses — Shopify #708013).
+- **Race conditions in throttling**: counter checked-then-incremented non-atomically; parallel requests all pass (Nextcloud CVE-2023-32320 / #1918525).
+- Request-identifier normalization gaps: null-byte `%00` resetting the limit key (#170310), trailing-dot/case variations, unicode/IDN aliases.
+- Login identifier multiplicity: account reachable by email AND username, each with its own failure counter (CVE-2025-24806).
+- HTTP/2 / connection-reuse enabled on an auth endpoint while the limit is per connection; GraphQL endpoints where aliases/batching carry N auth attempts in one HTTP request.
+- Basic-auth/WebDAV with no `Retry-After`, no captcha, no lockout, 401 on failure.
+- **Stack signatures implying an easy bypass**: `rack-attack`/`fail2ban`-style thresholds (counters reset by a single success), `express-rate-limit` default in-memory store (per-process, resets on restart, ignores proxies unless trust-proxy correct), `flask-limiter` default keyed on `request.remote_addr`, Spring bucket4j `proxy-mode`. Knowing the middleware tells you which bypass family works.
+- Client bundle/response revealing OTP length/charset, TTL, or "resend" cooldown — needed to compute the brute-force math.
 
 ## Step-by-Step Hunting Methodology
 
-### Phase 1 — Login Rate Limit Test
+### Phase 0 — Enumerate sensitive endpoints
+
+Map all auth-adjacent endpoints (login, reset request, reset verify, 2FA verify, code resend, signup, email/phone verification, invite redeem, WebDAV/Basic-auth). For each, record method, content-type, required params, unauth reachability. Note alternate identifiers for the same account.
+
+### Phase 1 — Measure the baseline limit
+
+For ONE account you control, send login attempts at a gentle documented rate (e.g. 1 req/s for 60) and record the exact response at which a limit appears: status (429/403), header, body, delay, or lockout. Repeat for password-reset sending (count emails), OTP-verify (observe when error changes from "wrong code" to "too many attempts"), signup-code resend. Fingerprint what "normal" vs "limited" looks like before testing bypasses.
+
+### Phase 2 — Test IP / header-spoof bypasses
+
+From a fixed source IP, alternate `X-Forwarded-For`, `X-Real-IP`, `X-Originating-IP`, `X-Client-IP`, `CF-Connecting-IP`, `True-Client-IP`, `Forwarded`, `X-Remote-IP`. If the limit stops triggering, the bucket key is client-controlled. Then test: trailing comma/space in `X-Forwarded-For`, `127.0.0.1`, the LB's own IP, duplicate headers. Confirm the same bypass works on OTP-verify and password-reset endpoints (programs fix login and forget the twins).
+
+### Phase 3 — Test per-account vs per-IP isolation
+
+If per-IP limiting exists but per-account doesn't, demonstrate distributed brute force: spray distinct passwords against one account from rotated sources (what makes per-IP limits moot — #1007689's Tor analysis, #127844's IPv6 subnet rotation of 677 addresses at ~30 guesses/s). If per-account limiting is keyed on an identifier alias (email vs username, case, `%00`), demonstrate limit reset via identifier mutation (#170310).
+
+### Phase 3.5 — Identify the oracle
+
+Characterize what distinguishes success from failure and lockout from live: session cookie presence (#3174778), response length/status, redirect target, JSON error code, or time delta. If a clean oracle exists the finding is ATO-capable; if responses are uniform the finding is "guessable in theory" — rate/word accordingly.
+
+### Phase 4 — Test parallelism & transport bypasses
+
+If a sequential limit exists, send N parallel requests (threads, HTTP/2 multiplexed streams, keep-alive reuse) and check counter atomicity (Nextcloud failed this, CVE-2023-32320). If limit is per-request, test HTTP/2 stream multiplexing and connection reuse. If GraphQL, test alias batching.
+
+### Phase 5 — Test OTP/2FA space + timing
+
+Determine code length/charset from a sample response or JS bundle (6 digits → 10^6). Confirm the endpoint is reachable repeatedly and old codes stay valid until expiry (no per-attempt invalidation). Measure per-attempt latency; a correct code frequently returns a different response length/status (response-length oracle — #1394984's ~373-byte heuristic). Check timing side channels, but don't rely on timing as proof alone.
+
+### Phase 6 — Demonstrate bounded impact
+
+Pick a non-destructive PoC: (a) recover a code you generated for a test account; (b) reach "session cookie issued" with a password you know is correct after crossing the supposed limit; (c) show reset-email count exceeds the advertised limit for your inbox; (d) show valid/invalid responses for accounts you control. Keep request volume conservative and documented. Never run an unthrottled full-space brute force against a third-party account.
+
+### Phase 7 — Validate & write up
+
+Reproduce the bypass 2–3 times from a clean state. Record request/response pairs for a limited request and an identical request that succeeded after the bypass. State precisely: the limit that exists, why it's insufficient/bypassable, the effective guess rate, and probability of success against the secret space. Flag severity honestly; note mitigation (per-account + per-IP + captcha + exponential backoff).
+
+## Payload & Detection Patterns
+
+Header-spoof sets (rotate per request):
+
+```
+X-Forwarded-For: 1.2.3.4
+X-Forwarded-For: 10.0.0.1
+X-Real-IP: 203.0.113.9
+X-Originating-IP: 198.51.100.2
+X-Client-IP: 172.16.0.2
+CF-Connecting-IP: 192.0.2.1
+True-Client-IP: 2001:db8::1
+Forwarded: for=203.0.113.7
+X-Forwarded-For: 127.0.0.1            (trusted-IP bypass)
+X-Forwarded-For: 1.2.3.4, 127.0.0.1   (right-most-trusted parsing quirks)
+```
+
+Identifier mutation to reset per-account limits:
+
+```
+user%00                                (null-byte key reset, #170310)
+USER@X vs user@X                       (case)
+user@x. vs user@x                      (trailing dot)
+user%2Btag@gmail.com                   (plus-addressing — new bucket)
+```
+
+GraphQL alias batching (one HTTP request, N auth attempts):
+
+```graphql
+mutation { a0: login(email:"victim",password:"x0"){customer{...}}
+  a1: login(email:"victim",password:"x1"){customer{...}}
+  ... a49: login(...) }
+```
+
+Minimal measurement harness:
+
 ```bash
-# Test how many failed logins before lockout/captcha
-for i in $(seq 1 20); do
-  RESP=$(curl -s -X POST https://$TARGET/api/login \
-    -H "Content-Type: application/json" \
-    -d "{\"username\": \"test@$TARGET\", \"password\": \"wrong$i\"}" \
-    -o /dev/null -w "%{http_code}")
-  echo "Attempt $i: $RESP"
-  sleep 0.2
+# 1) Baseline: N identical failed logins, record status+timing each.
+for i in $(seq 1 60); do
+  curl -s -o /dev/null -w "%{http_code} %{time_total}\n" \
+    -d "email=victim&password=wrong$i" https://target/login
+done | sort | uniq -c
+
+# 2) Header-spoof rotation from a fixed source IP:
+for ip in 1.2.3.4 5.6.7.8 198.51.100.2 203.0.113.9; do
+  curl -s -o /dev/null -w "%{http_code}\n" \
+    -H "X-Forwarded-For: $ip" -d "email=victim&password=wrong" https://target/login
 done
-# If all 20 return 401 without lockout/429 → missing rate limit
+
+# 3) Parallel-race probe: 10 concurrent workers, 20 attempts each.
+seq 200 | xargs -P 10 -I{} curl -s -o /dev/null -w "%{http_code}\n" \
+  -d "email=victim&password=guess{}" https://target/login | sort | uniq -c
 ```
 
-### Phase 2 — OTP / 2FA Brute Force
-```bash
-# Test OTP endpoint (6-digit codes)
-# PRE-REQUISITE: valid session pending OTP verification
-SESSION_COOKIE="pre-auth-session-after-first-factor"
+Interpretation: a flat status/timing distribution in #1 = "no limit observed — collect as evidence." A change in #2 when the header changes = "bucket key is client-controlled." A burst of 200s in #3 with zero 429s = "counter not atomic." A consistent timing delta in OTP tests is a weak-but-notable oracle — it supports, never substitutes for, a decisive response-signal oracle.
 
-# Test first 100 codes to confirm no lockout (don't go to 999999 — PoC only needs 100)
-for CODE in $(seq -f "%06g" 0 100); do
-  RESP=$(curl -s -X POST https://$TARGET/api/verify-otp \
-    -H "Content-Type: application/json" \
-    -H "Cookie: $SESSION_COOKIE" \
-    -d "{\"otp\": \"$CODE\"}" \
-    -o /dev/null -w "%{http_code}")
-  echo "$CODE: $RESP"
-  [ "$RESP" = "429" ] && { echo "Rate limit triggered at $CODE"; break; }
-done
-# If 100 attempts with no 429/lockout → PoC complete, stop here
-```
+Detection fingerprints: baseline vs limited response diff (status, `Retry-After`, body, `WWW-Authenticate`); session-cookie-on-success vs generic error (#3174778); OTP response-length oracle (#1394984 ~373 bytes); timing delta between invalid-credential and lockout responses; 429 body/header from the specific middleware (`nginx` limit_req, `rack-attack`, `flask-limiter`, Spring bucket4j, fail2ban iptables, WAF block pages) — each implies a different bypass family.
 
-### Phase 3 — Username Enumeration
-```bash
-# Login endpoint: compare response for valid vs invalid username
-VALID_USER="known-user@$TARGET"
-INVALID_USER="definitely-not-real-xyz123@$TARGET"
+## Common Root Causes
 
-RESP_VALID=$(curl -s -X POST https://$TARGET/api/login \
-  -H "Content-Type: application/json" \
-  -d "{\"email\": \"$VALID_USER\", \"password\": \"wrongpassword\"}")
-RESP_INVALID=$(curl -s -X POST https://$TARGET/api/login \
-  -H "Content-Type: application/json" \
-  -d "{\"email\": \"$INVALID_USER\", \"password\": \"wrongpassword\"}")
+1. **Client-controlled rate-limit key** — limiter reads source IP from `X-Forwarded-For`/`X-Real-IP`/`CF-Connecting-IP` without verifying a trusted proxy stripped it (#210417; CVE-2026-55501).
+2. **Per-IP, not per-account, limiting** — distributed sources bypass it entirely; doesn't protect a targeted account from a botnet (#1007689).
+3. **Non-atomic counter check/increment** — race between check and increment allows a parallel burst through (CVE-2023-32320).
+4. **Throttle applied only on failure path** — valid-password attempts skip the counter (Shopify #708013).
+5. **Per-request counting without batching awareness** — GraphQL aliases, JSON arrays, multi-value params carry N attempts under one counted request.
+6. **Lockout scope too narrow** — locking the IP not the account; locking only login while reset/OTP/enumeration stay open; lockout on username but not email (CVE-2025-24806).
+7. **Identifier normalization gaps** — `%00`, case, trailing dot, unicode create distinct keys for the same logical user (#170310).
+8. **Missing limit on non-obvious endpoints** — OTP verify, code resend, signup verification, WebDAV/Basic-auth, admin panels, partner/mobile APIs (#159497, #1394984, #1075827, #1278072).
+9. **No per-attempt invalidation of OTPs** — a code valid for its full TTL across unlimited guesses makes the small code space exhaustible.
+10. **Rate limiter behind a cache/CDN** — cached success responses or shared connection pools let one limiter slot serve unlimited clients.
+11. **Lockout DoS as the flip side** — over-aggressive per-account lockout without OOB unlock turns an attacker into a DoS on victims (#127844).
+12. **Limit reset on "success"** — middleware that clears the counter after any successful auth lets an attacker self-heal mid-run (#708013).
 
-echo "Valid user: $RESP_VALID"
-echo "Invalid user: $RESP_INVALID"
-# Different messages → username enumeration
+## Bypass Techniques
 
-# Password reset endpoint enumeration
-curl -s -X POST https://$TARGET/forgot-password \
-  -d "email=$VALID_USER" | grep -i "sent\|exist\|not found\|registered"
-curl -s -X POST https://$TARGET/forgot-password \
-  -d "email=$INVALID_USER" | grep -i "sent\|exist\|not found\|registered"
+- **Family 1 — Trusted-header spoofing.** Rotate `X-Forwarded-For`, `X-Real-IP`, `X-Originating-IP`, `CF-Connecting-IP`, `True-Client-IP`, `Forwarded`, `X-Client-IP`; inject the LB's own address (`127.0.0.1`); duplicate headers; append spoofed values to a legit chain. Live proof: #210417, CVE-2026-55501.
+- **Family 2 — Distributed source.** Proxy pools, Tor (#1007689), cloud EIPs, one host with a whole IPv6 /64 (#127844). Defeats correct per-IP limits and per-account lockout when spraying one password per account.
+- **Family 3 — Parallelism / race.** Concurrent requests against non-atomic throttling (CVE-2023-32320); HTTP/2 multiplexed streams and connection reuse.
+- **Family 4 — Batching (GraphQL).** Aliased/operation-batched mutations amortize one HTTP request across many attempts.
+- **Family 5 — Identifier/state mutation.** `%00`, case, trailing dot, plus-addressing, IDN/punycode to mint fresh buckets (#170310); alternate identifier (email vs username) to double the budget (CVE-2025-24806).
+- **Family 6 — Cross-endpoint pivot.** Reset lockout via a different flow (password-reset email clears counter, mobile API, OTP-verify sharing the session but not the limiter). Programs patch one endpoint and leave its twin open.
+- **Family 7 — Conditional-password timing.** If lockout state is set only after a failed-count check, ordering the correct guess before the increment defeats it (Shopify #708013 archetype).
+- **Family 8 — CAPTCHA non-enforcement.** CAPTCHA only after N failures becomes irrelevant if the counter is spoofable (#210417) or the token is reusable; test captcha-free mirrors (mobile API, JSON endpoint).
+- **Family 9 — OTP math.** 6-digit codes: 10^6 space; at 100 req/s ~2.8 h worst case, ~1.4 h average; with 10 workers and no per-attempt invalidation, near-certain. 4-digit (10^4) is seconds-to-minutes. Report the arithmetic, not the full run.
+- **Family 10 — CAPTCHA/anti-bot state exhaustion.** One reusable challenge token funds unlimited submissions; solve-and-replay a token the server doesn't one-time; route around the captcha gate via a JSON/mobile mirror.
+- **Family 11 — Lockout-reset via parallel auth flows.** Trigger a successful auth on an alternate path (OAuth, SSO, token refresh, magic-link consume) to clear the counter; conversely, abuse per-account lockout as a DoS on a victim (separate low-severity note when no OOB unlock exists — #127844).
 
-# Registration endpoint
-curl -s -X POST https://$TARGET/api/register \
-  -d "email=$VALID_USER" | grep -i "exist\|taken\|already"
-```
+## Gate 0 Validation
 
-### Phase 4 — IP Rotation Bypass
-```bash
-# Rate limits are often per-IP — test header-based bypass
-for i in $(seq 1 30); do
-  RAND_IP="$(shuf -i 1-254 -n1).$(shuf -i 1-254 -n1).$(shuf -i 1-254 -n1).1"
-  RESP=$(curl -s -X POST https://$TARGET/api/login \
-    -H "X-Forwarded-For: $RAND_IP" \
-    -H "X-Real-IP: $RAND_IP" \
-    -H "Content-Type: application/json" \
-    -d "{\"email\": \"test@$TARGET\", \"password\": \"wrong$i\"}" \
-    -o /dev/null -w "%{http_code}")
-  echo "Attempt $i (IP: $RAND_IP): $RESP"
-done
-```
+**Prove the limit is genuinely absent or bypassable** — not merely "we didn't trip it." Three reproducible observations from a clean state: (1) N identical failed attempts produce no 429/`Retry-After`/lockout/captcha (pick N = 10× the program's advertised threshold, 50–200, documented); or (2) the limit fires only under the attacker-chosen key and changing it (header/IP/identifier) clears it deterministically; or (3) the success path demonstrably evades the counter (valid password passes at attempt N+1 after "limit exceeded", #708013).
 
-### Phase 5 — Password Reset Token Entropy
-```bash
-# Collect 5 reset tokens for the same account and analyze
-# (Use your own test account only)
-for i in $(seq 1 5); do
-  curl -s -X POST https://$TARGET/forgot-password \
-    -d "email=your-test@email.com"
-  # Check email, record token
-  sleep 2
-done
-# Look for: sequential patterns, short length (<32 chars), predictable format
-```
+**Prove brute force is practically feasible against the secret space** — the probability argument must be explicit: code space size, per-attempt rate achieved while staying under detection, code TTL and per-attempt invalidation, time-to-exhaust. Show the response oracle that makes guessing detectable (session cookie, #3174778; length heuristic, #1394984). Worked example: *"6-digit OTP, valid 5 min, distinct success length, no per-attempt invalidation. Measured 100 req/s with no 429 → expected time ≈ 10^6/(2×100) ≈ 83 minutes. Demonstrated recovery of a code I generated for a test account in 14 requests."* A bounded 10–100-request recovery beats an abstract million-run claim.
 
-### Phase 6a — Application-Level DoS Patterns
+**Distinguish controlled testing from DoS.** Do not exhaust account lockouts on real users, do not saturate reset-mail queues for third-party inboxes, do not run full-space OTP scans against a live target. Include the exact request count in the write-up.
 
-**Cookie Bomb:** Check if the server reflects input into cookies without size limits.
-```
-https://target.com/index.php?param1=xxxxxxxxxxxxxx
-```
-If a cookie is set with the long value, the server may be vulnerable to cookie-based DoS.
+**Reproducibility.** Re-run the sequence ≥2 times and confirm identical outcomes. Collect: baseline response, limited response, bypassed response, and the mutation that flipped the outcome.
 
-**Long String DoS:** Profile fields (username, address, profile picture name) accepted without length limits can cause search crashes or 500 errors when looked up by other users.
+**Conservative request counts.** Prefer 10s–100s of requests over 10,000s. If a large count is unavoidable, spread it, cap total volume, and note it.
 
-**Pixel/Frame Flood (Image DoS):** Upload images with extremely large dimensions or GIFs with excessive frames. Also check image-resize params:
-```
-https://target.com/img/vulnerable.jpg?width=99999999999&height=99999999999
-```
+## Real Impact Examples
 
-**Accept-Encoding Manipulation:**
-```
-Accept-Encoding: gzip, gzip, deflate, br, br
-```
-Duplicate encoding values can trigger excessive resource consumption.
+1. **HackerOne platform IPv6 brute force (#127844).** Per-IP login limit (4 s between attempts from one IP) defeated by binding 677 IPv6 addresses from one VPS and rotating sources; recovered a real password from a 10,001-entry wordlist at ~30 guesses/s. Textbook proof that per-IP limits are obsolete against IPv6 subnet allocation.
+2. **HackerOne credential-stuffing incident (#1007689).** ~63,000 credentials tested over ~18 hours across Tor-exit-rotated IPs, one password per account; evaded both per-account lockout and per-IP alerts; a handful of accounts saw valid authentications. The platform documented why per-IP/per-account limits fail against distributed stuffing.
+3. **TikTok careers verification-code brute force (#1075827).** No rate limit on the password-reset verification code allowed brute-forcing the code needed to reset a candidate's password. Rated High (CVSS 8.2) — the canonical OTP-brute-force ATO path.
+4. **Shopify Storefront API throttle bypass (#708013).** `customerAccessTokenCreate` throttle counter only incremented on *invalid* passwords, so the correct password still logged in after "Login attempt limit exceeded". The check-on-failure-only defect.
+5. **Rockstar Games CAPTCHA bypass via X-Forwarded-For (#210417).** CAPTCHA only enforced after repeated failures sidestepped by injecting a random `X-Forwarded-For` per request → unlimited sign-in attempts.
+6. **HackerOne `/users/password` null-byte rate-limit bypass (#170310).** Appending `%00` to the email in the password-reset POST reset the rate-limit bucket → unlimited reset-email sending; flagged as a possible site-wide limit bypass.
+7. **Mars no-rate-limit password attempts (#3174778).** Login allowed 100+ consecutive guesses with no lockout/CAPTCHA, success distinguishable via session-cookie presence — an ATO-capable credential-validation primitive.
+8. **Evernote 6-digit email-confirmation brute force (#1394984).** During 2FA setup the email `confirmationCode` (6 digits) was brute-forced over unlimited attempts; success identified by a ~373-byte response-length oracle, enabling pre-ATO lockout of the victim.
 
-**CPDoS (Cache Poisoned DoS):** Exploit differences between cache-server and origin-server parsing.
-- **HHO (HTTP Header Oversize):** Send a header too large for the origin but within cache limits → origin returns 400, cache serves the error to all users.
-```
-GET /index.html HTTP/1.1
-Host: victim.com
-X-Oversized-Header-1: <very large value>
-```
-- **HMC (HTTP Meta Character):** Inject meta characters (CR/LF/bell) into request headers that the cache accepts but the origin rejects → 400 cached.
-```
-GET /index.html HTTP /1.1
-Host: victim.com
-X-Meta-Malicious-Header: \r\n
-```
-- **HMO (HTTP Method Override):** Use X-HTTP-Method-Override to send a method the cache allows but the origin rejects → 404 cached.
-```
-GET /index.php HTTP/1.1
-Host: victim.com
-X-HTTP-Method-Override: POST
-```
-- **X-Forwarded-Port / X-Forwarded-Host:** Inject non-standard port/host values that the cache processes but the origin rejects → cached error page.
+## Disclosed Report Citations
 
-**Email Bounce DoS:** If the app has invite functionality, send invites to invalid email addresses to trigger hard bounces. Exceed the email provider's hard bounce limit (HubSpot: 5%, AWS SES: 2-5%) → email provider blocks the entire domain, all outbound emails fail.
+- **#1278072** — Brute Force against VMware Horizon (Rockstar Games); resolved, Low, 53 upvotes.
+- **#3174778** — No Rate Limiting on Password Attempts After Insecure Registration Flow cause ATO (Mars); resolved, Medium, 28 upvotes.
+- **#1918525** — Brute force protection allows to send more requests than intended (Nextcloud); resolved, Medium, 34 upvotes; maps to CVE-2023-32320.
+- **#3030158** — Improper Restriction of Authentication Attempts in cURL (curl); closed not-applicable (rate limiting is server-side; curl is a client library).
+- **#210417** — Bypass CAPTCHA protection (Rockstar Games); resolved, Medium, 50 upvotes (X-Forwarded-For resets failure tracker).
+- **#159497** — Missing Rate limiting for sensitive actions (forgot password) + reCaptcha error (bitaccess); resolved.
+- **#1007689** — Credential Stuffing Attack (HackerOne); resolved, 195 upvotes (first-party incident write-up).
+- **#127844** — Web Authentication Endpoint Credentials Brute-Force Vulnerability (HackerOne); resolved, 161 upvotes (IPv6 rotation bypass; full disclosure).
+- **#170310** — Bypass rate limiting on /users/password (HackerOne); resolved, 75 upvotes (null-byte `%00` bucket reset).
+- **#1075827** — Lack of rate limitation on careers site allows attacker to brute force the verification code (TikTok); resolved, High (CVSS 8.2), 104 upvotes.
+- **#708013** — StoreFront API allows for a brute force attack on customer login by not timing out ALL attempts (Shopify); resolved, Medium, 37 upvotes.
+- **#819930** — Ability to bruteforce mopub account's password due to lack of rate limitation protection using IP rotation (X/xAI); resolved, Low, 55 upvotes.
+- **#1747978** — bypass two-factor authentication in Android apps and web (TikTok); resolved, Medium, 55 upvotes (two-step verification timeout race under rapid incorrect attempts).
+- **#1394984** — Email Verification Bypass by bruteforcing when setting up 2FA (Evernote); resolved, Low, 22 upvotes.
 
-**Permanent Account Lockout:** Repeated failed login attempts can permanently lock a victim's account. Test with:
-```bash
-for i in $(seq 1 20); do
-  curl -s -X POST https://$TARGET/api/login \
-    -d "email=victim@target.com&password=wrong$i"
-done
-```
-If the account gets permanently blocked (not temporary), it's a P2. Ensure no CAPTCHA on login and that old sessions expire after blocking.
+Verified CVEs (all confirmed against NVD; all tag CWE-307 except where noted):
 
-### Phase 6b — Weak Password Policy
+- **CVE-2023-32320** — Nextcloud Server: parallel-request race defeats brute-force protection; advisory references H1 #1918525; HIGH (NVD 7.5 / GHSA 8.7).
+- **CVE-2025-24806** — Authelia: sign-in via username OR email treated as separate events, effectively doubling the lockout limit.
+- **CVE-2025-60424** — Nagios Fusion: no rate limit on the OTP verification component → authentication bypass via brute force; HIGH 7.6.
+- **CVE-2023-54347** — OpenEMR 7.0.1: login brute force bypassing rate limiting via repeated POSTs with `authUser`/`clearPass`; HIGH 7.5.
+- **CVE-2026-55501** — 9Router <0.4.80: dashboard login limiter keys on attacker-controlled `X-Forwarded-For`; HIGH 7.3.
 
-Check password policies on registration, password reset, and password change:
-- Can you use a password same as email address?
-- Can you use the username as password?
-- Can you use weak passwords (123456, 111111, abcabc, qwerty123)?
-- Is there a maximum password length (causes long password DoS)?
-- Password reset and change pages often have weaker policies than registration.
+Excluded as unverifiable/misleading: **CVE-2026-8732** (surfaced as "Mitto brute-force bypass" but NVD record is a WP Maps Pro privilege escalation, CWE-306 — excluded). All six "unverified candidates" from the brief resolved to confirmed reports (#1007689, #127844, #170310, #1075827, #708013, #819930).
 
-### Phase 6c — Default Credentials
+## Validation Subagent
 
-Test common default credentials on admin panels, dashboards, and service interfaces:
-```bash
-# Common defaults to test
-admin:admin
-admin:password
-admin:123456
-admin:admin123
-root:root
-root:admin
-root:toor
-administrator:administrator
-administrator:password
-user:user
-guest:guest
-test:test
-demo:demo
+Before logging a finding, spawn a dedicated subagent to independently confirm exploitability:
 
-# Automation
-hydra -L users.txt -P defaults.txt $TARGET http-post-form "/login:user=^USER^&pass=^PASS^:Invalid"
-```
-
-Common services with known defaults:
-- Jenkins: admin/admin (or X-Jenkins header version lookup)
-- Grafana: admin/admin
-- Confluence/Jira: admin/admin
-- MongoDB: no auth by default
-- Redis: no auth by default
-- Elasticsearch: no auth by default
-- Kubernetes dashboard: token or kubeconfig
-- AWS/Azure/GCP metadata: no auth on instance metadata endpoints
-
-### Phase 6 — ReDoS Detection
-```bash
-# Test search / validation endpoints with catastrophic regex input
-for LEN in 10 20 30 40 50; do
-  INPUT=$(python3 -c "print('a'*$LEN + '!')")
-  TIME=$(curl -s -o /dev/null -w "%{time_total}" \
-    "https://$TARGET/search?q=$INPUT")
-  echo "Length $LEN: ${TIME}s"
-done
-# If time grows exponentially → ReDoS confirmed
-# Exponential: 10→0.1s, 20→0.3s, 30→1.2s, 40→5.8s
-```
+1. **All cited H1 IDs fetched and matched** to title, program, weakness, and disposition before inclusion; all CVEs confirmed against NVD with matching descriptions.
+2. **Limit-absence/bypass proven** via one of the three Gate 0 observations (N attempts no limit; limit clears on key change; success path evades counter), reproduced from a clean state.
+3. **Feasibility arithmetic explicit**: code space, measured per-attempt rate, TTL/invalidation behavior, expected time-to-hit; response oracle shown (session cookie, length heuristic, status diff).
+4. **Bounded-impact PoC used** — recovered a code you generated, crossed the limit with a known-correct password, or enumerated accounts you control. No unthrottled full-space brute force against third parties; exact request count recorded.
+5. **Bypass family identified and tested**: header spoofing, distributed source/IPv6 rotation, parallelism/race, GraphQL batching, identifier mutation, cross-endpoint pivot, conditional-timing, CAPTCHA non-enforcement, OTP math.
+6. **Reproducibility**: identical divergent outcomes ≥2 times; limited vs bypassed request/response pairs captured.
+7. **Classification honest**: `exploited` only with reproducible demonstrated impact; `potential` if limit bypassed but impact blocked; `false_positive` if the "limit" is a security feature that withstood all bypass attempts.
+8. **Severity calibrated to demonstrated impact**: OTP/2FA brute → High/Critical; login brute + enumeration + stuffing → High; pure missing login limit → Low/Medium; enumeration alone → Low/Medium.
 
 ---
 
-## Automation
-```bash
-# ffuf for OTP brute
-ffuf -u https://$TARGET/api/verify-otp \
-  -X POST \
-  -H "Content-Type: application/json" \
-  -H "Cookie: session=SESSION" \
-  -d '{"otp": "FUZZ"}' \
-  -w <(seq -f "%06g" 0 100) \
-  -mc 200
+## Related Skills & Chains
 
-# hydra for login
-hydra -l admin@target.com -P ~/wordlists/top-1000.txt $TARGET \
-  http-post-form "/api/login:email=^USER^&password=^PASS^:Invalid"
-
-```
-
----
-
-## Chain Table
-
-| Finding | Chain to | Impact |
-|---------|----------|--------|
-| No rate limit on OTP | MFA bypass → ATO | Critical |
-| No rate limit on login + enum | Credential stuffing with breach data | High |
-| IP bypass via X-Forwarded-For | Any brute force bypasses rate limit entirely | High |
-| Password reset no expiry + brute | Token brute in time window | High |
-| ReDoS on search | DoS targeting search servers | Medium |
-
----
-
-## Validation
-
-- ✅ OTP brute: 100 attempts submitted without lockout, response differs at valid code
-- ✅ Enumeration: clearly different response for valid vs invalid accounts
-- ✅ Rate limit bypass: X-Forwarded-For header rotation bypasses IP-based rate limit
-
-**Severity:**
-- No rate limit on OTP/MFA: High/Critical
-- No rate limit on login + no lockout: Medium
-- Username enumeration alone: Low-Medium
-- ReDoS with meaningful server lag: Medium
-- CVSS 3.1: High (7.4 AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:L) — OTP/MFA rate limit bypass
-- CVSS 3.1: Medium (5.3 AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N) — username enumeration
-- CVSS 3.1: Medium (5.3 AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L) — ReDoS
-
-## Auth Helper
-
-For brute-force testing on login forms, use:
-`openswarm-browser auth <url> --field username --field password --cookies save <file>`
-This automates form-based login to establish a valid session before starting brute-force or rate-limit testing.
+- **`hunt-ato`** — Brute force is a direct ATO path: no rate limit on login/reset/OTP → credential recovery → account takeover. Feeds the hunt-ato taxonomy.
+- **`hunt-mfa-bypass`** — OTP/2FA code brute force is an MFA-bypass pattern; rate-limit absence on the verify step is the enabler. Chain: brute 2FA code → session takeover.
+- **`hunt-captcha-bypass`** — CAPTCHA that gates a rate limit becomes irrelevant if the counter is spoofable (#210417) or the token reusable; the two classes pair tightly.
+- **`hunt-forgot-password`** — Reset-token brute force and unlimited reset-email sending (#170310, #159497) are recovery-flow rate-limit gaps; chain to ATO.
+- **`hunt-brute-force` vs `hunt-otp-flooding`** — OTP flooding is the send-side (email/SMS bomb); this skill is the verify-side (code guessing). Check both.
+- **`triage-validation`** — Apply the Feasibility Gate: absence of a limit without a demonstrated exhaustible secret space or a response oracle is Informational/Low. Require the probability argument + bounded PoC before reporting High.
 
 ---
 
