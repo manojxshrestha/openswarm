@@ -198,14 +198,14 @@ Only `git add skills/<name>/SKILL.md` — **never** `skillupdateplan.md` / `late
 | 24 | **XXE** | 55 | `hunt-xxe` | 685 | ✅ **DONE** — 23/23 public bodies read manually + distilled into the skill: new containers (JPEG-XMP, WAV/RIFF, XLSX sheet, C-CDA), surfaces (PeopleSoft PSIGW, PKI cert-enroll, crawler sitemap, URL-fetch proxy, Hive SQL fn, SAML base64), payloads (FTP OOB exfil, combine.dtd, error-based type-conversion, comment-encased declaration, Axis WSDD RCE), 27 H1 #ID-only citations (was 6 with URLs). Zero-width/URL/bounty scans clean. Commit `cbd1e49`. |
 | 25 | **CLICKJACKING** | 135 | `hunt-clickjacking` | 840 | ✅ **DONE** — 96/96 corpus cited (100%), upgraded to SQLi-grade 183→798 ln (commits `d9a5e6f`, `b46a317`). (Row was stale at `⬜` — corrected.) |
 | 26 | **DOS** | 323 | `hunt-redos` (133) + `hunt-misc` (476) | | ✅ **DONE** — hunt-misc DoS integration (commit `7013b29`): 227/227 cited + full methodology. (Row was stale at `⬜` — corrected.) |
-| 27 | **MOBILE** | 183 | `apk-redteam-pipeline` + mobile hunt agents | | ⬜ (optional) |
+| 27 | **MOBILE** | 183 | `apk-redteam-pipeline` + `ios-redteam-pipeline` | 506→682, 343→480 | ✅ **DONE** — 94/94 readable bodies distilled (4 parallel distillers → `/tmp/mobile_notes_b0..b3.txt`), integrated via targeted MANUAL edits into both platform pipeline skills. Coverage: **94 cited-by-ID + 89 excluded (42 public-no-body + 47 HTTP-404) = 183, 0 gaps, 0 fabricated** (cross-check vs `/home/pwn/h1reports/mobile/read/*.txt`). APK skill +71 citations (69 numbered under 13 `###` themes: SSL/pinning, hardcoded secrets/cloud misconfig, insecure storage, session/token revocation, passcode/PIN bypass, exported components/broadcasts/privilege redelegation, file theft/path traversal/SSRF-via-upload, WebView XSS/UXSS, deep-link/intent-extra validation, 2FA/OTP brute-force/SMS flooding, auth bypass/authorization enforcement, data exposure/PII, DoS, E2EE, dependency confusion, address-bar spoofing). iOS skill +23 citations (23 numbered under 11 themes: SSL/pinning, iOS data protection, session/OAuth logout, passcode/FaceID bypass, auth bypass/missing step-up, address-bar/IDN spoofing, deep-link/URL-scheme, OAuth id_token verification, WebView XSS, DoS, safe-browsing bypass). Coverage split: 71 Android/mobile-web → apk skill, 23 iOS → ios skill. Per-report fidelity spot-checked against bodies (OTP response tampering #2762462, PIN brute-force #2245437, userinfo URI #176159). Fences even (APK 44, iOS 28), zero-width 0, 0 hackerone URLs, 0 bounty amounts, citation numbering sequential 1–n, YAML safe. Commit `<pending>`. |
 
-**Current status (2026-08-09): 27 updated / 1 remaining.**
+**Current status (2026-08-09): 28 updated / 0 remaining.**
 Updated ✅: SQLI, XSS (polish pending: strip citation URLs), SSRF, RCE, CSRF, IDOR,
 AUTHORIZATION, AUTH, FILEREADING, INFODISCLOSURE, API, RACECONDITION, BUSINESSLOGIC, UPLOAD,
 ACCOUNTTAKEOVER, OAUTH, OPENID (via hunt-oauth), GRAPHQL, OPENREDIRECT, SUBDOMAINTAKEOVER,
 WEBCACHE, REQUESTSMUGGLING, SSTI, XXE, CLICKJACKING, DOS (hunt-misc + hunt-redos), MFA.
-Remaining ⬜: MOBILE (optional).
+Remaining ⬜: none — all 28 rows complete.
 Every other remaining category needs `fetch` + `extract` (fetch-this-bug-category script)
 before distillation.
 

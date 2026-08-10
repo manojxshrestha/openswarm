@@ -497,6 +497,113 @@ download-apk() {
 
 ---
 
+## Disclosed Report Citations (HackerOne mobile corpus)
+
+Real, verified bug-bounty / coordinated-disclosure cases that extend this Android pipeline. `H1 #ID` only — the distilled technique is what matters.
+
+### SSL / cert validation & pinning
+1. **Mass multi-app scan — missing CA/hostname validation** (H1 #2293) — ~75 apps (Capital One Spark Pay, Authy, Uber, Outlook.com, Kindle, US Bank, ADP) fail to validate CA trust, hostname, or both, enabling MiTM data theft (CC/password disclosure); root cause = no/incorrect X509 chain+hostname validation in the HTTP stack
+2. **Coinbase Android — no SSL verify + unsigned API + public consumer secret** (H1 #5786) — MITM can sniff/modify/replay bitcoin buy/sell/send requests; fix = SSL pinning/validation, sign OAuth requests with nonces, rotate+protect consumer secret, ProGuard
+
+### Hardcoded secrets / OAuth exposure / cloud misconfig
+3. **Coinbase BitCoin Wallet — OAuth code in logcat + hardcoded client secret** (H1 #5314) — response code readable via `adb logcat -s Coinbase`; combined with embedded secret derives access_token
+4. **Reverb — Cloudinary key:secret URL in source** (H1 #351555) — `cloudinary://key:secret@reverb` in CloudinaryFacade.java → upload/replace/delete all account files; ship only cloud_name, never api secret/key
+5. **Anonymous Android app — API keys/tokens in decompiled APK** (H1 #753868) — keys validated with streaak/keyhacks usable to send malicious traffic on the app's behalf
+6. **Zego Cover — public Firebase DB (read/write)** (H1 #1065134) — DB URL in strings.xml points to public RTDB; `/.json` readable and writable via HTTP PUT; rules not set private
+7. **GlassWire — Facebook App Secret in binary → client_credentials** (H1 #1641475) — App ID+Secret hardcoded; mint client_credentials token to modify FB App settings; never ship app secrets in client binaries
+
+### Insecure data storage
+8. **Vine Android — clear-text creds in webview.db** (H1 #44727) — `/data/data/.../webview.db` stores usernames/passwords with JS+file access enabled
+9. **Nextcloud Android — world-readable shared media** (H1 #462441) — downloaded media in shared `/sdcard/Android/media/` readable/modifiable/deletable by any app; tampered content auto-re-uploads on open; encrypt-at-rest, decrypt to tmp only
+10. **Secret — cleartext analytics traffic** (H1 #12977) — Bugsnag/Flurry metrics over plain HTTP carry device id, user id, apiKey, jailbreak status
+
+### Session / token revocation / OAuth logout
+11. **Shopify Android — password change doesn't close mobile session** (H1 #55530) — "Also log out of your store on Shopify Mobile/POS" doesn't revoke the Android session
+12. **Nextcloud — session revocation doesn't kill sync clients** (H1 #165353) — killing a session in Personal→Sessions leaves desktop+Android sync alive; revoke all client tokens
+13. **Reddit Android — revoked OAuth access returns after ~20h** (H1 #1632186) — revoking on account-activity blocks immediately but stale refresh/access token works again later; server revoke must invalidate tokens permanently
+
+### Passcode / PIN / auth bypass
+14. **Whisper Android — exported activities bypass 4-digit PIN** (H1 #50884) — WNotificationsActivity/WInboxActivity exported so any app invokes them directly; set exported=false / enforce PIN in protected activities
+15. **Nextcloud Android — exported launcher activity skips passcode gate** (H1 #631206) — Drozer `run app.activity.start` on exported FileDisplayActivity opens main UI; passcode enforced only at entry activity
+16. **Shopify Android — deeplink skips fingerprint re-auth** (H1 #637194) — triggering DeepLinkActivity opens admin pages without re-auth; gate deeplink navigation behind the same biometric check
+17. **Nextcloud Talk Android — notification tap bypasses passcode** (H1 #1784645) — tapping a message notification opens the app past the configured passcode lock; route notifications through the passcode gate
+18. **Anonymous sign-up flow — email-verification bypass** (H1 #57764) — pressing Back on the email-confirmation screen then logging in succeeds with an unverified email → spoofed-account creation; enforce verified email server-side
+19. **Twitter — unverified mobile number usable for reset** (H1 #33432) — random unverified number added during account flow becomes usable for password-reset verification; bind number only after successful OTP verify
+
+### Exported components / broadcast receivers / privilege redelegation
+20. **Twitter Android — fragment injection in exported PreferenceActivity** (H1 #43988) — `:android:show_fragment` extra loads arbitrary internal fragment (crash/state); un-export or validate fragment class
+21. **Shopify Android — unprotected implicit broadcast leaks access_token + admin_cookie** (H1 #56002) — any app registers for `com.shopify.service.requestComplete` and harvests creds; signature-level permission or LocalBroadcastManager
+22. **Odnoklassniki — exported components + privilege redelegation** (H1 #97295) — exported StartVideoUploadActivity (forced uploads), exported NotifyReceiver (forged notifications/impersonation), VideochatController mediating INTERNET permission → arbitrary HTTP request to attacker server via "server" extra
+23. **Nextcloud Android — sticky broadcasts leak account/file info** (H1 #167481) — malware receiver with high intent-filter priority intercepts FileUploader/SyncFolderHandler sticky broadcasts; use LocalBroadcastManager, stop stickies
+24. **Twitter Android — unprotected GPS location broadcast** (H1 #185862) — any no-permission app listens to com.twitter.library.geo.LOCATION_CHANGED and tracks the user; add signature permission / protected broadcast
+25. **Nextcloud Android — exported provider leaks share tokens + bcrypt hashes** (H1 #242727) — FileContentProvider exposes share tokens and share-password bcrypt hashes to any app/adb; exported=false and stop storing hashes in provider
+26. **Quora Android — exported 3rd-party UploadService exfiltrates webview Cookies → ATO** (H1 #258460) — net.gotev.uploadservice.UploadService lets any app send /data/data/.../Cookies + shared_prefs to attacker server; reachable even via Instant Apps; restrict export / fix lib usage
+27. **Nextcloud Android — SQL injection in exported content provider** (H1 #291764) — Drozer: injection in projection and selection of content://org.nextcloud reveals 12 tables incl. filelist, ocshares, capabilities; parameterize/validate provider queries, restrict export
+28. **buseta Android — registerReceiver without broadcastPermission** (H1 #1596459) — no permission checked on the broadcaster; any malicious app communicates with the receiver (call start, audio/bluetooth interference); pass broadcastPermission when registering
+29. **ownCloud Android — exported SEND_MULTIPLE activity steals files** (H1 #1454002) — exported ReceiveExternalFilesActivity with SEND_MULTIPLE accepts file:///data/data/ URIs via FLAG_GRANT_READ_URI_PERMISSION → upload/steal DB, cache, history; copy the SEND filter's /data/data/ protection to SEND_MULTIPLE
+
+### File theft / path traversal / private-dir access / SSRF-via-upload
+30. **ownCloud Android — path-alias bypass reads any app file** (H1 #377107) — exported ReceiveExternalFilesActivity reads via `/data/user/0/com.owncloud.android/`, bypassing the `/data/data/` check; verify the real app-data alias too
+31. **Nextcloud Android — malicious picker leaks shared_prefs** (H1 #1142918) — GET_CONTENT app returns `file:///data/data/.../shared_prefs/*.xml`; app trusts and reads it during "upload content from other apps" → pushToken/account leak; restrict file:// URI results to own data
+32. **Mattermost Android — ShareActivity display-name path traversal → native lib overwrite → ACE** (H1 #1115864) — exported ShareActivity writes shared file to cacheDir using untrusted `_display_name` (`../../lib-main/libyoga.so`); RealPathUtil trusts DISPLAY_NAME with no traversal validation
+33. **Evernote Android — attachment-filename traversal → native lib overwrite → RCE** (H1 #1377748) — content-disposition filename `../../../lib-1/libjnigraphics.so` overwrites native lib on download → 2-click RCE via shared-note deeplink + click; sanitize _display_name and content-disposition filenames
+34. **Nextcloud Android — /data/user/0/ bypass of /data/data/ check** (H1 #1408692) — uploader blocks /data/data/ but /data/user/0/... bypass leaks private files (shared_prefs XML) into a publicly shared folder; block package-name paths outside temp/cache, validate URI source
+35. **Anonymous app — uploaded HTML → SSRF / local-file disclosure** (H1 #746541) — upload a common file, change content/extension to .html; `<iframe src="file://...">` and `<svg onload=document.write(location)>` read local files / reveal app path; serve uploads with sanitization, block file:// in HTML
+
+### WebView XSS / mobile-web XSS
+36. **Fabric/Crashlytics Android — stored XSS via app name** (H1 #41856) — app name payload rendered as HTML on invite/release screen; encode output
+37. **Vimeo mobile — stored XSS in +Follow button** (H1 #88088) — unescaped channel/user name in button attribute; `" ontouchstart="alert(...)` and `"><script src=...>` execute on mobile
+38. **Imgur mobile — reflected XSS via username path** (H1 #106982, H1 #107036) — `/user/"%3E%3Cimg...` and `/user/<payload>/message` unsanitized username in URL rendering
+39. **Veris Frontdesk — stored XSS via app→portal visitor log** (H1 #121275) — app-submitted fields rendered unsanitized at the web portal visitor-log page; sanitize server-side
+40. **Zomato mobile web — reflected XSS in category param** (H1 #230119) — `category` reflected unsanitized into script context on /photos; `--></script><svg/onload=...` executes; context-aware encoding
+41. **Twitter Android — WebView UXSS (CVE-2020-6506)** (H1 #906433) — Video Website Cards render untrusted URL in WebView with multiwindow disabled; cross-origin iframe runs JS in top document via window.open(javascript:)+tap; enable multiwindow or strict origin allowlist/sandboxed iframes
+42. **Simplenote Android — HTML forms injection in markdown preview** (H1 #297547) — markdown preview renders raw HTML <form> login boxes submitting creds to attacker server; sanitize/whitelist markup, strip form/input
+
+### Deep-link / URL-scheme / intent-extra validation
+43. **Periscope Android — pscp:// deep-link CSRF follow** (H1 #583987) — `pscp://user/<id>/follow` (pscp/pscpd schemes) directly follows any user from a browser link with no CSRF token; web had CSRF, app path didn't
+44. **Twitter Android — email-verify deeplink flips privacy setting** (H1 #472013) — verifying a new email on-device unsets "Protect your Tweets"; preserve privacy flag through the deeplink flow
+45. **Twitter Android — settings write-back resets protected-tweets flag** (H1 #519059) — changing DM settings overrides externally-set "Protect your Tweets"; write-back resets flag to default
+46. **Shopify Android — unvalidated intent-extra scheme → webview JS-bridge takeover** (H1 #1737358) — NavigationActivity loads any URL passed as an intent extra without scheme validation → arbitrary HTML+JS in the SmartWebview/EASDK JS interface (Java via JS bridge); validate/allowlist scheme+host, gate the bridge
+
+### 2FA/OTP brute-force / lockout / SMS flooding
+47. **Grab Android — 4-digit SMS code brute-force** (H1 #202425) — profileActivationCode endpoint distinguishes 400/204, no attempt limit or expiry → full 0000-9999 brute force; rate limit + expire code
+48. **Grab Android — OTP resend amplification** (H1 #205000) — activation allows 3 attempts before expiry but /activationsms has no rate limit → resend and retry 3 codes every 30s (~8640/day) for ATO with just a phone number; rate-limit resends / lock after N total attempts
+49. **Uber referrals — SMS flooding / missing rate limiting** (H1 #141339) — fuzz POST /driver_invitations with a victim number → ~60 SMS/day after a weak ~20/day throttle; meaningful per-number rate limiting
+50. **Instacart — mobile oauth/token no lockout** (H1 #160109) — web locks after ~15 tries but POST /oauth/token accepts unlimited guesses (works on web-locked accounts); 200 vs 401 oracle; apply same throttling to app endpoint
+51. **Slack — CSRF to add attacker 2FA number → 2FA bypass** (H1 #155774) — auto-submitting hidden form adds attacker's mobile number as victim 2FA and auto-verifies it; crumb (CSRF token) not validated on 2FA SMS settings
+52. **Twitter — MSISDN enumeration via differential forgot-password SMS** (H1 #1225164) — forgot-password reveals last 2 digits then distinct responses brute-force the full number after SMS throttling blocks sends to the real victim; rate-limit/lockout the resend flow, don't leak the attempt limit
+
+### Auth bypass / account lifecycle / authorization enforcement
+53. **Shopify — deactivated staff account still logs in** (H1 #175490) — deactivation not enforced on the mobile login path; enforce on all auth paths
+54. **Vine Android — email normalization account confusion** (H1 #187714) — differently-cased email variant overwrites/associates password, locking original account out (login lands on new account); canonicalize email at registration
+55. **MTN mobile web — OTP response tampering → ATO** (H1 #2762462) — intercept OTP verify, submit wrong code, rewrite server response to success via proxy → client links victim MSISDN to attacker account; server must enforce verification with integrity checks, no client-controlled "success" flag
+56. **MTN Cameroon — auth bypass → RCE on Cisco IOS XE** (H1 #2778350) — improper Nginx path validation lets unauth requests reach webui_wsma_http; wsma-exec injects execCLI (Priv 15), chained CVE-2023-20273 → root implant; patch the path validation/auth bypass, restrict wsma endpoint auth
+57. **Khan Academy — missing re-auth/step-up on sensitive settings** (H1 #207552) — password change needs only the new password; adding/changing mobile number has no SMS verification → account hijack from a brief session + SMS spam; require re-auth + phone OTP
+58. **Nextcloud Files Android — "Allow download"-disabled share still downloadable** (H1 #2380133) — Android app downloads via viewer actions ("Download as", "Use as wallpaper") despite the restriction; enforce download restriction server-side, not only UI/viewer
+
+### Data exposure / search-engine indexing / PII
+59. **Grab — auth_token JWT in crawlable GET URL, Google-indexed** (H1 #221558) — notifications page loads passenger.html?auth_token=JWT over GET on a search-indexable host; block indexing + move token out of URL (POST/headers)
+60. **Curve — unauth waitlist API returns full PII** (H1 #902733) — POST /api/waitlist/us with an email returns name, phone, zip, id, referral code; brute-forceable, CORS allow-origin:*; remove PII from response, require auth
+61. **Nextcloud Android — sharee search leaks to global lookup server** (H1 #1167916, H1 #1167919) — "Search global and public address book" enabled by default and the lookup param isn't passed to the server, so sharee searches hit the external Nextcloud lookup server by default; default to local search, require explicit global opt-in
+
+### DoS / crash
+62. **Twitter mobile web — malformed %xx URL crashes page load** (H1 #500686) — unresolvable hex escape breaks conversation/timeline for followers; client throws on invalid escape
+63. **Rocket.Chat Android — crafted message crashes app on open** (H1 #832217) — posting crafted code to a channel crashes the RN app every time it opens (iOS/web unaffected); RN markdown rendering crash
+64. **Nextcloud Android — nc://login deeplink crash** (H1 #859136) — malformed `nc://login` deeplink handled by exported ModifiedAuthenticatorActivity crashes the app (parseLoginDataUrl throws unhandled); add exception handling on malformed deeplinks
+
+### E2EE / crypto key handling
+65. **Nextcloud E2EE — key-binding bypass (evil admin MITM)** (H1 #1189162) — after attacker replaces the user's public key, a new device accepts it and encrypts uploads to the attacker key; client never checks private key matches the previously downloaded public cert; verify + hard error (per E2EE RFC)
+66. **Nextcloud E2EE — leftover keys/mnemonic after account removal** (H1 #1189168) — removing an account doesn't delete keys/mnemonic; attacker with the device logs back in (e.g. after password reset) and decrypts synced files; wipe keys+mnemonic on removal, require re-entering mnemonic on re-add
+
+### Dependency confusion
+67. **Hyperledger aries-mobile-agent — npm dependency confusion → RCE** (H1 #1763343) — app depends on unpublished npm package "aries-bifold"; attacker publishes under that name → RCE on every install; reserve/publish the private package name (or scoped registry) and pin dependencies
+
+### Address-bar / URI spoofing (browser-app class)
+68. **Brave for Android — long subdomain not elided in Shield UI** (H1 #2501378) — long-extended-subdomain URLs aren't elided from the front in Shield/Rewards UI → URL confusion/spoofing; apply Chromium URL elision consistently
+69. **HackerOne mobile browsers — external-link-warning missing domain highlighting** (H1 #2553026) — Chrome/Edge mobile interstitial doesn't highlight destination domain; `https://google.com@1234567890/...` or crafted %2F params fool users; restore domain highlighting on the interstitial
+
+---
+
 ## Related Skills & Chains
 
 - **`cloud-iam-auditor`** — APK secret extraction frequently yields live AWS/GCP/Azure credentials. Chain primitive: jadx string-grep produces AWS Access Key ID + Secret → `cloud-iam-auditor` `aws sts get-caller-identity` → role/policy enumeration → IAM privilege-escalation path (one of 24 documented AWS escalation patterns) → cloud-plane takeover. Same flow applies to GCP service-account JSON and Azure shared-access-signature tokens extracted from APK resources.

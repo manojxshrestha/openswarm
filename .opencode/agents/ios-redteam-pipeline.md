@@ -325,6 +325,57 @@ pip install --break-system-packages frida-tools objection iphone_backup_decrypt
 
 ---
 
+## Disclosed Report Citations (HackerOne mobile corpus)
+
+Real, verified bug-bounty / coordinated-disclosure cases that extend this iOS pipeline. `H1 #ID` only — the distilled technique is what matters.
+
+### SSL / cert validation & pinning
+1. **Shopify POS — no cert/key pinning, trusts user-installed CAs** (H1 #55644) — validates certs against the OS keychain but never verifies the cert belongs to Shopify; installed/forced malicious CA enables MiTM on a CHD app; implement SSL pinning
+2. **Twitter iOS — no TLS cert validation, MiTM via untrusted-CA transparent proxy** (H1 #168538) — rogue AP + transparent proxy with an untrusted Burp CA intercepts api.twitter.com on stock iPhones exposing oauth tokens, device IDs, client headers; implement certificate/SSL pinning or proper validation
+
+### Insecure data storage (iOS data protection)
+3. **IRCCloud — plist session id accessible while locked** (H1 #7036) — `com.irccloud.IRCCloud.plist` stores authenticated session id readable while the phone is locked (wrong NSFileProtection class); set NSFileProtectionComplete on sensitive files
+4. **Twitter for iOS — residual DMs after logout + reboot** (H1 #23913) — DMs and chat partner usernames persist under Documents/com.atebits.application-state after logout; purge residual app-state data on logout
+
+### Session / token revocation / OAuth logout
+5. **IRCCloud — logout doesn't destroy the server session** (H1 #7041) — POST /apn-unregister returns success but the session cookie is not destroyed server-side and reusable indefinitely
+6. **Shopify — admin "Expire User Sessions" doesn't kill the iOS session** (H1 #67220) — admin UI reports success but the currently-logged-in iOS session stays active; revoke active sessions incl. current mobile session
+7. **Shopify Ping iOS — logout omits token hint → session recoverable** (H1 #1172205) — DELETE /api/v1/logout without the logout token hint leaves the access token valid; full session recoverable via /oauth/userinfo; client must send the token hint so the server invalidates it
+
+### Passcode / PIN / FaceID / biometric bypass
+8. **Coinbase iOS — PIN gate bypassed via runtime invocation** (H1 #80512) — SnoopIt invoked CBPINViewController's userAuthenticated method directly (no args) to bypass the PIN gate; server-enforced or hardened auth + anti-tamper
+9. **Unknown iOS app — unlimited-try PIN brute-force** (H1 #2245437) — 4-digit PIN accepts unlimited tries with no lockout → all 10000 combinations; add attempt limit / lockout / exponential backoff
+10. **Brave for iOS — FaceID bypass via Playlist "Open in New Private Tab"** (H1 #3693295) — holding a song in Playlist and choosing "Open in a New Private Tab" opens private-tab content without any FaceID/Passcode prompt; gate the playlist→private-tab menu path behind the same check
+
+### Auth bypass / missing step-up
+11. **Coinbase — iOS browser login skips email authorization** (H1 #148538) — login on the iOS browser completes without the email-authorization link the PC flow requires, granting immediate access to transactions/balance and editable settings; enforce the same authorization step on every platform
+12. **Uber Partner — client-controlled activation flag + response tampering** (H1 #126260) — login request carries client-supplied `allowNotActivated`; flipping it + rewriting the `isActivated` response via a Burp match/replace rule grants full access for non-activated accounts; enforce activation server-side, stop honouring client booleans
+
+### Address-bar / URI / IDN / URL spoofing (browser-app class)
+13. **Brave iOS — userinfo URI obfuscation** (H1 #176159) — typing `www.brave.com@fb.com` opens fb.com with no prompt (userinfo-style URI) → lookalike phishing; warn/block URI with userinfo before host
+14. **Brave iOS — document.location loop to unreachable port spoofs address bar** (H1 #176929) — looping navigation to `https://google.com:1234` while rewriting content makes the address bar show google.com during attacker content; sync address bar with actual navigation
+15. **Brave iOS — history.replaceState to blob: URL spoofs address bar** (H1 #215044) — replaceState swaps the visible URL to a blob:http:// URL while showing attacker content; restrict replaceState target origins
+16. **Brave for iOS — IDN homograph displayed in Shield panel** (H1 #1819329) — Shield panel shows punycode `xn--80ak6aa92e.com` as "apple.com" while the address bar is protected; apply the address bar's IDN countermeasures to the Shield panel UI
+
+### Deep-link / URL-scheme abuse
+17. **Twitter — webview iframe auto-launches URL schemes, leaks caller ID** (H1 #28500) — `<iframe src="facetime-audio://...">` inside the webview auto-launches a Facetime call leaking the caller's email/phone; gate URL-scheme launches / require user consent
+18. **Periscope iOS — pscp:// deep-link CSRF follow** (H1 #805073) — `pscp://user/<id>/follow` via QR or HTML link CSRF-follows any user in the iOS app (same class as Android #583987); deep links expose state-changing actions with no CSRF protection
+
+### OAuth / social-login token verification
+19. **Instacart iOS — Google id_token audience not verified** (H1 #202177) — POST /api/v2/users/google_login_auth accepts an id_token minted for a DIFFERENT app (e.g. Meetup) because the backend never verifies aud/iss/app binding; validate audience and issuer server-side per Google backend-auth spec
+
+### WebView XSS
+20. **Anonymous iOS app — blind XSS in unsanitized webview** (H1 #575562) — malicious HTML uploaded/shared to the victim executes unsanitized JS in the iOS webview, exfiltrating IP/location/OS; disable JS on the webview or sanitize HTML
+
+### DoS / crash
+21. **Brave iOS — page-load crash via <object type="text/html">** (H1 #357665) — a page with an object of unsupported/valid mimeType crashes the browser during load and reopens on next launch until the tab is closed; handle the mimeType gracefully, ignore crashed page on relaunch
+22. **Twitter iOS — NUL byte in DM reaction_key crashes the app** (H1 #784676) — POST dm/reaction/new.json with `reaction_key=\0` crashes the iOS app and persists on every reopen until the message is deleted; `\r`/`\n` also not stripped — sanitize control chars
+
+### Safe-browsing bypass
+23. **Brave iOS — trailing-dot hostname bypasses safe-browsing block** (H1 #1068505) — malware/phishing block list misses `http://3e1.cn./` (trailing dot), so Brave Shield protection is bypassed; normalize hostnames ignoring trailing dot (Chromium desktop blocks both)
+
+---
+
 ## Related Skills & Chains
 
 - **`apk-redteam-pipeline`** — the Android counterpart; run both when a target ships on both
