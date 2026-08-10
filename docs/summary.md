@@ -2,7 +2,7 @@
 
 ## Overview
 
-openswarm is a self-contained OpenCode agent bundle + WSTG MCP server for offensive security: bug hunting, external red-team engagements, and authorized penetration tests. It provides the complete OWASP Web Security Testing Guide methodology as an MCP server with 99 tools, paired with 136 autonomous agents covering vulnerability hunting, enterprise platform attacks, WAF bypass, and full engagement lifecycle management.
+openswarm is a self-contained OpenCode agent bundle + WSTG MCP server for offensive security: bug hunting, external red-team engagements, and authorized penetration tests. It provides the complete OWASP Web Security Testing Guide methodology as an MCP server with 99 tools, paired with 145 autonomous agents covering vulnerability hunting, enterprise platform attacks, WAF bypass, and full engagement lifecycle management.
 
 **Goal:** Turn an LLM into an autonomous, methodical, reference-informed bug hunter that can run a full penetration test from scope to report — discovering subdomains, crawling endpoints, fingerprinting WAFs, dispatching per-class exploit agents, validating PoCs, capturing redacted evidence, and generating a submission-ready report — without human intervention between phases. The pipeline is modeled on real bug bounty workflows: triage by attack surface, read disclosed reports for technique guidance, bypass WAFs before exploiting, and run every finding through a 7-Question Gate before drafting.
 
@@ -11,9 +11,9 @@ openswarm is a self-contained OpenCode agent bundle + WSTG MCP server for offens
 - **`@consult`** — interactive: same pipeline but pauses at every phase transition with approval, calls `pipeline.sh` per-phase, dispatches AI analysis. Best for learning or guided testing.
 
 **Stats:**
-- 99 MCP tools · 136 agents (74 hunt-* + 18 pipeline + 44 specialty)
+- 99 MCP tools · 145 agents (74 hunt-* + 18 pipeline + 53 specialty)
 - 12 WSTG categories · 109 test cases
-- 46 CLI tool wrapper scripts · 20 GF patterns for parameter discovery
+- 47 CLI tool wrapper scripts · 128 GF patterns for parameter discovery
 - 12-phase autonomous pipeline (autopilot)
 - Burp Suite MCP integration · headed browser automation (Playwright)
 
@@ -50,7 +50,7 @@ Layer 4: Validation + Reporting      — how to ship it (7-Question Gate, VRT, r
 │   ├── tool_verification.py    Tool output quality verification
 │   └── data/                   WSTG test cases, technique guides
 ├── .opencode/
-│   ├── agents/                 136 agent definition files
+│   ├── agents/                 145 agent definition files
 │   ├── commands/                14 CLI command files
 │   └── rules/                  Agent permission rules
 ├── .mcp.json                   MCP server config (wstg via server/venv/bin/python3, burp via uv run)
@@ -59,7 +59,7 @@ Layer 4: Validation + Reporting      — how to ship it (7-Question Gate, VRT, r
 │   ├── payloads/               64 PAT reference categories
 │   ├── waf/                    144 vendor fingerprints, evasion, bypasses, skills
 │   └── portswigger/            (future)
-├── wordlists/                  Wordlists + 20 GF patterns
+├── wordlists/                  Wordlists + 128 GF patterns
 ├── Workflow.md                 Agent workflow guide
 ├── docs/
 │   ├── pipeline.md             12-phase pipeline reference
@@ -70,7 +70,7 @@ Layer 4: Validation + Reporting      — how to ship it (7-Question Gate, VRT, r
 ├── scripts/
 │   ├── payloads/               PAT test harnesses (deploy, lib, hunt, 12 test.sh)
 │   ├── pipeline.sh             12-phase pipeline orchestrator
-│   └── tools/                  46 CLI tool wrapper scripts (+12 phase-*.sh)
+│   └── tools/                  47 CLI tool wrapper scripts (+14 phase-*.sh)
 ├── prompts/                    13 per-category prompt templates
 ├── templates/                  Report templates, quality gates, guides
 ├── .opencode/agents/           74+ hunt agents with inlined methodology
@@ -211,7 +211,7 @@ Autopilot is a thin orchestrator (248 lines) — phases 4-12 are dispatched via 
 
 ---
 
-## Agents (136)
+## Agents (145)
 
 ### Pipeline Agents (18)
 analyze, auth, autopilot, browser-auth, capture, consult, deepthink, exploit, hunt, osint, pintel, recon, report, scope, search, surface, validate, web2-vuln-classes
@@ -254,7 +254,7 @@ Every hunt agent includes:
 
 ### Wordlists
 - raft-medium-dirs.txt, api-endpoints.txt, params.txt, common.txt
-- 20 GF patterns for parameter discovery
+- 128 GF patterns for parameter discovery
 
 ---
 
@@ -374,7 +374,7 @@ Browser automation uses **browser-use** `Browser` class imported directly in `se
 
 ---
 
-## Appendix A: Agent Roster (136)
+## Appendix A: Agent Roster (145)
 
 ### Pipeline & Dispatch (18)
 `analyze` `auth` `autopilot` `browser-auth` `capture` `consult` `deepthink` `exploit` `hunt` `osint` `pintel` `recon` `report` `scope` `search` `surface` `validate` `web2-vuln-classes`

@@ -289,6 +289,10 @@ def _is_false_positive(tool_name):
         "stripcslashes", "wp_targeted_link_rel", "j",
         "KickClient", "get_datetime", "pop",
         "setup", "tag", "strip_tags",
+        # code identifiers in disclosed-report citations
+        "users", "get_image_url", "execa", "escape", "verifySignatures",
+        "evalRecursive", "profile", "dedotdotify", "memrchr", "urlize",
+        "urlizetrunc",
     }
     return tool_name in false_positives
 

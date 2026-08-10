@@ -1,6 +1,6 @@
 # Architecture
 
-openswarm is a dual-interface security testing platform: an **MCP server** (99 tools for methodology, tracking, findings management, browser automation) and an **OpenCode agent bundle** (136 auto-loading agents for bug hunting tradecraft, enterprise attack, and WAF bypass).
+openswarm is a dual-interface security testing platform: an **MCP server** (99 tools for methodology, tracking, findings management, browser automation) and an **OpenCode agent bundle** (145 auto-loading agents for bug hunting tradecraft, enterprise attack, and WAF bypass).
 
 ```
 ┌─────────────────────────────────────────────────────────┐
@@ -10,7 +10,7 @@ openswarm is a dual-interface security testing platform: an **MCP server** (99 t
           ┌────────────┴────────────┐
           ▼                         ▼
 ┌──────────────────┐    ┌──────────────────────────┐
-│  openswarm MCP      │    │  OpenCode Agents (136)   │
+│  openswarm MCP      │    │  OpenCode Agents (145)   │
 │  Server (99 tools)│    │                         │
 │  ──────────────── │    │  ──────────────────────  │
 │  • WSTG v4.2 · OWASP Top 10 · OWASP API Top 10 · OWASP ASI · WAF/CRS · CWE · MITRE ATT&CK · NIST · CVSS · Burp MCP (Unrestricted) · Payload libraries     │    │  • hunt-xss, hunt-sqli   │
@@ -59,7 +59,7 @@ The core methodology engine. 99 tools organized into:
 | WAF Evasion | 3 | Fingerprint + bypass payloads |
 | Agent Reasoning & Guardrails | 3 | Prompt-injection scan, agent notes |
 
-### 2. OpenCode Agents (136)
+### 2. OpenCode Agents (145)
 
 Agents auto-load when you describe what you're testing. Each is a flat `.md` file at `.opencode/agents/<name>.md` with YAML frontmatter and markdown body.
 

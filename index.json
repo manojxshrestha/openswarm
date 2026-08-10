@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
-  "generated_at": "2026-08-01T15:04:25Z",
-  "total_agents": 138,
+  "generated_at": "2026-08-10T03:59:58Z",
+  "total_agents": 145,
   "total_commands": 14,
   "mcp_tools": 99,
   "agents": [
@@ -13,7 +13,7 @@
     },
     {
       "name": "analyze",
-      "description": "General-purpose web page analysis agent \u2014 identifies auth mechanisms, form fields, interactive elements, tracks redirect chains, captures cookies/storage, fingerprints technology stack. Reusable across all phases (auth analysis, surface analysis, tech fingerprinting, endpoint discovery).",
+      "description": "General-purpose web page analysis agent \u2014 identifies auth mechanisms, form fields, interactive elements, tracks redirect chains, captures cookies/storage, fingerprints technology stack, extracts page structure. Reusable across all phases (auth analysis, surface analysis, tech fingerprinting, endpoint discovery).",
       "mode": "all",
       "path": ".opencode/agents/analyze.md"
     },
@@ -49,7 +49,7 @@
     },
     {
       "name": "browser-auth",
-      "description": "Automated browser authentication \u2014 Google OAuth, form-based login, session capture. Called by autopilot as Phase 2b to acquire authenticated session before recon.",
+      "description": "Browser-based authentication automation \u2014 form login, OAuth, SSO, MFA handling, session capture, cookie persistence, anti-bot bypass. Uses Playwright via MCP browser tools. Called by autopilot as Phase 2b to acquire authenticated session before recon.",
       "mode": "all",
       "path": ".opencode/agents/browser-auth.md"
     },
@@ -97,7 +97,7 @@
     },
     {
       "name": "dirbrute",
-      "description": "Directory bruteforce. AI-driven ffuf wrapper with intents (api, wordpress, java, oauth, iis, full), profiles (light/standard/deep), extension targeting, and structured evidence. NOT an auto-scanner \u2014 AI decides which hosts to scan, one at a time. Primary: Phase 4 (Recon). Secondary: Phase 5 (Surface), Phase 6 (Hunt on-demand).",
+      "description": "AI-driven directory bruteforcing \u2014 NOT an auto-scanner. Uses ffuf with intent-based wordlist selection (api, wordpress, java, oauth, iis, full), profiles with request budgets (light 5K, standard 50K, deep 150K), extension targeting, robots.txt parsing, response fingerprinting, and structured evidence output. The AI decides which hosts to scan, which intent to use, and when to stop. NO parallel bruteforcing, NO recursion, NO mega-wordlists.",
       "mode": "subagent",
       "path": ".opencode/agents/dirbrute.md"
     },
@@ -121,193 +121,193 @@
     },
     {
       "name": "hunt-api-misconfig",
-      "description": "API security misconfiguration hunter. Mass assignment, rate limiting gaps, excessive data exposure, improper asset management, auth on non-production APIs.",
+      "description": "Hunt API security misconfiguration \u2014 API key handling (leaked/committed/archived/hardcoded keys, scope-not-enforced, rotation/revocation gaps, secret-in-log/error/cache), missing authentication and object-level authorization (unauth endpoints, BOLA/IDOR, UI-vs-API authz parity, account-state/ban bypass, cross-user enumeration), API CSRF, missing rate limiting (mailbox bombs, brute-force, request-flood DoS, unbounded resources), token lifecycle (OAuth code/refresh race, revocation bypass, undocumented scopes), request-signature/HMAC flaws (body/path/method not bound, keyId origin, replay), OTP-in-response, HTTP verb tampering (method-flip, GET-state-change), mass assignment, and Swagger/OpenAPI/GraphQL spec exposure. JWT attacks, prototype pollution, and CORS are owned by hunt-jwt-*/hunt-prototype-pollution/hunt-cors respectively \u2014 this skill covers the remaining API misconfig matrix. Use when hunting any API: key management, broken access control, rate-limit, token, signature, OTP, spec-exposure, or verb-tampering flaws.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-api-misconfig.md"
     },
     {
       "name": "hunt-aspnet",
-      "description": "ASP.NET / .NET security hunter. ViewState validation bypass, machineKey disclosure, IIS misconfig, UnvalidatedRequestValues, request validation bypass (CVE-2024-22093).",
+      "description": "Hunt ASP.NET-specific surface \u2014 ViewState deserialization (signed-only vs encrypted), machineKey recovery, dual-parser MAC-bypass anti-pattern, request-validator bypass, trace.axd/elmah.axd disclosure, load-balanced ViewState cross-node failures, SafeControl enumeration via reflection, customErrors mode=Off stack-trace leaks, classic Webforms .aspx/.asmx/.svc surface. Built for ASP.NET Webforms + WCF + SharePoint farms.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-aspnet.md"
     },
     {
       "name": "hunt-ato",
-      "description": "Account Takeover hunter. Password reset logic flaws, email takeover, OAuth token theft, 2FA bypass, session hijack, SSO bypass chains.",
+      "description": "Hunt account takeover taxonomy \u2014 12 distinct paths to ATO plus 12 corpus-proven ATO chains (password reset, email change, OAuth/SSO linking, 2FA, session forgery, cache deception, request smuggling, IDOR, mobile deep-link, credential leak, NoSQLi-on-reset, CSRF/social-link). Each path maps to a real HackerOne report: the corpus is 233 ACCOUNTTAKEOVER category reports, 128 readable bodies distilled. Chain primitives: cookie/session theft + password oracle + missing step-up = persistent ATO; OAuth redirect_uri + state leak = auth code theft = ATO; subdomain/domain-allowlist regex bypass at OAuth callback = ATO; cacheable page leaking session cookie + CSRF token = ATO. Validate: actual account takeover demonstration on test account B from attacker A's session. Use when hunting ATO chains, password reset / email change / MFA / OAuth / session / social-linking flows, or chaining primitives toward Critical.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-ato.md"
     },
     {
       "name": "hunt-auth-bypass",
-      "description": "Authentication bypass hunter. Forced browsing, HTTP method override, parameter pollution, direct endpoint access, role-based bypass.",
+      "description": "Built from 220+ public HackerOne reports across the FULL authentication class \u2014 not just bypass endpoint hunting but the wider auth bug families: client-trusted auth-gate response forgery (Twitter #770905), NoSQL operator injection in login token handlers (Rocket.Chat #1447619, #3564655), Forgeable non-keyed cookies/tokens (#496326), unauth config-mutators that disable verification (#1047635, addSamlService), reset/OTP token lifecycle+entropy gaps, 2FA/MFA lifecycle bypass, \\\"check that doesn't actually authenticate\\\" primitives (smbclient #148151), params-vs-session identity precedence (#128085), deterministic OTP tokens (#1245762), magic-hash PHP type juggling (#1081986), NoSQL blind reset-token oracle \u2192 admin ATO \u2192 RCE, and 2FA brute-verification oracles. Plus the 12-report core already here (SAML XSW / JWT alg-confusion / WP XMLRPC Legacy-Protocol). Treat ANY client-trusted success body as forgeable, and cross-check every token/response the UI uses to decide \\\"authenticated\\\".",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-auth-bypass.md"
     },
     {
       "name": "hunt-authorization",
-      "description": "Authorization hunter (Broken Access Control / BOPLA). Broken Object Property Level Authorization and Mass Assignment \u2014 writing attacker-influenced properties onto objects that should be read-only. Admin-flag escalation, price/balance tampering, role/payment-state overwrite, extra-field injection. Function-level + object-level privilege escalation, UI-only restriction bypass, hidden admin endpoints, email-confirmation bypass, stale/revoked privilege reuse. OWASP API1:2023 + API2:2023.",
+      "description": "Hunt AUTHORIZATION failures (Broken Access Control, OWASP API1:2023) \u2014 the broad family where a request performs an action or reads data the requester is not permitted to. Absorbs BOPLA/Mass Assignment (OWASP API2:2023): writing attacker-influenced properties onto objects that should be read-only or server-controlled. Covers: function-level privilege escalation, UI-only restrictions bypassed via direct API, hidden/menu-disabled admin endpoints, email-confirmation and verification bypass, stale/revoked-privilege reuse, default credentials, admin-panel exposure, cross-tenant object reference, and admin-flag/price/role/payment-state mass assignment. Chains to IDOR, ATO, and XSS. Use when an app has roles/permissions (owner/admin/member/guest), endpoints with differing enforcement between UI and API, GraphQL operations, or JSON update/create endpoints that map onto persisted objects.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-authorization.md"
     },
     {
       "name": "hunt-brute-force",
-      "description": "Brute force and credential stuffing hunter. Rate limiting bypass, JWT brute force, 2FA bypass via brute force, password policy bypass.",
+      "description": "Hunt Missing/Weak Rate Limiting \u2014 login brute force, OTP/2FA brute force (10^6), credential stuffing, username/email enumeration via error differences or timing, weak password policy, missing CAPTCHA, IP-based rate limit bypass via X-Forwarded-For, ReDoS. Medium to Critical depending on target.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-brute-force.md"
     },
     {
       "name": "hunt-business-logic",
-      "description": "Business logic flaw hunter. Pricing manipulation, workflow bypass, multi-step process flaws, currency conversion exploits, loyalty/coupon abuse, KYC bypass.",
+      "description": "Hunting skill for business logic vulnerabilities. Distilled from 135 HackerOne report bodies. Core families: financial state machines (pending-transfer non-locking double-spend, credit-on-visibility-not-spendability, license/entitlement purchase-merge, archived-price swap, currency-select arbitrage, fee-credit/gift-card race-stacking, negative-quantity/decimal-fraction tampering), state-machine and counter abuse (resolve-reopen reputation farming, moderation-report flood auto-delete, empty-collection GET quota reset, signed-int wraparound), account-recovery logic flaws (pre-reset session issuance, add-email-promote-reset ATO ladder, missing step-up on payout changes, OTP-to-self listing claim, omit-OTP fail-open, reset-token lifecycle), authorization-enforcement gaps (unadvertised HTTP-verb ACL bypass, negative-object-shape guard skip, schedule-vs-exec TOCTOU, force-browse URL suffixes, cross-tenant session replay, SSO tenant boundary), normalization-mismatch bypasses (trailing-whitespace/encoding equality guards, Math.random multipart-boundary injection), plus client-side checkout trust, rate-limit header bypass, verification step-skip, and business-feature SSRF. Use when hunting business logic - heavy emphasis on financial-impact-demonstrated cases.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-business-logic.md"
     },
     {
       "name": "hunt-cache-poison",
-      "description": "Web cache poisoning hunter. Unkeyed inputs, CDN-specific poisoning (Cloudflare, Akamai, Fastly), cache deception, cache key injection.",
+      "description": "Hunting skill for cache poison vulnerabilities. Built from 10 public bug bounty reports including X-Forwarded-Host poisoning, X-HTTP-Method-Override / GCS cache, reflected\u2192stored XSS via cache, classic Omer-Gil Web Cache Deception, Cloudflare Cache Deception Armor bypass, session-token cache deception, Akamai hop-by-hop smuggling \u2192 server-side edge poisoning, and Kettle's 2024 path-normalization WCD against Cloudflare/Fastly/GCP. Use when hunting cache poisoning, Web Cache Deception, CDN-fronted apps.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-cache-poison.md"
     },
     {
       "name": "hunt-captcha-bypass",
-      "description": "CAPTCHA bypass hunter. Client-side-only validation (field omittable/empty/null), token replay (no single-use), token not bound to action/session, static/predictable answers, and reactive CAPTCHA (only after N failures). Omit the field or send empty/null first \u2014 most bypasses are client-side-only. Removes the rate-limit gate; chains to brute-force, account farming, token flooding.",
+      "description": "Hunting skill for CAPTCHA bypass vulnerabilities. 6 distinct patterns \u2014 client-side-only validation (field omittable/empty/null), token replay (no single-use enforcement), token not bound to action/session, static/predictable answers, trivially-solvable audio/accessibility challenges, and reactive CAPTCHA (only after N failures). Removes the rate-limit gate protecting login, registration, or payment endpoints. Chains to brute force, account farming, token flooding.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-captcha-bypass.md"
     },
     {
       "name": "hunt-cicd",
-      "description": "CI/CD pipeline hunter. GitHub Actions injection, GitLab CI abuse, Jenkins pipeline groovy, self-hosted runner compromise, artifact poisoning, secret exposure.",
+      "description": "Hunt CI/CD pipeline vulnerabilities \u2014 GitHub Actions workflow injection (pull_request_target + untrusted input), Jenkins script console RCE, GitLab CI runner token exposure, Terraform state file leakage, artifact leakage, GitHub Actions secrets in logs, pipeline environment variable disclosure. Use when target has public GitHub org, exposed CI dashboards, or build artifacts are reachable.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-cicd.md"
     },
     {
       "name": "hunt-clickjacking",
-      "description": "Clickjacking hunter. X-Frame-Options and CSP frame-ancestors detection, UI redressing, invisible frames, button hijacking, framebusting bypass.",
+      "description": "Hunt Clickjacking \u2014 X-Frame-Options bypass, CSP frame-ancestors bypass, invisible iframe overlays, UI redressing, cursorjacking, framebusting evasion. High when chained to CSRF or ATO. Use when testing any page with sensitive actions.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-clickjacking.md"
     },
     {
       "name": "hunt-cloud-misconfig",
-      "description": "Cloud storage misconfiguration hunter. Open S3/Azure Blob/GCP buckets, public AMIs, unsecured databases, cloud metadata exposure, snapshot sharing.",
+      "description": "Hunt cloud / infrastructure misconfigurations. AWS: public S3 buckets (s3:GetObject anonymous), permissive bucket policies (PutObjectAcl public-write), exposed CloudFront origin, public Lambda function URL, public RDS snapshot, IAM credentials in JS bundles, AWS metadata accessible via SSRF. GCP: public GCS buckets, exposed Cloud Run services, leaked service account JSON. Azure: public blob containers, exposed Function App. (Kubernetes/Docker exposure is owned by hunt-k8s; CI/CD pipeline attacks by hunt-cicd; post-credential IAM escalation by cloud-iam-deep.) Detection: targeted dorking, certificate transparency, JS bundle secret extraction, port scan for known service ports. Validate: actual data read / write / RCE. Use when hunting cloud-native storage and compute misconfig (S3/GCS/Blob, IMDS-via-SSRF, serverless, public managed services).",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-cloud-misconfig.md"
     },
     {
       "name": "hunt-cookie-tossing",
-      "description": "Cookie tossing / session fixation hunter. Attacker sets a cookie on a shared parent domain that overrides the legit session cookie. Covers cookie tossing, __Host-/__Secure- prefix misuse, path-based cookie shadowing, session fixation via predictable IDs, cookie jar confusion across subdomains.",
+      "description": "Hunt cookie tossing / session fixation via subdomain-scoped cookies and cross-subdomain session confusion \u2014 an attacker sets a cookie for a parent domain (or uses a sibling subdomain) that overrides the legit session cookie, fixing the victim into the attacker's session. Covers: cookie tossing (setting a cookie scoped to a shared parent domain), prefix-misuse (__Host-/__Secure- cookie prefixes), path-based cookie shadowing, session fixation via predictable session IDs, and cookie jar confusion across subdomains. Use when a target uses subdomains (app, api, auth, static, m), sets cookies on the shared parent domain, or has any XSS/cookie-setting ability on ANY sibling subdomain.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-cookie-tossing.md"
     },
     {
       "name": "hunt-cors",
-      "description": "CORS misconfiguration hunter. Origin reflection, wildcard origin with credentials, preflight bypass, null origin, and intranet CORS exploitation.",
+      "description": "Hunt CORS Misconfiguration \u2014 wildcard with credentials, null origin, regex with subdomain trust, pre-flight bypass, postMessage origin checks. High when it leads to credentialed data theft. Use when testing API endpoints, SPAs, or any app with Access-Control headers.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-cors.md"
     },
     {
       "name": "hunt-crlf",
-      "description": "CRLF/Log Injection hunter. Header injection, response splitting, HTTP request smuggling via CRLF, cookie injection, XSS via log poisoning.",
+      "description": "Hunt CRLF Injection \u2014 header injection, response splitting, HTTP request smuggling via CRLF, cookie injection, XSS via log poisoning. High when chained to cache poisoning or XSS. Use when testing any endpoint reflecting user input in response headers.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-crlf.md"
     },
     {
       "name": "hunt-csrf",
-      "description": "Cross-Site Request Forgery hunter. Anti-CSRF token bypass, SameSite bypass, JSON Content-Type CSRF, multi-step CSRF, and chaining to ATO.",
+      "description": "Hunting skill for csrf vulnerabilities. Built from 15 public bug bounty reports including modern variants \u2014 SameSite=Lax sibling-subdomain bypass (Argo CD CVE-2024-22424), GraphQL mutations-via-GET (GitLab $3,370), framework-wide CSRF middleware disabled (Stripe Dashboard $5,000), path-traversal CSRF-token bypass (GitHub Enterprise CVE-2022-23732 $10k), Origin-omission bypass (TikTok $2,500), OAuth-state null-byte (Streamlabs), WebSocket CSRF / CSWSH (Coda), default-SameSite email-change \u2192 ATO (YoYo Games $400), social-account-link CSRF (HackerOne), JSON-CSRF via text/plain on email-change (TikTok $500). Use when hunting modern CSRF \u2014 heavy emphasis on chain-to-ATO patterns.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-csrf.md"
     },
     {
       "name": "hunt-dependency-confusion",
-      "description": "Dependency Confusion hunter. Supply chain substitution, NPM/Pip/Gem/Maven package squatting, private vs public registry conflict, Dockerfile analysis.",
+      "description": "Hunt Dependency Confusion \u2014 supply chain substitution, NPM/Pip/Gem/Maven package squatting, private vs public registry conflict, Dockerfile analysis. High when chained to CI/CD compromise. Use when analyzing package.json, requirements.txt, Gemfile, pom.xml, or Dockerfile.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-dependency-confusion.md"
     },
     {
       "name": "hunt-deserialization",
-      "description": "Insecure deserialization hunter. PHP unserialize, Java deserialization (ysoserial), .NET ViewState, pickle, Ruby MARSHAL, Node.js unserialize.",
+      "description": "Hunt Insecure Deserialization \u2014 Java gadget chains (ysoserial), PHP object injection (phpggc), Python pickle RCE, .NET BinaryFormatter, Ruby Marshal.load, JNDI/Log4Shell. RCE via deserialization is almost always Critical. Use when target runs Java, PHP serialization, Python pickle, .NET, or Ruby on Rails.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-deserialization.md"
     },
     {
       "name": "hunt-dispatch",
-      "description": "Hunt dispatcher \u2014 routes to the correct hunting agent based on target fingerprinting. Mode selection, technology stack identification, agent delegation.",
+      "description": "Skill-set loader for /hunt orchestrator. Fingerprints the target, picks the right platform attack skills, and loads the Red Team or WAPT skill set. Use when /hunt has just received a mode answer (redteam or wapt + blackbox|greybox) and needs to load the appropriate skills and print the taxonomy. Not for direct user invocation.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-dispatch.md"
     },
     {
       "name": "hunt-dns-rebinding",
-      "description": "DNS rebinding hunter. Same-origin policy bypass by pointing a hostname at two IPs across TTL. SSRF past allowlists, browser-based access to internal services (kubelet, metadata, admin panels), IPv6/IPv4 rebinding, RTC variants, DNS pinning bypasses.",
+      "description": "Hunt DNS rebinding \u2014 same-origin policy bypass by pointing a hostname at two different IPs across TTL (attacker IP on first lookup, target internal IP on second). Enables: SSRF past SSRF allowlists, browser-based access to internal services (kubelet, metadata, admin panels), IPv6/IPv4 rebinding, RTC (realtime) variants, DNS pinning bypasses. Use when a target has an SSRF with hostname allowlist, a link-preview/image-fetch/headless-browser feature, or browser-side access to internal resources.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-dns-rebinding.md"
     },
     {
       "name": "hunt-dom",
-      "description": "DOM-based vulnerability hunter. DOM XSS, DOM clobbering, DOM injection, prototype pollution, trusted types bypass, client-side template injection.",
+      "description": "Hunt client-side DOM vulnerabilities \u2014 DOM Clobbering (overwrite JS globals via HTML injection), PostMessage hijacking (missing origin check), Service Worker abuse (intercept requests), CSS Injection/Exfiltration (attribute selectors \u2192 token char-by-char), Client-side template injection, dangerouslySetInnerHTML. Use when hunting DOM-XSS, client-side auth bypass, or token exfiltration without server-side interaction.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-dom.md"
     },
     {
       "name": "hunt-exceptional-conditions",
-      "description": "Mishandled-exception hunter. Feed malformed/unexpected input (wrong type, broken JSON, oversized field, null byte) to make endpoints fail open or leak internals: stack traces, ORM internals, server paths, library versions. Send one broken assumption at a time and read the response body for a cross-framework error-disclosure signature (SequelizeDatabaseError, PHP Warning, Traceback, Java stack frames, .NET YSOD). Leak arms deeper SQLi/LFI/RCE.",
+      "description": "Hunt mishandling of exceptional conditions \u2014 feed an endpoint malformed/unexpected input (wrong type, broken JSON, oversized field, null byte) and make it fail OPEN or leak internals: a verbose stack-trace / framework error page that discloses ORM internals, server file paths, library versions, or a language traceback. Use on any input-accepting endpoint (JSON APIs, forms, query params). Medium-High when the leak exposes internal structure that arms a deeper attack.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-exceptional-conditions.md"
     },
     {
       "name": "hunt-file-upload",
-      "description": "File upload vulnerability hunter. Unrestricted file upload, SVG XSS, polyglot files, Content-Type bypass, zip slip, race condition on upload.",
+      "description": "Hunt file upload bugs \u2014 RCE via webshell (extension/magic-byte/MIME bypass, .htaccess/web.config re-enable, config .php variants), ImageMagick/FFmpeg/headless-Chrome exploitation (SSRF + MVG delegate RCE + Ghostscript %pipe% RCE), SSRF via remote-URL-fetch avatar/import endpoints and redirect-widening gopher, XSS via SVG (incl. SVG2 HTML-embedding, content-sniffed .png-named SVG, SVG-to-image rename), PNG tEXt metadata chunk, HTML/XML/JS uploads, filename/error-message sinks, stored-XSS-factory surfaces. Server DoS via crafted multipart (PHP upload_progress crash, pixel flood, unbounded size/slot params, billion-laugh). Access-control gaps: upload CSRF, ownership-IDOR (personId/userId), cross-user attachment injection, 2FA step-up bypass, presigned-URL/direct-upload size bypass. Detection: any /upload, /avatar, /profile-picture, /attachment, /import, /logo, /debug, editor-provider handler endpoint. Test: upload PHP/JSP/ASPX shells, request via direct URL, check response. Validate: actual code execution (whoami output) for RCE; reflected XSS in profile-photo URL. Use when testing file upload features, avatar/attachment endpoints, import/export functions, XML/DOCX/ZIP processors, artifact repos, object-storage presigned URLs. Real paid examples.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-file-upload.md"
     },
     {
       "name": "hunt-forgot-password",
-      "description": "Forgot-password / account-recovery authentication hunter. Username enumeration via response diff, reset token exposed in API response, token replay (not invalidated after use), token not bound to IP/session, no rate limit on reset endpoint. Proves the recovery-flow primitive; hands the full ATO chain to hunt-ato. Token in the response body or a replayed consumed token is an immediate ATO vector.",
+      "description": "Hunt Forgot Password / Account Recovery Authentication Flaws \u2014 the standalone recovery-flow broken-auth primitives that feed the hunt-ato chain. Patterns: username enumeration (response diff), reset token exposed in API response body, temp password disclosed in flow, reset token not invalidated (replay / survives email change), reset link not bound to session/IP, no rate limit on reset (token flooding + brute force), token brute-force with status/length oracle, reset bound to attacker-substitutable session params, reset to old email stays valid after email change, knowledge-based recovery (SSAN/security questions) with verbose oracles, NoSQLi on reset token lookup, unencrypted reset-email transport, reset token leaked via Referer to trackers. Detection: trace the full forgot-password flow request\u2192token\u2192use; diff responses valid/invalid email; test token replay after consumption and after email change; check token entropy and rate limits. Medium to High (enumeration=Medium, token-reuse=High, token-brute-force/response-disclosure=High, full takeover=Critical when chained in hunt-ato).",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-forgot-password.md"
     },
     {
       "name": "hunt-graphql",
-      "description": "GraphQL API hunter. Introspection, batching attacks, alias abuse, depth-based DoS, auth bypass, IDOR in GraphQL resolvers, custom scalar injection.",
+      "description": "Hunting skill for graphql vulnerabilities. Distilled from 53 public HackerOne bug bounty report bodies (h1reports graphql corpus). Covers IDOR via node() / GID, mutation IDOR / authorization, cross-tenant IDOR, SSRF via resolver arg, batching-DoS, query-cost-bypass, SQLi via argument, broken-object-level-authz, field-level authz gaps, and hidden-data parity gaps. Use when hunting graphql on any target.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-graphql.md"
     },
     {
       "name": "hunt-grpc",
-      "description": "gRPC API vulnerability hunter. Server reflection, missing auth on internal endpoints, plaintext gRPC over HTTP/2, internal endpoint disclosure, proto file leakage, gRPC-Web proxy injection, HTTP/2 rapid reset DoS.",
+      "description": "Hunt gRPC vulnerabilities \u2014 server reflection enabled (enumerate all services/methods), missing authentication on internal endpoints, plaintext gRPC over HTTP/2, internal endpoint disclosure, proto file leakage, gRPC-Web proxy injection, HTTP/2 rapid reset DoS. Use when target exposes port 443/50051 with gRPC, or when microservice architecture is detected.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-grpc.md"
     },
     {
       "name": "hunt-host-header",
-      "description": "Host header injection hunter. Password reset poisoning, cache poisoning, SSRF via Host header, routing-based SSRF, absolute URL injection.",
+      "description": "Hunt Host Header Injection \u2014 password reset poisoning \u2192 ATO, cache poisoning via unkeyed host, X-Forwarded-Host injection, SSRF via Host header, routing-based SSRF, OAuth redirect_uri poisoning. High to Critical when it leads to ATO or mass cache poisoning.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-host-header.md"
     },
     {
       "name": "hunt-html-injection",
-      "description": "HTML injection hunter. User input rendered as raw HTML (unescaped angle brackets) without JS \u2014 phishing forms, UI defacement, credential harvesting, meta-refresh redirects. Inject a recognizable tag with a unique numeric canary (e.g. `<b>CANARY</b>`, `\"><img src=x onerror=91234>`) and confirm literal `<` in the response (not `&lt;`). Start with non-script tags, then escalate to hunt-xss if `<script>` passes.",
+      "description": "Hunt HTML Injection \u2014 user-supplied input is rendered as raw HTML in the response without sanitisation, allowing an attacker to inject arbitrary HTML tags (but not necessarily JavaScript). Lower severity than XSS but enables phishing, UI manipulation, and credential harvesting via injected forms. Use when testing text-display surfaces (search results, profile fields, comments, error messages, feedback forms). For markup that executes JavaScript, escalate to hunt-xss.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-html-injection.md"
     },
     {
       "name": "hunt-http-param-pollution",
-      "description": "HTTP Parameter Pollution hunter. Duplicate parameter injection, WAF/bypass detection, framework-specific parsing differences, JSON key duplication, Content-Type cross-pollution, HTTP method override HPP, REST API parameter pollution.",
+      "description": "Hunt HTTP Parameter Pollution \u2014 duplicate parameter injection, WAF bypass via parameter splitting, framework-specific parsing differences, client-side and server-side HPP. High when bypassing auth or WAF rules. Use when testing endpoints with duplicate parameter support.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-http-param-pollution.md"
     },
     {
       "name": "hunt-http-smuggling",
-      "description": "HTTP request smuggling hunter. CL.TE, TE.CL, TE.TE variations, connection reuse poisoning, cache poisoning via smuggling, WAF bypass.",
+      "description": "Hunt HTTP request smuggling (CL.TE, TE.CL, TE.TE, H2.CL, H2.TE). Cause: front-end proxy and back-end server disagree on where one request ends and the next begins (Content-Length vs Transfer-Encoding header parsing inconsistency). CL.TE: front-end uses CL, back uses TE \u2192 smuggle by sending TE: chunked but with body that fits CL count. TE.CL: opposite. H2.CL: HTTP/2 downgrade, smuggle CL into HTTP/1.1 back-end. Detection tools: Burp HTTP Request Smuggler extension, smuggler.py, h2csmuggler. Confirm: time-delay technique (smuggled GET with 30s timeout) \u2014 if front-end returns slow on next victim request, smuggling works. Validate: cache poisoning chain (smuggle request that gets cached for victim), credential theft (smuggle X-Forwarded-For override that captures next user's cookies), bypass auth (smuggled internal-path request). Real paid examples from major CDN deployments. Use when hunting H1 paid programs running CDN+origin stacks, when targeting load balancer / WAF bypass.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-http-smuggling.md"
     },
     {
       "name": "hunt-idor",
-      "description": "Insecure Direct Object Reference hunter. UUID enumeration, sequential IDs, GraphQL IDOR, multi-tenant data access, mass assignment chaining, and parameter-based object reference bypass.",
+      "description": "Hunting skill for IDOR vulnerabilities. UUID enumeration, sequential IDs, GraphQL IDOR, multi-tenant data access, mass assignment chaining, and parameter-based object reference bypass. Use when hunting idor on any target.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-idor.md"
     },
     {
       "name": "hunt-insecure-cache-store",
-      "description": "Insecure data-store exposure hunter. Unauthenticated Redis, Memcached, Elasticsearch, and other cache/NoSQL services exposed to the internet or reachable via SSRF. Session hijack, cache poisoning, data theft, RCE (Redis Lua/EVAL, master-replica). Unusual ports 6379/11211/9200/27017.",
+      "description": "Hunt insecure data-store exposure chains \u2014 unauthenticated Redis, Memcached, Elasticsearch, and other cache/NoSQL services exposed to the internet or reachable via SSRF, leading to session hijack, cache poisoning, data theft, or RCE (Redis Lua/EVAL, master-replica). Covers direct internet exposure, cloud misconfig (open security groups), and SSRF-to-store pivots. Use when recon reveals unusual ports (6379, 11211, 9200, 27017), an SSRF that can reach internal hosts, or open cloud security groups.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-insecure-cache-store.md"
     },
@@ -319,247 +319,247 @@
     },
     {
       "name": "hunt-jwt-crypto",
-      "description": "JWT cryptographic-failure hunter. Forge tokens via alg:none signature stripping, RS256->HS256 key confusion, kid/jku/x5u header injection. Get the RSA public key (jwks.json, JS bundle, or recover from two tokens), then re-sign an edited payload as admin. Drive to the admin objective: forge admin identity, reach /admin, perform the admin action. Cross-identity data access is the proof, not a bare 200.",
+      "description": "Hunt JWT cryptographic failures \u2014 alg:none signature-stripping and RS256\u2192HS256 key-confusion that let an attacker forge a token for any identity (e.g. an admin) without knowing a secret. Use when the app authenticates with a JSON Web Token (an `eyJ...` Bearer token in the Authorization header, a cookie, or a login response). This skill OWNS JWT signature/crypto forgery (alg:none, key confusion, kid/jku header injection); hunt-ato covers JWT as one ATO path, hunt-auth-bypass covers SSO/SAML token trust, hunt-api-misconfig covers non-crypto JWT handling. Critical when a forged token grants access to another user's data or an admin-only endpoint.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-jwt-crypto.md"
     },
     {
       "name": "hunt-k8s",
-      "description": "Kubernetes security hunter. RBAC abuse, pod escape, secrets exposure, kubelet API, etcd access, admission controller bypass, container breakout chains.",
+      "description": "Hunt Kubernetes and Docker specific vulnerabilities \u2014 Kubernetes API anonymous access, kubelet 10250 unauth exec, etcd 2379 unauth, dashboard exposure, RBAC misconfig, secret leakage, docker.sock exposure, privileged container escape, container registry exposure, pod service account token abuse. Use when target runs containerized infrastructure, exposes K8s ports, or when cloud metadata reveals K8s service accounts.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-k8s.md"
     },
     {
       "name": "hunt-laravel",
-      "description": "Laravel security hunter. Debug mode exposure, APP_KEY decryption, serialization RCE, mass assignment, Blade template injection, Eloquent injection.",
+      "description": "Hunt Laravel specific vulnerabilities \u2014 Debug mode leakage (APP_DEBUG=true exposes full stack trace + env vars), Laravel Telescope/Horizon dashboard unauthorized access, Ignition RCE (CVE-2021-3129), Signed URL manipulation, Queue Worker abuse, mass assignment via Eloquent, deserialization via cookies, .env file exposure. Use when target runs Laravel (PHP) \u2014 detected via X-Powered-By, Laravel session cookies, or /storage/ paths.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-laravel.md"
     },
     {
       "name": "hunt-ldap",
-      "description": "LDAP injection and security hunter. LDAP injection, anonymous binds, privilege escalation via LDAP, directory traversal, AD/LDAP misconfig.",
+      "description": "Hunt LDAP Injection and XPath Injection \u2014 authentication bypass, data exfiltration from Active Directory, directory traversal, AD user/group enumeration. Use when target uses LDAP/AD authentication, corporate SSO with directory backend, or XML-based data stores with XPath queries.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-ldap.md"
     },
     {
       "name": "hunt-lfi",
-      "description": "Local File Inclusion / Path Traversal hunter. Directory traversal, RFI, PHP wrappers, log poisoning, and chain to RCE.",
+      "description": "Hunt Local File Inclusion (LFI), Remote File Inclusion (RFI), and Path Traversal \u2014 /etc/passwd read, log poisoning to RCE, PHP wrappers, zip:// and phar:// chains, zip-slip and package-registry writes, appliance CVE gadgets (Cisco/Pulse/Jira/Grafana), client-side downloader sinks (curl file://, -o/-O -J, --config), ML model-path deserialization, traversal read/write/delete. Use when hunting file-include or path-traversal bugs on any target.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-lfi.md"
     },
     {
       "name": "hunt-llm-ai",
-      "description": "LLM/AI security hunter. Prompt injection, RAG poisoning, model data extraction, jailbreak detection, indirect prompt injection via tools, MCP server abuse.",
+      "description": "LLM/AI security hunter. Prompt injection, RAG poisoning, model data extraction, jailbreak detection, indirect injection via tools, MCP server abuse, agent hijacking, ASCII smuggling.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-llm-ai.md"
     },
     {
       "name": "hunt-markup-injection",
-      "description": "Markup/engine injection hunter. LaTeX injection (file read via \\input/\\include, RCE via \\write18), XSLT injection (XXE in stylesheet, Java extensions RCE, php:function()), Server-Side Include (SSI) injection (<!--#exec cmd= -->). Targets PDF/resume generators, report builders, docx/xml processors.",
+      "description": "Hunt markup/engine injection \u2014 LaTeX injection, XSLT injection, Server-Side Include (SSI) injection, and related template engines (SSTI overlaps in hunt-ssti). LaTeX: read files via \\\\input/\\\\include, RCE via \\\\write18/shell-escape, includeexternal, qcircuit options. XSLT: XXE in stylesheet, Java XSLT RCE via extensions/java classes, node-set functions, php:function(). SSI: <!--#exec cmd= -->, <!--#include virtual= -->, <!--#echo var= -->. Use when a target renders user content as documents (PDF/resume generators, report builders, docx/xml processors, server-side include directives in static files or error pages).",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-markup-injection.md"
     },
     {
       "name": "hunt-mfa-bypass",
-      "description": "MFA bypass hunter. Push fatigue, backup code reuse, token reuse, biometric bypass, SIM swap chaining, rate limiting, social engineering vectors.",
+      "description": "Hunt MFA / 2FA bypass \u2014 25 patterns grounded in 54 HackerOne public bodies (~/h1reports/mfa/read/). Enforcement gaps (embedded forms #418767, subdomains #1080839, parallel features #10554, bounty-claim #2528919, transfer #2569993, invite #2571981, account delete #2197244, deactivate wipes 2FA #2463279); sessions never invalidated on 2FA enable/re-login (#667739 #1185479 #2234736 #2469706 #2479622); email-verify bypass \u2192 pre-ATO lockout (#649533 #699200 #3016540 #1394984 #1701378); OTP state machine (user[login] override #128085, attacker-chosen expected value #895722, no TOTP window expiry #2529780, activation\u2192login code reuse #695041); secret pre-generation/seed leak (#100509 #1276373) and rotation w/o current OTP (#1139535); IDOR on 2FA bind/verify (#810880); client-trusted status/flags (#2962527 #3356149 #665722); rate-limit/current-password oracle at disable (#1465277 #587910); provider-swap at login (#722748), SSO disables TFA (#178293), method downgrade no cooldown (#16696), session-key transplant (#1050244); 2FA reset default-to-disable (#2492631); CSRF on 2FA enrollment (#155774); cross-account lockout DoS (#1179232); missing audit log (#1200989). Chain: cookie theft + password oracle + no step-up = ATO. Detection: trace auth flow in Burp, enumerate every 2FA-gated action front-door, check MFA gating, OTP entropy, session invalidation and rate limit. Use when hunting auth bypass, MFA flows, chaining toward ATO.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-mfa-bypass.md"
     },
     {
       "name": "hunt-misc",
-      "description": "General vulnerability hunter. Catch-all for uncovered classes, emerging threats, zero-day patterns, uncommon attack surfaces, and novel vulnerability types.",
+      "description": "Hunting skill for misc vulnerabilities and Denial-of-Service (DoS) classes. Built from 227 public DoS/misc report bodies (220 cited-by-ID: app-level unbounded-input DoS, memory exhaustion, parser crashes, rate-limit gaps, cache-poisoning DoS, decompression/computation bombs, HTTP/2 protocol DoS, password-hash cost DoS, slowloris, brute-force flood, CPU blowups) plus 10 cross-class DoS-relevant references. Use when hunting misc or any DoS class on any target.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-misc.md"
     },
     {
       "name": "hunt-nextjs",
-      "description": "Next.js security hunter. Vercel misconfig, SSG/SSR data leakage, API route auth bypass, middleware bypass, image optimization abuse, RSC injection.",
+      "description": "Hunt Next.js specific vulnerabilities \u2014 Server Actions arbitrary function execution, Middleware auth bypass via static asset paths, ISR cache poisoning, Image Optimization SSRF (/_next/image), RSC payload leakage, getServerSideProps injection, source map exposure, debug endpoint leakage. Use when target runs Next.js 13/14/15 or any React SSR framework.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-nextjs.md"
     },
     {
       "name": "hunt-nodejs",
-      "description": "Node.js/Express security hunter. Prototype pollution, unsafe eval, deserialization, dependency vulnerability, misconfigured CORS, express-session flaws.",
+      "description": "Hunt Node.js specific vulnerabilities \u2014 Prototype Pollution \u2192 RCE chains (lodash/merge/assign), Express trust proxy misconfiguration, child_process/eval injection, template engine SSTI (EJS/Pug/Handlebars), path traversal in file servers, require() injection, environment variable exfil via /proc/self/environ. Use when target runs Node.js/Express/Fastify/NestJS/Koa.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-nodejs.md"
     },
     {
       "name": "hunt-nosqli",
-      "description": "NoSQL injection hunter. MongoDB $where/$regex injection, CouchDB JavaScript injection, Cassandra CQL injection, DynamoDB expression injection.",
+      "description": "Hunt NoSQL Injection \u2014 MongoDB operator injection ($where, $regex, $gt, $ne), CouchDB, Redis command injection, auth bypass via NoSQLi, data dump. Use when target uses MongoDB/Mongoose, CouchDB, Redis, or shows NoSQL error messages.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-nosqli.md"
     },
     {
       "name": "hunt-ntlm-info",
-      "description": "NTLM information disclosure hunter. NTLM challenge capture, relay primitives, coercion, NetNTLMv2 interception, HTTP NTLM auth exposure.",
+      "description": "Hunt NTLM/Negotiate information disclosure on internet-reachable IIS/SharePoint/Exchange. Anonymous NTLM Type-2 challenge capture leaks NetBIOS domain, internal DNS forest, computer name, AD timestamp via AV_PAIRS structure. Default Windows-installer hostnames (WIN-XXXXXXXXXXX pattern) signal lazy provisioning. Use when target advertises `WWW-Authenticate: NTLM` or `Negotiate` headers anonymously.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-ntlm-info.md"
     },
     {
       "name": "hunt-oauth",
-      "description": "OAuth 2.0 / OpenID Connect hunter. Redirect URI bypass, state nonce leakage, CSRF on OAuth flow, token leakage via Referer, implicit flow weaknesses.",
+      "description": "OAuth 2.0 / OpenID Connect / OAuth 1.0a hunter. Redirect URI bypass (prefix/suffix match, path traversal, pseudo-protocols javascript:/data:, IDN homograph, double-encoded hash), state/nonce CSRF, OAuth 1.0a state-less login CSRF (oauth_token/oauth_verifier replay) and non-constant-time signature timing oracle, consent-screen CSRF and double-clickjacking, token leakage via Referer and landing-page sinks, race-condition token redemption (revocation bypass), bearer reuse on pooled connections (CVE-2022-22576 class), implicit flow weaknesses, token-exchange SSRF via Host header, crossdomain.xml token theft, signed-dashboard arbitrary-subdomain redirect, OAuth error-path debug-page disclosure, mobile logcat/deep-link leaks.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-oauth.md"
     },
     {
       "name": "hunt-open-redirect",
-      "description": "Open redirect hunter. URL parser bypass, protocol confusion, CRLF injection in redirect, chaining to phishing/XSS, OAuth redirect abuse.",
+      "description": "Hunt Open Redirect \u2014 all types including low-impact, chained to OAuth token theft \u2192 ATO, phishing chains. URL parameter manipulation, JavaScript redirect, meta refresh, header injection. Use when hunting redirect bugs or building ATO chains.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-open-redirect.md"
     },
     {
       "name": "hunt-otp-flooding",
-      "description": "OTP flooding / SMS bombing hunter. Rate-limit gaps on OTP, verification, and account-recovery endpoints. Repeated SMS/email/call OTP sends to exhaust quota or inflate bills, unthrottled send endpoints for spam, and OTP brute-force resilience (6-digit code space + rate limits).",
+      "description": "Hunt OTP flooding / SMS bombing / rate-limit gaps on one-time password, verification, and account-recovery endpoints \u2014 attackers repeatedly trigger SMS/email/call OTP sends to exhaust a victim's messaging quota, inflate their phone bill, or flood them, and abuse unthrottled send endpoints for spam. Also covers OTP brute-force resilience (6-digit code space + rate limits) as a related class. Use when a target has signup, login, password-reset, phone-verify, or 2FA-enable endpoints that send OTPs and may lack per-account/per-IP throttling.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-otp-flooding.md"
     },
     {
       "name": "hunt-prototype-pollution",
-      "description": "Prototype Pollution hunter. Client-side and server-side PP, __proto__ injection, constructor manipulation, script gadget exploitation, RCE chains.",
+      "description": "Hunt Prototype Pollution \u2014 client-side and server-side PP, __proto__ injection, constructor manipulation, script gadget exploitation, RCE chains. High when leading to XSS or RCE. Use when testing JS applications, Node.js APIs, or libraries using object merge/assign.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-prototype-pollution.md"
     },
     {
       "name": "hunt-race-condition",
-      "description": "Race condition hunter. TOCTOU, payment race conditions, coupon/loyalty race, rate limit race, async race, database contention.",
+      "description": "Hunting skill for race condition vulnerabilities across web, OAuth/SSO, mobile IAP, client-side, and library/thread-safety domains. Built from 50 public bug bounty report bodies (45 real findings, 5 non-findings) covering coupon/gift-card/promo double-redemption, wallet/faucet double-mint, OAuth2 authorization-code token-minting, mobile IAP receipt-verification replay, vote/upvote inflation, account-create/invite/membership races, quota/plan limit bypass, email-verification/password-reset/email-change token races, rate-limit bypass via concurrent requests, client-side postMessage races, filesystem TOCTOU (SUID check-then-exec, symlink swap), and C-library thread-safety data races (libcurl connection pool, resolver globals) with sanitizer (helgrind/TSAN/ASAN) detection. Includes the modern HTTP/2 single-packet attack (James Kettle DEF CON 2023 \"Smashing the State Machine\"; RyotaK / Flatt Security 10,000-request first-sequence-sync expansion 2024). Use when hunting race conditions, TOCTOU bugs, MFA-bypass-via-timing, or concurrency flaws.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-race-condition.md"
     },
     {
       "name": "hunt-rag-vector",
-      "description": "Vector-store / embedding-layer hunter (OWASP LLM08). Persistent corpus poisoning surviving across clean sessions, cross-tenant vector-DB IDOR (direct Chroma/Weaviate/Qdrant/Milvus ports), source-text/metadata leakage in similarity results, retrieval hijack via adversarial embedding proximity. Second-session rule applies: a poisoned result must reach a different clean session/account; verifiable cross-tenant artifact is the proof bar. Extends hunt-llm-ai's gates.",
+      "description": "Hunt vector-store / embedding-layer weaknesses in RAG pipelines (OWASP LLM08 Vector and Embedding Weaknesses) \u2014 persistent corpus poisoning that survives across sessions and users (distinct from one-shot indirect prompt injection, which is owned by hunt-llm-ai), cross-tenant vector-database IDOR (unauthenticated or unscoped queries against Pinecone/Weaviate/Chroma/Milvus/Qdrant/pgvector), source-text/metadata leakage in similarity-search results, and retrieval-hijack via adversarial embedding proximity ('SEO poisoning' for RAG). Targets: any app with a shared knowledge base, document upload feeding a chatbot, or a directly reachable vector-DB port. Validate: a second, clean session/account must inherit a poisoned result, or a cross-tenant artifact must be independently verifiable \u2014 confabulation is not a finding, same bar as hunt-llm-ai. Use when target is RAG-backed, exposes a vector-DB port, or lets users upload documents that other users' queries later retrieve.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-rag-vector.md"
     },
     {
       "name": "hunt-rce",
-      "description": "Remote Code Execution hunter. Command injection (OS), eval() injection, SSTI chained to RCE, file write to RCE, dependency RCE, library injection.",
+      "description": "Hunting skill for rce vulnerabilities. Deserialization RCE (Java WebLogic/JBoss/Liferay/PeopleSoft XMLDecoder and ysoserial gadget chains, .NET ViewState/Telerik/DNN, PHP unserialize GMP/Monolog/Swift, Ruby Marshal Bundler/ActiveStorage/rdoc_options, Python pickle in Django cache), template-engine RCE (Jinja2, Velocity, Smarty {php}, Liquid Drop introspection, Lua/OGNL/SpEL sandbox escapes), command and argument injection (Open3 popen3, git --output= flag injection, GraphicsMagick/ImageMagick -write and MVG/MSL delegates, ImageTragick %pipe%, ExifTool DjVu, curl --engine and MQTT/SFTP, env-var name injection, PHP env-var PHPRC), CMS/framework core injections (Drupal form-API, Struts2 OGNL, Confluence, PrimeFaces EL), file-write webshells (ActiveStorage token forgery, zip-slip, SCORM, cache-path template overwrite), Electron and desktop-client RCE (process_wrap spawn, shell.openExternal, window.open nodeIntegration), known-CVE product chains (php-fpm, Pulse Secure, Log4Shell, Tomcat partial PUT, ingress-nginx path injection, GitHub Actions pull_request_target), and detection/oracle signals (timing probes, error-echo, IPv6 parser differentials, JVM vmoptions persistence). Use when hunting RCE on any target.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-rce.md"
     },
     {
       "name": "hunt-redos",
-      "description": "ReDoS (Regular Expression Denial of Service) hunter. Catastrophic backtracking, exponential regex blowup, ReDoS via user-controlled input into server-side regex, parser-level regex ReDoS, polynomial vs exponential backtracking, ReDoS-as-DoS on core infrastructure.",
+      "description": "Hunt ReDoS (Regular Expression Denial of Service) and regex-related bugs \u2014 catastrophic backtracking, exponential regex blowup, ReDoS via user-controlled input fed into server-side regex, ReDoS chained to WAF bypass, regex in JSON parsing (ReDoS in parsers), polynomial vs exponential backtracking, ReDoS in caching layers, ReDoS-as-DoS on core infra. Use when a target validates email/phone/username with regex, has a search feature, or parses user input against a complex pattern server-side.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-redos.md"
     },
     {
       "name": "hunt-saml",
-      "description": "SAML SSO hunter. XML signature wrapping, assertion injection, Replay attack, recipient/audience confusion, IDP-initiated SSO abuse, certificate manipulation.",
+      "description": "Hunt SAML / SSO attacks. Patterns: XML Signature Wrapping (XSW1-XSW8) \u2014 modify Assertion while keeping Signature valid, comment injection in NameID, signature stripping, certificate faking, token recipient confusion across SPs, XSLT transformation before sig validation, XXE in assertion, NameID manipulation, key confusion, audience-restriction bypass, replay attack. Tools: SAML Raider Burp extension, samlmagic. Detection: /saml endpoint, /Shibboleth.sso, /sso/saml/, ADFS. Validate: account takeover via altered NameID, admin role injection via AttributeStatement. Real examples on Auth0, Okta, Microsoft, custom SAML. Use when hunting SSO flows, when AssertionConsumerService is reachable, chaining IdP-trust to SP-impersonation.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-saml.md"
     },
     {
       "name": "hunt-service-worker",
-      "description": "Service-worker / PWA attacks hunter. Malicious or attacker-influenced service workers that hijack requests, persist cache poisoning, bypass CSP, confuse scope, or lack integrity/versioning. No-origin-gated registration, stale cached injected content, postMessage data leaks, cache-first serving of attacker-modified payloads.",
+      "description": "Hunt service-worker and PWA attacks \u2014 malicious or attacker-influenced service workers that hijack requests, cache poisoning that persists across sessions, CSP bypass via service-worker-controlled responses, scope confusion between the worker and the app, and missing integrity/versioning controls. Covers: no-origin-gated registration (XSS can register a worker), stale cached responses serving injected content, service-worker postMessage handlers that leak data or enable attacks, and cache-first strategies that serve attacker-modified payloads indefinitely. Use when an app registers a service worker, serves a manifest.json / PWA, or has an installable web app.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-service-worker.md"
     },
     {
       "name": "hunt-session",
-      "description": "Session management flaw hunter. Session fixation, predictable tokens, weak cookie attributes, concurrent session handling, JWT session weaknesses.",
+      "description": "Hunt Session Management vulnerabilities \u2014 session fixation, session prediction (low entropy), insufficient invalidation on logout/password change, concurrent session abuse, JWT as session without expiry or revocation, cookie attribute issues (Secure/HttpOnly/SameSite missing). Medium to High impact.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-session.md"
     },
     {
       "name": "hunt-shadow-api",
-      "description": "Shadow / zombie / undocumented API hunter (OWASP API9 Improper Inventory Management). Enumerate version history (v1/v2/beta/legacy paths, header and subdomain versioning), pull + diff every reachable OpenAPI/Swagger spec (incl. Wayback Machine), and behaviorally diff old vs current versions for auth/rate-limit/validation regressions \u2014 not just response-shape differences. A route documented only in the old spec that still responds is a zombie candidate.",
+      "description": "Hunt shadow / zombie / undocumented API surface (OWASP API9 Improper Inventory Management) \u2014 enumerate the full API version history (v1/v2/beta/legacy paths, header- and subdomain-based versioning), pull and diff every reachable OpenAPI/Swagger spec (including ones only findable via the Wayback Machine), behaviorally diff old vs. current versions for auth/rate-limit/validation regressions, and hunt non-production / undocumented service endpoints that accept normal credentials but bypass audit logging (cloud non-prod planes, internal GraphQL, legacy metadata endpoints). Distinct from hunt-api-misconfig, which owns exploitation once you have a spec or endpoint (mass assignment, JWT, OData, Swagger-chain attacks); distinct from hunt-subdomain, which owns host-level discovery. This skill owns the version-inventory, behavioral-diff, and shadow-surface-discovery workflow itself. Use when the target has versioned API paths, multiple specs, a changelog referencing deprecated endpoints, a mobile app whose hardcoded backend calls look older than the current web app's, or a cloud/enterprise service with non-production endpoint hostnames.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-shadow-api.md"
     },
     {
       "name": "hunt-sharepoint",
-      "description": "SharePoint security hunter. SharePoint on-prem/online misconfiguration, privilege escalation, exposed web parts, workflow abuse, viewstate deserialization.",
+      "description": "Hunt Microsoft SharePoint Server (2013/2016/2019/Subscription Edition) on-prem farms \u2014 anonymous endpoint enumeration, version disclosure, legacy SOAP login bypass (Authentication.asmx), ToolShell precondition chain (CVE-2025-53770), SafeControl reflection enumeration via Picker.aspx, NTLM Type-2 AD topology disclosure, custom-branding module discovery, EoL farm permanent-CVE-window exploitation, FormDigest anonymous issuance, file-extension blocklist NOT-an-oracle pattern, custom-zone Forms auth bridging on-prem AD. Use when target has SharePoint headers (SPRequestGuid, X-MS-InvokeApp, X-SharePointHealthScore, MicrosoftSharePointTeamServices) or paths (/_layouts/15/, /_vti_bin/, /_api/, /_catalogs/).",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-sharepoint.md"
     },
     {
       "name": "hunt-soap",
-      "description": "SOAP/XML web service hunter. WSDL discovery, XXE, XML bomb, WS-Security bypass, SOAP action spoofing, XML injection, XPath injection.",
+      "description": "Hunting skill for SOAP/XML web service vulnerabilities. WSDL discovery, XXE, XML bomb, WS-Security bypass, SOAP action spoofing, XML injection, XPath injection.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-soap.md"
     },
     {
       "name": "hunt-source-leak",
-      "description": "Source code leak hunter. .git/config exposure, .env file access, backup file disclosure, source map/reverse source map analysis, debug endpoint exposure.",
+      "description": "Hunt source code, build-artifact, full-path-disclosure, and information-disclosure leakage \u2014 JavaScript source maps (.js.map) reconstructing TypeScript/ES6 source, Swagger/OpenAPI JSON endpoint discovery, .env/.git/.svn/.php.orig exposure, webpack chunks with hardcoded secrets, full-path-disclosure (FPD) trigger techniques (array params, malformed cookies, CSRF-token removal, nonexistent-file lock errors, plugin direct-hit), debug.log / installed.json / pprof / Jenkins logText / storageLocation leaks, X-Sendfile header leaks, unauthenticated PII endpoints (/users, wp-json, ?format=json), error-message disclosure (Django/Sinatra/Express debug pages, verbose SQL errors, Laravel Ignition), misconfigured storage (S3 listings, Salesforce Aura getItems, Splunk __raw, Sentry store, LDAP NULL bind), config-credential files (database.php.orig, /keys/, Atlassian queryconfig.action, .mailmap, _vti_*), cache/wayback/Google PII (indexed reset tokens, archived confirm-email tokens, cached pre-patch pages), cross-origin leaks (CORS reflect-any-origin, JSONP, Referer secret leak, CRLF\u2192websocket), and infra banner/version disclosure (SSH/FTP/RDP banners, Jira CVE endpoints, blockchain RPC net_info). Use at the START of every recon session \u2014 these findings often unlock the entire attack surface.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-source-leak.md"
     },
     {
       "name": "hunt-spa-api",
-      "description": "SPA-to-API hunter. Reconstruct a single-page app's hidden backend API from its public JS bundle, then test it for broken access control / missing authentication. Grep minified bundles for backend hosts, versioned base paths, and resource-route strings (minifiers store routes as string segments, not full URLs), establish a CONTROL (an endpoint that IS gated), then hit every route family unauthenticated and diff against the control. 200-with-data and 400-business-validation are findings.",
+      "description": "Discover a single-page-app's hidden backend API from its public JS bundle, then test that API for broken access control / missing authentication. One of the highest-yield web plays in modern recon \u2014 SPAs ship their entire backend route map to the browser, and the API behind them is frequently missing the auth middleware the login page implies. Built from an authorized engagement where this play found an unauthenticated financial API that an ASM scan reporting hundreds of 'Criticals' completely missed. Use whenever a target serves a JS-heavy SPA (React/Vue/Angular/Next), an 'app'/'console'/'dashboard'/'portal' subdomain, or any `*api*` host shows up in recon. Leaked build artifacts (source maps / .env / .git / asset-manifest) are owned by hunt-source-leak; API version-inventory and behavioral diffing by hunt-shadow-api; this skill owns mapping a live SPA's backend routes from its JS bundle and testing them for broken access control / missing auth.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-spa-api.md"
     },
     {
       "name": "hunt-springboot",
-      "description": "Spring Boot security hunter. Actuator exposure, Spring4Shell, classpath RCE, property injection, Spring Cloud/Config vulnerabilities, SpEL injection.",
+      "description": "Hunt Spring Boot specific vulnerabilities \u2014 Actuator endpoints (heapdump, env, loggers, mappings, shutdown), Spring Expression Language (SpEL) injection \u2192 RCE, H2 console RCE, Jolokia JMX exposure, Spring4Shell (CVE-2022-22965), Spring Cloud Function SPEL (CVE-2022-22963), heap dump credential extraction. Use when target runs Spring Boot \u2014 detected via X-Application-Context header, /actuator, Whitelabel Error Page, or Java stack traces.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-springboot.md"
     },
     {
       "name": "hunt-sqli",
-      "description": "SQL injection and NoSQL injection hunter. Classic SQLi, blind/time-based, second-order, ORM raw-fragment SQLi, MongoDB $regex/$where injection, CouchDB JavaScript injection, DynamoDB expression injection.",
+      "description": "Hunting skill for sqli vulnerabilities. Classic SQLi, blind/time-based, second-order, ORM raw-fragment SQLi, MongoDB $regex/$where injection including modern NoSQL injection (Rocket.Chat CVE-2021-22911 MongoDB $regex, Mongoose ORM CVE-2024-53900 $where bypass), modern ORM raw-fragment SQLi (Django CVE-2024-42005, Sequelize GHSA-wrh9-cjv3-2hpw), second-order SOQL injection (HackerOne Salesforce), time-based blind SQLi in GraphQL resolvers, and SQLi on OIDC-proxy backends. Use when hunting SQLi / NoSQLi on any target.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-sqli.md"
     },
     {
       "name": "hunt-ssrf-cloud",
-      "description": "Cloud metadata SSRF & IAM credential theft hunter. AWS IMDSv1/v2, GCP metadata, Azure IMDS, K8s SA token exfil, ECS task credentials, Lambda env vars, DigitalOcean, Linode.",
+      "description": "Cloud metadata SSRF & IAM credential theft hunter. AWS IMDSv1/v2, GCP metadata, Azure IMDS, K8s SA token exfil, ECS task credentials, Lambda env vars, digital ocean, linode. Pairs with hunt-ssrf for general bypass techniques.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-ssrf-cloud.md"
     },
     {
       "name": "hunt-ssrf",
-      "description": "Server-Side Request Forgery hunter. Cloud metadata SSRF, blind OOB SSRF, URL parser bypass, redirect-based SSRF, and chain paths to RCE.",
+      "description": "Hunting skill for ssrf vulnerabilities. Built from 153 publicly-disclosed HackerOne SSRF reports (H1 #ID-only citations) spanning cloud-metadata SSRF (AWS IMDSv1, GCP v1/v1beta1, Azure IMDS, DO, Oracle, OpenStack), DNS rebinding (TOCTOU, CNAME-chain, resolution-failure disable), gopher/git:///ipfs:// protocol smuggling to Redis/SMTP/RCE, headless-browser PDF/screenshot chains, SVG/xlink-href and ffmpeg m3u8/concat payloads, webhook/oEmbed/Web-Push endpoint-registration sinks, and error-string/status-code/fault-code/cURL-code port-scan oracles. Use when hunting SSRF on any target \u2014 OOB Collaborator confirmation mandatory for blind cases.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-ssrf.md"
     },
     {
       "name": "hunt-ssti",
-      "description": "Server-Side Template Injection hunter. Jinja2, Twig, Freemarker, Velocity, Jade/Pug, ERB. Detection, context identification, RCE chains.",
+      "description": "Hunt server-side template injection (SSTI) across Jinja2 (Flask/Django), Twig (Symfony), Freemarker (Java), ERB (Rails), Spring, Velocity, Mako, Thymeleaf, Smarty, and JavaScript/Node.js engines (Handlebars, Nunjucks, lodash _.template, EJS). Detection probes use double-curly and dollar-curly math expressions evaluated server-side; Node-family engines answer {{this}}/__proto__ prototype probes with [Object Object] instead of math eval. Once an engine is fingerprinted, escalate to RCE via the engine-specific class-walker, callback-registrar, Execute-utility, or JS constructor-constructor patterns documented in disclosed reports. Detection patterns: error messages reveal engine, blank or numeric eval reveals expression mode, email-subject reflection reveals async email renderers. Targets: email templates (welcome/transactional/invite flows), PDF/report generators, CMS preview features, error pages with user input, template-function sinks (_.template, render inline:, ejs.render). Use when hunting RCE via template rendering, when content shows engine fingerprints, when finding endpoints that compose strings with user input before render.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-ssti.md"
     },
     {
       "name": "hunt-subdomain",
-      "description": "Subdomain takeover hunter. CNAME dangling, NS delegation, Azure/DNS/CloudFront/S3 takeover, expired DNS, dead link hijacking.",
+      "description": "Hunt subdomain takeover across the full provider matrix \u2014 cloud-resource re-claim (AWS S3 bucket, CloudFront distribution, ELB DNS-name, EC2 A-record, Heroku, Vercel, Azure cloudapp/trafficmanager/App Service/CDN profile), SaaS host-mapping / custom-domain claims (Zendesk, Freshdesk, Desk.com, UserVoice, Shopify storefront, Tumblr, WordPress.com, Wix, Webflow, Squarespace, Netlify, Ghost, GitBook, Kajabi, Brandpad, HubSpot, statuspage.io, UptimeRobot, Feed.Press, Piwik PRO, Uberflip, Acquia, TIBCO Mashery, SendGrid, Instapage, Unbounce), and DNS-delegation takeover (dangling NS to Route53 / Reg.ru / cloud DNS with a deleted hosted zone). Built from 126 public bug-bounty report bodies (111 real findings, 15 non-findings). Emphasis on ATO-chain primitives (OAuth redirect_uri allowlist, parent-domain cookie bleed, CSP script-src allowlist, CORS regex, email/DKIM/SPF DNS) \u2014 a takeover is Low/Informational alone, High/Critical only when it composes into one of those chains.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-subdomain.md"
     },
     {
       "name": "hunt-tls-network",
-      "description": "TLS/SSL and network security hunter. Weak cipher suites, outdated TLS versions, certificate validation bypass, STARTTLS injection, HTTP/2 downgrade.",
+      "description": "Hunt TLS/SSL and DNS misconfigurations \u2014 missing HSTS (downgrade attack), weak cipher suites, expired/invalid certificates, mTLS bypass, missing SPF/DKIM/DMARC (email spoofing), DNS Zone Transfer (AXFR), dangling CNAME subdomain takeover, missing CAA records. Use during recon to find infrastructure weaknesses and email spoofing opportunities.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-tls-network.md"
     },
     {
       "name": "hunt-type-juggling",
-      "description": "PHP type juggling hunter. Loose comparison (==) vulnerabilities, magic hashes (0e... == 0), NULL == 0, strcmp() bypass via arrays, json_decode comparison traps, == vs === on login/verification/signature checks. Also JS coercion and Ruby/Python truthiness where applicable.",
+      "description": "Hunt PHP type juggling (loose comparison == vulnerabilities) and related weak-comparison bugs \u2014 magic hashes (0e123... == 0), NULL == 0, true-ish strings, integer overflow in comparisons, strcmp() == 0 bypass via arrays, json_decode to array vs object comparison traps, == vs === on login/verification/signature checks. Also JavaScript ==/coercion and Ruby/Python 0.0 truthiness where applicable. Use when auditing PHP backends, auth checks, signature verification, or magic-value validators (e.g., a token check that uses ==).",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-type-juggling.md"
     },
     {
       "name": "hunt-websocket",
-      "description": "WebSocket security hunter. WS message injection, origin bypass, CSWSH, WS proxy misconfig, cross-origin WebSocket hijacking, WS tunneling.",
+      "description": "Hunt WebSocket vulnerabilities \u2014 Cross-Site WebSocket Hijacking (CSWSH), missing authentication on WS handshake, message tampering, event authorization bypass, WS\u2192HTTP request smuggling. Use when target has WebSocket endpoints (ws:// or wss://), real-time features, chat, live dashboard, or trading platforms.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-websocket.md"
     },
     {
       "name": "hunt-xs-leak",
-      "description": "Cross-Site Leaks (XS-Leaks) hunter. Side-channel disclosure of cross-origin state via window.length, history.length, error events, timing, CSP violation reports, CORB/ORB differences, COOP/COEP side effects, and postMessage timing. Account-state enumeration and cross-site content detection.",
+      "description": "Hunt Cross-Site Leaks (XS-Leaks) \u2014 side-channel disclosure of cross-origin state using browser primitives (window.length, history.length, error events, Timing, CSP violation reports, CORB/ORB differences, COOP/COEP side effects, window.name, postMessage timing). High when combined with a target that exposes existence of a resource/account in a cross-origin detectable way. Use when hunting account-state enumeration, cross-site content detection, login-state leaks, or when a target lacks COOP/COEP/CORB protection on sensitive endpoints.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-xs-leak.md"
     },
     {
       "name": "hunt-xss",
-      "description": "Cross-Site Scripting hunter. Reflected, stored, and DOM-based XSS, CSP bypass, mXSS, sanitizer evasion, polyglot payloads, cache-poison XSS chains, and postMessage gadgets.",
+      "description": "Hunting skill for XSS vulnerabilities. Reflected, stored, and DOM-based XSS, CSP bypass, mXSS, sanitizer evasion, polyglot payloads, cache-poison XSS chains, and postMessage gadgets. Covers client-side template injection (Angular/CSTI), CSS injection/expression(), ESI injection, Mermaid/diagram-directive injection, DOM sinks (location.replace, document.write, innerHTML, $(), toastr), React dangerouslySetInnerHTML param pollution, clipboard-MIME and paste-sink XSS, split-token/reassembly WAF bypasses, widget-iframe delivery, SSR-render XSS, accesskey/autofocus low-interaction triggers, search-engine snippet-rendering stored XSS, RSS-feed reader injection, relative-path-overwrite CSS exfil, and login-CSRF/self-XSS-to-ATO chains. Use when hunting XSS on any target.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-xss.md"
     },
     {
       "name": "hunt-xxe",
-      "description": "XML External Entity hunter. In-band XXE, blind OOB XXE, SVG XXE, XInclude attacks, docx/pptx XXE, SOAP XXE.",
+      "description": "Hunting skill for xxe vulnerabilities. Built from 23+ public bug bounty reports including SVG-upload, JPEG-XMP, WAV/RIFF and Office-doc (XLSX/DOCX/PPTX) container XXE, SOAP/SXMP XXE, SAML AssertionConsumer XXE, PeopleSoft Integration Broker XXE (CVE-2017-3548 \u2192 Axis WSDD RCE), server-side crawler/sitemap XXE (Elastic, Semrush), URL-fetch proxy XXE, blind OOB XXE via DTD callback (HTTP/DNS/FTP exfil), parameter-entity XXE, error-based XXE, SQL-function XXE (Hive xpath_string), NTLMv2 hash capture, XXE-to-LFI, XXE-to-SSRF, and XXE-to-RCE chains (Adobe Commerce CosmicSting CVE-2024-34102, WordPress PHP8 LIBXML_NOENT). Use when hunting XXE on any target \u2014 emphasis on OOB-Or-It-Didn't-Happen Gate for blind cases.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-xxe.md"
     },
@@ -714,10 +714,22 @@
       "path": ".opencode/agents/waf-bypass-aws.md"
     },
     {
+      "name": "waf-bypass-azure",
+      "description": "Skill for bypassing Azure Front Door WAF (Microsoft-managed ruleset) using cache-key injection via X-Forwarded-Host, path normalization gaps, JSON parameter pollution, encoding confusion, and origin IP discovery.",
+      "mode": "subagent",
+      "path": ".opencode/agents/waf-bypass-azure.md"
+    },
+    {
       "name": "waf-bypass-cloudflare",
       "description": "Cloudflare WAF bypass techniques. Known origin IP discovery (Censys/Shodan, favicon hash, SSL cert, FZDS), header spoofing (X-Forwarded-For, CF-Connecting-IP), path normalization bypass, and rate-limit evasion.",
       "mode": "subagent",
       "path": ".opencode/agents/waf-bypass-cloudflare.md"
+    },
+    {
+      "name": "waf-bypass-cloudfront",
+      "description": "Skill for bypassing AWS CloudFront (with or without AWS WAF / Shield) using cache-key injection, origin discovery, header spoofing, path normalization, and WAF rule gaps.",
+      "mode": "subagent",
+      "path": ".opencode/agents/waf-bypass-cloudfront.md"
     },
     {
       "name": "waf-bypass-f5",
@@ -732,6 +744,12 @@
       "path": ".opencode/agents/waf-bypass-fastly.md"
     },
     {
+      "name": "waf-bypass-gcp",
+      "description": "Skill for bypassing Google Cloud Armor WAF (preconfigured rules + custom rules) using preconfigured-rule gaps, JSON/header parameter pollution, content-type confusion, IP-allowlist edge cases, and origin discovery.",
+      "mode": "subagent",
+      "path": ".opencode/agents/waf-bypass-gcp.md"
+    },
+    {
       "name": "waf-bypass-imperva",
       "description": "Imperva WAF (Incapsula) bypass techniques. Known origin IP discovery, header spoofing, client classification bypass, challenge-solving automation.",
       "mode": "subagent",
@@ -744,6 +762,18 @@
       "path": ".opencode/agents/waf-bypass-modsecurity.md"
     },
     {
+      "name": "waf-bypass-perimeterx",
+      "description": "Skill for bypassing PerimeterX (Human Security) bot detection and its XSS/SQLi protection using JSON param pollution, content-type confusion, challenge bypass, CDN origin discovery, and script-scoring evasion.",
+      "mode": "subagent",
+      "path": ".opencode/agents/waf-bypass-perimeterx.md"
+    },
+    {
+      "name": "waf-bypass-radware",
+      "description": "Skill for bypassing Radware AppWall / Alteon WAF using JSON param pollution, content-type confusion, path normalization, cookie-tampering, and origin bypass.",
+      "mode": "subagent",
+      "path": ".opencode/agents/waf-bypass-radware.md"
+    },
+    {
       "name": "waf-bypass-signalsciences",
       "description": "Signal Sciences (Fastly NGWAF) bypass techniques. JSON/HTML encoding bypass, chunked transfer encoding smuggling, payload padding, content-type confusion, null byte injection.",
       "mode": "subagent",
@@ -754,6 +784,18 @@
       "description": "Sucuri WAF bypass techniques. Known origin IP via leaked DNS, header spoofing, cache-based bypass, CloudProxy misconfiguration.",
       "mode": "subagent",
       "path": ".opencode/agents/waf-bypass-sucuri.md"
+    },
+    {
+      "name": "waf-bypass-wallarm",
+      "description": "Skill for bypassing Wallarm WAF (NGINX-based filtering, ML + regex rules) using CRLF/null-byte injection, parameter pollution, encoding, protocol-level evasion, and origin bypass.",
+      "mode": "subagent",
+      "path": ".opencode/agents/waf-bypass-wallarm.md"
+    },
+    {
+      "name": "waf-bypass-zscaler",
+      "description": "Skill for bypassing Zscaler Internet Access / Zscaler WAF (cloud proxy + rule sets) using content-type confusion, HTTP/2 HEADERS smuggling, JSON param pollution, encoding gaps, and origin bypass.",
+      "mode": "subagent",
+      "path": ".opencode/agents/waf-bypass-zscaler.md"
     },
     {
       "name": "waf-encoding-obfuscation",
@@ -796,6 +838,12 @@
       "description": "HTTP Parameter Pollution and HPF evasion. Duplicate parameter injection, array notation, parameter separation, HPP for WAF bypass, HPP for auth bypass, parameter clustering.",
       "mode": "subagent",
       "path": ".opencode/agents/waf-hpp-hpf.md"
+    },
+    {
+      "name": "waf-modern-evasions",
+      "description": "Skill for modern WAF evasion techniques that current (2024-2026) WAFs struggle with \u2014 Unicode NFKC/NFD normalization, cache-key injection via X-Forwarded-Host, HTML smuggling via service workers/iframe srcdoc, JSON parameter pollution with duplicate keys, and HTTP/2 HEADERS frame splitting. Cross-cutting; pair with any vendor-specific waf-bypass-* skill.",
+      "mode": "subagent",
+      "path": ".opencode/agents/waf-modern-evasions.md"
     },
     {
       "name": "waf-protocol-evasion",
@@ -906,7 +954,7 @@
     "add_task_node",
     "browser_act",
     "browser_analyze",
-    "browser_auto-auth",
+    "browser_auto_auth",
     "browser_crawl",
     "browser_extract_storage",
     "browser_login",
@@ -977,7 +1025,7 @@
     "mark_exploited",
     "parse_scope_table",
     "parse_tool_output",
-    "phase-gate_check",
+    "phase_gate_check",
     "prioritize_endpoints",
     "query_graph",
     "read_agent_notes",

@@ -6,7 +6,7 @@
   <br>
 </h1>
 
-<h4 align="center">Offensive security — OWASP WSTG · OWASP Top 10 · OWASP API Top 10 · OWASP ASI · WAF/CRS · CWE · MITRE ATT&CK · CVSS — as an MCP server + 137 vulnerability hunting agents</h4>
+<h4 align="center">Offensive security — OWASP WSTG · OWASP Top 10 · OWASP API Top 10 · OWASP ASI · WAF/CRS · CWE · MITRE ATT&CK · CVSS — as an MCP server + 145 vulnerability hunting agents</h4>
 
 <p align="center">
   <img src="https://img.shields.io/badge/python-3.11%2B-blue" alt="Python 3.11+">
@@ -17,19 +17,19 @@
   <img src="https://img.shields.io/badge/CVSS-scoring-orange" alt="CVSS">
   <img src="https://img.shields.io/badge/MCP%20tools-99-orange" alt="99 MCP Tools">
   <img src="https://img.shields.io/badge/engagements-3%20real%20%7C%2025%20findings-blue" alt="3 Verified Engagements">
-  <img src="https://img.shields.io/badge/agents-137-blueviolet" alt="137 Agents">
+  <img src="https://img.shields.io/badge/agents-145-blueviolet" alt="145 Agents">
 
 </p>
 
 <p align="center">
   OpenSwarm is a self-contained OpenCode agent bundle + MCP server for bug hunting,
-  external red-team work, and authorized pentests — <b>136 agents</b> · <b>99 MCP tools</b> ·
+  external red-team work, and authorized pentests — <b>145 agents</b> · <b>99 MCP tools</b> ·
   OWASP WSTG v4.2 · OWASP Top 10 · OWASP API Security Top 10 · OWASP ASI ·
   OWASP CRS/WAF bypass · CWE · MITRE ATT&CK · CVSS ·
   custom payload libraries ·
   enterprise identity + infrastructure attack matrices ·
   engagement management · Burp MCP integration ·
-  <b>30 GF patterns</b> for parameter discovery.
+  <b>128 GF patterns</b> for parameter discovery.
 </p>
 
 ---
@@ -88,7 +88,7 @@ If you're running an internal red team that includes domain-takeover chains via 
 
 ## Capability Map
 
-136 agents group into 18 pipeline agents + *@hunt-*` + 44 specialty (enterprise attack, OSINT, red-team ops, reporting, WAF bypass, auth-session, browser). Agents auto-load when their description keywords match what you're describing to OpenCode.
+145 agents group into 18 pipeline agents + *@hunt-*` + 53 specialty (enterprise attack, OSINT, red-team ops, reporting, WAF bypass, auth-session, browser). Agents auto-load when their description keywords match what you're describing to OpenCode.
 
 > **OpenCode vs openswarm:** `/plan` and `/build` are OpenCode's built-in modes. openswarm adds 12 pipeline phases below — invoke via `@agent-name` or let `@autopilot`/`@consult` run them sequentially.
 
@@ -291,7 +291,7 @@ flowchart TD
 
 ## How agents work
 
-openswarm agents are flat `.md` files invoked via `@agent-name`. **18 pipeline agents**: `@bug-bounty` → `@autopilot` → `@consult` → `@scope` → `@auth` → `@browser-auth` → `@pintel` → `@osint` → `@recon` → `@surface` → `@hunt` → `@deepthink` → `@exploit` → `@search` → `@capture` → `@validate` → `@report` → `@web2-vuln-classes`. ***@hunt-*` agents** for per-class tradecraft. **44 specialty agents** for enterprise attack, OSINT, red-team ops, reporting, and WAF bypass.
+openswarm agents are flat `.md` files invoked via `@agent-name`. **18 pipeline agents**: `@bug-bounty` → `@autopilot` → `@consult` → `@scope` → `@auth` → `@browser-auth` → `@pintel` → `@osint` → `@recon` → `@surface` → `@hunt` → `@deepthink` → `@exploit` → `@search` → `@capture` → `@validate` → `@report` → `@web2-vuln-classes`. ***@hunt-*` agents** for per-class tradecraft. **53 specialty agents** for enterprise attack, OSINT, red-team ops, reporting, and WAF bypass.
 
 | How to invoke | What happens |
 |---|---|---|
@@ -316,7 +316,7 @@ openswarm agents are flat `.md` files invoked via `@agent-name`. **18 pipeline a
 ```
 openswarm/
 ├── .opencode/
-│   ├── agents/                    # 137 flat .md OpenCode agents
+│   ├── agents/                    # 145 flat .md OpenCode agents
 │   │   ├── autopilot.md               # fully autonomous Phase1–Phase12 pipeline
 │   │   ├── scope.md                   # engagement scaffold/program rules
 │   │   ├── recon.md                   # recon orchestration
@@ -392,7 +392,7 @@ openswarm/
 
 ## Agent Index
 
-136 agents across 18 pipeline + *@hunt-*` + 44 specialty agents. **Agents auto-load by `@name`** — invoke the pipeline agents directly (`@scope` → `@recon` → ...) or describe what you're testing and the matching `@hunt-*` agent loads.
+145 agents across 18 pipeline + *@hunt-*` + 53 specialty agents. **Agents auto-load by `@name`** — invoke the pipeline agents directly (`@scope` → `@recon` → ...) or describe what you're testing and the matching `@hunt-*` agent loads.
 
 ### Quick lookup — find an agent by what you're seeing
 
@@ -651,7 +651,7 @@ openswarm provides the methodology ("what to test and how to exploit it"), Burp 
 
 1. **Knowledge layer** — WSTG v4.2 (109 tests, 12 categories) + payload libraries and WAF bypass references
 2. **Engagement layer** — scope registration, findings database, test tracking, phase gates, QA review, reporting
-3. **Agent layer** — 137 OpenCode agents: 18 pipeline agents, *@hunt-*` agents, 44 specialty agents
+3. **Agent layer** — 145 OpenCode agents: 18 pipeline agents, *@hunt-*` agents, 53 specialty agents
 
 ### Integration points
 
@@ -881,7 +881,7 @@ Every injectable vulnerability class has 2–3 witness payloads with `min_succes
 `check_tool_output()` runs **nuclei** (active mode) or parses existing scanner output (sqlmap, dalfox, smuggler, etc.). Returns a `poc_token` that gates `confidence='confirmed'` findings. Finding confidence gets +10 score when `independent_engine=True`.
 
 ### Layer 3: Verification Requirements
-Per-class verification gates defined in `VERIFICATION_REQUIREMENTS` (28 entries) — maps every known vuln class to a strategy: `consensus`, `browser` (headed browser confirm), `diff` (response diffing), `custom`, or `""` (no gate).
+Per-class verification gates defined in `VERIFICATION_REQUIREMENTS` (29 entries) — maps every known vuln class to a strategy: `consensus`, `browser` (headed browser confirm), `diff` (response diffing), `custom`, or `""` (no gate).
 
 ### Layer 4: Tool-Based Validation
 Scanner tools run with their venv activated directly (e.g., `( source "$TOOLS_DIR/sqlmap/venv/bin/activate" && python3 "$TOOLS_DIR/sqlmap/sqlmap.py" ... )`) or directly for Go tools. All pipe output through `check_tool_output()` for deterministic PoC token generation before logging.
@@ -916,7 +916,7 @@ All runtime data is stored under `server/data/`:
 **Wordlists** (`wordlists/`):
 | File/Dir | Contents |
 |----------|----------|
-| `gf-patterns/` | 30 GF parameter discovery patterns (XSS, SSRF, SQLi, IDOR, etc.) |
+| `gf-patterns/` | 128 GF parameter discovery patterns (XSS, SSRF, SQLi, IDOR, etc.) |
 | `api-endpoints.txt` | Common API endpoint paths |
 | `params.txt` | Parameter name wordlist (54K entries) |
 | `raft-medium-dirs.txt` | Medium-size directory brute-force wordlist |
@@ -1017,7 +1017,7 @@ The per-class `@hunt-*` agents address gap-zero (*"what should I look for in web
 
 ## Dependencies
 
-- Python >= 3.10
+- Python >= 3.11
 - `mcp[cli]` — Model Context Protocol server library
 - `pyyaml` — YAML config parsing
 
