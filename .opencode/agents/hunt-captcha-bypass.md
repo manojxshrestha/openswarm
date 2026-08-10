@@ -139,111 +139,203 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 
 ## Crown Jewel Targets
 
-CAPTCHA bypass alone is Medium (enables automation of rate-limited actions). It becomes High/Critical when it removes the **only** rate-limit gate on a security-critical action:
+CAPTCHA is an anti-automation cost gate, not an authentication control. Its true severity comes entirely from whatever it protects — a bypass reverts the gated action to an unauthenticated, scriptable interface. Ranked by chained impact:
 
-- **Login endpoints** — CAPTCHA bypass removes the brute-force gate → chain with `hunt-brute-force` → High/Critical
-- **Registration endpoints** — account farming, spam, resource exhaustion
-- **Password reset** — token flooding → chain with `hunt-forgot-password`
-- **Payment / checkout** — automated carding or promo abuse when CAPTCHA is the sole gate
-- **API paths that mirror the web form** (`/api/register` vs `/register`) — CAPTCHA is often added to the HTML form but forgotten on the API route
+1. **Login / SSO / MFA step-up** — bypass removes the only brute-force gate → chain with `hunt-brute-force` → High/Critical. Compounds with "CAPTCHA-after-N-failures" designs the attacker can reset (#210417, #124173).
+2. **Password reset / forgot-password** — bypass enables OTP flooding (email/SMS bombing), mass reset-email spam, user enumeration (#642498, #159497) → chain with `hunt-forgot-password`.
+3. **Account registration / signup** — bypass enables automated account farming, fake-identity armies, referral/promo fraud (#1655629, #223324, #224342, #246801).
+4. **OTP verify / challenge-response step** — CAPTCHA often guards "request another code" or the verify retry loop; bypass enables OTP brute force and unlimited resend → chain with `hunt-otp-flooding`.
+5. **Contact / feedback / support forms** — spam injection and mail bombing of support queues and real inboxes.
+6. **Payment / checkout / promo / referral redemption** — automated carding, coupon harvesting, referral-fraud farming.
+7. **Vote / rating / poll / sweepstake** — ballot-stuffing and fraudulent prize claims.
 
-The highest-value finding is **the server never validating the CAPTCHA at all** — a client-side-only gate you can strip in one request.
+The highest-value finding is **the server never validating the CAPTCHA at all** — a client-side-only gate you can strip in one request. Assume any CAPTCHA is decorative until proven otherwise: the cheapest bypass is almost always "don't send the token."
 
 ## Attack Surface Signals
 
-**CAPTCHA field names to look for:**
+**Widget field names:**
 ```
 g-recaptcha-response      (reCAPTCHA v2/v3)
 h-captcha-response        (hCaptcha)
-captcha | captcha_token | captcha_answer | captcha_code
 cf-turnstile-response     (Cloudflare Turnstile)
+captcha | captcha_token | captcha_answer | captcha_code | captcha_id
+token | verification_token | sitekey | k= | action=
 ```
 
-**Endpoints that show CAPTCHA:**
-- Login / registration forms
-- Forgot-password / account-recovery forms
-- Payment / checkout / promo-code redemption
-- Contact / feedback / bulk-action forms
-- Any form that appears only after N failed attempts
+**Fingerprints in HTML/JS:** `grecaptcha.execute`, `recaptcha/api/siteverify`, `data-sitekey`, `score` thresholds, `captchaId`. **Client-side branch logic** — JS that only enforces after failed attempts (`if (failed >= N) showCaptcha()`) or on a risk flag is a strong signal the server trusts a client-supplied value.
 
-**Signals of client-side-only gating:**
-- The submit button is hidden/disabled until a CAPTCHA is solved **in the browser**
-- The CAPTCHA widget is served but the backend is a generic form handler
-- A CAPTCHA appears on the HTML form but the same action exists at an API path with no CAPTCHA
+**Reactive enforcement** — CAPTCHA appears only after N failures or on flagged IPs; this makes the CAPTCHA a rate limiter keyed by identity the attacker may control (#210417).
+
+**Alternate unguarded paths** — widget rendered only on the HTML page while the mobile/JSON/legacy API path accepts submissions without the token. Multiple login/register entry points (l10n, OAuth-callback, mobile, AJAX handler).
+
+**Response-driven CAPTCHA** — challenge validated via JSON responses the attacker can rewrite or replay (proxy interception) to flip `captcha:true`, `verified:1`, or an inline answer (#642498).
+
+**Vendor/plugin flaws** — WordPress CAPTCHA plugins are a recurring source: math-CAPTCHA bypass, missing IP check, missing capability check (CVE-2025-1262, CVE-2022-2913, CVE-2025-24628, CVE-2026-5415), Drupal token-lifecycle failure (CVE-2026-3214).
+
+**Session-stored captcha value** — if the answer or a validity flag is stored client-side (cookie, localStorage), it can be forged or reused.
 
 ## Step-by-Step Hunting Methodology
 
-1. **Map the form** — GET the form/endpoint that shows a CAPTCHA; note the field name (`g-recaptcha-response`, `captcha`, `captcha_token`, `captcha_answer`, `h-captcha-response`, `cf-turnstile-response`) and the action URL.
+**Phase 1 — Map CAPTCHA-gated endpoints.** Walk the app, record every POST/GET carrying a captcha field, the widget vendor, the submit path, and whether the same action exists via an alternate endpoint (mobile API, JSON, legacy route). Record each endpoint's *action* (login, register, reset, OTP resend, form submit) — the bypass's impact is defined by it.
 
-2. **Pattern 1 — Omit the CAPTCHA field entirely (fastest, most common)** — POST the form with ALL fields EXCEPT the CAPTCHA field. If the action succeeds (200, redirect, "success") → no server-side CAPTCHA validation.
+**Phase 2 — Fingerprint the vendor and version.** Determine v2 checkbox vs. v3 score vs. invisible, hCaptcha, Turnstile, or custom math/image. Inspect the sitekey, whether `score` is sent to the client, and whether client JS contains the answer or a solver endpoint (#229584, #224342 custom math captchas where answer/ID was recoverable).
 
-3. **Pattern 2 — Empty/null value** — include the field with `captcha=&email=test@example.com&password=test123` (empty), or `null`, `0`, `undefined`. Some apps validate field presence but not content.
+**Phase 3 — Test bypass families in order of cheapness:**
+1. **Omit/strip the field entirely (fastest)** — POST all fields except the CAPTCHA field; if the action succeeds (200, redirect, "success") → no server-side validation (#124173).
+2. **Empty/null/dummy** — `captcha=`, `null`, `0`, `undefined`, `[]`, whitespace, `"x"`; flip method POST↔GET and content-type form↔JSON.
+3. **Token replay** — capture one valid token/answer, submit repeatedly, across sessions, after TTL. No single-use check = bypass (#1655629, #223324, #739737).
+4. **Token/action rebinding** — token for action A on action B; session X token in session Y.
+5. **Guessable/static challenges** — custom math captcha solved programmatically; finite image set hash-and-match (#224342, #229584).
+6. **Header-spoofed counter reset** — for reactive CAPTCHA (after N failures), vary `X-Forwarded-For`, `X-Real-IP`, `X-Originating-IP`, `True-Client-IP`, `CF-Connecting-IP`, `Forwarded` (#210417; CVE-2022-2913).
+7. **Alternate endpoints** — port the action to the API/JSON path, remove the widget, hit AJAX handlers (#642498; CVE-2026-5415).
+8. **Response manipulation** — proxy-rewrite or replay the response that solves/validates the challenge (#642498).
+9. **Race/concurrency** — fire submits concurrently with token-validation or challenge-issue; some apps only check the first request of a race.
+10. **Score/behavioral misconfig (v3)** — low accepted `score`, stripped/missing `action`, sitekey swap so a bot-minted token passes.
+11. **Audio/accessibility** — fetch audio captcha, speech-to-text, submit transcript (#3441).
 
-4. **Pattern 3 — Replay a previously solved token** — complete one legitimate challenge, capture the `g-recaptcha-response` token, then submit a second request with the SAME token. If it succeeds → token is not single-use. A replayed token can be shared across automated requests.
+**Phase 4 — Chain and quantify.** Do NOT stop at "request accepted." Prove the downstream primitive at bounded scale: N≤10 automated logins/resets/registrations/form submissions that all succeed without any valid challenge. This determines severity.
 
-5. **Pattern 4 — Same action via alternative endpoint** — try the identical action through the API/mobile path (`/api/register` vs `/register`) without any CAPTCHA field.
-
-6. **Pattern 5 — Reactive CAPTCHA (N-failure threshold)** — some apps only enforce CAPTCHA after 3-5 failed attempts. Make N-1 attempts, reset state, repeat — indefinitely bypassing the gate.
-
-7. **Pattern 6 — Rate/throughput-gated "prove you're automated" checks** — if the "CAPTCHA" is really an N-requests-in-T-seconds counter that increments on requests reaching the route (regardless of outcome), fire N requests **concurrently** (not serially — a sequential pace structurally cannot land N requests inside a short sliding window). Check the endpoint's required-field validation first so the payload is well-formed enough to reach the counting middleware.
-
-8. **Validate** — any successful state-changing action (account created, login succeeded, form submitted) without a valid CAPTCHA token confirms the bypass.
-
-**What to skip in automated testing:** solving real reCAPTCHA/hCaptcha programmatically (OCR, audio bypass) requires external services — only attempt if patterns 1-6 fail and the test budget allows.
+**Phase 5 — Validate reproducibility + control.** Re-run the winning request ≥2 independent times with fresh token/IP context. Confirm a *control*: a garbage/forged token on the same endpoint still fails — proving the bypass is the absence of enforcement, not "server accepts everything."
 
 ## Payload & Detection Patterns
 
 ```bash
-# Pattern 1 — omit the field
+# 1 — Strip the captcha field entirely (fastest, most common)
 curl -X POST https://target.com/login \
   -d 'email=test@example.com&password=test123'
 
-# Pattern 2 — empty / null / zero
+# 2 — Empty / null / dummy values
 curl -X POST https://target.com/login \
-  -d 'captcha=&email=test@example.com&password=test123'
+  -d 'g-recaptcha-response=&email=test@example.com&password=test123'
 curl -X POST https://target.com/login \
   -H 'Content-Type: application/json' \
   -d '{"email":"test@example.com","password":"test123","captcha":null}'
+curl -X POST https://target.com/login -d 'captcha=x&email=test@example.com&password=test123'
 
-# Pattern 3 — replay a solved token (captured from a legit solve)
+# 3 — Replay a previously solved token (captured from a legit solve)
 curl -X POST https://target.com/login \
   -d 'g-recaptcha-response=REPLAYED_TOKEN&email=test@example.com&password=test123'
 
-# Pattern 4 — same action via the API path
+# 4 — Same action via an alternate (unguarded) API path
 curl -X POST https://target.com/api/register \
   -H 'Content-Type: application/json' \
   -d '{"email":"test@example.com","password":"test123"}'
 
-# Pattern 5 — N-1 attempts, then reset state, repeat
-for i in $(seq 1 4); do
-  curl -X POST https://target.com/login -d 'email=victim@example.com&password=wrong' 
-  # reset session state (new session cookie) between attempts
+# 6 — Header-spoofed counter reset against reactive CAPTCHA
+for ip in 1.2.3.4 5.6.7.8 198.51.100.2 203.0.113.9; do
+  curl -s -o /dev/null -w "%{http_code}\n" \
+    -H "X-Forwarded-For: $ip" -d 'email=victim&password=wrong' https://target.com/login
 done
+
+# 8 — Response replay (capture a valid "solved" response, forward it)
+curl -X POST https://target.com/verify -d '{"captcha":true,"answer":16,"id":1234}'
 ```
 
-## Bypass Techniques
+Detection oracle: a *successful* outcome (2xx, "user created", "email sent", session issued) on a token-less submission is the positive signal. A garbage/forged token being rejected (different status/body) proves enforcement exists and the bypass is genuine. Diff against a collected baseline of normal requests — the only delta should be the missing challenge.
 
-- **Field-name mutation** — if the server checks for `captcha` but not `captcha_token`, try renaming the field or sending it under a different content type (`application/x-www-form-urlencoded` vs JSON).
-- **Case / type confusion** — `null`, `0`, `false`, `""`, `undefined`, arrays (`captcha[]=`) sometimes pass `isset()`/truthiness checks.
-- **Old token reuse** — some verifiers accept tokens solved for the same action within a validity window; test cross-endpoint reuse (token solved for login accepted on registration).
-- **Concurrency for throughput gates** — fire requests in parallel so N land inside the sliding window (the counting middleware increments regardless of outcome).
-- **API-path mirror** — the same action often has an unprotected API route.
+Interpretation: strip+empty+null all succeeding = complete client-side-only gate (#124173, #246801). Repeated use of one token succeeding = no single-use (#1655629, #223324). Rotating `X-Forwarded-For` clearing the gate = identity-keyed reactive enforcement (#210417). Token succeeding across actions/sessions = no binding (#223324).
 
 ## Common Root Causes
 
-1. **Client-side-only validation** — JavaScript gates the UI, the server never checks the token.
-2. **No single-use enforcement** — the server verifies the token is *valid* but never *revokes* it after use.
-3. **No binding to action/session** — the server checks "is this a real solution?" but not "is this the solution for THIS action/THIS session?".
-4. **Reactive enforcement** — CAPTCHA only shown after N failures; attacker resets state to stay under the threshold.
-5. **Custom CAPTCHAs with finite answer sets** — math (`3 + 4 = ?`), simple images, or text challenges are trivially automated.
-6. **Incomplete surface coverage** — CAPTCHA added to the HTML form but forgotten on API/mobile paths.
+1. **Server never verifies the token** — widget runs client-side, backend checks param existence (not validity) or skips siteverify entirely (#246801, #124173, #1655629).
+2. **Client-side-only gating** — enforced in JS/UI state; direct replay bypasses it, including "CAPTCHA only after N client-side failures."
+3. **No single-use enforcement** — valid token/answer is multi-use; not invalidated after first consumption (#1655629, #223324, #739737).
+4. **Token not bound to action/session** — minted for one context accepted on another (#223324).
+5. **Reactive, identity-keyed enforcement** — triggered only after N failures keyed by an IP header the client controls; header swap resets the counter (#210417; CVE-2022-2913).
+6. **Unguarded alternate paths** — same action on API/mobile/legacy endpoint without the check (#642498; CVE-2026-5415).
+7. **Guessable / low-entropy challenges** — math or OCR-able images a script solves (#229584, #224342; CVE-2025-1262, CWE-804).
+8. **Response-controlled state** — challenge validity asserted via response body/cookie the attacker can rewrite or replay (#642498).
+9. **Score-based misconfig (reCAPTCHA v3)** — threshold too low, score ignored, `action` not validated server-side, or score evaluated client-side.
+10. **Plugin/framework module flaws** — missing IP-allowlist check (CVE-2022-2913), auth bypass by spoofing (CVE-2025-24628), token-lifecycle/reuse bypass (CVE-2026-3214), missing-capability bypass (CVE-2026-5415).
+11. **Race window in single-use validation** — the "used" flag is set after the action completes, so concurrent submits all pass.
+12. **Custom CAPTCHAs with finite answer sets** — math (`3 + 4 = ?`), simple images, text challenges trivially automated.
 
-## Chains & Compositions
+## Bypass Techniques
 
-- **CAPTCHA bypass → brute force** (`hunt-brute-force`) — the bypass removes the only rate-limit gate; credential stuffing / password guessing becomes viable. High/Critical.
-- **CAPTCHA bypass → account farming** — automated registration at scale for spam, promo abuse, or resource exhaustion.
-- **CAPTCHA bypass → password-reset token flooding** (`hunt-forgot-password`) — an attacker floods a victim's inbox or brute-forces a small token space.
-- **CAPTCHA bypass → race condition** (`hunt-race-condition`) — race the CAPTCHA validation window (submit before the token is revoked).
+- **Family 1 — Parameter omission/tampering.** Strip, blank, null, or dummy the challenge field; flip method/encoding. Cheapest and most common (login brute: #124173; signup: #246801).
+- **Family 2 — Token replay.** Solve once, reuse many times — no single-use check (infinite account creation: #1655629; answer+ID reuse: #223324; security-challenge token replay: #739737).
+- **Family 3 — Session/action rebinding.** Use a token/answer issued for one challenge, session, or action against another.
+- **Family 4 — IP-header counter reset.** Rotate `X-Forwarded-For`/`X-Real-IP`/`X-Originating-IP` to reset failure counters and reactive CAPTCHA triggers (#210417; CVE-2022-2913).
+- **Family 5 — Alternate endpoint / direct API.** Bypass the widget via the parallel JSON, mobile, or legacy path (#642498; CVE-2026-5415).
+- **Family 6 — Response manipulation.** Intercept and rewrite or replay the response carrying the captcha answer/validity flag (#642498).
+- **Family 7 — Race / concurrent submission.** Exploit single-use windows with parallel requests.
+- **Family 8 — reCAPTCHA v3 / invisible misconfig.** Low accepted scores, missing `action` checks, sitekey swap.
+- **Family 9 — Automated solving.** OCR/image-hash matching, math parsing, speech-to-text for audio, third-party solving APIs (#229584, #224342, #3441).
+- **Family 10 — Reactive-threshold evasion.** Stay under N failures per identity, or spam distinct header-spoofed identities (#210417).
+
+## Gate 0 Validation
+
+**Prove the gate is genuinely absent at the automation layer**, not that one manual request slipped through:
+- The gated action succeeds with **no valid challenge** (token stripped, empty, and dummy all succeed).
+- **Control test**: a garbage/forged token on the same endpoint is rejected — or documented that even garbage passes (a stronger, different finding). This proves the bypass is missing enforcement, not "server accepts everything."
+- **Reproducibility**: bypass re-run ≥2 additional times with fresh token/IP context; identical results. A single one-off success is not a finding.
+- **Scale proof, conservatively bounded**: a small batch (5–10) of automated gated actions back-to-back with no challenges — without hammering the target. Use throwaway recipients for any email/SMS-sending path; do not flood real inboxes or hit real accounts.
+- **Chaining evidence**: demonstrate one real downstream primitive (repeated login attempts, repeated reset emails to a test mailbox, repeated account creation) so the finding carries the impact it will be triaged on.
+- **Honest severity**: bypass alone is Medium (enables automation); High/Critical only when it removes the last rate-limit gate on login/reset/OTP/signup and the chained impact is demonstrated.
+
+## Real Impact Examples
+
+1. **Login brute force via X-Forwarded-For counter reset** — Rockstar Games social club: injecting a random `X-Forwarded-For` on the sign-in POST made the server treat each request as a fresh user, so the reactive CAPTCHA never fired; chained to credential brute force at full speed. (#210417)
+2. **Infinite account creation via unvalidated reCAPTCHA token** — Acronis: the reCAPTCHA token was never validated server-side, so one token created unlimited user accounts; chained to account farming, DB flood, DoS. (#1655629)
+3. **Login brute force via g-recaptcha-response removal** — Veris: removing `&g-recaptcha-response` from the login POST was accepted verbatim; chained to login credential brute force. (#124173)
+4. **Signup spam + username enumeration via unvalidated captcha** — Coinbase: the signup form accepted any-or-no `g-recaptcha-response`, enabling fake account creation and username enumeration. (#246801)
+5. **Forgot-password captcha bypass by token removal / response replay** — Kartpay: removing the token and forwarding the prior response bypassed the forgot-password CAPTCHA. (#642498)
+6. **Unlimited password-reset emails bypassing the reCAPTCHA rate limit** — bitaccess: a session-management bug defeated the reCAPTCHA rate limit → unlimited reset emails; chained to email flooding. (#159497)
+7. **Registration automation via reusable captcha answer+ID** — Weblate: a single `captcha=16&captcha_id=...` pair was accepted repeatedly to mass-register; a companion report shipped a working Python auto-registration script for the math captcha. (#223324, #224342)
+8. **Security-challenge token replay exposing a password** — PayPal: unique tokens in the reCAPTCHA challenge flow were leaked via XSSI and replayed to complete a login challenge, leaking the victim's plaintext password. (#739737)
+
+## Disclosed Report Citations
+
+Verified on HackerOne (independently confirmed against each report record):
+
+- **#210417** — Rockstar Games: CAPTCHA bypass via X-Forwarded-For counter reset on login → brute force; resolved, Medium, 50 upvotes.
+- **#1655629** — Acronis: reCAPTCHA token not validated on register; token reuse → infinite account creation; resolved.
+- **#642498** — Kartpay: forgot-password CAPTCHA bypass via token removal/response replay.
+- **#159497** — bitaccess: reCAPTCHA rate-limit bypass → unlimited password-reset emails.
+- **#124173** — Veris: g-recaptcha-response removal accepted → login brute force.
+- **#223324** — Weblate: captcha answer + captcha_id reuse for mass registration.
+- **#224342** — Weblate: simple math captcha solvable by script → automated mass registration (informative).
+- **#229584** — Weblate: registration captcha readable/solvable by script (informative).
+- **#246801** — Coinbase: signup g-recaptcha-response not validated server-side → fake account creation + username enumeration.
+- **#835142** — DRIVE.NET (drive2.ru): g-recaptcha bypass on login combined with missing anti-CSRF token (login CSRF + captcha bypass).
+- **#3441** — RelateIQ: CAPTCHA bypass via browser auto-fill extension (Rumola).
+- **#739737** — PayPal: token leak/replay in the reCAPTCHA security-challenge flow → password exposure.
+
+Verified CVEs (all confirmed via the MITRE CVE record):
+
+- **CVE-2025-1262** — WordPress Advanced Google reCAPTCHA ≤1.27: Built-in Math CAPTCHA bypass, CWE-804 Guessable CAPTCHA.
+- **CVE-2025-24628** — bestwebsoft Google Captcha ≤1.78: Authentication Bypass by Spoofing, CWE-290.
+- **CVE-2022-2913** — Login No Captcha reCAPTCHA <1.7: IP-check bypass on the login screen, CWE-639.
+- **CVE-2026-3214** — Drupal CAPTCHA <1.17.0 and <2.0.10: token-lifecycle access bypass (token reuse), CWE-288.
+- **CVE-2026-5415** — WP Captcha PRO ≤5.38: authenticated (Subscriber+) authentication bypass via passwordless temporary-login-link AJAX handler, CWE-288, CVSS 8.8.
+
+Excluded as unverifiable / not cited: **#15047** (Rumola auto-fill on the HackerOne program) — not individually confirmed; duplicates the Rumola family already represented by verified #3441. All base references (#210417, #1655629, #642498, #159497) confirmed.
+
+## Validation Subagent
+
+Before logging a finding, spawn a dedicated subagent to independently confirm exploitability:
+
+1. **All cited H1 IDs fetched and matched** to title, program, weakness, and disposition before inclusion; all CVEs confirmed against NVD/MITRE with matching descriptions.
+2. **Endpoint, action, and widget vendor documented** (reCAPTCHA v2/v3, hCaptcha, Turnstile, custom).
+3. **Bypass reproduced with token stripped AND empty AND dummy** — all three succeed.
+4. **Control tested**: garbage/forged token on the same endpoint produces a different (rejected) outcome — or documented that even garbage passes (stronger, different finding).
+5. **Reproducibility**: bypass re-run ≥2× with fresh context; identical results.
+6. **Scale proof bounded and non-abusive**: small batch of automated gated actions, throwaway recipients for email/SMS paths; exact request count recorded.
+7. **Bypass families tested**: token replay (same token N>1, across sessions, after TTL); header-spoof against reactive counters; alternate JSON/API/mobile path; response rewrite/replay; race/concurrent submission; v3 score/sitekey misconfig.
+8. **Chained impact demonstrated** (login attempts, resets, account creation, form submissions) without exceeding scope or harming real users.
+9. **Classification honest**: `exploited` only with reproducible demonstrated downstream impact; `potential` if bypass confirmed but downstream primitive not proven; `false_positive` if the "captcha" is a server-enforced control that withstood all bypass attempts.
+10. **Severity calibrated to chained impact**: pure missing captcha on a non-critical form → Low; bypass removing the only login/reset/OTP gate with demonstrated brute-force/farming → High/Critical.
+
+---
+
+## Related Skills & Chains
+
+- **`hunt-brute-force`** — CAPTCHA bypass is the rate-limit-gate removal primitive; the bypass only matters for the brute force it enables (#210417, #124173). Chain: bypass captcha → credential brute force → ATO.
+- **`hunt-captcha-bypass` vs `hunt-brute-force`** — the pair share the header-spoof counter-reset family; hunt-brute-force owns the guessing math, this skill owns the gate removal.
+- **`hunt-forgot-password`** — forgot-password CAPTCHA bypass enables reset-email flooding and reset-token brute force (#642498, #159497); chain to ATO.
+- **`hunt-otp-flooding`** — OTP verify/OTP-resend CAPTCHA bypass enables the send-side flood and verify-side brute force.
+- **`hunt-race-condition`** — single-use-check race windows are a CAPTCHA bypass family; parallel submits exploit the late "used" flag.
+- **`triage-validation`** — apply the control gate: without a demonstrated downstream primitive (repeatable logins/resets/registrations), a "missing captcha" is Low. Require the bounded scale proof + control test before reporting High.
 
 ---
 
