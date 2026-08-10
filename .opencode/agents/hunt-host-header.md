@@ -132,8 +132,6 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 
 ## Skill Methodology (Inlined)
 
-# HUNT-HOST-HEADER — Host Header Injection
-
 ## Crown Jewel Targets
 
 Host header injection that reaches password reset links = Critical (ATO for any user). The class is a trust-primitive: the server builds absolute URLs, redirects, and routing decisions from an attacker-controlled header instead of its configured base.
