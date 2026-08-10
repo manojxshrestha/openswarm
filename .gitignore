@@ -86,3 +86,4 @@ __pycache__/
 # Local runtime artifacts (Chromium libs from setup)
 .local/
 skillupdateplan.md
+agentupdateplan.md
