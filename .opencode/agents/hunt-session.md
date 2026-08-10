@@ -132,8 +132,6 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 
 ## Skill Methodology (Inlined)
 
-# HUNT-SESSION — Session Management
-
 ## Crown Jewel Targets
 
 Session bugs are the highest-leverage "unsexy" class: a single weak session primitive converts every other bug (XSS, open redirect, request smuggling) into account takeover. A session finding passes Gate 0 only when it delivers impersonation, persistence, mass harvest, or privilege survival.
