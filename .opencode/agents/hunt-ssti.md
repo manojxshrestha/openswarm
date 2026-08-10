@@ -143,17 +143,17 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 
 **Highest-value asset types (by payout potential):**
 
-| Engine | Stack | Typical Location | Payout Range |
-|--------|-------|------------------|-------------|
-| Jinja2 | Python (Flask/Django) | Admin panels, dashboards, error pages | $2K–$8K |
-| Twig | PHP (Symfony) | CMS themes, email templates | $2K–$5K |
-| Freemarker | Java | Invoice PDFs, report generators | $2K–$10K |
-| ERB | Ruby (Rails) | Dynamic mailers, markup helpers | $1.5K–$6K |
-| Velocity | Java | Legacy CMS, document generation | $2K–$8K |
-| Smarty | PHP | Legacy CMS themes | $1K–$4K |
-| Mako | Python | Custom web apps | $2K–$6K |
-| Thymeleaf | Spring/Java | Spring Boot apps, HTML emails | $2K–$8K |
-| Pebble | Java | Modern Java web apps | $2K–$5K |
+| Engine | Stack | Typical Location |
+|--------|-------|------------------|
+| Jinja2 | Python (Flask/Django) | Admin panels, dashboards, error pages |
+| Twig | PHP (Symfony) | CMS themes, email templates |
+| Freemarker | Java | Invoice PDFs, report generators |
+| ERB | Ruby (Rails) | Dynamic mailers, markup helpers |
+| Velocity | Java | Legacy CMS, document generation |
+| Smarty | PHP | Legacy CMS themes |
+| Mako | Python | Custom web apps |
+| Thymeleaf | Spring/Java | Spring Boot apps, HTML emails |
+| Pebble | Java | Modern Java web apps |
 
 **Programs that pay most for SSTI:**
 - CMS platforms (WordPress plugins, Drupal, Joomla, Ghost)
