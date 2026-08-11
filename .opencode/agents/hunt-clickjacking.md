@@ -823,8 +823,6 @@ openswarm-browser screenshot
 
 > **Note:** The headed browser runs on `DISPLAY=:0`. For headless execution, set `DISPLAY=:99` or use Xvfb.
 
-> **Note:** The headed browser runs on `DISPLAY=:0`. For headless execution, set `DISPLAY=:99` or use Xvfb.
-
 ## Disclosed Report Citations
 
 Distilled from 96 publicly-disclosed H1 clickjacking reports. Citations are `H1 #ID` + the methodology the report teaches.
