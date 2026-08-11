@@ -284,14 +284,14 @@ Each module:
 **`param-extract.sh` — GF-pattern parameter extraction**
 ```bash
 cat crawledurls.txt | grep -E '\?' | sort -u > paramurls.txt
-cat paramurls.txt | gf xss > gf_xss.txt
-cat paramurls.txt | gf sqli > gf_sqli.txt
-cat paramurls.txt | gf ssrf > gf_ssrf.txt
-cat paramurls.txt | gf ssti > gf_ssti.txt
-cat paramurls.txt | gf idor > gf_idor.txt
-cat paramurls.txt | gf lfi > gf_lfi.txt
-cat paramurls.txt | gf redirect > gf_redirect.txt
-cat paramurls.txt | gf rce > gf_rce.txt
+cat paramurls.txt | gf xss > gf-xss.txt
+cat paramurls.txt | gf sqli > gf-sqli.txt
+cat paramurls.txt | gf ssrf > gf-ssrf.txt
+cat paramurls.txt | gf ssti > gf-ssti.txt
+cat paramurls.txt | gf idor > gf-idor.txt
+cat paramurls.txt | gf lfi > gf-lfi.txt
+cat paramurls.txt | gf redirect > gf-redirect.txt
+cat paramurls.txt | gf rce > gf-rce.txt
 ```
 Filters crawled URLs through GF patterns to find potential vulnerability vectors.
 

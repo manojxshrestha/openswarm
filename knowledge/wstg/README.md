@@ -75,7 +75,7 @@ dedicated WSTG test — they rely on custom methodology defined in their SKILL.m
 |  | WSTG-INPV-20 | Testing for XML External Entity Injection |
 | hunt-cache-poison | WSTG-INPV-14 | Testing for Incubated Vulnerabilities |
 |  | WSTG-INPV-17 | Testing for Host Header Injection |
-| hunt-llm-ai | WSTG-INPV-20 | Testing for XML External Entity Injection |
+| hunt-llm-ai | — | *(no matching WSTG test)* |
 | hunt-dependency-confusion | — | *(no matching WSTG test)* |
 | hunt-deserialization | — | *(no matching WSTG test)* |
 | hunt-lfi | — | *(no matching WSTG test)* |

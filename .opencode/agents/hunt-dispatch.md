@@ -256,7 +256,7 @@ hunt-sharepoint
 hunt-aspnet
 ```
 
-report format: `redteam-reporter` (subject / observations / description / impact / recommendation / poc).
+report format: `redteam-report-template` (subject / observations / description / impact / recommendation / poc).
 
 ### mode=wapt
 
@@ -265,7 +265,7 @@ always-on:
 ```
 bb-methodology
 security-arsenal
-triage-validator
+triage-validation
 waf-fingerprinting
 ```
 
@@ -310,7 +310,7 @@ hunt-forgot-password hunt-html-injection  hunt-jwt-crypto
 hunt-rag-vector      hunt-shadow-api      hunt-spa-api
 ```
 
-report format: `report-writing` (`bugcrowd-reporter` if the target is on bugcrowd).
+report format: `report-writing` (`bugcrowd-reporting` if the target is on bugcrowd).
 
 box=greybox: creds already captured by `/hunt`, available in session memory. apply them to every authenticated test.
 
@@ -349,7 +349,7 @@ loaded for wapt ({blackbox|greybox}): {N} skills
   stack:      hunt-aspnet, hunt-sharepoint, hunt-ntlm-info
   misc:       hunt-misc, hunt-csrf
   waf:        waf-fingerprinting, {detected-waf-bypass-skills, or "none detected"}
-  reporting:  bb-methodology, security-arsenal, triage-validator
+  reporting:  bb-methodology, security-arsenal, triage-validation
 ```
 
 ## step 4 — return control to /hunt
@@ -382,5 +382,5 @@ This gate prevents false positives, hallucinated impact, and non-reproducible fi
 - **`redteam-mindset`** + **`ir-detector`** — When `mode=redteam` is loaded. Workflow primitive: these are the always-on skills loaded first by step 2 of the redteam flow before any platform skill or hunt-* skill.
 - **`okta-attacker`** / **`m365-attacker`** / **`vpn-attacker`** / **`vcenter-attacker`** / **`cloud-iam-auditor`** / **`supply-chain-hunter`** / **`apk-analyzer`** — When fingerprint signals match. Workflow primitive: step 1's curl fingerprint scan against `$RECON_BASE/<target>/live-hosts.txt` maps banner / domain signals to one or more of these platform skills.
 - **`rce-hunter`** / **`sqli-hunter`** / **`ssrf-hunter`** / **`ato-hunter`** / **all other hunt-* skills** — When the mode-specific skill set is being printed. Workflow primitive: this skill is the loader; it names the hunt-* skills but does not run probes — actual hunting happens after step 4 returns control to `/hunt`.
-- **`report-writing`** vs **`redteam-reporter`** — When the taxonomy print specifies the report format. Workflow primitive: `mode=wapt` ends with `report-writing` as the deliverable format; `mode=redteam` ends with `redteam-reporter` instead.
+- **`report-writing`** vs **`redteam-report-template`** — When the taxonomy print specifies the report format. Workflow primitive: `mode=wapt` ends with `report-writing` as the deliverable format; `mode=redteam` ends with `redteam-report-template` instead.
 <!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

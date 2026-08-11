@@ -214,7 +214,7 @@ Autopilot is a thin orchestrator (248 lines) — phases 4-12 are dispatched via 
 ## Agents (145)
 
 ### Pipeline Agents (18)
-analyze, auth, autopilot, browser-auth, capture, consult, deepthink, exploit, hunt, osint, pintel, recon, report, scope, search, surface, validate, web2-vuln-classes
+bug-bounty, auth, autopilot, browser-auth, capture, consult, deepthink, exploit, hunt, osint, pintel, recon, report, scope, search, surface, validate, web2-vuln-classes
 
 ### Bug Class Agents (74 hunt-*)
 api-misconfig, aspnet, ato, auth-bypass, bopla, brute-force, business-logic, cache-poison, captcha-bypass, cicd, clickjacking, cloud-misconfig, cookie-tossing, cors, crlf, csrf, dependency-confusion, deserialization, dispatch, dns-rebinding, dom, exceptional-conditions, file-upload, forgot-password, graphql, grpc, host-header, html-injection, http-param-pollution, http-smuggling, idor, insecure-cache-store, jwt-confusion, jwt-crypto, k8s, laravel, ldap, lfi, llm-ai, markup-injection, mass-assignment, mfa-bypass, misc, nextjs, nodejs, nosqli, ntlm-info, oauth, open-redirect, otp-flooding, prototype-pollution, race-condition, rag-vector, rce, redos, saml, service-worker, session, shadow-api, sharepoint, soap, source-leak, spa-api, springboot, sqli, ssrf, ssrf-cloud, ssti, subdomain, tls-network, type-juggling, websocket, xs-leak, xss, xxe
@@ -377,7 +377,7 @@ Browser automation uses **browser-use** `Browser` class imported directly in `se
 ## Appendix A: Agent Roster (145)
 
 ### Pipeline & Dispatch (18)
-`analyze` `auth` `autopilot` `browser-auth` `capture` `consult` `deepthink` `exploit` `hunt` `osint` `pintel` `recon` `report` `scope` `search` `surface` `validate` `web2-vuln-classes`
+`bug-bounty` `auth` `autopilot` `browser-auth` `capture` `consult` `deepthink` `exploit` `hunt` `osint` `pintel` `recon` `report` `scope` `search` `surface` `validate` `web2-vuln-classes`
 
 ### Web Application Hunting (20)
 `hunt-aspnet` `hunt-clickjacking` `hunt-crlf` `hunt-csrf` `hunt-dom` `hunt-exceptional-conditions` `hunt-file-upload` `hunt-host-header` `hunt-html-injection` `hunt-idor` `hunt-lfi` `hunt-markup-injection` `hunt-nosqli` `hunt-open-redirect` `hunt-service-worker` `hunt-sqli` `hunt-ssti` `hunt-xss` `hunt-xs-leak` `hunt-xxe`
@@ -418,8 +418,8 @@ Browser automation uses **browser-use** `Browser` class imported directly in `se
 ### Specialized (2)
 `meme-coin-audit` `web3-audit`
 
-### WAF Bypass & Evasion (18)
-`waf-fingerprinting` `waf-bypass-cloudflare` `waf-bypass-aws` `waf-bypass-f5` `waf-bypass-akamai` `waf-bypass-fastly` `waf-bypass-signalsciences` `waf-bypass-imperva` `waf-bypass-modsecurity` `waf-bypass-sucuri` `waf-evasion-xss` `waf-evasion-sqli` `waf-evasion-rce` `waf-encoding-obfuscation` `waf-header-spoofing` `waf-protocol-evasion` `waf-hpp-hpf` `waf-regex-reversing`
+### WAF Bypass & Evasion (26)
+`waf-fingerprinting` `waf-bypass-cloudflare` `waf-bypass-aws` `waf-bypass-azure` `waf-bypass-gcp` `waf-bypass-cloudfront` `waf-bypass-f5` `waf-bypass-akamai` `waf-bypass-fastly` `waf-bypass-signalsciences` `waf-bypass-imperva` `waf-bypass-modsecurity` `waf-bypass-sucuri` `waf-bypass-perimeterx` `waf-bypass-radware` `waf-bypass-wallarm` `waf-bypass-zscaler` `waf-evasion-xss` `waf-evasion-sqli` `waf-evasion-rce` `waf-encoding-obfuscation` `waf-header-spoofing` `waf-protocol-evasion` `waf-hpp-hpf` `waf-regex-reversing` `waf-modern-evasions`
 
 ## Appendix B: MCP Tool Roster (99)
 

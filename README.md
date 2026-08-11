@@ -127,7 +127,7 @@ graph TB
         direction LR
         P0["@autopilot<br/>Fully autonomous"]:::pipeline
         P1["@consult<br/>Interactive mode"]:::pipeline
-        P1a["@analyze<br/>Page analysis"]:::pipeline
+        P1a["@bug-bounty<br/>Orchestrator"]:::pipeline
         P2["@scope<br/>Phase 1"]:::pipeline
         P2a["@auth<br/>Phase 2"]:::pipeline
         P2b["@browser-auth<br/>Phase 2b"]:::pipeline
@@ -561,10 +561,11 @@ If none of the above match: tell the LLM *"I want to test for X"* (where X is th
 | `@redteam-mindset` | Red-team operator discipline — mindset corrections separating offensive from defensive WAPT, "DO NOT STOP" primary directive | authorized-engagement |
 | `@supply-chain-attack-recon` | Supply-chain recon — dep-confusion, GH Actions injection, SBOM mining, container registry exposure, internal-package leakage | original |
 
-### Recon & OSINT (4 agents)
+### Recon & OSINT (5 agents)
 
 | Agent | What it covers | Coverage source |
 |---|---|---|
+| `@analyze` | Web page analysis — auth mechanism classification, form-field identification, redirect-chain tracking, cookies/storage capture, tech fingerprinting | original |
 | `@offensive-osint` | 15-reference probe arsenal — subdomain enum, identity fabric, secret patterns, sector recon | original |
 | `@osint-methodology` | 5-stage recon pipeline · 29-type asset graph · severity rubric · time budgeting | original |
 | `@web2-recon` | Subdomain enumeration · host discovery · URL crawling | original |
@@ -596,13 +597,16 @@ If none of the above match: tell the LLM *"I want to test for X"* (where X is th
 | `@web2-vuln-classes` | Complete reference for 22 web2 bug classes with detection, bypass, exploit techniques | reference |
 | `@web3-audit` | Web3 / smart contract audit — common SOL/Vyper patterns, reentrancy, oracle manipulation | curated |
 
-### WAF Bypass & Evasion (18 agents)
+### WAF Bypass & Evasion (26 agents)
 
 | Agent | What it covers | Coverage source |
 |---|---|---|
 | `@waf-fingerprinting` | WAF vendor identification — response header fingerprinting, error-page profiling | curated |
 | `@waf-bypass-cloudflare` | Cloudflare WAF bypass — IP origin reveal, JS challenge solving, rate-limit race | curated |
 | `@waf-bypass-aws` | AWS WAF bypass — rule-group evalsize, size-constraint, geo-match tricks | curated |
+| `@waf-bypass-azure` | Azure Front Door WAF bypass — cache-key injection via X-Forwarded-Host, path normalization gaps, JSON parameter pollution | curated |
+| `@waf-bypass-gcp` | Google Cloud Armor bypass — preconfigured-rule gaps, JSON/header parameter pollution, content-type confusion, origin discovery | curated |
+| `@waf-bypass-cloudfront` | AWS CloudFront bypass — cache-key injection, origin discovery, header spoofing, path normalization, WAF rule gaps | curated |
 | `@waf-bypass-f5` | F5 BIG-IP ASM bypass — attack-signature evasion, parameter-meta character abuse | curated |
 | `@waf-bypass-akamai` | Akamai WAF bypass — CVE-2025-30143 variable chaining, JSON unicode, tagged template literals, HTTP/2 frame delay | curated |
 | `@waf-bypass-fastly` | Fastly WAF bypass — parameter cloaking, origin IP bypass, startup probe fail-open, content-type confusion | curated |
@@ -610,6 +614,10 @@ If none of the above match: tell the LLM *"I want to test for X"* (where X is th
 | `@waf-bypass-imperva` | Imperva Incapsula bypass — session stitching, challenge-solving, POST body mutation | curated |
 | `@waf-bypass-modsecurity` | ModSecurity/CRS bypass — paranoia-level switching, rule exclusion, transform abuse | curated |
 | `@waf-bypass-sucuri` | Sucuri WAF bypass — pseudo-static URI, .xml/.pdf extension trick, caching abuse | curated |
+| `@waf-bypass-perimeterx` | PerimeterX bypass — JSON param pollution, content-type confusion, challenge bypass, CDN origin discovery, script-scoring evasion | curated |
+| `@waf-bypass-radware` | Radware AppWall / Alteon bypass — JSON param pollution, content-type confusion, path normalization, cookie-tampering | curated |
+| `@waf-bypass-wallarm` | Wallarm WAF bypass — CRLF/null-byte injection, parameter pollution, encoding, protocol-level evasion | curated |
+| `@waf-bypass-zscaler` | Zscaler bypass — content-type confusion, HTTP/2 HEADERS smuggling, JSON param pollution, encoding gaps | curated |
 | `@waf-evasion-xss` | XSS WAF evasion — JSFuck, polyglots, unicode normalization, mXSS | curated |
 | `@waf-evasion-sqli` | SQLi WAF evasion — heavy concatenation, null-byte chunking, comment-encased alternation | curated |
 | `@waf-evasion-rce` | RCE WAF evasion — case obfuscation, environment variable substitution, wildcard glob | curated |
@@ -618,6 +626,7 @@ If none of the above match: tell the LLM *"I want to test for X"* (where X is th
 | `@waf-protocol-evasion` | Protocol-level evasion — HTTP/0.9 fallback, chunked smuggling, Content-Type confusion, method override | curated |
 | `@waf-hpp-hpf` | HTTP Parameter Pollution/HPF — duplicate params, array syntax, parameter clustering | curated |
 | `@waf-regex-reversing` | Regex reversing / rule inference — blind rule mapping, character probing, ReDoS | curated |
+| `@waf-modern-evasions` | Modern (2024–2026) WAF evasion — Unicode NFKC/NFD normalization, cache-key injection, HTML smuggling via service workers, JSON duplicate-key pollution | curated |
 
 ---
 
@@ -680,19 +689,19 @@ git clone https://github.com/manojxshrestha/openswarm.git
 cd openswarm
 
 # Step 1 — Install security tools (Go/Python/pipx/Cargo, Playwright)
-bash $HOME/openswarm/scripts/install.sh
+bash $HOME/openswarm/scripts/setup/install.sh
 
 # Step 2 — Set up OpenSwarm with OpenCode (symlink agents/rules, build opencode.json, add aliases)
 bash $HOME/openswarm/scripts/setup/setup.sh
 
 # Step 3 (optional) — Configure Burp Suite MCP and run reconnect helper
-bash $HOME/openswarm/scripts/connect-burp.sh
+bash $HOME/openswarm/scripts/setup/connect-burp.sh
 ```
 
 Or for a quick config-only install (skip tools):
 
 ```bash
-bash $HOME/openswarm/scripts/install.sh --quick
+bash $HOME/openswarm/scripts/setup/install.sh --quick
 bash $HOME/openswarm/scripts/setup/setup.sh
 ```
 
@@ -703,7 +712,7 @@ openswarm uses the [Burp MCP Server (Unrestricted)](https://github.com/RamanMG/B
 1. Download the [latest release `.jar`](https://github.com/RamanMG/Burp-MCP-Unrestricted/releases/latest) from the Unrestricted fork
 2. Install in Burp: Extensions → Add → Java → select the downloaded `.jar`
 3. Look for the `MCP+` tab — connected via `scripts/burp-mcp-bridge.py`
-4. If the connection drops: `bash $HOME/openswarm/scripts/connect-burp.sh`
+4. If the connection drops: `bash $HOME/openswarm/scripts/setup/connect-burp.sh`
 
 See [`docs/burp-flow.md`](docs/burp-flow.md) for the complete per-phase Burp testing workflow and MCP tool reference (proxy, site map, repeater, intruder, collaborator, scanner, crawler, organizer).
 
@@ -714,7 +723,7 @@ All CI checks run via GitHub Actions (`.github/workflows/`). Four parallel jobs:
 | Job | What it checks | How to run locally |
 |-----|---------------|-------------------|
 | **Lint** | `ruff check`, `black --check`, `mypy` | `cd server && ruff check . && black --check . && mypy server.py` |
-| **Unit tests** | `pytest tests/` (156 tests + coverage) | `cd server && python3 -m pytest tests/ -v --tb=short` |
+| **Unit tests** | `pytest tests/` (160 tests + coverage) | `cd server && python3 -m pytest tests/ -v --tb=short` |
 | **Lab + Benchmark** | End-to-end consensus oracles against Docker targets | `cd tests/lab && docker compose up -d --build && cd ../.. && python3 -m pytest tests/lab/ -v --tb=short` |
 | **FP Regression** | Benchmark only (benign targets yield zero false positives) | `python3 -m pytest tests/lab/ -k "no_false" -v --tb=short` |
 
@@ -934,7 +943,7 @@ All runtime data is stored under `server/data/`:
 If Burp Suite closes, the `burp` MCP server disconnects. Run the reconnect helper:
 
 ```bash
-bash $HOME/openswarm/scripts/connect-burp.sh
+bash $HOME/openswarm/scripts/setup/connect-burp.sh
 ```
 
 This kills stale proxy processes, checks port 9876, toggles the Burp MCP entry in `opencode.json`, and restarts the WSTG MCP server.
@@ -980,7 +989,7 @@ This bundle was built and validated through authorized engagements that exposed 
 4. **No client-facing deliverable format** — bug-bounty report templates don't fit enterprise red-team where output is a 50KB+ MD + DOCX with embedded screenshots → `redteam-report-template`
 5. **No post-credential escalation model** — when recon yielded credentials (AWS keys, JWTs, GCP JSON), it was unclear what they granted or how to escalate → `cloud-iam-deep`
 
-The per-class `@hunt-*` agents address gap-zero (*"what should I look for in webapps"*) — 75 agents codifying patterns from OWASP WSTG v4.2 methodology, covering injection, authorization, server-side, identity, API, business logic, frameworks, and infrastructure. The enterprise-platform and red-team-tradecraft layers address what bug-bounty alone cannot: external red-team engagements against monitored enterprise targets.
+The per-class `@hunt-*` agents address gap-zero (*"what should I look for in webapps"*) — 74 agents codifying patterns from OWASP WSTG v4.2 methodology, covering injection, authorization, server-side, identity, API, business logic, frameworks, and infrastructure. The enterprise-platform and red-team-tradecraft layers address what bug-bounty alone cannot: external red-team engagements against monitored enterprise targets.
 
 ---
 

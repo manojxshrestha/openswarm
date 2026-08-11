@@ -210,15 +210,15 @@ hunt/
 ├── vhost-fuzz.log
 └── bypass-403.log
 params/
-├── gf_sqli.txt
-├── gf_xss.txt
-├── gf_ssrf.txt
-├── gf_ssti.txt
-├── gf_cmdi.txt
-├── gf_lfi.txt
-├── gf_redirect.txt
-├── gf_idor.txt
-├── gf_xxe.txt
+├── gf-sqli.txt
+├── gf-xss.txt
+├── gf-ssrf.txt
+├── gf-ssti.txt
+├── gf-cmdi.txt
+├── gf-lfi.txt
+├── gf-redirect.txt
+├── gf-idor.txt
+├── gf-xxe.txt
 └── x8_summary.txt       (if active param run)
 secrets/
 ├── js_secrets.txt
@@ -545,7 +545,7 @@ For each agent in the dispatch list:
 | `@hunt-file-upload` | File Upload | Upload endpoints, content-type | WSTG-BUSL-08 |
 | `@hunt-business-logic` | Business Logic Flaw | Pricing, workflows, coupons | WSTG-BUSL-01 through -10 |
 | `@hunt-race-condition` | Race Condition | TOCTOU, payment, OTP race | WSTG-BUSL-04 |
-| `@hunt-llm-ai` | LLM/AI Security | Prompt injection, RAG poisoning | WSTG-INPV-20 |
+| `@hunt-llm-ai` | LLM/AI Security | Prompt injection, RAG poisoning | N/A (custom) |
 | `@hunt-api-misconfig` | API Misconfiguration | Mass assignment, rate limiting | WSTG-APIT-01 |
 | `@hunt-cache-poison` | Web Cache Poisoning | Unkeyed inputs, CDN bypass | WSTG-CLNT-12 |
 | `@hunt-http-smuggling` | HTTP Request Smuggling | CL.TE, TE.CL, H2.CL | WSTG-INPV-15 |

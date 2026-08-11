@@ -38,17 +38,15 @@
 
 | Agent | When to use | GF input |
 |-------|-------------|----------|
-| `@hunt-xss` | After `param-extract.sh` → `gf_xss.txt` found candidates. Reflections, stored, DOM, blind XSS. | `gf_xss.txt` |
-| `@hunt-sqli` | After `param-extract.sh` → `gf_sqli.txt` found candidates. Classic, blind, second-order. | `gf_sqli.txt` |
-| `@hunt-ssrf` | After `param-extract.sh` → `gf_ssrf.txt` found candidates. Params that fetch URLs. | `gf_ssrf.txt` |
+| `@hunt-xss` | After `param-extract.sh` → `gf-xss.txt` found candidates. Reflections, stored, DOM, blind XSS. | `gf-xss.txt` |
+| `@hunt-sqli` | After `param-extract.sh` → `gf-sqli.txt` found candidates. Classic, blind, second-order. | `gf-sqli.txt` |
+| `@hunt-ssrf` | After `param-extract.sh` → `gf-ssrf.txt` found candidates. Params that fetch URLs. | `gf-ssrf.txt` |
 | `@hunt-ssrf-cloud` | When SSRF is confirmed and you want to steal cloud metadata (AWS IMDS, GCP, Azure). | SSRF-confirmed endpoint |
-| `@hunt-ssti` | After `param-extract.sh` → `gf_ssti.txt`. Jinja2, Twig, Freemarker, Velocity, Jade. | `gf_ssti.txt` |
-| `@hunt-lfi` | After `param-extract.sh` → `gf_lfi.txt`. Path traversal, PHP wrappers, log poisoning. | `gf_lfi.txt` |
-| `@hunt-rce` | After `param-extract.sh` → `gf_rce.txt`. Command injection, eval(), SSTI→RCE chains. | `gf_rce.txt` |
+| `@hunt-ssti` | After `param-extract.sh` → `gf-ssti.txt`. Template injection in Jinja2, Twig, Freemarker, Velocity, Jade. | `gf-ssti.txt` |
+| `@hunt-lfi` | After `param-extract.sh` → `gf-lfi.txt`. Path traversal, PHP wrappers, log poisoning. | `gf-lfi.txt` |
+| `@hunt-rce` | After `param-extract.sh` → `gf-rce.txt` / `gf-cmdi.txt`. Command/OS injection, eval(), SSTI→RCE chains. | `gf-rce.txt` |
 | `@hunt-nosqli` | After `param-extract.sh` → params hitting MongoDB/CouchDB/Cassandra. `$where`, `$regex` injections. | API endpoint with JSON body |
-| `@hunt-ssti` | Template injection in Jinja2, Twig, Freemarker. | `gf_ssti.txt` |
 | `@hunt-xxe` | XML endpoints, SOAP APIs, SVG uploads, docx parsing. | Endpoint accepting XML |
-| `@hunt-rce` | Command/OS injection in params passed to shell/system. | `gf_cmdi.txt` |
 
 ## API & Authentication
 
@@ -151,17 +149,16 @@
 
 | Script output | Feeds into |
 |---------------|------------|
-| `params/gf_xss.txt` | `@hunt-xss` |
-| `params/gf_sqli.txt` | `@hunt-sqli` |
-| `params/gf_ssrf.txt` | `@hunt-ssrf` + `@hunt-ssrf-cloud` |
-| `params/gf_ssti.txt` | `@hunt-ssti` |
-| `params/gf_lfi.txt` | `@hunt-lfi` |
-| `params/gf_rce.txt` | `@hunt-rce` |
-| `params/gf_redirect.txt` | `@hunt-open-redirect` |
-| `params/gf_idor.txt` | `@hunt-idor` |
-| `params/gf_cmdi.txt` | `@hunt-rce` |
-| `params/gf_xxe.txt` | `@hunt-xxe` |
-| `params/gf_lfi.txt` | `@hunt-lfi` |
+| `params/gf-xss.txt` | `@hunt-xss` |
+| `params/gf-sqli.txt` | `@hunt-sqli` |
+| `params/gf-ssrf.txt` | `@hunt-ssrf` + `@hunt-ssrf-cloud` |
+| `params/gf-ssti.txt` | `@hunt-ssti` |
+| `params/gf-lfi.txt` | `@hunt-lfi` |
+| `params/gf-rce.txt` | `@hunt-rce` |
+| `params/gf-redirect.txt` | `@hunt-open-redirect` |
+| `params/gf-idor.txt` | `@hunt-idor` |
+| `params/gf-cmdi.txt` | `@hunt-rce` |
+| `params/gf-xxe.txt` | `@hunt-xxe` |
 | `cariddi/cariddi.txt` | `@hunt-source-leak` |
 | `secrets/` findings | All relevant hunt agents |
 | `crawl/crawledurls.txt` | `@hunt-api-misconfig`, `@hunt-graphql` |

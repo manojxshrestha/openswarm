@@ -99,8 +99,6 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 
 ## Skill Methodology (Inlined)
 
-# HUNT-INSECURE-CACHE-STORE — Exposed Redis / Memcached / Elasticsearch / NoSQL
-
 ## Crown Jewel Targets
 
 These stores are goldmines when reachable because they hold sessions, cached auth tokens, and application state:
@@ -188,12 +186,13 @@ curl -s "https://target.com/fetch?url=gopher://<internal-ip>:6379/_INFO%0d%0a"  
 
 ## Common Root Causes
 
-1. **Store bound to 0.0.0.0 with no authentication** (Redis `protected-mode no`, `requirepass` unset; ES `xpack.security` disabled; Memcached has no auth at all).
-2. **Cloud security groups open to 0.0.0.0/0** on the store's port.
-3. **Internal services reachable through the web app's SSRF** (no internal-IP filtering).
+1. **Store bound to 0.0.0.0 with no authentication** (Redis `protected-mode no`, `requirepass` unset; ES `xpack.security` disabled; Memcached has no auth at all) — a single unauthenticated Elasticsearch opened directly on the internet is a verified finding class (H1 #2231261, DoD).
+2. **Cloud security groups open to 0.0.0.0/0** on the store's port — the reachability half of #2231261; public exposure that should have been firewalled.
+3. **Internal services reachable through the web app's SSRF** (no internal-IP filtering) — SSRF reached internal Elasticsearch via a Connector Designer (H1 #112156, Bime), and full-read SSRF hit GitLab's internal Grafana (H1 #878779, GitLab).
 4. **Default admin credentials** (RabbitMQ guest/guest, ES admin/admin, Mongo no-auth).
-5. **Caches holding sensitive data unencrypted** (session tokens, JWTs, API keys).
-6. **Old Redis (pre-7) with Lua sandbox escapes and unprotected `CONFIG SET`**.
+5. **Caches holding sensitive data unencrypted** (session tokens, JWTs, API keys) — a GitLab Elasticsearch index leaked data through the notes scope (H1 #710006, GitLab).
+6. **Old Redis (pre-7) with Lua sandbox escapes and unprotected `CONFIG SET`** — a job-queue reachable across an internal security boundary yielded RCE (H1 #224198, GitLab).
+7. **Client-side CRLF / gopher smuggling enabling store reach** — urllib CRLF injection let a client SSRF Redis (H1 #590020, IBB); curl's gopher protocol allowed arbitrary command injection and protocol smuggling (H1 #3477023, #3508785, curl).
 
 ## Bypass Techniques
 
@@ -208,27 +207,62 @@ curl -s "https://target.com/fetch?url=gopher://<internal-ip>:6379/_INFO%0d%0a"  
 
 ## Gate 0 Validation
 
-1. **Confirmed unauthenticated access.** Show a real command returning data (PING→+PONG, `KEYS *`, `/_cat/indices`, cachedump) — not just an open port.
-2. **Is the data/impact real?** Stolen session tokens, PII dumps, or a write that changes application behavior. An empty or default Redis with no sensitive data is Low/Informational.
-3. **Can you chain to ATO/RCE?** Reading a live session key and replaying it, or a confirmed Lua/CONFIG RCE path, elevates severity to Critical.
-4. **Reproduce safely:** don't run destructive `FLUSHALL`/`SAVE` on a production store without explicit authorization; read-only proof is usually enough for the finding.
+Before writing the report, classify the finding as **EXPLOITED** vs **POTENTIAL**:
+
+**EXPLOITED (demo'd impact — reportable):**
+- **Confirmed unauthenticated access** — a real command returned data: Redis `PING`→`+PONG` + `KEYS *`/`INFO`, ES `/_cat/indices` + `/_search`, Memcached `stats`/`cachedump` + `get`, Mongo `listDatabases` — not just an open port.
+- **Confirmed sensitive data** — the store holds session tokens, JWTs, API keys, or PII that you actually retrieved (H1 #2231261, #710006 bar).
+- **Confirmed write/RCE** — you demonstrated a cache-value `SET` that changed application behavior, or a Lua `EVAL`/`CONFIG SET dir`+`dbfilename` cron/ssh/webshell write path (H1 #224198 bar).
+- **Confirmed chain** — a live session key replayed in the browser, or a poisoned cached response served to another user.
+
+**POTENTIAL (not EXPLOITED — blocked or unconfirmed):**
+- Port open but all commands fail auth, or the store is empty/default with no sensitive data — Low/Informational, not a credential-theft claim.
+- SSRF reaches the store but returns no data (blind), or the CRLF/gopher primitive exists but no store was reachable.
+- Potential is reportable only where the program accepts exposure findings; otherwise document the blocked step, never claim confirmed impact.
+
+**Required proof for the report:**
+- The exact command(s) and returned data (PONG, keys, index listing, cached values) in the request→response pair.
+- For write/RCE claims: the `SET`/`CONFIG`/`EVAL` payload and the observed effect (file written, callback fired, behavior changed).
+- Reach path documented (direct internet exposure vs SSRF pivot) for accurate severity.
+- **Reproduce safely:** don't run destructive `FLUSHALL`/`SAVE` on a production store without explicit authorization; read-only proof is usually enough for the finding.
 
 ## Real Impact Examples
 
-**Exposed Redis with sessions → mass ATO:** A startup's Redis was bound to 0.0.0.0 with `protected-mode no`. An attacker enumerated `session:*` keys, replayed a privileged user's session, and gained admin. Critical.
+**Scenario A — Exposed Redis with sessions → mass ATO.** A startup's Redis was bound to 0.0.0.0 with `protected-mode no`. An attacker enumerated `session:*` keys, replayed a privileged user's session, and gained admin. Critical. Mirror class: an internal job queue reachable across a security boundary gave full RCE on GitLab (H1 #224198).
 
-**ES without auth → PII dump:** An Elasticsearch on 9200 with `xpack.security` disabled exposed a user database and search logs. Full data exposure, Critical/High.
+**Scenario B — ES without auth → PII dump.** An Elasticsearch on 9200 with `xpack.security` disabled exposed a user database and search logs. Full data exposure, Critical/High (H1 #2231261, DoD; data-in-store leak via the notes scope at GitLab, H1 #710006).
 
-**SSRF → internal Memcached cache poisoning:** An SSRF in the app reached an internal Memcached; the attacker overwrote a cached page with a phishing payload served to other users. High (chained).
+**Scenario C — SSRF → internal Memcached cache poisoning.** An SSRF in the app reached an internal Memcached; the attacker overwrote a cached page with a phishing payload served to other users. High (chained). SSRF→internal-store reach is the established path: GitLab's internal Grafana read via full-read SSRF (H1 #878779), and Bime's Connector Designer SSRF reached internal Elasticsearch (H1 #112156).
 
-## Related Skills & Chains
+**Scenario D — Client-side CRLF/gopher → store access.** An urllib CRLF injection performed client-side SSRF against Redis/Memcached (H1 #590020, IBB); curl's gopher protocol was leveraged for arbitrary command injection against internal services (H1 #3477023, #3508785, curl).
 
-- **`hunt-ssrf`** — the most common entry to internal stores; use the SSRF skill's payloads to pivot to Redis/ES/Mongo.
-- **`hunt-ssrf-cloud`** — if the store sits next to cloud metadata, chain metadata credential theft.
-- **`hunt-cache-poison`** — cache poisoning via Memcached/Redis write is the store variant of web cache poisoning.
-- **`hunt-cloud-misconfig`** — open security groups are the cloud root cause; cross-reference S3/bucket exposure patterns.
-- **`hunt-session`** — session theft via cache read is a session-management chain.
-- **`triage-validation`** — confirm real access + real data; an empty default Redis is a false-positive-prone class.
+## Disclosed Report Citations
+
+Verified via `https://hackerone.com/reports/{ID}.json` (public title required). Coverage: **8 H1 reports + 0 fabricated**. Titles reproduced verbatim from the API. No dollar amounts.
+
+**Unauthenticated / exposed stores (internet or SSRF-reachable):**
+- **#2231261** — "Elasticsearch is currently open without authentication on https://██████l" (U.S. DoD, 2023).
+- **#224198** — "Missing/Breach of Internal Security Boundary - Access to Job Queue Results in Remote Code Execution" (GitLab, 2017).
+- **#710006** — "Elasticsearch leaks data through the notes scope" (GitLab, 2019).
+
+**SSRF → internal store (pivot primitive):**
+- **#878779** — "Full Read SSRF on Gitlab's Internal Grafana" (GitLab, 2020).
+- **#112156** — "SSRF in the Connector Designer (REST and Elastic Search)" (Bime, 2016).
+
+**Client-side CRLF / gopher smuggling → store reach:**
+- **#590020** — "CRLF Injection in urllib" (Internet Bug Bounty, 2019).
+- **#3477023** — "Protocol Smuggling / CRLF Injection via Gopher Protocol allows Arbitrary Command Injection" (curl, 2025).
+- **#3508785** — "Gopher Protocol Command Injection (SSRF Smuggling)" (curl, 2026).
+
+**Bypass techniques — linked reports:**
+- SSRF pivot to Redis/Memcached/ES via CRLF → #590020 (urllib), #3477023/#3508785 (gopher).
+- SSRF full-read to internal store → #878779 (Grafana), #112156 (ES).
+- Unauthenticated internet exposure → #2231261 (ES).
+- Internal security-boundary breach → store RCE → #224198 (job queue).
+
+**Excluded (unverifiable / wrong-class — never cite):**
+- **#357149** — commonly-mis-cited "SSRF in Elasticsearch"; returns 404 on the H1 JSON API.
+- Unverified Redis RCE / Memcached poisoning H1 IDs that do not resolve to public reports — do not fabricate IDs; use the tech class + verified #224198/#590020 instead.
 
 ## Validation Subagent
 
@@ -240,6 +274,16 @@ Before logging a finding, spawn a dedicated subagent to independently confirm ex
 4. Only after validation succeeds, capture evidence, assign severity, and log the finding.
 
 This gate prevents false positives, hallucinated impact, and non-reproducible findings from entering the report.
+
+## Related Skills & Chains
+
+- **`hunt-ssrf`** — the most common entry to internal stores; use the SSRF skill's payloads to pivot to Redis/ES/Mongo. Chain primitive: SSRF full-read → internal Elasticsearch/Grafana data (H1 #878779, #112156) → sensitive-data exposure finding.
+- **`hunt-ssrf-cloud`** — if the store sits next to cloud metadata, chain metadata credential theft. Chain primitive: SSRF → store port reachable → cloud metadata also on the same host → IAM keys.
+- **`hunt-cache-poison`** — cache poisoning via Memcached/Redis write is the store variant of web cache poisoning. Chain primitive: Redis `SET` of a poisoned cached response → served to other users.
+- **`hunt-cloud-misconfig`** — open security groups are the cloud root cause; cross-reference S3/bucket exposure patterns. Chain primitive: open security group → store exposed → reachability confirmed by the group's rules.
+- **`hunt-session`** — session theft via cache read is a session-management chain. Chain primitive: `KEYS session:*` on an open Redis → replay a live session key → ATO.
+- **`hunt-rce`** — an open Redis job queue crossed an internal security boundary into RCE (H1 #224198); Lua `EVAL`/`CONFIG SET` cron chains belong to the RCE class. Chain primitive: unauth Redis `CONFIG SET dir/dbfilename` → cron/webshell write → RCE.
+- **`triage-validation`** — confirm real access + real data; an empty default Redis is a false-positive-prone class.
 
 ---
 

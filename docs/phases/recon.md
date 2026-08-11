@@ -196,9 +196,9 @@ $RECON_BASE/<target>/
 │   └── alivesubsurls.txt          # httpx-verified alive URLs (extracturls.sh)
 ├── params/
 │   ├── paramurls.txt              # URLs with query params
-│   ├── gf_xss.txt                 # XSS candidates
-│   ├── gf_sqli.txt                # SQLi candidates
-│   └── gf_ssrf.txt                # SSRF candidates
+│   ├── gf-xss.txt                 # XSS candidates
+│   ├── gf-sqli.txt                # SQLi candidates
+│   └── gf-ssrf.txt                # SSRF candidates
 ├── cariddi/
 │   └── cariddi.txt                # secrets + interesting paths
 ├── directories/

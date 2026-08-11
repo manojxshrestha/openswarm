@@ -89,9 +89,9 @@ The stack maps to a 12-phase engagement workflow. Agents compose left-to-right t
 |---|---|---|
 | **1. Scope** | Reading program rules, deciding what's in/out, scaffolding the engagement folder | `bug-bounty`, `bb-methodology` (skill), `osint-methodology` |
 | **2. Recon** | Asset discovery, subdomain enum, endpoint mapping, secret hunting | `offensive-osint`, `web2-recon`, `bb-local-toolkit` (skill) |
-| **3. Hunt** | Active testing for bugs in specific vuln classes | 57 `hunt-*` agents + enterprise-platform + `web2-vuln-classes` |
+| **3. Hunt** | Active testing for bugs in specific vuln classes | 74 `hunt-*` agents + enterprise-platform + `web2-vuln-classes` |
 | **3.5. Deep-think** | (conditional) First-principles gap analysis when hunt yields zero | `deepthink` |
-| **4. Exploit** | Deepen confirmed findings, attempt WAF bypass | 57 `hunt-*` agents + `web2-vuln-classes` |
+| **4. Exploit** | Deepen confirmed findings, attempt WAF bypass | 74 `hunt-*` agents + `web2-vuln-classes` |
 | **4.5. Search-agent** | (conditional) 13-resource retrieval when exploit stalls | `search` |
 | **5. Validate** | Decide whether a lead is actually a reportable bug | `triage-validation` (7-Question Gate) via `/triage` or `/validate` |
 | **6. Capture** | PoC screenshots, HAR files, evidence redaction | `evidence-hygiene` |

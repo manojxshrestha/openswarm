@@ -65,7 +65,7 @@ Agents auto-load when you describe what you're testing. Each is a flat `.md` fil
 
 | Domain | Count | Agent names |
 |--------|-------|-------------|
-| Pipeline & Dispatch | 18 | `analyze`, `auth`, `autopilot`, `browser-auth`, `capture`, `consult`, `deepthink`, `exploit`, `hunt`, `osint`, `pintel`, `recon`, `report`, `scope`, `search`, `surface`, `validate`, `web2-vuln-classes` |
+| Pipeline & Dispatch | 18 | `bug-bounty`, `auth`, `autopilot`, `browser-auth`, `capture`, `consult`, `deepthink`, `exploit`, `hunt`, `osint`, `pintel`, `recon`, `report`, `scope`, `search`, `surface`, `validate`, `web2-vuln-classes` |
 | Web Application Hunting | 20 | `hunt-aspnet`, `hunt-clickjacking`, `hunt-crlf`, `hunt-csrf`, `hunt-dom`, `hunt-exceptional-conditions`, `hunt-file-upload`, `hunt-host-header`, `hunt-html-injection`, `hunt-idor`, `hunt-lfi`, `hunt-markup-injection`, `hunt-nosqli`, `hunt-open-redirect`, `hunt-service-worker`, `hunt-sqli`, `hunt-ssti`, `hunt-xss`, `hunt-xs-leak`, `hunt-xxe` |
 | Authentication & Identity | 13 | `hunt-ato`, `hunt-auth-bypass`, `hunt-brute-force`, `hunt-captcha-bypass`, `hunt-cookie-tossing`, `hunt-forgot-password`, `hunt-jwt-crypto`, `hunt-mfa-bypass`, `hunt-oauth`, `hunt-otp-flooding`, `hunt-saml`, `hunt-session`, `hunt-type-juggling` |
 | API & Infrastructure | 26 | `hunt-api-misconfig`, `hunt-authorization`, `hunt-cicd`, `hunt-cloud-misconfig`, `hunt-cors`, `hunt-dependency-confusion`, `hunt-deserialization`, `hunt-dns-rebinding`, `hunt-graphql`, `hunt-grpc`, `hunt-http-param-pollution`, `hunt-insecure-cache-store`, `hunt-jwt-confusion`, `hunt-k8s`, `hunt-ldap`, `hunt-prototype-pollution`, `hunt-rce`, `hunt-soap`, `hunt-source-leak`, `hunt-ssrf`, `hunt-ssrf-cloud`, `hunt-shadow-api`, `hunt-spa-api`, `hunt-subdomain`, `hunt-tls-network`, `hunt-websocket` |
@@ -75,11 +75,11 @@ Agents auto-load when you describe what you're testing. Each is a flat `.md` fil
 | Enterprise Identity & Cloud Attack | 4 | `cloud-iam-deep`, `m365-entra-attack`, `okta-attack`, `vmware-vcenter-attack` |
 | Infrastructure & Appliance Attack | 3 | `enterprise-vpn-attack`, `hunt-ntlm-info`, `hunt-sharepoint` |
 | Red Team Tradecraft | 8 | `apk-redteam-pipeline`, `bb-local-toolkit`, `bb-methodology`, `credential-attack`, `ios-redteam-pipeline`, `mid-engagement-ir-detection`, `redteam-mindset`, `supply-chain-attack-recon` |
-| Recon & OSINT | 4 | `offensive-osint`, `osint-methodology`, `web2-recon`, `dirbrute` |
+| Recon & OSINT | 5 | `analyze`, `offensive-osint`, `osint-methodology`, `web2-recon`, `dirbrute` |
 | Workflow & Validation | 4 | `bug-bounty`, `hunt-dispatch`, `security-arsenal`, `triage-validation` |
 | Reporting & Hygiene | 4 | `bugcrowd-reporting`, `evidence-hygiene`, `redteam-report-template`, `report-writing` |
 | Specialized | 2 | `meme-coin-audit`, `web3-audit` |
-| WAF Bypass & Evasion | 18 | `waf-fingerprinting`, `waf-bypass-cloudflare`, `waf-bypass-aws`, `waf-bypass-f5`, `waf-bypass-akamai`, `waf-bypass-fastly`, `waf-bypass-signalsciences`, `waf-bypass-imperva`, `waf-bypass-modsecurity`, `waf-bypass-sucuri`, `waf-evasion-xss`, `waf-evasion-sqli`, `waf-evasion-rce`, `waf-encoding-obfuscation`, `waf-header-spoofing`, `waf-protocol-evasion`, `waf-hpp-hpf`, `waf-regex-reversing` |
+| WAF Bypass & Evasion | 26 | `waf-fingerprinting`, `waf-bypass-cloudflare`, `waf-bypass-aws`, `waf-bypass-azure`, `waf-bypass-gcp`, `waf-bypass-cloudfront`, `waf-bypass-f5`, `waf-bypass-akamai`, `waf-bypass-fastly`, `waf-bypass-signalsciences`, `waf-bypass-imperva`, `waf-bypass-modsecurity`, `waf-bypass-sucuri`, `waf-bypass-perimeterx`, `waf-bypass-radware`, `waf-bypass-wallarm`, `waf-bypass-zscaler`, `waf-evasion-xss`, `waf-evasion-sqli`, `waf-evasion-rce`, `waf-encoding-obfuscation`, `waf-header-spoofing`, `waf-protocol-evasion`, `waf-hpp-hpf`, `waf-regex-reversing`, `waf-modern-evasions` |
 
 ### 3. Commands (14)
 
@@ -108,12 +108,12 @@ Slash commands in `.opencode/commands/` that route to specific agents:
 |------|---------|
 | `scripts/bughunt.py` | Terminal-native CLI runner |
 | `scripts/hunt.sh` | Engagement-folder scaffolder |
-| `scripts/install.sh` | Installer |
+| `scripts/setup/install.sh` | Installer |
 | `scripts/convert-skills.py` | Legacy skill-to-agent converter (deprecated in favor of inline-skills.py) |
 | `scripts/convert-commands.py` | Command converter |
-| `scripts/connect-burp.sh` | Burp MCP connection |
+| `scripts/setup/connect-burp.sh` | Burp MCP connection |
 | `scripts/dork-runner.py` | Google dork automation |
-| `scripts/tools/` (48 files) | Scanners, testers, helpers |
+| `scripts/tools/` (68 files) | Scanners, testers, helpers |
 | `scripts/browser-driver.py` | Legacy headed Chromium driver (replaced by browser-use MCP tools) |
 | `server/browser_tools.py` | browser-use Browser class — MCP tools for browser_analyze, browser_act, browser_login, browser_auto-auth, browser_screenshot, browser_crawl, browser_extract_storage |
 | `server/venv/` | MCP server venv — contains browser-use, playwright, all MCP deps |
@@ -129,7 +129,7 @@ The editable skill methodology source files are resolved via `$OPENSWARM_SKILLS`
 (external checkout). Each hunt-* agent has its skill methodology **inlined** into
 its system prompt (`## Skill Methodology (Inlined)` + `END-OF-SKILL` marker), so
 no runtime file read is needed. To regenerate an agent from the source, run
-`scripts/inline-skills.py` (see `scripts/lib-skills.py`).
+`scripts/inline-skills.py` (see `scripts/lib_skills.py`).
 
 ### 7. MCP Configuration (`.mcp.json`)
 
@@ -137,7 +137,7 @@ The project `.mcp.json` registers 2 MCP servers for OpenCode integration:
 
 | Server | Tools | Purpose |
 |--------|-------|---------|
-| `wstg` | 93 | Methodology, findings database, engagement management, reporting, browser automation |
+| `wstg` | 99 | Methodology, findings database, engagement management, reporting, browser automation |
 | `burp` | 35 | Burp Suite proxy integration, repeater, scanner, collaborator |
 
 Browser automation is provided via MCP tools (`browser_analyze`, `browser_act`, `browser_auto-auth`, `browser_login`, `browser_screenshot`, `browser_crawl`, `browser_extract_storage`) using **browser-use** imported directly in `server/browser_tools.py`. See `docs/browser-flow.md`.
@@ -162,12 +162,12 @@ Example: *"I see a `?url=` parameter on this endpoint"* → `hunt-ssrf` loads au
 - **Auto-trigger**: Agents load when their `description` matches your prompt
 - **Inlined methodology**: Each agent embeds its full skill methodology in its system prompt (`## Skill Methodology (Inlined from …)`), ending with an `END-OF-SKILL` marker
 - **Commands**: Explicit invocations (`/triage`, `/report`, etc.) force-load specific agents
-- **Editable skill sources**: Raw `SKILL.md` source is resolved via `$OPENSWARM_SKILLS` (`scripts/lib-skills.py`) for regeneration/linting tools
+- **Editable skill sources**: Raw `SKILL.md` source is resolved via `$OPENSWARM_SKILLS` (`scripts/lib_skills.py`) for regeneration/linting tools
 
 ---
 
 ## What's NOT in the bundle
 
 - **No automated exploitation** — guides hunting, doesn't fire payloads automatically
-- **No CI/CD integration** — designed for individual researchers, not scanning pipelines
-- **iOS testing not covered** — Android only via `apk-redteam-pipeline`
+- **No CI/CD integration** — designed for individual researchers, not scanning pipelines. The repo does ship `.github/workflows/` (ci, lab, regression) and a `Makefile` for quality gates.
+- **iOS testing covered via `ios-redteam-pipeline`** — Android via `apk-redteam-pipeline`, iOS via `ios-redteam-pipeline`

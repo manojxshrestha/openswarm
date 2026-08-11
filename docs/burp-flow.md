@@ -9,7 +9,7 @@ openswarm uses the [**Burp MCP Server (Unrestricted)**](https://github.com/Raman
 1. Install the [Burp MCP Server (Unrestricted)](https://github.com/RamanMG/Burp-MCP-Unrestricted) extension in Burp Suite (Extender → Add → Java → select the downloaded `.jar`)
 2. The server starts on `localhost:9876` by default (look for the `MCP+` tab)
 3. Connected via `scripts/burp-mcp-bridge.py` (auto-detected in `.mcp.json`)
-4. If the connection drops: `bash $HOME/openswarm/scripts/connect-burp.sh`
+4. If the connection drops: `bash $HOME/openswarm/scripts/setup/connect-burp.sh`
 
 **Key differences from the official extension:** No per-request approval dialogs, no 5,000-char response truncation (`maxLength=0` for full bodies), 8 additional tools including site map discovery and full Repeater send/read/rename.
 
@@ -388,7 +388,7 @@ Cache keys on `callback=setCountryCookie` only (before `;`), but the JS parser r
 - **Check Scanner issues.** Run passive scanning while browsing; `burp_get_scanner_issues()` pulls findings for quick triage.
 - **Active scanning.** `burp_active_scan_url(url)` starts an audit — poll `get_scanner_issues()` for results (Pro only).
 - **Poll Collaborator after 5-10 seconds.** OOB callbacks can take a few seconds; don't poll immediately.
-- **Reconnection.** If Burp closes: `bash $HOME/openswarm/scripts/connect-burp.sh` or restart the MCP+ extension in Burp.
+- **Reconnection.** If Burp closes: `bash $HOME/openswarm/scripts/setup/connect-burp.sh` or restart the MCP+ extension in Burp.
 - **`burp_swing_dump()` for diagnostics.** If Repeater buttons break after a Burp update, dump the Swing tree to find new button indexes.
 - **Use min/max timing for slow send.** Drag the send slider to 10-12s for byte-by-byte transmission to evade WAFs that only check complete requests.
 - **Reference the BSCP corpus.** See [DingyShark/BurpSuiteCertifiedPractitioner](https://github.com/DingyShark/BurpSuiteCertifiedPractitioner) for per-lab Burp payloads and adaptation patterns.

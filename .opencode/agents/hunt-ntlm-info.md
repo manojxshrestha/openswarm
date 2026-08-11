@@ -304,7 +304,7 @@ if m:
 
 ## Common Root Causes
 
-1. **Dual-auth IIS bindings on the public zone.** Administrators leave NTLM enabled on the public-facing IIS site even when Forms auth is the intended entry point. Internal users get SSO; external attackers get the AD topology leak.
+1. **Dual-auth IIS bindings on the public zone.** Administrators leave NTLM enabled on the public-facing IIS site even when Forms auth is the intended entry point. Internal users get SSO; external attackers get the AD topology leak. A hidden NTLM auth endpoint on MTN disclosed internal information that escalated to an exploit server (H1 #853284, MTN Group).
 
 2. **Default IIS Application Pool identity left as `ApplicationPoolIdentity`.** Combined with default hostname, signals provisioning never went past first-boot.
 
@@ -314,7 +314,7 @@ if m:
 
 5. **IIS Extended Protection NOT enabled.** When `<system.webServer><security><authentication><windowsAuthentication extendedProtection>` is `None` (the default), the NTLM challenge is sent to any anonymous client. When set to `Required`, NTLM is restricted to authenticated callers — and the AV-pair leak is mitigated.
 
-6. **No `WindowsAuthentication` removed from `applicationHost.config` for internet-exposed sites.** SharePoint Central Admin sometimes leaves this enabled even when SP zone configuration only enables Forms.
+6. **No `WindowsAuthentication` removed from `applicationHost.config` for internet-exposed sites.** SharePoint Central Admin sometimes leaves this enabled even when SP zone configuration only enables Forms. Exposed SharePoint web services leaked internal information (H1 #300539, U.S. DoD).
 
 ---
 
@@ -337,30 +337,37 @@ For the attacker: there's no "bypass" needed — the leak is the finding.
 
 ## Gate 0 Validation
 
-Before writing the report, confirm:
+Before writing the report, classify the finding as **EXPLOITED** vs **POTENTIAL**:
 
-1. **What can the attacker do RIGHT NOW with this disclosure?**
-   - Internet-exposed + default hostname + corporate forest disclosed → **Medium**: attacker has UPN format for `hunt-auth-bypass` matrix probes, plus knows server has likely-default service accounts.
-   - Intranet-only or only NetBIOS name → **Informational**.
+**EXPLOITED (demo'd impact — reportable):**
+- **Anonymous Type-2 captured and decoded** — a real Type-2 challenge returned to your anonymous Type-1, with AV_PAIRS decoded to internal names: NetBIOS/DNS computer name, DNS domain, DNS tree, timestamp (the Python snippet is the canonical reproduction — include it verbatim).
+- **Leaked UPN/spray format** — the decoded domain gives the exact UPN format for `hunt-auth-bypass`/`m365-entra-attack` probes, AND you paired it with a same-host primitive that converts the disclosure into a credential-spray or ATO path (H1 #853284's "leading to an exploit server" bar, H1 #1054382's HTML-injection→netNTLM-hash bar).
+- **Chained impact demonstrated** — netNTLM hash captured via the injection/SSRF side (H1 #1054382, #726117), or the leaked topology enabled a working subsequent attack on the same scope.
 
-2. **Does the program accept information-disclosure findings without a chained impact?**
-   - Many programs (Microsoft, large enterprise VDPs) DO accept this when the leaked info includes internal AD topology.
-   - Many programs (Shopify, GitHub) reject info disclosure without a chained impact.
-   - Read the program scope before submitting; if borderline, chain with a Tier-A finding from `hunt-auth-bypass`.
+**POTENTIAL (not EXPLOITED — blocked or unconfirmed):**
+- Type-2 captured but only NetBIOS/intranet info leaked, or the program rejects pure info-disclosure without chained impact (Shopify/GitHub-style scopes) — Informational/Low.
+- Internal AD topology disclosed but no same-host primitive converts it to a working attack.
+- Potential is reportable only where the program accepts topology-disclosure findings (Microsoft, large enterprise VDPs); otherwise document the disclosure and the blocked chain step.
 
-3. **Can you reproduce in <5 minutes from a fresh shell?**
-   - The Python snippet above is the canonical reproduction. Include it verbatim in the report.
+**Required proof for the report:**
+- The anonymous Type-1 request and the full Type-2 `WWW-Authenticate` header value (base64), with the decoded AV_PAIRS (computer/domain/tree names, timestamp).
+- Reproduction in <5 minutes from a fresh shell (the Python decoder above).
+- If chained: the evidence of the conversion step (hash capture, spray attempt on the discovered UPN format), not just the disclosure.
 
 ---
 
 ## Real Impact Examples
 
-### Scenario A — Enterprise SharePoint inside parent corporate AD
+**Scenario A — Hidden NTLM endpoint → internal disclosure → exploit server (H1 #853284, MTN Group).**
+An MTN property exposed a hidden NTLM authentication endpoint on the public zone. Anonymous NTLM negotiation disclosed internal information, which the reporter then escalated into a working exploit server. Lesson: NTLM is often bolted onto a "hidden" or undocumented URL (`/_api/`, legacy SOAP paths) that Forms auth protects elsewhere — probe every anonymous endpoint for `WWW-Authenticate: NTLM`, not just the obvious login.
 
+**Scenario B — HTML injection → netNTLM hash disclosure (H1 #1054382, PortSwigger).**
+A reflected HTML injection sink in Swing was leveraged to trigger an authenticated cross-origin NTLM request; the victim's netNTLM hash was disclosed to the attacker's server (and a DoS variant shown). Lesson: NTLM hash disclosure is the payoff primitive for otherwise-low HTML injection on Windows environments — the leaked hash feeds offline cracking or relay (this skill's technique for extracting hashes pairs with `hunt-html-injection` for the injection side).
+
+**Scenario C — Enterprise SharePoint inside parent corporate AD.**
 Target: `https://target-portal.example/` — a enterprise dealer portal (test mirror) operated by a system integrator.
 
 Sending the anonymous Type-1 message to `/_api/web/CurrentUser` returned a Type-2 challenge whose AV_PAIRS decoded to:
-
 ```
 NetBIOS Domain Name:    <CustomerName>
 NetBIOS Computer Name:  WIN-XXXXXXXXXXX
@@ -375,17 +382,41 @@ Three escalation paths:
 2. **Sub-domain inside corporate-parent AD (`customer.parent-corp.example`)** — the customer is a child domain inside <ParentCorp>'s global Active Directory. A compromise of this test farm has potential cross-trust to corporate-parent.
 3. **UPN format known** — combined with `hunt-auth-bypass`'s discovery of an anonymous brute-force endpoint on `/_vti_bin/Authentication.asmx`, the attacker has both the credential format (`firstname.lastname@customer.parent-corp.example` or `<CustomerName>\firstname.lastname`) and the unlimited submission endpoint.
 
-Reported severity: **Medium**, with a note that the chain with the Authentication.asmx anonymous brute-force makes the combined attack Critical.
+Reported severity: **Medium**, with a note that the chain with the Authentication.asmx anonymous brute-force makes the combined attack Critical. Anonymous SharePoint web services exposed this class of internal detail on U.S. DoD infra (H1 #300539).
 
-### Scenario B — Exchange edge with NTLM-protected EWS
+**Scenario D — Exchange edge with NTLM-protected EWS.**
+Target: `https://mail.example.com/EWS/Exchange.asmx`. Type-1 probe returns Type-2 with DNS Tree Name `corp.example.com` and DNS Computer Name `MAIL01.corp.example.com`. Confirms the Exchange edge is domain-joined to corporate AD (rather than running in a DMZ-isolated AD). For an attacker with the matching `hunt-mfa-bypass` / `hunt-auth-bypass` chain, the leaked UPN format and server-name format accelerate credential spraying by removing the recon step. Reported severity: Low-Medium depending on program. Exchange-side SSRF that reached internal SMB/NTLM services has been exploited to full instance compromise (H1 #341876, Shopify).
 
-Target: `https://mail.example.com/EWS/Exchange.asmx`. Type-1 probe returns Type-2 with DNS Tree Name `corp.example.com` and DNS Computer Name `MAIL01.corp.example.com`. Confirms the Exchange edge is domain-joined to corporate AD (rather than running in a DMZ-isolated AD). For an attacker with the matching `hunt-mfa-bypass` / `hunt-auth-bypass` chain, the leaked UPN format and server-name format accelerate credential spraying by removing the recon step. Reported severity: Low-Medium depending on program.
-
-### Scenario C — Intranet-only intentional leak (not a finding)
-
+**Scenario E — Intranet-only intentional leak (not a finding).**
 Target: `https://intranet.corp.example` (clearly internal, behind VPN). Type-1 returns full AV-pair set. Not reportable — this is intended NTLM behavior on intranet, and the disclosure is to authenticated VPN users who already see the same data via `nltest /dsgetdc:corp.example.com`. Recognize and drop.
 
 ---
+
+## Disclosed Report Citations
+
+Verified via `https://hackerone.com/reports/{ID}.json` (public title required). Coverage: **7 H1 reports + 0 fabricated**. Titles reproduced verbatim from the API. No dollar amounts.
+
+**NTLM / NetNTLM information disclosure:**
+- **#853284** — "Disclosure of internal information using hidden NTLM authentication leading to an exploit server" (MTN Group, 2020).
+- **#1054382** — "HTML Injection in Swing can disclose netNTLM hash or cause DoS" (PortSwigger, 2020).
+- **#761617** — "Information Disclosure FrontPage Configuration Information /_vti_inf.html in https://www.mtn.co.za/" (MTN Group, 2019) — SharePoint/FPSE metadata disclosure, the sibling of NTLM AV-pair leaks on exposed SharePoint.
+
+**Exposed web services (SharePoint):**
+- **#300539** — "SharePoint exposed web services" (U.S. DoD, 2017).
+
+**NTLM-adjacent SMB / Exchange primitives:**
+- **#341876** — "SSRF in Exchange leads to ROOT access in all instances" (Shopify, 2018) — the SSRF→internal-SMB/NTLM chain that elevates this disclosure class to Critical.
+- **#726117** — "SMB access smuggling via FILE URL on Windows" (curl, 2019) — SMB file:// URLs trigger client NTLM auth to attacker servers (hash leak primitive).
+- **#148151** — "SMB User Authentication Bypass and Persistence" (ownCloud, 2016).
+
+**Bypass techniques — linked reports:**
+- Reflected HTML injection → netNTLM hash → #1054382.
+- SMB file:// / URL-based NTLM auth trigger → #726117.
+- SSRF to internal SMB/NTLM services → #341876.
+
+**Excluded (unverifiable / wrong-class — never cite):**
+- NTLMv2 challenge-capture timing / AV_PAIRS hostname-enumeration candidates with no public body — do not fabricate IDs; use the verified #853284/#1054382 for the disclosure class.
+- Classic netNTLMv2 relay (Responder/ntlmrelayx) disclosures without a public H1 body — documented via technique, not a report ID.
 
 ## Validation Subagent
 
