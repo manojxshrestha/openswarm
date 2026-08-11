@@ -130,249 +130,297 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 
 ## Skill Methodology (Inlined)
 
-# HUNT-TLS-NETWORK — TLS/SSL & DNS Security
-
 ## Crown Jewel Targets
 
-Missing DMARC + weak SPF = send email as CEO to any user (phishing chain). DNS AXFR = full internal hostname map.
+TLS/DNS misconfigurations are "low and slow" bug-bounty findings: individually cheap to detect, frequently closed as Informative/Not Applicable, but occasionally escalating to Critical when they chain into credential theft, subdomain takeover, or mTLS bypass. Two families:
 
-**Highest-value findings:**
-- **Missing DMARC / SPF** — attacker sends email as `ceo@target.com` to any recipient → phishing / social engineering → credential theft
-- **HSTS missing on auth subdomain** — downgrade attack → MitM session cookies over HTTP
-- **DNS Zone Transfer (AXFR)** — misconfigured nameserver reveals all internal hostnames, IPs, infrastructure layout
-- **mTLS bypass** — internal service expects mTLS but accepts without client cert when accessed via specific paths
-- **Weak cipher suites** — SWEET32, POODLE, FREAK, DROWN → decrypt TLS sessions
+- **TLS / transport layer** — missing HSTS (enables HTTPS downgrade + MITM of credentials), weak cipher suites (RC4, 3DES, CBC-only, export-grade DHE → POODLE, BEAST, LOGJAM, Bar-Mitzvah), expired/invalid/mismatched server certificates (browser warnings train users to click through → MITM), and mTLS/client-certificate trust-boundary bugs (ticket resumption, connection reuse, redirect credential carry-over, EKU enforcement gaps).
+- **DNS / naming layer** — missing SPF/DKIM/DMARC (email spoofing for phishing), DNS zone transfer (AXFR) open to anyone (full zone dump → internal host/IP disclosure), dangling CNAME / unclaimed hosted zone (subdomain takeover), missing CAA records (permits misissuance by any CA), certificate transparency (a *monitoring* mitigation, not a vulnerability itself).
+
+**Highest-value chains:**
+- **Subdomain takeover / dangling CNAME** — highest payout ceiling in the class (Starbucks Critical 9.3, Reddit domain hijack). Dangling CNAME to Azure cloudapp.net/S3/Squarespace/brandpad → claim the target, serve attacker content → cookie theft, CSP bypass, phishing, Let's Encrypt cert for the subdomain.
+- **mTLS / client-cert trust bugs** — rare and high-value (nginx CVE-2025-23419 session-ticket resumption bypass; curl connection-pool/proxy-reuse identity bleed).
+- **Email spoofing with a real spoofed-mail PoC** — accepted at Medium/Critical only when you actually *send* a demo mail and show delivery (Upchieve Critical). Test SPF/DKIM/DMARC; stale `include:` of third-party ESPs (Mandrill/SendGrid).
+- **Missing HSTS where a form posts credentials over `http://`** — downgrade + credential theft chain (the 158186 model).
+
+**The payout reality check:** HackerOne's "Core Ineligible Findings" guidance explicitly lists generic SSL/TLS config and "missing best practices" as default-ineligible unless real security impact is demonstrated. A TLS/DNS finding is paid in proportion to the **security impact you prove**, not the config delta. Deliver a validated PoC (sent spoofed email, claimed subdomain, resumed ticket, dumped zone) and frame the impact (credential theft, phishing, takeover).
+
+**Asset types that pay most:**
+- Subdomains with CNAMEs pointing at deprovisioned third-party hosts (SaaS/branding services that accept "claim any domain")
+- Multi-vhost TLS1.3 + `ssl_verify_client` reverse-proxy setups (session-ticket mTLS bypass)
+- Login/credential surfaces without HSTS preload (forms posting to `http://`)
+- Any authoritative nameserver allowing AXFR (zone dump → internal hostmap)
+- Domains with missing/spoofable email-auth records
 
 ---
 
-## Phase 1 — TLS/SSL Audit
+## Attack Surface Signals
+
+```
+Absent Strict-Transport-Security header; curl -I http://host returns 200 (no 301)
+Login forms posting to http:// (no HSTS preload coverage)
+SSLv3 / TLS1.0 negotiated; RC4/3DES/CBC suites; 1024-bit DHE  -> POODLE/LOGJAM/BEAST
+Expired cert (notAfter in past), CN/SAN mismatch, self-signed in prod
+TLS1.3 session tickets shared across vhosts; ssl_verify_client on default vhost
+No v=spf1 TXT at apex; SPF ends ~all/?all; no _dmarc TXT; DMARC p=none
+dig @ns1 target.com AXFR returns full zone (internal hostnames, RFC1918 IPs)
+Subdomain CNAME -> third-party host (cloudapp.net, s3, Squarespace, brandpad.io, tumblr)
+  with 404/"domain not claimed" page on the subdomain
+dig CAA target.com empty (misissuance by any CA)
+NS points at a provider whose hosted zone was deleted (SERVFAIL) -> DNS-provider takeover
+```
+
+**Behavioral signals:**
+- `openssl s_client -ssl3` connects → SSLv3 enabled
+- `testssl.sh --protocols --cipher-per-proto` flags RC4/CBC/1024-bit DH
+- `dig TXT _dmarc.target.com` empty → no DMARC
+- `dig CNAME sub.target.com` returns a third-party hostname that no longer serves the content
+- A resumable TLS1.3 ticket from one vhost authenticates at another vhost (mTLS bypass)
+
+---
+
+## Step-by-Step Hunting Methodology
+
+### Phase 1 — TLS posture scan (all in-scope hosts)
 
 ```bash
-# Quick TLS test with testssl.sh
-brew install testssl
-testssl.sh --fast $TARGET 2>/dev/null | grep -E "CRITICAL|HIGH|MEDIUM|OK|NOT" | head -30
+curl -sI https://target.com | grep -i strict-transport-security          # absent = no HSTS
+curl -sI http://target.com                                               # 200 instead of 301
+testssl.sh --protocols --cipher-per-proto https://target.com             # SSLv3/TLS1.0/RC4/CBC
+openssl s_client -connect host:443 -ssl3 -servername host </dev/null     # SSLv3 enabled?
+nmap -sV --script ssl-enum-ciphers -p 443 host | grep -Ei 'rc4|3des|sslv3|tlsv1.0'
+echo | openssl s_client -servername host -connect host:443 2>/dev/null | openssl x509 -noout -dates -subject -issuer
+```
 
-# Or use sslyze (Python)
-pip3 install sslyze
-python3 -m sslyze $TARGET --json_out /tmp/sslyze_$TARGET.json 2>/dev/null
-cat /tmp/sslyze_$TARGET.json | python3 -m json.tool | grep -i "vulnerability\|insecure\|error" | head -20
+### Phase 2 — Email spoofing (SPF/DKIM/DMARC)
 
-# Check certificate expiry and chain
-echo | openssl s_client -connect $TARGET:443 -servername $TARGET 2>/dev/null | \
-  openssl x509 -noout -dates -subject -issuer 2>/dev/null
+```bash
+dig TXT target.com +short | grep -i spf            # missing / ~all / ?all = spoofable
+dig TXT _dmarc.target.com +short                   # missing = no DMARC
+dig TXT default._domainkey.target.com +short       # missing = no DKIM
+# Proof-of-spoof: send a forged-From mail with swaks/emkei.cz to a mail-tester.com address;
+#   show the SPF/DKIM/DMARC fail + delivery. This is the difference between Critical and Informative.
+# Stale include: victim SPF includes spf.mandrillapp.com -> register Mandrill, send as victim (H1 117097)
+```
 
-# Check for weak ciphers manually
-openssl s_client -connect $TARGET:443 -cipher RC4-SHA 2>/dev/null | grep -i "cipher\|handshake"
-openssl s_client -connect $TARGET:443 -cipher DES-CBC3-SHA 2>/dev/null | grep -i "cipher\|handshake"
+### Phase 3 — DNS zone transfer (AXFR)
+
+```bash
+for ns in $(dig NS target.com +short); do dig AXFR target.com @$ns +short; done
+dig +tcp AXFR target.com @ns1.target.com            # force TCP when UDP blocked
+host -l target.com ns1.target.com
+nmap --script dns-zone-transfer --script-args dns-zone-transfer.domain=target.com -p 53 <ns>
+# Successful AXFR = full zone dump: internal hostnames, dev/staging, mail servers, RFC1918 IPs
+```
+
+### Phase 4 — Dangling CNAME / subdomain takeover (HIGHEST VALUE)
+
+```bash
+dig CNAME sub.target.com +short
+curl -s -o /dev/null -w '%{http_code}\n' http://sub.target.com   # 404/"not claimed" page
+# Automate provider fingerprints with can-i-take-over-dns; then claim the target at the provider
+#   (register the S3 bucket / Azure app / Squarespace page / brandpad site) and serve a PoC page.
+# DNS-provider takeover variant: NS at provider whose hosted zone was deleted (SERVFAIL) -> recreate it (H1 1226891)
+```
+
+### Phase 5 — mTLS / client-cert trust-boundary bugs
+
+```bash
+# nginx CVE-2025-23419: two vhosts on same IP:port, TLS1.3 + session tickets + ssl_verify_client
+#   on default vhost; resume the ticket from the permissive vhost at the privileged one -> bypass
+# curl backend checks: wrong-CN server cert test (VERIFYPEER=0 coupling), connection-pool reuse
+#   across easy handles with different private keys (H1 3735180), cross-origin redirect client-cert
+#   carry-over without --location-trusted (H1 3749428)
+```
+
+### Phase 6 — CAA / certificate transparency
+
+```bash
+dig CAA target.com +short                  # empty = no issuance policy
+curl -s "https://crt.sh/?q=%25.target.com&output=json" | jq -r '.[].name_value' | sort -u
+# Cross-check issuers vs published CAA; unauthorized issuer = CAA violation (H1 813279 pattern)
 ```
 
 ---
 
-## Phase 2 — HSTS Check
+## Payload & Detection Patterns
 
-```bash
-# Check HSTS header on main domain and all subdomains
-curl -sI "https://$TARGET/" | grep -i "strict-transport-security"
-# Expected: Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
-
-# Check critical subdomains (login, api, auth)
-for sub in login auth api account pay www; do
-  HSTS=$(curl -sI "https://$sub.$TARGET/" 2>/dev/null | grep -i "strict-transport-security")
-  if [ -z "$HSTS" ]; then
-    echo "[!] MISSING HSTS: https://$sub.$TARGET/"
-  else
-    echo "[OK] $sub.$TARGET: $HSTS"
-  fi
-done
-
-# Check HTTP (non-HTTPS) redirect
-curl -sI "http://$TARGET/" | grep -i "location"
-# Should redirect to HTTPS immediately
-
-# HSTS preload check
-curl -s "https://hstspreload.org/api/v2/status?domain=$TARGET" | python3 -m json.tool 2>/dev/null
+**mTLS bypass primitives:**
+```
+- Resume a TLS1.3 session ticket obtained from a permissive vhost at a privileged vhost
+  (skips ssl_verify_client)  -> CVE-2025-23419
+- curl redirect chain: host A 302 -> host B re-presents client cert without --location-trusted (H1 3749428)
+- curl connection-pool reuse: two easy handles sharing a cache reuse an mTLS HTTPS-proxy session
+  even with the wrong private key (H1 3735180)
+- EKU confusion: present a clientAuth-only trusted cert as a server cert to a GnuTLS curl (H1 3752567)
 ```
 
----
-
-## Phase 3 — DNS Zone Transfer (AXFR)
-
-```bash
-# Find nameservers
-dig NS $TARGET +short
-
-# Attempt zone transfer on each nameserver
-for NS in $(dig NS $TARGET +short); do
-  echo "=== Trying AXFR from $NS ==="
-  dig AXFR $TARGET @$NS 2>/dev/null | grep -v "^;" | head -30
-done
-
-# Zone transfer via alternative tools
-host -t AXFR $TARGET $(dig NS $TARGET +short | head -1) 2>/dev/null | head -30
-nmap -sn --script dns-zone-transfer $TARGET 2>/dev/null | head -30
-
-# If AXFR succeeds → full internal hostname map
-# Look for: internal IPs, staging servers, admin hostnames, CI/CD servers
+**Email spoofing payloads:**
+```
+From: admin@target.com  (SPF missing/~all/?all or DMARC p=none)
+Via: swaks / emkei.cz -> deliver to a test inbox and screenshot the SPF fail + inbox delivery
 ```
 
----
+**Detection responses:**
+```
+# Confirmed spoofable email:
+forged From:target.com mail is delivered with SPF/DKIM/DMARC failing to reject it
 
-## Phase 4 — Email Security (SPF/DKIM/DMARC)
+# Confirmed AXFR:
+dig AXFR returns the complete zone (internal hostnames, dev/staging subdomains, RFC1918 IPs)
 
-```bash
-# Check SPF record
-dig TXT $TARGET +short | grep "v=spf1"
-# Missing SPF → potential email spoofing
+# Confirmed takeover:
+claimed subdomain serves attacker-controlled content on the victim hostname
 
-# Check DMARC
-dig TXT _dmarc.$TARGET +short
-# Missing DMARC → attacker can send as @target.com with no enforcement
+# Confirmed mTLS bypass:
+ticket from vhost A authenticates at vhost B (CVE-2025-23419), or a pool-reused session
+authenticates with the wrong key (H1 3735180)
 
-# Check DKIM selectors (common: default, google, mail, k1)
-for selector in default google mail k1 selector1 selector2 s1 s2 dkim; do
-  RESULT=$(dig TXT $selector._domainkey.$TARGET +short 2>/dev/null)
-  [ -n "$RESULT" ] && echo "DKIM selector found: $selector → $RESULT"
-done
-
-# Check if email spoofing is possible
-# Weak SPF: v=spf1 +all  (allow all) → definitely spoofable
-# Missing DMARC: p=none → reports only, no enforcement → spoofable
-# Missing DMARC completely → no policy → spoofable
-
-dig TXT $TARGET +short | grep "v=spf1" | grep -q "+all" && echo "[CRITICAL] SPF allows all!"
-dig TXT _dmarc.$TARGET +short | grep -q "p=none" && echo "[HIGH] DMARC policy is 'none' — no enforcement"
-dig TXT _dmarc.$TARGET +short | wc -c | grep -q "^1$" && echo "[HIGH] No DMARC record found"
+# Confirmed downgrade:
+a login form submits credentials over http:// with no HSTS preload coverage
 ```
 
----
-
-## Phase 5 — Security Headers Audit
-
-```bash
-# Check all security headers
-HEADERS=$(curl -sI "https://$TARGET/")
-
-# Check each critical header
-for HEADER in "Strict-Transport-Security" "Content-Security-Policy" "X-Frame-Options" \
-              "X-Content-Type-Options" "Referrer-Policy" "Permissions-Policy"; do
-  RESULT=$(echo "$HEADERS" | grep -i "$HEADER")
-  if [ -z "$RESULT" ]; then
-    echo "[MISSING] $HEADER"
-  else
-    echo "[OK] $HEADER: $RESULT"
-  fi
-done
-
-# Automated security headers check
-curl -s "https://securityheaders.com/?q=https://$TARGET&followRedirects=on" | \
-  grep -oP "grade-\K[A-F+]" | head -3
-```
+**Oracle rules:** 1) baseline the normal response first; 2) the oracle is always a *validated PoC with impact*: a delivered spoofed email, a claimed subdomain serving content, a resumed ticket authenticating at the privileged vhost, or a dumped zone with sensitive records — not a bare header/dig diff; 3) two consecutive reproducible results = confirmed.
 
 ---
 
-## Phase 6 — Certificate Transparency (Subdomain Discovery)
+## Common Root Causes
 
-```bash
-# crt.sh — certificate transparency logs
-curl -s "https://crt.sh/?q=%25.$TARGET&output=json" | \
-  python3 -m json.tool 2>/dev/null | grep "name_value" | \
-  grep -oP '"name_value": "\K[^"]+' | \
-  sed 's/\*\.//g' | sort -u > $RECON_BASE/$TARGET/ct-subdomains.txt
-
-echo "[+] CT subdomains found: $(wc -l < $RECON_BASE/$TARGET/ct-subdomains.txt)"
-
-# Compare with existing subdomain list
-comm -23 <(sort $RECON_BASE/$TARGET/ct-subdomains.txt) \
-         <(sort $RECON_BASE/$TARGET/subdomains.txt 2>/dev/null) | head -20
-# New entries = recently issued certs = new services to investigate
-```
+1. **Missing HSTS / HTTP still served** — header omitted, HTTP endpoints retained, forms post to `http://`, no preload submission.
+2. **Weak ciphers / legacy protocols** — legacy-compat defaults; SSLv3/TLS1.0 enabled; RC4/3DES/CBC/DHE-1024.
+3. **Expired/invalid/mismatched cert** — no cert lifecycle automation; hostname/CNAME drift.
+4. **mTLS trust-boundary bugs** — TLS session tickets/caches shared across vhosts; client cert not origin-bound on redirects/pool reuse; EKU not enforced.
+5. **Missing SPF/DKIM/DMARC** — no DNS email-auth policy; stale third-party includes.
+6. **Open AXFR** — `allow-transfer { any; }` / default-open ACL on BIND/AD DNS.
+7. **Dangling CNAME** — deprovisioned hosting never cleaned from DNS (removed service, kept record).
+8. **Missing CAA** — no issuance policy published; misissuance possible by any CA.
 
 ---
 
-## Phase 7 — CAA Records
+## Bypass Techniques
 
-```bash
-# CAA records limit which CAs can issue certificates for the domain
-dig CAA $TARGET +short
-# Missing CAA → any CA can issue wildcard cert → potential cert issuance abuse
-
-# Check wildcard coverage
-dig CAA "*.$TARGET" +short
-
-# For report: if no CAA → any CA can be social-engineered or compromised to issue cert
-```
+- **HSTS downgrade** — sslstrip/Bettercap against first-visit clients; HSTS preload bypass on browsers without the preload list (older Safari) → credentials posted over HTTP (H1 158186).
+- **mTLS ticket reuse** — get a ticket from a vhost you can access, present it at a more privileged vhost to skip `ssl_verify_client` (CVE-2025-23419; nginx http + stream).
+- **curl client-cert carry-over** — host A 302→host B; curl re-presents the client cert to B without `--location-trusted` (H1 3749428).
+- **Connection-pool identity bleed** — two easy handles sharing a connection cache reuse an mTLS-authenticated proxy session even with the wrong private key (H1 3735180).
+- **EKU confusion** — present a `clientAuth`-only trusted cert as a server cert (GnuTLS curl, H1 3752567).
+- **Stale SPF include** — victim SPF still `include:spf.mandrillapp.com` → register a Mandrill account and send as the victim domain (H1 117097).
+- **SPF fail-open** — SPF 10-lookup limit / per-call recursion; multiple `include:` can exceed the limit and fail open.
+- **Takeover via deprovisioned DNS provider** — recreate the deleted hosted zone at the delegated provider (H1 1226891) → full record + email control.
 
 ---
 
-## Phase 8 — mTLS Bypass Attempts
+## Gate 0 Validation
 
-```bash
-# Check if endpoint requires client certificate
-curl -sk "https://$TARGET/internal/" 2>&1 | grep -i "ssl\|certificate\|403\|401"
+Before reporting, you must demonstrate ONE of these with a full, reproduced PoC:
 
-# Try without client cert (should fail)
-curl -sk --cert "" "https://$TARGET/internal/api" | head -5
+1. **Delivered spoofed email** — a forged-`From:` mail to the victim domain is actually delivered (inbox proof) with SPF/DKIM/DMARC failing to reject it. Not merely "records missing".
+2. **Claimed subdomain takeover** — the dangling target is claimed (S3 bucket/Azure/Squarespace/brandpad page) and serves attacker content on the victim hostname, reproduced after claim.
+3. **mTLS bypass proven** — a resumable ticket from one vhost authenticates at a more privileged vhost, or a pool-reused session authenticates with the wrong key; show the authenticated response.
+4. **Credential downgrade proven** — a login form posts credentials over `http://` with no HSTS preload coverage (request capture shows the cleartext POST).
 
-# Try common bypass paths (some apps skip mTLS on health checks)
-for path in /health /ping /status /metrics /api/health; do
-  STATUS=$(curl -sk -o /dev/null -w "%{http_code}" "https://$TARGET$path")
-  echo "$path: $STATUS"
-done
+**NOT EXPLOITED (at most POTENTIAL):**
+- A missing HSTS header on a page with no credential flow
+- A weak cipher negotiated in a passive scan with no demonstrated plaintext recovery
+- An AXFR that returns only public records (no sensitive internal hostnames)
+- A CNAME that points at a third party still actively serving content
+- "Records missing" without a delivered-spoof / claimed-host / resumed-ticket PoC
 
-# Header injection bypass (if reverse proxy passes X-Client-Verify)
-curl -sk "https://$TARGET/internal/api" \
-  -H "X-Client-Verify: SUCCESS" \
-  -H "X-Client-DN: CN=admin,O=target,C=US" | head -5
-```
+Severity guide: subdomain takeover / domain hijack (Critical 9.3 when on a cookie-setting parent or credential surface; Medium otherwise); delivered email spoofing (Medium–Critical); mTLS bypass (Medium; version-attributable CVEs 4.3); expired cert on a login surface (Medium); HSTS/weak-cipher/CAA/AXFR-without-sensitive-records (Low–Informative, often out of scope).
 
 ---
 
-## Chain Table
+## Real Impact Examples
 
-| TLS/DNS finding | Chain to | Impact |
-|----------------|----------|--------|
-| Missing DMARC+SPF | Send email as target employee → phishing | High |
-| AXFR success | Full internal host map → target internal services | High |
-| Missing HSTS on auth subdomain | HTTP downgrade → MitM session cookies | High |
-| Weak ciphers (SWEET32) | Long-duration session decryption | Medium |
-| Missing CAA | Fraudulent certificate issuance | Medium |
+**Scenario A — Subdomain takeover on a cookie-setting host (H1 #325336 Starbucks, Critical 9.3).** An unclaimed Azure cloudapp.net CNAME on `svcgatewayus.starbucks.com` was claimed, enabling attacker content on a Starbucks subdomain (cookie theft, phishing, Let's Encrypt cert). Lesson: the payout ceiling is takeover of a parent-cookie / credential surface, not a random subdomain.
 
----
+**Scenario B — Domain takeover via DNS hijacking (H1 #1226891 Reddit, Medium).** A deleted hosted zone at the DNS provider left `reddit.ru` hijackable via record re-creation. Lesson: DNS-provider takeover (NS points at provider, zone deleted → SERVFAIL) is as strong as CNAME takeover.
 
-## Tools
+**Scenario C — No valid SPF/DMARC (H1 #1198439 Upchieve, Critical).** Missing email-auth records allowed credential-phishing as Upchieve; the researcher proved deliverability. Lesson: a *delivered* spoof proof is what elevates "missing records" to Critical.
 
-```bash
-# testssl.sh — comprehensive TLS audit
-brew install testssl
-testssl.sh $TARGET
+**Scenario D — TLS client-auth bypass via ticket resumption (H1 #2978267 NGINX, Medium, CVE-2025-23419).** TLS1.3 session-ticket resumption skipped `ssl_verify_client` across shared-IP vhosts. Lesson: multi-vhost mTLS setups with default-vhost client certs are a genuine (version-attributable) bypass class.
 
-# sslyze — Python TLS scanner
-pip3 install sslyze
-
-# MXToolbox for email security
-curl -s "https://mxtoolbox.com/api/v1/Lookup/spf?argument=$TARGET" 2>/dev/null
-
-# dmarc-inspector
-curl -s "https://dmarcian.com/dmarc-inspector/?domain=$TARGET" 2>/dev/null
-```
+**Scenario E — Non-secure requests not upgraded (H1 #158186 HackerOne, Resolved).** Login creds were sent in cleartext where no HTTPS upgrade/HSTS applied. Lesson: the accepted-HSTS case requires a concrete cleartext-credential flow, not a missing header.
 
 ---
 
-## Validation
+## Disclosed Report Citations
 
-- ✅ SPF spoofing: swaks or sendmail can send email as @target.com without authentication
-- ✅ AXFR: zone transfer returns internal hostnames and IPs
-- ✅ HSTS missing: HTTP request to auth domain returns 200 (no redirect to HTTPS)
+Distilled from 51 verified public HackerOne TLS/DNS disclosures and 11 verified CVEs (confirmed via the H1 report JSON API, the ajaysenr disclosed-reports mirror, and NVD 2.0). Coverage: **51 cited-by-ID + 11 CVEs + 0 fabricated**. Excluded: any open-AXFR H1 ID (none could be verified; see below), Comodo/Let's-Encrypt CA-incident Bugzilla write-ups (not H1 reports), and candidates that 404'd on both mirror and JSON API.
 
-**Severity:**
-- Missing DMARC + spoofing confirmed: Medium-High (most programs)
-- AXFR returning internal hosts: High
-- HSTS missing on auth: Medium
-- Weak ciphers: Medium
-- Missing security headers only: Low-Info
-- CVSS 3.1: High (7.4 AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N) — DMARC spoofing
-- CVSS 3.1: Medium (5.3 AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N) — AXFR / weak ciphers
-- CVSS 3.1: Low (3.1 AV:N/AC:H/PR:N/UI:R/S:U/C:L/I:N/A:N) — HSTS missing
+**HackerOne reports (representative of 51):**
+- **#325336** — Starbucks: subdomain takeover via unclaimed Azure cloudapp.net — **Critical 9.3**.
+- **#1226891** — Reddit: domain takeover via DNS hijacking (deleted hosted zone) — Medium.
+- **#1198439** — Upchieve: no valid SPF / no DMARC — **Critical**.
+- **#2978267** — Internet Bug Bounty (NGINX): TLS client-auth bypass via ticket resumption — Medium (CVE-2025-23419).
+- **#3735180** — curl: HTTPS proxy connection reuse lets one handle inherit another's mTLS session — Medium (Duplicate).
+- **#3826199** — curl: mbedTLS/wolfSSL/rustls skip hostname verification when VERIFYPEER=0 — Medium (Not Applicable).
+- **#3749428** — curl: cross-origin HTTPS redirect reuses TLS client cert — Low (Informative).
+- **#3752567** — curl: GnuTLS accepts clientAuth-only cert for server auth — N/A.
+- **#3475613** — curl: HAProxy connection reuse → IP spoofing + mTLS context smuggling — N/A.
+- **#117097** — Gratipay: email forgery via Mandrillapp SPF include — Medium.
+- **#117159** — Gratipay: SPF/DKIM/DMARC for aspen.io — Medium.
+- **#220116** — FormAssembly: SSLv3 POODLE — High (Resolved).
+- **#116360** — Gratipay: POODLE SSLv3 — Low.
+- **#76303** — Gratipay: 1024-bit DH / LOGJAM — Low.
+- **#1344951** — U.S. DoD: expired SSL cert allows credential theft — Medium.
+- **#903424** — Nextcloud: SSL cert not validated when registering with provider — Medium.
+- **#1341142** — Acronis: domain does not match SSL cert — Medium.
+- **#1474784** — Zenly: subdomain takeover (brandpad.io) — Medium.
+- **#1717626** — Consensys: subdomain takeover (Squarespace) — Medium.
+- **#707748** — Uber: subdomain takeover on dangling AWS record — Medium.
+- **#202767** — HackerOne: subdomain takeover (unbouncepages.com) — Low 3.5.
+- **#113869** — Eternal: subdomain takeover (engineering.zomato.com → Tumblr) — None (Resolved).
+- **#1715538** — Yelp: subdomain takeover (S3 bucket) — Low (Not Applicable).
+- **#813279** — Let's Encrypt/Endless: CAA rechecking incident — Medium.
+- **#410245/#129992** — HackerOne: missing CAA rule — None/Resolved.
+- **#158186** — HackerOne: non-secure requests not upgraded to HTTPS — None (Resolved).
+- **#26763** — Slack: HSTS not enabled on new accounts — None (Resolved).
+- **#7969** — Respondly: HSTS not enabled — Resolved.
+- **#1509** — HackerOne: DNS misconfig (localhost → 127.0.0.1, same-site) — Resolved.
+- **#487** — HackerOne: DNS cache poisoning — Resolved.
+- **#169704** — Skyliner: DNSSEC misconfig — None (Informative).
+
+**CVEs:**
+- **CVE-2025-23419** — NGINX http+stream TLS1.3 session-ticket resumption bypasses client-cert auth — 4.3.
+- **CVE-2014-3566** — POODLE SSLv3 CBC padding oracle — 3.4.
+- **CVE-2014-0224** — OpenSSL CCS Injection — 7.4.
+- **CVE-2015-4000** — LOGJAM export-DH downgrade — 3.7.
+- **CVE-2015-2808** — RC4 bias plaintext recovery — 3.7.
+- **CVE-2023-27535** — libcurl FTP connection reuse wrong creds — 5.9.
+- **CVE-2013-4545 / CVE-2013-6422** — curl VERIFYPEER=0 disables hostname verify (OpenSSL/GnuTLS) — N/A.
+- **CVE-1999-0532** — DNS zone transfer allowed (canonical AXFR) — 0.0.
+- **CVE-2023-50387** — DNSSEC KeyTrap CPU-exhaustion DoS — 7.5.
+- **CVE-2015-7547** — glibc getaddrinfo DNS response overflow — N/A.
+
+**Excluded (unverifiable / not H1):**
+- **Open-AXFR HackerOne report** — no disclosed H1 report for AXFR could be verified despite multiple searches; real-world references are JPCERT/CC 2016 alert, BIND RT #46603, kutej.net writeup (non-H1). Do not invent an H1 ID.
+- **Comodo CAA misissuance (Bugzilla #1398545) / Let's Encrypt recheck bug (Mozilla Bugzilla #1619047)** — CA-incident write-ups, not H1 reports; the H1 side of the LE incident is #813279.
+- Any candidate CAA/DNSSEC/CT ID that 404'd on both the mirror and the JSON API — dropped without citation.
+
+---
+
+## Validation Subagent
+
+Before logging a finding, spawn a dedicated subagent to independently confirm exploitability:
+
+1. Pass all evidence (host, records, payload, PoC steps, screenshots) to the subagent.
+2. The subagent must independently **re-run the PoC against the live target**: re-send the spoofed email and confirm delivery, re-claim/re-verify the takeover host, re-resume the mTLS ticket, or re-dump the zone — not restate the hypothesis.
+3. For disclosure findings, the subagent must re-fetch the records (SPF/DMARC/CNAME/CAA/AXFR) and confirm the artifacts appear verbatim.
+4. Only after validation succeeds, capture evidence, assign severity, and log the finding.
+
+This gate prevents "header/record missing", "passive scan flagged a cipher", and "CNAME points at a third party still serving content" false positives from entering the report.
+
+## Related Skills & Chains
+
+- **`hunt-subdomain`** — the takeover/provider-fingerprint matrix (Azure/S3/Heroku/Squarespace/brandpad) is the same corpus; this skill owns the TLS/DNS-flavored primitives (AXFR, CAA, SPF/DKIM/DMARC, mTLS).
+- **`hunt-xss` / `hunt-cookie-tossing`** — subdomain takeover chains into cookie theft and CSP bypass on the parent domain.
+- **`hunt-forgot-password` / `hunt-ato`** — email spoofing (SPF/DKIM/DMARC) feeds phishing-based credential attacks; domain control via takeover can intercept password resets.
+- **`hunt-ssrf`** — AXFR zone dumps reveal internal hostnames/IPs that become SSRF targets.
+- **`hunt-cicd` / `hunt-cloud-misconfig`** — dangling CNAMEs to cloud providers and stale hosted zones overlap cloud-asset takeover.
+- **`hunt-jwt-confusion` / `hunt-saml`** — mTLS client-cert trust boundaries (EKU, ticket reuse) are the TLS-side identity primitive.
+- **`security-arsenal`** — `testssl.sh`, `sslyze`, `nmap ssl-enum-ciphers`, `openssl s_client`, `dig`, `dnsrecon`, `can-i-take-over-dns`, `subjack`, `nuclei takeovers/`, `swaks`, crt.sh.
+- **`wstg`** — WSTG-CRYP-01/02/03 (weak crypto, HSTS, TLS), WSTG-CONF-04 (email/DNS config), WSTG-CLNT-10 (UI redress/phishing) govern; use `validate_poc()` and `log_finding()` per the standard workflow.
 
 ---
 
