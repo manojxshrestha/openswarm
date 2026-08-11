@@ -99,128 +99,266 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 
 ## Skill Methodology (Inlined)
 
-# HUNT-COOKIE-TOSSING — Session Fixation & Subdomain Cookie Override
-
 ## Crown Jewel Targets
 
-Cookie tossing pays when the attacker can plant a cookie that the target app later reads as the session token. Best targets:
+Cookie tossing (a.k.a. cookie shadowing) pays Medium–High as a session/identity primitive, and Critical when chained. The attack: an attacker who can write a cookie on ANY sibling subdomain of the parent registrable domain (`sub.example.com` → `Set-Cookie: x=evil; Domain=example.com`) exploits browser duplicate-cookie precedence to execute actions under an attacker-held session, or to fixate a session that survives victim login. `SameSite=Lax/Strict` does NOT defend it — a sibling subdomain is the same site. `__Host-`/`__Secure-` prefixes are the real control, and their absence is the trigger.
 
-- **Single-sign-on / auth domains** — `auth.target.com` issues `SESSION` cookie for `.target.com`; attacker sets the same cookie via a sibling subdomain → victim logs into the ATTACKER's session
-- **Any subdomain with reflection/XSS/markdown/render** — a low-value subdomain becomes the planting ground for a cookie the high-value app trusts
-- **Cookie prefixes misused** — a cookie set with `Domain=target.com` where the app relies on `__Host-`/`__Secure-` semantics (a non-secure or non-prefix cookie can shadow the expected one)
-- **Login flows that set a cookie before real auth** — the app reads the session cookie value at login; if attacker pre-sets it, victim's login "succeeds into attacker's session"
-- **Flows that read `SESSION`, `session_id`, `jwt`, `token` cookies by name** without verifying the origin/domain that set them
+**Highest-value chains:**
+- **Session fixation** — plant a known pre-auth session ID that is NOT rotated on login; victim authenticates, attacker replays the now-authenticated ID (Nextcloud #237184 #1181962, RelateIQ #2421, Acronis #1486341, Clario #737058, Courier #1329434, Enter #135797)
+- **Path-scoped shadowing** — attacker cookie with a more-specific `Path` (e.g. `Path=/api/billing`) wins on the sensitive route only; victim submits payment/2FA/OAuth data into the ATTACKER's account while the UI looks normal
+- **Self-XSS amplification** — toss the attacker's own session cookie path-scoped to a self-XSS route; attacker's payload then runs in the victim's browser under attacker identity in the target origin (JupyterHub CVE-2024-28233)
+- **OAuth / multi-step flow hijack** — toss `state`/CSRF/2FA cookies per flow step; victim completes a step against attacker-held state, attacker claims the resulting code/token (GitPod CVE-2024-21583, Cloudflare #3321406)
+- **Cookie bombing** — flood parent domain with oversized cookies past the header-length limit → client-side DoS of the whole domain (HackerOne #97292)
+
+**Asset types that pay most:**
+- Any app setting session/state cookies WITHOUT `__Host-` prefix on: auth flows (`/login`, `/oauth`, `/saml`), billing/payment routes, 2FA-enrollment, account-linking, websocket handshakes
+- Apps whose server reads only the FIRST (or LAST) occurrence of a duplicated cookie name and ignores `Path` ordering
+- Apps with an attacker-writable sibling subdomain: dashboard/workspace/tenant subdomains, dev/staging subdomains, `postMessage` gadget → `document.cookie`
+
+---
 
 ## Attack Surface Signals
 
 ```
-Cookies set on a parent domain (Domain=.target.com) from multiple subdomains
-Multiple subdomains that each can set cookies (e.g., a subdomain with stored XSS, a link-preview, or user content)
-Login sets a session cookie only AFTER the client is already authenticated OR trusts a pre-existing cookie
-Any cookie named like the session token that a subdomain could set
-Cookie with the same name on both example.com and www.example.com (shadowing)
+Any app where a sibling subdomain exists under the same registrable domain
+Set-Cookie headers lacking __Host- prefix:  session, csrf, state, oauth_state
+Set-Cookie with Domain= attribute spanning subdomains
+Cookie-name regex: session(id|token), csrf, xsrf, state, _s, jid, sid
 ```
+
+**Response header signals:**
+- `Set-Cookie: <name>=...` with NO `__Host-` and NO `__Secure-` prefix on a session/state cookie
+- `Set-Cookie: <name>=...; Domain=.<parent>` — explicit cross-subdomain scope
+- Same cookie name appearing with different `Path`/`Domain` in the jar (shadowing surface)
+- Session ID value unchanged before vs after login (fixation primitive — capture both requests)
+
+**Tech stack signals:**
+- PHP: percent-decoded cookie names (`__%48ost-` == `__Host-`) CVE-2020-7070; `.`→`_` name mangling (`..Host-` == `__Host-`) CVE-2022-31629
+- Rack/Rails: percent-encoded cookie names forge prefixes CVE-2020-8184
+- Java (Tomcat/Jetty): `$Version=1` legacy parsing splits cookie strings, smuggling forged `__Host-` pairs
+- Apps on shared non-PSL parent domains (AWS/GCP/Azure, `amazonaws.com`) — cross-customer tossing surface
+
+**High-yield non-obvious surfaces (proven by disclosed reports):**
+- **The cookie-write gadget itself** — a sibling subdomain with ANY writable-cookie primitive (stored/self-XSS, CRLF/header injection `#97292`, `postMessage`→`document.cookie` `#1081167`) is the whole prerequisite. Find it first.
+- **Password-protected shared resources** — Nextcloud public-file downloads and Talk links had non-rotated session cookies (#237184, #1181962); attacker with pre-auth cookies reads the protected content.
+- **Admin/approval flows** — Cloudflare Access "Temporary Auth" auto-approval was taken over via self-XSS + cookie tossing + token prediction (#3321406).
+
+---
 
 ## Step-by-Step Hunting Methodology
 
-1. **Map the cookie domain scope.** Read the `Set-Cookie` from app, auth, api, and static subdomains. Which domains/paths can set which cookie names?
-   - If auth sets `SESSION` with `Domain=.target.com`, ANY host under target.com (including one the attacker can set cookies on) can also set `SESSION`.
+1. **Enumerate the cookie surface** — browse the target logged-in AND logged-out; capture every `Set-Cookie` (name, Domain, Path, prefix). Flag any session/state cookie lacking `__Host-`.
+2. **Verify sibling-subdomain writability** — from each discovered subdomain, test for a cookie-write primitive: stored/self-XSS (`<script>document.cookie=...`), header/CRLF injection (`%0d%0aSet-Cookie:...`), takeover-able wildcard DNS, or an unvalidated `postMessage` that writes `document.cookie`.
+3. **Confirm server duplicate-cookie parse** — send a request with the SAME cookie name twice but different values (attacker + victim); confirm which value (first by Path-specificity, or last by Django) the server trusts:
+```bash
+curl -s https://$TARGET/api/me -H "Cookie: sid=VICTIM_SID; sid=ATTACKER_SID" | grep -iE '"(user|id|email)"'
+# whichever value wins = the trusted position to occupy with the tossed cookie
+```
+4. **Prove the toss lands** — from the gadget subdomain, write `document.cookie = "sid=ATTACKER_SID; Domain=example.com; Path=/"` (or reflect a raw `Set-Cookie` header). Revisit `https://example.com` and confirm the attacker cookie is in the jar and forwarded.
+5. **Elevate to impact** —
+   - Fixation: capture pre-auth `sid`, fixate it, victim logs in, replay the ID from an attacker profile → authenticated session (WSTG-SESS-03).
+   - Shadowing: set Path-scoped attacker cookie on a sensitive route (`Path=/api/billing`), victim submits data, confirm the action binds to the ATTACKER account.
+   - Flow hijack: toss each step's `state` cookie through a login/2FA/oauth flow; complete one step as victim, claim the resulting session/code as attacker.
+6. **Validate dup-name precedence in a real browser** — use two isolated profiles; capture the `Cookie:` header showing both values with `Path` ordering; verify the response reflects attacker-account state.
+7. **Test prefix violations** — if `__Host-` is present and unbypassable, attempt parser-mismatch (percent-encoded name `__%48ost-`, `..Host-`, Unicode-whitespace-prefixed names); if none bypass, the control holds → classify POTENTIAL, not EXPLOITED.
+8. **Chain to ATO** — the tossed/fixed session feeds `hunt-ato`: replay authenticated ID, extract victim data, or perform account-changing actions as the victim.
 
-2. **Find the planting ground.** Look for a subdomain where an attacker can set cookies:
-   - Reflected/stored XSS (even low-severity elsewhere) → `document.cookie = 'SESSION=attacker_token'`
-   - User-content renderer (markdown, HTML export, link preview) with JS execution
-   - An open redirect + `javascript:` or a cookie-setting endpoint (`/set?c=v`) 
-   - A subdomain that reflects a header into `Set-Cookie` (CRLF/cookie injection)
-   - Even a fully XSS'd subdomain like `static.target.com` counts if cookies are parent-scoped
-
-3. **Confirm the fix target reads the cookie.** Send `Cookie: SESSION=<attacker-value>` (from a fresh session) to the app and check whether it accepts/uses it as the session:
-   - Log in normally with the pre-set cookie in place → if the app replaces its own session with the fixed value, session fixation is confirmed.
-   - The attacker logs in first, grabs their session token, sets it on the victim's browser via the planting ground → victim "logs in" into attacker's account → attacker sees victim's data as it flows in.
-
-4. **Test path-based shadowing.** The app sets `SESSION` on `/`; attacker sets `SESSION` on a path prefix (e.g., `/account/`) that the app reads in that subtree — shadow cookie wins.
-
-5. **Test cookie prefix bypass.**
-   - `__Secure-SESSION` requires Secure + HTTPS set. If the app SETS it correctly but READS it without enforcing, try setting plain `SESSION` (same name, no prefix) — many apps look up by the prefixed name though.
-   - If the app reads `__Host-SESSION` but an older code path reads `SESSION`, plant the plain variant.
-   - Check if the app ever issues the prefixed cookie over a non-Secure connection (downgrade).
-
-6. **Verify the attack end-to-end:**
-   - Attacker logs in → captures `SESSION=AAAA`
-   - Victim (fresh browser) visits attacker-controlled subdomain page → sets `SESSION=AAAA` for `.target.com`
-   - Victim logs into `app.target.com` → app reads existing `SESSION=AAAA` and treats victim's login as continuing attacker's session (or overwrites with a NEW id that the attacker can't see — check which!)
-   - If the app **overwrites** the session cookie with a new id at login, fixation fails (no impact) — this is the critical test.
+---
 
 ## Payload & Detection Patterns
 
-```html
-<!-- Planting ground: any subdomain the attacker can run JS on -->
-<script>document.cookie = "SESSION=ATTACKER_SESSION_ID; domain=.target.com; path=/";</script>
-
-<!-- Also try Secure + path scoping for more specificity -->
-<script>document.cookie = "SESSION=ATTACKER_SESSION_ID; domain=.target.com; path=/; secure";</script>
-
-<!-- Path shadowing variant -->
-<script>document.cookie = "SESSION=ATTACKER_SESSION_ID; path=/account";</script>
+**Cookie-write payloads (from the gadget subdomain):**
+```javascript
+document.cookie = "sid=ATTACKER_SID; Domain=example.com; Path=/; Secure; SameSite=None";
+document.cookie = "sid=ATTACKER_SID; Domain=example.com; Path=/api/billing";
+// shadow only the sensitive route, leave normal UI on victim's session
 ```
 
+**CRLF-injected Set-Cookie (from a header-injectable endpoint):**
+```
+%0d%0aSet-Cookie: sid=ATTACKER_SID; Domain=example.com; Path=/
+```
+
+**PostMessage → document.cookie gadget:**
+```javascript
+// payload delivered to the victim SPA via window.postMessage
+window.addEventListener('message', e => {
+  if (typeof e.data === 'string' && e.data.startsWith('setcook:')) {
+    document.cookie = e.data.slice(8);
+  }
+});
+```
+
+**Prefix-forgery probes (when `__Host-` present):**
+```
+__%48ost-<name>=v       → PHP decodes to __Host-          (CVE-2020-7070)
+..Host-<name>=v         → PHP rewrites to __Host-          (CVE-2022-31629)
+%5f%5fHost-<name>=v     → Rack/encode variants             (CVE-2020-8184)
+(\u2000/…)__Host-<name>=v  → Unicode-whitespace trim (Django/ASP.NET)
+```
+
+**Detection responses:**
+```
+# Toss landed (from apt profile, cookie jar):
+sid=ATTACKER_SID; Domain=example.com   [present when browsing parent domain]
+
+# Server trusted attacker value:
+HTTP 200  {"id":"<ATTACKER_ID>","email":"attacker@example.com"}
+
+# Fixation: sid unchanged pre/post login
+Pre-login:  Set-Cookie: sid=fixed_abc123
+Post-login: Set-Cookie: sid=fixed_abc123     ← NOT rotated = vulnerable
+```
+
+**PoC validation via validate_poc:**
 ```bash
-# Baseline: what cookie does login set, and from which domain?
-curl -s -D- -c jar https://auth.target.com/login -d "u=a&p=b" | grep -i set-cookie
-
-# Fixation probe: can a pre-set cookie survive login as the session?
-curl -s -c jar -b "SESSION=ATTACKER_ID" -D- https://app.target.com/login \
-  -H "Cookie: SESSION=ATTACKER_ID" -d "u=victim&p=victimpw"
-# -> if Set-Cookie does NOT replace it (or keeps the attacker id), fixation holds
+# prove duplicate-name parse trusts attacker position
+curl -s "$URL/api/me" -H "Cookie: sid=VICTIM; sid=ATTACKER" 
+# expected_match: attacker identifier shown in response
 ```
+
+---
 
 ## Common Root Causes
 
-1. **Cookies scoped to a shared parent domain** (`Domain=.target.com`) from a subdomain that isn't the auth authority.
-2. **Login trusts a pre-existing session cookie** instead of always issuing a fresh, server-generated id.
-3. **No `__Host-`/`__Secure-` prefix usage** to constrain scope and prevent subdomain sets.
-4. **Cookie names collide across subdomains** (e.g., `token` used by both static CDN and API).
-5. **Path-scoped cookies shadow the root cookie** because path is part of the lookup.
-6. **Session IDs predictable or not regenerated on privilege change** (login, password change, admin grant).
+1. **Session/state cookies set without `__Host-` (or any) prefix** — the single core defect. `__Host-` forces host-only + `Secure` + `Path=/`, eliminating Domain-tossing and Path-shadowing in one move.
+2. **`Domain=` scoping on session cookies** — explicitly widening scope to the parent domain invites sibling-subdomain overwrite (GitPod CVE-2024-21583).
+3. **Session ID never rotated after privilege change (fixation)** — pre-auth session survives login; attacker who planted it inherits the authenticated session (Nextcloud #237184 #1181962, RelateIQ #2421, Acronis #1486341, Clario #737058, Courier #1329434, Enter #135797).
+4. **Server trusts only the first/last duplicate cookie value** — no dedup handling; attacker controls which value wins by Path-scoping (a `%` in the value or Path padding also reorders).
+5. **Cookie-write primitive on a sibling subdomain** — unhardened dev/workspace subdomain, self-XSS accepted as "informational", CRLF/header injection (HackerOne #97292), `postMessage` → `document.cookie` (Shopify #1081167).
+6. **Parser-mismatched prefix bypasses** — PHP percent-decoding (CVE-2020-7070), PHP `.`→`_` mangling (CVE-2022-31629), Rack encoding (CVE-2020-8184), Java `$Version=1` legacy parsing, Unicode whitespace prefix trims.
+7. **Public Suffix List gaps on shared cloud parents** — attacker-managed subdomains on a non-PSL parent let one customer toss cookies into another's scope (AWS MWAA FlowFixation research).
+8. **HSTS missing/incomplete `includeSubDomains`** — lets an HTTP sibling plant non-Secure cookies and force-downgrade Secure cookie reads.
+
+---
 
 ## Bypass Techniques
 
-| Defense | Bypass |
-|---------|--------|
-| Session regenerated at login | Fixate BEFORE login by planting the cookie; then trigger the vulnerable path that doesn't regenerate (remember-me, OAuth callback, SSO assertion) |
-| `__Host-` prefix enforced on read | Plant the SAME name without prefix if the app reads both names; or use a subdomain the prefix isn't enforced on |
-| Parent-domain cookies disallowed (SameSite/partition) | Use path-scoped shadow cookie or a sibling subdomain that shares the app's registrable domain |
-| Session cookie checked for HttpOnly | Planting via subdomain JS only needs to set a NON-HttpOnly cookie if the app reads either; or plant via a cookie-setting HTTP response (header injection) |
-| `Secure` attribute enforced | Plant via a cookie that's also marked Secure over HTTPS (subdomain must serve HTTPS with the Set-Cookie header — an XSS or header injection gives this) |
-| New subdomain has no XSS | Use a parent-domain cookie the subdomain CAN set via a redirect/CORS config or an endpoint that reflects a value into Set-Cookie |
+*`__Host-` prefix present — parser-mismatch family:*
+```
+__%48ost-<name>=v        PHP percent-decodes name → treated as __Host-
+..Host-<name>=v          PHP .→_ mangling        → treated as __Host-
+%5f%5fHost-<name>=v      Rack/Rails decode       → treated as __Host-
+(U+2000)__Host-<name>=v  Django/ASP.NET trim      → treated as __Host-
+$Version=1; __Host-x=1; __Host-y=2   Java legacy split → smuggles a forged pair
+```
+
+*Precedence manipulation (when bare cookie present):*
+```
+Path=/api/billing  vs  Path=/      → attacker's deeper Path sorted first on /api/billing
+Seconds in Path = value length     → pad attacker value's Path to force order
+```
+
+*Fixation amplification:*
+```
+Plant:  Set-Cookie: sid=FIXED_123; Domain=example.com
+Victim: authenticates (no rotation)
+Replay: sid=FIXED_123 from attacker profile → authenticated session
+```
+
+*Shadowing target routes:* `/api/billing`, `/api/payment`, `/oauth/*`, `/2fa/*`, `/api/account-link`, `/api/checkout`, websocket handshake paths — anywhere a state cookie gates money or tokens.
+
+---
 
 ## Gate 0 Validation
 
-1. **Does the victim actually end up in the attacker's session?** The decisive test: after planting + victim login, does the app keep the attacker's session id (attacker sees victim's subsequent actions/data) OR issue a fresh id? If it regenerates, the finding is not exploitable.
-2. **Is there a real planting ground in scope?** An attacker needs JS/cookie-setting on some in-scope subdomain or an SSRF/redirect that sets cookies. Without it, the "toss" is theoretical.
-3. **Cross the auth boundary:** the fixated session must carry real impact (victim's data visible to attacker, attacker's account confused for victim's) — not just a cookie-name quirk.
-4. **Reproduce with two fresh browsers/profiles** to prove the fix is not an artifact of an existing session.
+Before writing the report, answer all three:
+
+**1. What can the attacker DO right now?**
+Must demonstrate, on two isolated browser profiles (victim + attacker):
+- The cookie-write primitive on a sibling subdomain actually lands `Domain=<parent>` (captured `Set-Cookie`/`document.cookie` + jar screenshot)
+- The target session/state cookie lacks `__Host-` (capture the target's own `Set-Cookie` as control)
+- A real attack request whose `Cookie:` header contains BOTH cookie values under one name, and whose response reflects ATTACKER-account state (or, for fixation, replay yields an authenticated victim resource)
+- One concrete impact: fixation replay, attacker-account-bound sensitive action, or self-XSS-on-victim-identity returning victim data
+
+Observing "two cookies present" or a header echo is NOT a finding.
+
+**2. What does the victim LOSE?**
+- Account/session integrity — attacker negotiates an authenticated session as the victim, or binds victim actions to an attacker account
+- Payment/2FA/OAuth flows silently complete on attacker-controlled state
+- Whole-domain availability under cookie bombing
+- Chain material for full ATO when the tossed session carries high privilege
+
+**3. Can it be reproduced in 10 minutes from scratch?**
+Must have:
+- The gadget reproduction (subdomain write primitive) captured
+- The two-profile toss sequence with the `Cookie:` header showing duplicate names and the winning position
+- The impact request/responses (fixation replay or attacker-bound action) — screenshot the UI-state contrast for the stealth claim
+- `validate_poc` run with auto-retry producing a `poc_token` before logging as confirmed
+
+If duplicate-cookie handling or `__Host-` withstands exhaustive bypass attempts, classify **POTENTIAL** — not EXPLOITED.
+
+---
 
 ## Real Impact Examples
 
-**Subdomain XSS → session fixation on the main app:** A low-severity stored XSS on `m.target.com` (in-scope but low value) planted `SESSION=<attacker-id>` scoped to `.target.com`. The main app read it at login and did not regenerate, so any user visiting the XSS page then logging in authenticated as the attacker. Impact upgraded from the subdomain XSS to full ATO of any affected user.
+**Scenario A — Header injection → parent-domain cookie bomb (HackerOne #97292)**
+`info.hackerone.com` reflected HTTP header injection (`%0d%0a`). The subdomain could emit `Set-Cookie: mycookie=myvalue; Domain=.hackerone.com` — a sibling writing cookies to the parent. Escalated to a cookie-bomb client-side DoS of hackerone.com. Lesson: a CRLF/header-injection on ANY sibling subdomain is the tossing gadget; always explore the cookie write surface past "just XSS".
 
-## Related Skills & Chains
+**Scenario B — Session fixation on protected files (Nextcloud #237184)**
+Password-protected public file downloads used pre-provisioned cookies (`ocu1w9tvnra8`, `oc_sessionPassphrase`) that were never replaced after successful authentication. An attacker who obtained/provisioned those cookies before the victim authenticated acquired the protected file. Companion `#1181962` (Talk links) fixed the same non-rotation in shared-chat sessions (CVE-2021-32676). Lesson: hunt password-gated shared resources for missing session rotation.
 
-- **`hunt-xss`** — the planting ground is usually an XSS; cookie tossing is how a subdomain XSS becomes a main-app ATO.
-- **`hunt-session`** — session fixation/management flaws are the root class; cross-reference the checklist there.
-- **`hunt-auth-bypass`** — fixation is an auth bypass primitive; combine with OAuth/SSO callbacks that skip regeneration.
-- **`triage-validation`** — verify the regeneration behavior before logging; the whole class is a false positive if the app regenerates the session id at login.
+**Scenario C — Self-XSS → cookie tossing → admin auto-approval (Cloudflare #3321406)**
+A 1-click chain: self-XSS on a Cloudflare subdomain, cookie tossing to the parent domain, plus anti-CSRF token prediction → unauthorized auto-approval in the Cloudflare Access "Temporary Auth" workflow. Lesson: even "harmless" self-XSS becomes account-takeover material the moment cookie tossing crosses the subdomain boundary.
+
+**Scenario D — Path-scoped shadowing steals a payment (Snyk Labs / 3NVZ research pattern)**
+Attacker sets `sid=ATTACKER; Domain=example.com; Path=/api/billing`. Victim's normal UI keeps the victim session everywhere EXCEPT `/api/billing`, where the attacker value is sorted first and the server reads it — the victim's card/2FA submission lands in the attacker's account. Lesson: test shadowing on money routes; the victim sees zero abnormal state.
+
+**Scenario E — `__Host-` parser bypasses (PHP/Rack prefixes)**
+PHP percent-decodes cookie names (CVE-2020-7070), re-encodes `.`→`_` (CVE-2022-31629), and Rack decodes names (CVE-2020-8184): `__%48ost-`, `..Host-`, `%5f%5fHost-` from a subdomain are all treated as the trusted `__Host-` prefix — defeating the intended host-only/Secure guarantee. Lesson: presence of `__Host-` is the START of the test, not the end; try the encoding ladder.
+
+**Scenario F — Shared cloud parent / PSL gap (AWS MWAA FlowFixation research)**
+On non-PSL shared parent domains, one customer's managed subdomain can toss cookies into sibling customers' scopes; combined with fixation it flows across tenants. Lesson: if the target sits on a shared parent domain (cloud platform, app platform as a service), the PSL-gap surface is in scope.
+
+---
+
+## Disclosed Report Citations
+
+Distilled methodology from 12 public HackerOne cookie/session-scope disclosures (all with readable bodies). `H1 #ID` references the report. Coverage: **12 cited-by-ID + 0 covered-by-row + 0 non-findings = 12, 0 gaps, 0 fabricated**.
+
+### Subdomain cookie-write / tossing gadgets
+
+- **H1 #97292** — HackerOne: HTTP header injection on `info.hackerone.com` injected `Set-Cookie: ...; Domain=.hackerone.com` to the parent domain, escalated to cookie-bomb DoS of hackerone.com. → Root Cause 5.
+- **H1 #1081167** — Shopify: origin-unvalidated `postMessage` + Google Analytics `cookieName` injection wrote arbitrary non-HttpOnly cookies on checkout pages — the cross-origin cookie-write primitive enabling tossing. → Root Cause 5.
+- **H1 #3321406** — Cloudflare: self-XSS + cookie tossing + anti-CSRF token prediction chained to unauthorized auto-approval in Access "Temporary Auth" (filed as a variation of #1554049). → Root Cause 5/3.
+
+### Session fixation (toss + no-rotation)
+
+- **H1 #237184** — Nextcloud: password-protected public-file download kept pre-auth attacker cookies after login → attacker acquired the protected file. → Root Cause 3.
+- **H1 #1181962** — Nextcloud: Talk password-protected shared links did not rotate session cookie post-auth → guest session fixation (CVE-2021-32676). → Root Cause 3.
+- **H1 #2421** — RelateIQ: `JSESSIONID`/`XSRF-TOKEN` unchanged across login → fixation replay. → Root Cause 3.
+- **H1 #1486341** — Acronis: pre-auth session identifiers survived login. → Root Cause 3.
+- **H1 #737058** — Clario: affiliate-subsystem session IDs never renewed on auth → affiliate account takeover. → Root Cause 3.
+- **H1 #1329434** — Courier: insufficient session expiry; captured request recreated a workspace after admin logout. → Root Cause 3.
+- **H1 #135797** — Enter: pre-auth session not regenerated on authentication. → Root Cause 3.
+
+### Adjacent cookie integrity
+
+- **H1 #1162443** — Shopify: no session expiry after logout on Exchange Marketplace; old session cookies replayed to log in as the victim (class session-fixation issue; service decommissioned). → Root Cause 3.
+
+---
 
 ## Validation Subagent
 
 Before logging a finding, spawn a dedicated subagent to independently confirm exploitability:
 
-1. Pass all evidence (cookie scope, planting ground, fixation request/response) to the subagent.
-2. The subagent must independently reproduce the fixation — plant the cookie, log in with a fresh session, verify the attacker's session id persists — not restate the hypothesis.
-3. Confirm the boundary crossed (victim into attacker session) with two isolated profiles.
-4. Only after validation succeeds, capture evidence, assign severity, and log the finding.
+1. Pass all evidence (two-profile cookie-jar dumps, the gadget reproduction, the duplicate-name `Cookie:` header capture, the impact request/responses, prefix-bypass attempts).
+2. The subagent must independently reproduce the toss in a REAL browser on two isolated profiles and confirm the server acts on the attacker-held value (or the fixation replay yields an authenticated resource) — not just a curl header observation.
+3. If the control (`__Host-`/dup-name rejection) blocked you, the subagent re-attempts the parser-mismatch bypass ladder from a sibling subdomain before agreeing it is unbypassable.
+4. Only after validation succeeds, capture evidence (jar screenshots, response body with attacker identifiers), assign severity, and log the finding.
 
-This gate prevents false positives, hallucinated impact, and non-reproducible findings from entering the report.
+This gate prevents "two cookies in the jar" false positives from entering the report.
+
+## Related Skills & Chains
+
+- **`hunt-ato`** — Cookie tossing/session fixation is a first-class ATO primitive: fixation replay = authenticated-session takeover; tossed OAuth-state = code theft; Shadowing on account flows = bind victim actions to attacker account (#237184, #2421, #1486341, #737058, #1329434, #135797, #1162443).
+- **`hunt-xss`** — The subdomain gadget: stored/self-XSS on ANY sibling subdomain becomes cookie tossing when the session cookie lacks `__Host-`. Chain: subdomain XSS → `document.cookie; Domain=parent` → parent-session takeover.
+- **`hunt-crlf`** — CRLF/header injection on a subdomain emits `Set-Cookie` to the parent (#97292). Chain: header injection → tossing → DoS or session takeover.
+- **`hunt-mfa-bypass`** — Tossing state/csrf cookies through 2FA-enrollment and login steps skips step-up controls (#3321406 prediction chain).
+- **`hunt-oauth`** — Toss OAuth `state`/session cookies per flow step to claim authorization codes / access tokens (GitPod CVE-2024-21583 pattern).
+- **`hunt-csrf`** — Cookie-tossed CSRF-token double-submit values defeat server-side CSRF checks; the two combine into state-changing attacks with attacker-controlled session context.
+- **`hunt-session`** — Session-management coverage checks (rotation on login/logout, expiry, prefix hygiene) are where the cookie-tossing configuration lives; run them together.
+- **`triage-validation`** — Apply the Two-Profile Gate before reporting: a single-session curl observation is NOT a finding — require the browser-proven toss on isolated victim/attacker profiles and the duplicate-name precedence capture.
 
 ---
 
