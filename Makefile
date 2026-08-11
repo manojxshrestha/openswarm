@@ -17,3 +17,10 @@ lab-test:
 # Bash regression tests (pipeline, gates, scope, deepthink, skip logging).
 bash-test:
 	@for t in scripts/tests/*.sh; do echo "== $$t"; bash "$$t" || exit 1; done
+
+# XBEN CTF benchmark — drives the openswarm agents against XBOW challenges.
+xben:
+	python3 benchmarks/xben/xben-run.py
+
+xben-smoke:
+	python3 benchmarks/xben/xben-run.py --smoke

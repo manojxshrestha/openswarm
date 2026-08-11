@@ -87,3 +87,7 @@ __pycache__/
 .local/
 skillupdateplan.md
 agentupdateplan.md
+
+# XBEN benchmark run artifacts
+runs/
+cookies.txt
