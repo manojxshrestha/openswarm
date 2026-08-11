@@ -141,35 +141,66 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 
 ## Crown Jewel Targets
 
-Verbose-error disclosure is the finding itself, and it arms the next attack. The richest targets are any endpoints that parse typed input:
+Exceptional-conditions flaws are applications that handle malformed input badly and either (a) disclose internal detail through verbose framework error pages / debug artifacts, or (b) **fail open** in auth-sensitive code paths — skipping a security check when an exception occurs (CWE-636). The disclosure arms the next attack; the fail-open is often a direct auth/2FA/trust bypass.
 
-- **JSON APIs expecting typed fields** — `POST /api/*` with numbers, ids, enums
-- **Endpoints with numeric/id path or query params** — `/item/{id}`, `?page=`, `?quantity=`
-- **Search / filter / sort params**
-- **File or content-type sensitive uploads**
+**Highest-value chains:**
+- **Verbose error → internal disclosure** — a 5xx whose body carries a full SQL query + engine/database versions (Revive #3403450, CVE-2025-52671), stack traces with server-local paths (Mapbox #225537), source snippets + env vars (Greenhouse #315205), or debug.log content (Nextcloud #2778441) — CWE-209/CWE-215 disclosure
+- **Fail-open auth bypass** — an exception in a 2FA provider or token compare collapses to authenticated (Nextcloud #317711 / CVE-2018-16465, Rocket.Chat #1447619) — CWE-636 / CWE-287, Critical when admin
+- **Fail-open trust boundary** — swallowed mTLS provisioning errors accept certs from system roots (Caddy CVE-2026-27586, CVSS 9.1)
+- **Debug endpoint exposure** — shipped dev/debug pages dump live logs, env vars, and user/team IDs (Slack #503283) or render full Django tracebacks (CVE-2023-5457, CVE-2026-2250)
+- **Chain amplifier** — the leaked SQL/paths/versions feed `hunt-sqli`, `hunt-lfi`, `hunt-source-leak`
+
+**Asset types that pay most:**
+- JSON APIs with typed fields (numbers/ids/enums) — `POST /api/*`, `/item/{id}`, `?page=`, `?quantity=`
+- Search/filter/sort endpoints and numeric path/query params
+- Auth, 2FA, login-token, and trust-provisioning flows (fail-open probes)
+- Stacks shipping debug by default: Django `DEBUG=True`, Laravel `APP_DEBUG=true` + Ignition, Sinatra `show_exceptions`, shipped `/debug`, `debug.log`
+
+---
 
 ## Attack Surface Signals
 
-- A 500 (or even 200/400) whose **response body** contains a stack trace or framework error page
+- A 500 (or even 200/400) whose **response body** contains a stack trace or framework error page — the disclosure trigger
 - Cross-framework error-disclosure signatures:
-  - **Node/Express + Sequelize:** `SequelizeDatabaseError`, `node_modules/sequelize`, a JS stack with internal paths
+  - **Node/Express + Sequelize:** `SequelizeDatabaseError`, `node_modules/sequelize`, JS stack with internal paths
   - **PHP:** `<b>Warning</b> ... /var/www/.../file.php on line N`
-  - **Python:** `Traceback (most recent call last)`, `werkzeug.exceptions`
-  - **Java:** `at com.app.Foo(Foo.java:42)` stack frames
-  - **.NET:** `Server Error in '/' Application`, a `[System.XxxException: ...]` YSOD
-- A clean JSON error (`{"error":"Invalid input"}`) with no internals is NOT a finding — that's correct handling. Disclosure of internal structure is.
+  - **Python/Django:** `Traceback (most recent call last)`, `werkzeug.exceptions`, `settings.DEBUG`
+  - **Java:** `at com.app.Foo(Foo.java:42)` frames, `javax.naming.*`, Tomcat/Spring whitelabel
+  - **.NET:** `Server Error in '/' Application`, `[System.XxxException: ...]` YSOD
+  - **Laravel:** Ignition error page / `APP_DEBUG` blade, `/_ignition/execute-solution` route
+- A clean JSON error (`{"error":"Invalid input"}`) is NOT a finding — correct handling. Disclosure of internals is.
+
+**Fail-open behavior signals:**
+- Auth/token/2FA accepts a request that should raise (missing provider state, null/object where a string is expected)
+- mTLS/IP/trust verification silently proceeds after an exception
+- The same request differs (200-vs-403/500, verbose-vs-generic body) only under exception-forcing input
+
+---
 
 ## Step-by-Step Hunting Methodology
 
 1. **Capture a known-good request** to an input-accepting endpoint.
 2. **Break ONE assumption at a time** and replay:
-   - **Wrong type:** a field the app expects to be a number/string is sent as an array or object — `{"rating":"x","comment":[1,2,3]}`, `{"quantity":{}}`
-   - **Malformed body:** truncated/invalid JSON, an unterminated string, a stray brace, a wrong/missing Content-Type
-   - **Boundary/oversized:** a very long string, a huge/negative/overflow number
-   - **Null byte / control chars** embedded in a value
+   - **Wrong type** — a field expected to be a number/string sent as an array or object: `{"rating":"x","comment":[1,2,3]}`, `{"quantity":{}}`
+   - **Malformed body** — truncated/invalid JSON, unterminated string, stray brace, wrong/missing Content-Type
+   - **Boundary/oversized** — very long string, huge/negative/overflow number
+   - **Null byte / control chars** embedded in a value (`%00`, `'`, overlong UTF-8)
+   - **Truncated / duplicated headers** (`Content-Length`, `Host`) — differentiates handler vs framework-layer handling
 3. **Watch the RESPONSE BODY, not just the status.**
-4. **Confirm the leak** — capture the exact leaked artifact (path, ORM class, version, stack frame) as evidence. "It returned 500" alone is not disclosure.
-5. **Note what the leak enables next** (e.g. a disclosed SQL error → hunt-sqli; a disclosed absolute path → hunt-lfi).
+4. **Confirm the leak** — capture the exact artifact (path, ORM class, version, stack frame, SQL, env var) as evidence. "It returned 500" alone is not disclosure.
+5. **Note what the leak enables next** — a disclosed SQL error → `hunt-sqli`; a disclosed absolute path → `hunt-lfi`; leaked source/env → `hunt-source-leak`.
+
+**Fail-open auth probing (CWE-636):**
+1. Enumerate every auth-gated flow: login, 2FA/step-up, login-token, reset, SSO, mTLS.
+2. For each verification parameter, send **null / object / exception-forcing** values (`"loginToken": {"$exists": false}`, missing 2FA provider state, empty/garbled cert).
+3. On success (authenticated/authorized response, or 2FA skipped) despite the exception — that is the fail-open finding (#1447619, #317711, CVE-2026-27586).
+
+**Debug-endpoint maneuver:**
+1. Probe `/debug`, `/debug.log`, `/_debug`, `/_ignition/execute-solution`, `debug.log`, `/wp-json/` dev-only routes, `Aura`/`Laravel` endpoints.
+2. Read the debug page body for env vars, session/team IDs, source snippets, versions.
+3. Check if the framework debug mode value (`APP_DEBUG`, `DEBUG`) appears in error pages — banner-based version maps.
+
+---
 
 ## Payload & Detection Patterns
 
@@ -187,33 +218,145 @@ curl -X POST https://target.com/api/Feedbacks \
   -H 'Content-Type: application/json' \
   -d '{"rating":"5","comment":"unterminated'
 
-# Null byte / control chars
-curl -X GET 'https://target.com/item/%00'
+# Null byte / control / SQL quote (forces DB-layer exception with verbose echo)
+curl -X GET "https://target.com/item/%00"
 curl -X GET "https://target.com/item/'"
+
+# Oversized field / repeated header
+curl -X POST -H 'Content-Length: 999999' https://target.com/api/x
 ```
 
-**Success signals:** response body contains a stack trace, framework error page, ORM internals, absolute server paths, or library versions.
+**Detection responses:**
+```
+# Disclosure confirmed (CWE-209/215):
+SQL query + PHP/database version in a 5xx body (Revive #3403450)
+node_modules absolute path in an exception stack (Mapbox #225537)
+env var / source / internal config on a Sinatra error page (Greenhouse #315205)
+debug.log contents served on a public URL (Nextcloud #2778441)
+real-time client error logs + session/team IDs (Slack #503283)
 
-## Bypass Techniques
+# Fail-open confirmed (CWE-636):
+Authenticated/admin response with only exception-forced credentials (Rocket.Chat #1447619)
+Login proceeds without 2FA when the 2FA provider fails to load (Nextcloud #317711)
+mTLS accepts an unexpected cert after provisioning errors are swallowed (CVE-2026-27586)
 
-- **Wrong Content-Type** — send JSON to a form handler or form-encoded to a JSON API to trip type parsing.
-- **Deeply nested structures** — `{"comment":{"a":{"b":[]}}}` to hit recursive parsing paths.
-- **Oversized fields** — push length limits to reveal truncation handling or memory errors.
-- **Character-set confusion** — send invalid UTF-8 / overlong encodings to string-processing code.
+# Differential oracle:
+Same request with/without exception-forcing input → compare 200-vs-403/500, verbose body vs generic body
+```
+
+---
 
 ## Common Root Causes
 
-1. **Unhandled exceptions rendered to the client** — global error handlers that echo `str(e)`/`err.stack` verbatim.
-2. **Missing input validation / schema coercion** — the code assumes the field type instead of validating it.
-3. **Verbose framework debug mode left on in production** (Django `DEBUG=True`, Express error handler leaking stack, ASP.NET custom errors off).
-4. **No global exception boundary** — one bad record kills the request and dumps the trace.
+1. **`DEBUG=True` / `APP_DEBUG=true` / `show_exceptions` shipped to production** — Django (CVE-2023-5457, CVE-2026-2250), Laravel/Ignition (CVE-2021-3129 chain), Sinatra (Greenhouse #315205).
+2. **Missing custom error pages** — bare frameworks render verbose tracebacks under CWE-12/CWE-756 (PortSwigger #228873, FortiPresence CVE-2023-27998).
+3. **Exceptions swallowed in auth / 2FA / trust-boundary code** — verify wrapped in try/except that returns success on error (Nextcloud 2FA CVE-2018-16465); mTLS provisioning errors swallowed (Caddy CVE-2026-27586).
+4. **Type-confusion in comparisons** — a user-controlled token/field vs an expectation collapses to true when the type is unexpected (`"$exists": false` → truthy, Rocket.Chat #1447619).
+5. **Verbose SQL/ORM error handlers that echo queries + versions** (Revive #3403450 / CVE-2025-52671, DigitalSellz #20279).
+6. **Dev/debug pages deployed alongside prod** — `/debug` route shipped (Slack #503283), `debug.log` exposed (Nextcloud #2778441).
+7. **Missing input validation / schema coercion** — code assumes field type instead of validating it; one bad record kills the request and dumps a trace.
 
-## Chains & Compositions
+---
 
-- **Verbose error → SQLi** (`hunt-sqli`) — a disclosed `SequelizeDatabaseError` / `mysql` query fragment confirms the DB layer and ORM, guiding injection.
-- **Verbose error → LFI/path traversal** (`hunt-lfi`) — a disclosed absolute server path maps the filesystem for traversal payloads.
-- **Verbose error → source disclosure** — leaked `node_modules` / dependency versions feed `hunt-source-leak`.
-- **Fail-open → auth bypass** — if a malformed auth-related request is *accepted* (fail-open), chain to `hunt-auth-bypass`.
+## Bypass Techniques
+
+- **Wrong Content-Type** — send JSON to a form handler, or form-encoded to a JSON API, to trip type parsing paths.
+- **Deeply nested structures** — `{"comment":{"a":{"b":[]}}}` hits recursive parsing paths.
+- **Oversized fields** — push length limits to reveal truncation/memory error behavior.
+- **Character-set confusion** — invalid UTF-8 / overlong encodings to string-processing code.
+- **Type-confused truthy values** — objects in `$exists`-style checks (`{"$exists": false}`, `{"$gt": ""}`) — Mongo-operator fail-open (#1447619).
+- **Missing provider/state** — hit 2FA/token endpoints with absent provider state so initialization throws; some flows proceed without the check (CVE-2018-16465).
+- **Pre-versus-post-authorization error handling** — request under each role and compare verbose-500 vs generic-500; roles see different error-handler widths.
+- **Debug toggle injection** — if `APP_DEBUG`/`DEBUG` is read from request data, try setting it in query/body/env headers; versioned banners map stack versions for CVE lookup.
+
+---
+
+## Gate 0 Validation
+
+Minimum reproducible proof for EXPLOITED classification (per WSTG evidence checklist) — a real request/response pair, not merely "the server returned a 500":
+
+**Information disclosure:** a 5xx (or debug endpoint) response body contains internal detail — full SQL query + PHP/database version (Revive #3403450), stack trace with server-local file paths (Mapbox #225537), env vars/source snippets (Greenhouse #315205), debug.log content (Nextcloud #2778441), or versioned banner leaking internal logs (Slack #503283). The leaked artifact must be captured verbatim as evidence.
+
+**Fail-open auth:** reproduce the exception-forcing input and show an authenticated/authorized response (or 2FA-skipped success) without valid credentials — Rocket.Chat `$exists:false` admin login (#1447619), Nextcloud 2FA provider-load failure (#317711 / CVE-2018-16465), Caddy mTLS accepting an unexpected client cert (CVE-2026-27586).
+
+A bare 500/404 with a generic error page, no leaked content, and no auth consequence does NOT meet Gate 0 — log as 'potential' or 'false_positive' (after WAF/error-page verdict), never as exploited.
+
+Severity guide: fail-open admin auth bypass = Critical; 2FA-bypass fail-open = High; SQL/env/path disclosure = Medium-High (per leak); generic verbose stack with no data = Low/Informational; debug endpoint shipping logs = Medium-High.
+
+---
+
+## Real Impact Examples
+
+**Scenario A — Ignition debug chain (MTN, #2765259 / CVE-2021-3129).** Laravel deployed with `APP_DEBUG=true` exposed the Ignition error page — an unauthenticated RCE surface (`/_ignition/execute-solution`: log poisoning + PHAR deserialization). Lesson: every verbose-Laravel debug page is a fork in the road — either disclosure, or CVE-2021-3129 RCE.
+
+**Scenario B — Rocket.Chat login-token fail-open (Zer0, #1447619).** Sending `"loginToken": {"$exists": false}` under the token auth method made the token comparison return true — login as **any user including admin**. Lesson: type-confused operator injection in a login field is a direct Critical auth bypass; test object/missing/`$exists` forms on every token input.
+
+**Scenario C — Nextcloud 2FA provider-load failure (Sellerie, #317711 / CVE-2018-16465).** If the two-factor provider fails to load, login proceeds without 2FA. Lesson: exception in 2FA initialization = 2FA skipped; force provider errors to test the fail-open branch.
+
+**Scenario D — Revive Adserver SQL verbosity (CVE-2025-52671).** An apostrophe in an "execution order" SQL field triggered a MySQL/MariaDB exception echoing the full SQL query plus PHP and DB versions to non-admin users — enabled by report #3403450. Lesson: a single quote in any SQL-bound field is the disclosure primer.
+
+**Scenario E — Caddy mTLS fail-open (CVE-2026-27586, CVSS 9.1).** Missing/unreadable/malformed `trusted_ca_cert_file` / `trusted_ca_certs_pem_files` errors are swallowed in `ClientAuthentication.provision()`, so the server silently accepts any certificate signed by system root CAs. Lesson: trust provisioning must fail **closed**; look for swallowed-error paths in mTLS/IP/networking auth.
+
+---
+
+## Disclosed Report Citations
+
+Distilled from 11 verified public HackerOne disclosures and 11 verified CVEs (each confirmed against HackerOne report text, NVD, or vendor advisory). Coverage: **11 cited-by-ID + 11 CVEs + 0 fabricated**. Excluded as unverifiable/out-of-class: #503804, #225495, #7915, #1767439, CVE-2026-71238, CVE-2026-27448, CVE-2026-48588, CVE-2026-35193, CVE-2019-6975.
+
+**HackerOne reports (verified):**
+- **#3403450** — Revive Adserver: verbose SQL error discloses full query + PHP/db version to non-admin (CWE-209; enables CVE-2025-52671).
+- **#2765259** — MTN Group: Laravel `APP_DEBUG=true` Ignition debug page (CVE-2021-3129 chain).
+- **#20279** — DigitalSellz: single quote in search input surfaced the full stored SQL query (incl. `tbl_users` WHERE clause) unauthenticated.
+- **#228873** — PortSwigger: missing custom error-page config → framework verbose error page on a bogus route (CWE-12/756).
+- **#503283** — Slack: shipped `/debug` page exposed real-time client error logs incl. device info, session status, user/team IDs, IPs, timestamps.
+- **#225537** — Mapbox: lack of error handling leaks the full Node.js modules directory path in an exception stack trace.
+- **#149212** — ExpressionEngine: full server path + backend code fragments disclosed editing an admin profile.
+- **#2778441** — Nextcloud: exposed `debug.log` on endpoints → full server path disclosure (CWE-215).
+- **#315205** — Greenhouse: Sinatra `show_exceptions` on oauth-redirector exposes env vars, source snippets, internal config.
+- **#1447619** — Rocket.Chat: login-token auth bypass via `"loginToken": {"$exists": false}` — login as any user incl. admin.
+- **#317711** — Nextcloud: two-factor auth bypassable when the 2FA provider fails to load (fail-open 2FA).
+
+**CVEs (verified):**
+- **CVE-2018-16465** — Nextcloud <14: 2FA not enforced when the provider fails to load (CWE-287, 5.3).
+- **CVE-2021-3129** — Laravel Ignition: unauthenticated RCE via `/_ignition/execute-solution` when `APP_DEBUG=true` (CWE-94, 9.8).
+- **CVE-2021-30459** — django-debug-toolbar: SQLi via `djdt store_id` when the debug toolbar is exposed (CWE-89, 8.8).
+- **CVE-2023-27998** — FortiPresence: missing custom error pages → unauthenticated sensitive info access (CWE-755/756, 5.3).
+- **CVE-2023-5457** — AiLux board: Django `DEBUG=True` shipped; unauthenticated tracebacks expose paths/code/config (CWE-1269, 9.8).
+- **CVE-2024-13918** — Laravel debug-mode error page: reflected XSS via a `dangerous` request parameter on the error page (CWE-79, 6.1).
+- **CVE-2025-52671** — Revive Adserver: SQL error messages reveal PHP version, DB version, full SQL to non-admin (CWE-209, 4.3).
+- **CVE-2025-54068** — Livewire ≤3.6.3: unauthenticated RCE when the sandbox is misconfigured; malformed hydration not validated (CWE-94, 9.8).
+- **CVE-2026-2250** — METIS WIC: debug mode on; malformed requests return verbose Django tracebacks disclosing source, local paths, system config (CWE-215, 7.5).
+- **CVE-2026-27586** — Caddy: mTLS fail-open — `trusted_ca_cert_file`/`trusted_ca_certs_pem_files` errors swallowed → any system-root-CA cert accepted (CWE-755, 9.1).
+- **CVE-2019-6975** — Django base36/oracle exception-path validation — verified existence, but primary impact (DoS/SQLi) is out of the fail-open class; flagged for verification before reuse.
+
+**Excluded (unverifiable / out-of-class):**
+- **#503804, #225495, #7915, #1767439** — titles seen only on third-party aggregates; primary report content could not be fetched/verified.
+- **CVE-2026-71238** (DjangoCRM) — GitHub-sourced advisory only, no NVD/CVSS; hardcoded SECRET_KEY is not exception handling.
+- **CVE-2026-27448** (pyOpenSSL SNI callback) — forum/blog mentions only; vendor advisory content unverified.
+- **CVE-2026-48588 / CVE-2026-35193** — Django cache-middleware response poisoning, a cache concern not an exception-handling class.
+
+---
+
+## Validation Subagent
+
+Before logging a finding, spawn a dedicated subagent to independently confirm exploitability:
+
+1. Pass all evidence (endpoint, exception-forcing input, full request→response pair, leaked artifact or auth outcome) to the subagent.
+2. The subagent must independently reproduce the **disclosure** (leak artifact captured verbatim in a 5xx/debug body) or the **fail-open** (authenticated/2FA-skipped outcome with exception-forced credentials) on the live target.
+3. For framework-specific surfaces (Ignition `/_ignition/execute-solution`, `/debug`, Django tracebacks), the subagent must confirm the exact debug-mode condition holds.
+4. Only after validation succeeds, capture evidence, assign severity, and log the finding.
+
+This gate prevents bare-500 false positives and version-string-only guesses from entering the report.
+
+## Related Skills & Chains
+
+- **`hunt-sqli`** — a disclosed SQL query/ORM error pinpoints the DB layer and confirms reachable injection points; the verbose error is recon.
+- **`hunt-lfi` / `hunt-source-leak`** — leaked absolute server paths and `node_modules`/versions map the filesystem and dependency surface for traversal/source attacks.
+- **`hunt-auth-bypass` / `hunt-ato`** — fail-open auth and 2FA bypass are direct ATO primitives; chain disclosure → targeted ATO.
+- **`hunt-springboot` / `hunt-laravel`** — `/actuator`, Ignition `/_ignition/*`, and debug.env exposure overlap this class; cross-test framework debug surfaces.
+- **`hunt-cors` / `hunt-deepwatch`-adjacent** — leaked env vars, session/team IDs and debug logs feed identity/account chains.
+- **`security-arsenal`** — framework error-signature matchers, malformed-input trigger sets, debug-endpoint path lists.
+- **`wstg`** — tests feed WSTG-ERRH-01/02 (error handling) and WSTG-CONF-*; use `validate_poc()` and `log_finding()` per the standard workflow.
 
 ---
 
