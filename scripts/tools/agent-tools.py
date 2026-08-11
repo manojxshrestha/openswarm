@@ -271,6 +271,19 @@ def _is_false_positive(tool_name):
         "vote", "poke", "harvest",
         # browser JS / PHP / Python functions in code examples
         "alert", "confirm", "prompt", "getimagesize", "render_template_string",
+        # JS DOM / web-platform functions in code examples
+        "postMessage", "charCodeAt", "getElementById", "querySelector",
+        "importScripts", "register", "Function", "fork", "concat", "strip",
+        "String", "sift", "BeginReading", "rewrites", "cors",
+        # Java / JSP functions in code examples
+        "getParameter", "getParameterValues", "readObject", "string", "substring",
+        # PHP functions in code examples
+        "array_search", "in_array", "hash_equals", "serialize", "rand",
+        "header", "curl_ws_send", "verifyMessage", "validateCSRFToken",
+        # Python functions in code examples
+        "dumps", "dumpd", "get_default_algorithms",
+        # SpEL / expression-language functions in code examples
+        "parseExpression",
         # CSS functions in markdown examples
         "url",
         # PHP functions in code examples
