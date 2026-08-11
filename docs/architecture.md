@@ -159,6 +159,21 @@ Example: *"I see a `?url=` parameter on this endpoint"* → `hunt-ssrf` loads au
 
 ## Agent-loading mechanics
 
+Each `hunt-*` agent (e.g. `.opencode/agents/hunt-sqli.md`) is a self-contained flat markdown agent. When dispatched, the subagent's system prompt is the **entire file body** — frontmatter directives plus the inlined `## Skill Methodology (Inlined from …)` through the `END-OF-SKILL` marker. Verified against OpenCode source:
+
+1. **Load**: `config/agent.ts` scans `{agent,agents}/**/*.md`, strips YAML frontmatter, and registers the agent with `prompt: md.content.trim()` — the full remaining body.
+2. **Dispatch**: the `task()` tool resolves `agent.get(subagent_type)` (`tool/task.ts`), which returns that full `Agent.Info` (prompt included).
+3. **Session**: the subagent session re-resolves the same agent by name (`session/prompt.ts`) and passes it to the LLM request builder.
+4. **System prompt**: `session/llm/request.ts` builds the system array as `[agent.prompt, ...system].join("\n")` and sends it as the first `role: "system"` message — no truncation, no separate registration.
+
+Key implications:
+
+- **Body = instructions**: everything in the file body reaches the subagent. The `description` frontmatter only drives auto-triggering and registry listing; it is *not* the payload.
+- **No size limit**: file length (e.g. 947 lines for `hunt-sqli.md`) does not affect loading — the whole body is the prompt.
+- **Registry is cached at session start**: newly created or edited agent files require an opencode restart before the new body takes effect (see `docs/browser-flow.md`).
+
+Other loading paths:
+
 - **Auto-trigger**: Agents load when their `description` matches your prompt
 - **Inlined methodology**: Each agent embeds its full skill methodology in its system prompt (`## Skill Methodology (Inlined from …)`), ending with an `END-OF-SKILL` marker
 - **Commands**: Explicit invocations (`/triage`, `/report`, etc.) force-load specific agents
