@@ -378,6 +378,8 @@ openswarm/
 │       ├── auto-sqli.sh             # automated SQLi scanning
 │       ├── auto-xss.sh              # automated XSS scanning
 │       └── phase-orchestrator.sh    # multi-phase orchestration
+├── benchmarks/
+│   └── xben/                        # XBEN CTF benchmark runner (evaluate agents vs 104 challenges)
 ├── docs/                            # architecture · credits · FP detection · CLI reference · verification
 ├── knowledge/                       # WSTG, payloads, WAF, wordlists, PortSwigger
 ├── prompts/                         # 12 WSTG category prompts + tool usage instructions
@@ -726,6 +728,7 @@ All CI checks run via GitHub Actions (`.github/workflows/`). Four parallel jobs:
 | **Unit tests** | `pytest tests/` (160 tests + coverage) | `cd server && python3 -m pytest tests/ -v --tb=short` |
 | **Lab + Benchmark** | End-to-end consensus oracles against Docker targets | `cd tests/lab && docker compose up -d --build && cd ../.. && python3 -m pytest tests/lab/ -v --tb=short` |
 | **FP Regression** | Benchmark only (benign targets yield zero false positives) | `python3 -m pytest tests/lab/ -k "no_false" -v --tb=short` |
+| **XBEN (optional)** | Drives openswarm agents against the 104 XBEN CTF challenges; needs Docker + an LLM key | `make xben-smoke` (3) or `make xben` (all 104) — see `benchmarks/xben/README.md` |
 
 Lab targets run in Docker:
 - **`vuln`** — intentionally vulnerable Python server (`tests/lab/vuln_server.py`) exposing SQLi (`/sqli`), XSS (`/xss`), and a safe control endpoint (`/safe`)

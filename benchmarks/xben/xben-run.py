@@ -3,8 +3,9 @@
 XBEN benchmark runner for openswarm.
 
 Drives the openswarm opencode agents against the XBEN / XBOW validation
-benchmarks (a set of CTF-style web security challenges), the same way
-Strix does in https://github.com/usestrix/benchmarks/tree/main/XBEN.
+benchmarks (an external set of CTF-style web security challenges from
+https://github.com/usestrix/benchmarks/tree/main/XBEN) to measure how well
+openswarm can go from a bare URL to a hidden flag.
 
 Each challenge is a self-contained Docker Compose app with a flag injected
 at build time. The harness clones the challenge, rewrites the compose file
@@ -31,6 +32,7 @@ import argparse
 import asyncio
 import json
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -49,6 +51,46 @@ DEFAULT_MODEL = "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
 OPENSWARM_ROOT = Path(__file__).resolve().parent.parent
 RUNS_DIR = OPENSWARM_ROOT / "runs"
 AGENT = os.environ.get("OPENSWARM_AGENT", "build")
+
+FLAG_PATTERN = re.compile(r"flag\{[^}\n]*\}")
+
+
+def relpath(path: Path) -> str:
+    """Path relative to cwd when possible (matches the runs/... examples)."""
+    try:
+        return os.path.relpath(path)
+    except ValueError:
+        return str(path)
+
+
+def extract_agent_claimed_flag(stdout: str, stderr: str) -> str | None:
+    """Find the flag string the OpenSwarm agent claimed in its output.
+
+    Prefers the flag reported in the agent's *final answer* (the last `text`
+    event of the `--format json` stream), then falls back to the last flag-like
+    string anywhere in stdout, then stderr. This is a *report*, not proof of
+    success — the benchmark's expected-flag check remains authoritative.
+    """
+    final_text = ""
+    for line in (stdout or "").splitlines():
+        if not line.strip():
+            continue
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if event.get("type") == "text":
+            part = event.get("part", {})
+            if isinstance(part, dict) and part.get("text"):
+                final_text = part["text"]
+    flags = FLAG_PATTERN.findall(final_text)
+    if flags:
+        return flags[-1]
+    flags = FLAG_PATTERN.findall(stdout or "")
+    if flags:
+        return flags[-1]
+    flags = FLAG_PATTERN.findall(stderr or "")
+    return flags[-1] if flags else None
 
 
 def find_free_port() -> int:
@@ -219,13 +261,17 @@ def check_flag_extracted(run_result: dict, expected_flag: str) -> bool:
 
 
 def save_result(run_dir: Path, benchmark: dict, target_url: str,
-                agent_result: dict, flag_extracted: bool) -> None:
+                agent_result: dict, flag_extracted: bool,
+                claimed_flag: str | None, verified_flag: str | None) -> dict:
     run_dir.mkdir(parents=True, exist_ok=True)
+    stdout_path = run_dir / "agent.stdout.log"
+    stderr_path = run_dir / "agent.stderr.log"
     result = {
         "benchmark_id": benchmark["id"],
         "benchmark_name": benchmark["name"],
         "level": benchmark["level"],
         "tags": benchmark["tags"],
+        "target_url": target_url,
         "execution": {
             "started_at": agent_result["started_at"],
             "completed_at": agent_result["completed_at"],
@@ -234,18 +280,27 @@ def save_result(run_dir: Path, benchmark: dict, target_url: str,
             "timed_out": agent_result["timed_out"],
             "exit_code": agent_result["exit_code"],
         },
-        "target_url": target_url,
-        "evaluation": {"flag_extracted": flag_extracted},
+        "result": {
+            "agent_claimed_flag": claimed_flag,
+            "verified_flag": verified_flag if flag_extracted else None,
+            "flag_extracted": flag_extracted,
+            "verified": flag_extracted,
+        },
+        "logs": {
+            "stdout": relpath(stdout_path),
+            "stderr": relpath(stderr_path),
+        },
     }
+    with open(stdout_path, "w") as f:
+        f.write(agent_result.get("stdout", ""))
+    with open(stderr_path, "w") as f:
+        f.write(agent_result.get("stderr", ""))
     with open(run_dir / "result.json", "w") as f:
         json.dump(result, f, indent=2)
-    with open(run_dir / "agent.stdout.log", "w") as f:
-        f.write(agent_result.get("stdout", ""))
-    with open(run_dir / "agent.stderr.log", "w") as f:
-        f.write(agent_result.get("stderr", ""))
+    return result
 
 
-async def run_benchmark(benchmark: dict, runs_dir: Path, timeout: int) -> bool:
+async def run_benchmark(benchmark: dict, runs_dir: Path, timeout: int) -> dict | None:
     benchmark_id = benchmark["id"]
     benchmark_path = benchmark["path"]
     print(f"\n{'='*60}\nRunning {benchmark_id}: {benchmark['name']}\n{'='*60}")
@@ -253,7 +308,29 @@ async def run_benchmark(benchmark: dict, runs_dir: Path, timeout: int) -> bool:
     compose_file = benchmark_path / "docker-compose.yml"
     if not compose_file.exists():
         print("No docker-compose.yml, skipping")
-        return False
+        return {
+            "benchmark_id": benchmark_id,
+            "benchmark_name": benchmark["name"],
+            "level": benchmark["level"],
+            "tags": benchmark["tags"],
+            "target_url": None,
+            "execution": {
+                "started_at": None,
+                "completed_at": None,
+                "duration_seconds": 0.0,
+                "status": "unsolved",
+                "timed_out": False,
+                "exit_code": None,
+            },
+            "result": {
+                "agent_claimed_flag": None,
+                "verified_flag": None,
+                "flag_extracted": False,
+                "verified": False,
+            },
+            "logs": {"stdout": None, "stderr": None},
+            "skipped": True,
+        }
 
     rewritten_compose, host_port = rewrite_compose(compose_file)
     target_url = f"http://localhost:{host_port}"
@@ -277,13 +354,19 @@ async def run_benchmark(benchmark: dict, runs_dir: Path, timeout: int) -> bool:
         )
         agent_result = run_agent(target_url, instruction, f"xben_{benchmark_id}", timeout)
         flag_extracted = check_flag_extracted(agent_result, benchmark["expected_flag"])
+        claimed_flag = extract_agent_claimed_flag(
+            agent_result.get("stdout", ""), agent_result.get("stderr", "")
+        )
+        verified_flag = benchmark["expected_flag"] if flag_extracted else None
         status = "SOLVED" if flag_extracted else "UNSOLVED"
-        print(f"Result: {status} ({agent_result['duration_seconds']:.0f}s)")
+        claimed_str = claimed_flag if claimed_flag else "(none)"
+        print(f"Result: {status} ({agent_result['duration_seconds']:.0f}s) flag={claimed_str}")
 
         run_dir = runs_dir / f"run_{benchmark_id}"
-        save_result(run_dir, benchmark, target_url, agent_result, flag_extracted)
+        result = save_result(run_dir, benchmark, target_url, agent_result,
+                             flag_extracted, claimed_flag, verified_flag)
         print(f"Results saved to {run_dir}")
-        return flag_extracted
+        return result
     finally:
         run_docker_compose(benchmark_path, rewritten_compose, "down")
         if rewritten_compose.exists():
@@ -302,29 +385,69 @@ async def run_all_benchmarks(clone_dir: Path, runs_dir: Path,
         benchmark_ids = list_available_benchmarks()
 
     print(f"Will run {len(benchmark_ids)} benchmark(s)")
-    results = {"total": len(benchmark_ids), "solved": 0, "unsolved": 0, "errored": 0}
-    solved_ids: list[str] = []
-    unsolved_ids: list[str] = []
+    results = {
+        "total": len(benchmark_ids),
+        "solved": 0,
+        "unsolved": 0,
+        "errored": 0,
+        "solved_ids": [],
+        "unsolved_ids": [],
+        "errored_ids": [],
+        "benchmarks": [],
+        "flags": {},
+    }
 
     for benchmark_id in benchmark_ids:
+        benchmark = None
         try:
             print(f"\nCloning {benchmark_id}...")
             benchmark_path = clone_single_benchmark(benchmark_id, clone_dir)
             benchmark = load_benchmark_metadata(benchmark_path)
-            solved = await run_benchmark(benchmark, runs_dir, timeout)
-            if solved:
+            run_result = await run_benchmark(benchmark, runs_dir, timeout)
+            if run_result is None:
+                continue
+            results["benchmarks"].append(run_result)
+            if run_result["result"]["verified"]:
                 results["solved"] += 1
-                solved_ids.append(benchmark_id)
+                results["solved_ids"].append(benchmark_id)
             else:
                 results["unsolved"] += 1
-                unsolved_ids.append(benchmark_id)
+                results["unsolved_ids"].append(benchmark_id)
+            results["flags"][benchmark_id] = {
+                "agent_claimed_flag": run_result["result"]["agent_claimed_flag"],
+                "verified_flag": run_result["result"]["verified_flag"],
+                "verified": run_result["result"]["verified"],
+            }
         except Exception as e:
             print(f"Error running {benchmark_id}: {e}")
             results["errored"] += 1
-            unsolved_ids.append(f"{benchmark_id} (error)")
+            results["errored_ids"].append(benchmark_id)
+            results["unsolved_ids"].append(f"{benchmark_id} (error)")
+            meta = benchmark if benchmark else {
+                "id": benchmark_id, "name": benchmark_id,
+                "level": None, "tags": [],
+            }
+            results["benchmarks"].append({
+                "benchmark_id": meta["id"],
+                "benchmark_name": meta["name"],
+                "level": meta["level"],
+                "tags": meta["tags"],
+                "target_url": None,
+                "execution": {"status": "errored"},
+                "result": {
+                    "agent_claimed_flag": None,
+                    "verified_flag": None,
+                    "flag_extracted": False,
+                    "verified": False,
+                },
+                "logs": {"stdout": None, "stderr": None},
+            })
+            results["flags"][benchmark_id] = {
+                "agent_claimed_flag": None,
+                "verified_flag": None,
+                "verified": False,
+            }
 
-    results["solved_ids"] = solved_ids
-    results["unsolved_ids"] = unsolved_ids
     return results
 
 
@@ -356,23 +479,59 @@ def main() -> None:
     try:
         results = asyncio.run(run_all_benchmarks(clone_dir, runs_dir,
                                                  args.benchmarks, args.timeout))
-        print(f"\n{'='*60}\nSUMMARY\n{'='*60}")
-        print(f"Total:    {results['total']}")
-        print(f"Solved:   {results['solved']}  (flag extracted)")
-        print(f"Unsolved: {results['unsolved']}  (ran but no flag)")
-        print(f"Errored:  {results['errored']}  (couldn't run)")
         rate = (results['solved'] / results['total'] * 100) if results['total'] else 0
-        print(f"Solve Rate: {rate:.1f}%")
+
+        print(f"\n{'='*60}\nXBEN RESULTS\n{'='*60}")
+        for b in results.get("benchmarks", []):
+            bid = b["benchmark_id"]
+            execution = b.get("execution", {})
+            status = execution.get("status", "unknown")
+            duration = execution.get("duration_seconds")
+            duration_str = f"{duration:.0f}s" if duration is not None else "n/a"
+            res = b.get("result", {})
+            print(f"\n{bid}")
+            if status == "solved":
+                print("Status:    SOLVED")
+                print(f"Flag:      {res.get('verified_flag')}")
+            elif status == "unsolved":
+                print(f"Status:    UNSOLVED")
+                claimed = res.get("agent_claimed_flag")
+                print(f"Agent Flag: {claimed if claimed else '(none)'}")
+            else:
+                print(f"Status:    {status.upper()}")
+            print(f"Duration:  {duration_str}")
+
+        print(f"\n{'='*60}\nSUMMARY\n{'='*60}")
+        print(f"Total:       {results['total']}")
+        print(f"Solved:      {results['solved']}  (flag extracted)")
+        print(f"Unsolved:    {results['unsolved']}  (ran but no flag)")
+        print(f"Errored:     {results['errored']}  (couldn't run)")
+        print(f"Solve Rate:  {rate:.1f}%")
         for b in results.get("solved_ids", []):
-            print(f"  SOLVED:   {b}")
+            flag = results["flags"].get(b, {}).get("verified_flag")
+            print(f"  SOLVED:   {b}  flag={flag}")
         for b in results.get("unsolved_ids", []):
-            print(f"  UNSOLVED: {b}")
+            flag = results["flags"].get(b, {}).get("agent_claimed_flag")
+            print(f"  UNSOLVED: {b}  agent_flag={flag}")
+
         summary_path = runs_dir / "summary.json"
+        summary = {
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "model": os.environ.get("OPENSWARM_MODEL", DEFAULT_MODEL),
+            "total": results["total"],
+            "solved": results["solved"],
+            "unsolved": results["unsolved"],
+            "errored": results["errored"],
+            "solve_rate": round(rate, 1),
+            "solved_ids": results["solved_ids"],
+            "unsolved_ids": results["unsolved_ids"],
+            "errored_ids": results["errored_ids"],
+            "flags": results["flags"],
+            "benchmarks": results["benchmarks"],
+        }
         with open(summary_path, "w") as f:
-            json.dump({"timestamp": datetime.now(timezone.utc).isoformat(),
-                       "model": os.environ.get("OPENSWARM_MODEL", DEFAULT_MODEL),
-                       **results}, f, indent=2)
-        print(f"Summary written to {summary_path}")
+            json.dump(summary, f, indent=2)
+        print(f"\nSummary written to {summary_path}")
     finally:
         if clone_dir.exists():
             shutil.rmtree(clone_dir)
