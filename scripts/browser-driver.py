@@ -81,14 +81,18 @@ def clear_state():
 # ── Library path helper ───────────────────────────────────────────────────
 
 def _ensure_lib_path():
-    """Add ~/.local/lib to LD_LIBRARY_PATH so Chromium can find NSS/NSPR libs."""
-    lib_path = os.path.expanduser("~/.local/lib")
-    if os.path.isdir(lib_path):
-        existing = os.environ.get("LD_LIBRARY_PATH", "")
-        paths = [p for p in existing.split(":") if p] if existing else []
-        if lib_path not in paths:
+    """Add Chromium lib dir to LD_LIBRARY_PATH so Chromium can find NSS/NSPR/GLib libs."""
+    candidates = [
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".local", "lib", "chromium"),
+        os.path.expanduser("~/.local/lib"),
+        os.path.expanduser("~/.local/lib/chromium"),
+    ]
+    existing = os.environ.get("LD_LIBRARY_PATH", "")
+    paths = [p for p in existing.split(":") if p] if existing else []
+    for lib_path in candidates:
+        if os.path.isdir(lib_path) and lib_path not in paths:
             paths.insert(0, lib_path)
-        os.environ["LD_LIBRARY_PATH"] = ":".join(paths)
+    os.environ["LD_LIBRARY_PATH"] = ":".join(paths)
 
 
 # ── Browser lifecycle ─────────────────────────────────────────────────────

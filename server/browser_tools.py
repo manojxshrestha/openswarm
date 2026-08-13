@@ -56,7 +56,9 @@ HEADLESS_DEFAULT = os.environ.get("OPENSWARM_BROWSER_HEADLESS", "true").lower() 
 
 # --- Chromium process management (same pattern as browser-driver.py) ---
 
-_LIB_PATH = str(Path.home() / ".local" / "lib")
+_LIB_PATH = str(_REPO_ROOT / ".local" / "lib" / "chromium")
+if not os.path.isdir(_LIB_PATH):
+    _LIB_PATH = str(Path.home() / ".local" / "lib")
 if os.path.isdir(_LIB_PATH):
     existing = os.environ.get("LD_LIBRARY_PATH", "")
     if _LIB_PATH not in existing:
@@ -178,14 +180,40 @@ def _close_chromium():
 
 _BROWSER = None
 _LOOP = None
+_LOOP_THREAD = None
+import threading as _threading
+
+
+class _LoopProxy:
+    """Submit coroutines to a dedicated worker-thread event loop.
+
+    FastMCP runs tool handlers inside its own asyncio loop on the main thread,
+    so calling loop.run_until_complete() on the main thread raises
+    "Cannot run the event loop while another loop is running". This proxy runs
+    browser-use coroutines on a dedicated background thread instead.
+    """
+
+    def __init__(self):
+        global _LOOP, _LOOP_THREAD
+        if _LOOP is None or _LOOP.is_closed():
+            _LOOP = asyncio.new_event_loop()
+            _LOOP_THREAD = _threading.Thread(target=_LOOP.run_forever, daemon=True)
+            _LOOP_THREAD.start()
+        self._loop = _LOOP
+
+    def run_until_complete(self, coro):
+        future = asyncio.run_coroutine_threadsafe(coro, self._loop)
+        return future.result(timeout=180)
+
+    def is_closed(self):
+        return self._loop.is_closed()
+
+    def close(self):
+        pass
 
 
 def _get_loop():
-    global _LOOP
-    if _LOOP is None or _LOOP.is_closed():
-        _LOOP = asyncio.new_event_loop()
-        asyncio.set_event_loop(_LOOP)
-    return _LOOP
+    return _LoopProxy()
 
 
 def _ensure_browser():
