@@ -172,11 +172,18 @@ summary = f"""
   You MUST dispatch EVERY agent in the dispatch list.
   Do NOT skip any agent. Dispatch ALL of them.
 
+  MANDATORY: every task() prompt MUST include the shared dispatch preamble:
+    Read prompts/hunt-dispatch-preamble.md and prepend its full text to every
+    hunt agent's prompt. The preamble enforces that each agent follows its OWN
+    agent file (.opencode/agents/hunt-<id>.md) methodology COMPLETELY — it is
+    authoritative. Your target-specific instructions add context only.
+
   Agents to dispatch:
     {agent_ids}
 
   For each agent, call the task() tool:
-    task(description="Phase 6: ID on TARGET", subagent_type="ID")
+    task(description="Phase 6: ID on TARGET", subagent_type="ID",
+         prompt="<preamble text>\n\nengagement_id=...; target context; evidence")
     where ID = agent id from the list and TARGET = {target}
 
   After each agent completes, run:
