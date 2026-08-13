@@ -1,5 +1,3 @@
-# Phase 6 — Evidence-Driven Hunt (questioning style, reusable)
-
 I'm asking you to run Phase 6 (vulnerability hunting) the right way — based on the actual
 Phase 5 evidence, not on throwing every hunter at the target. Answer me step by step and
 don't skip ahead.

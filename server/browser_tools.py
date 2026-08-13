@@ -19,6 +19,7 @@ import json
 import os
 import subprocess
 import sys
+import threading as _threading
 import time
 from pathlib import Path
 
@@ -181,7 +182,6 @@ def _close_chromium():
 _BROWSER = None
 _LOOP = None
 _LOOP_THREAD = None
-import threading as _threading
 
 
 class _LoopProxy:
