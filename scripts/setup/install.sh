@@ -125,6 +125,14 @@ fi
 
 export PATH="$HOME/go/bin:$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 
+# Add nvm Node.js to PATH for npm/npx resolution (Node installed via nvm)
+export NVM_DIR="$HOME/.nvm"
+if [ -s "$NVM_DIR/nvm.sh" ]; then
+  \. "$NVM_DIR/nvm.sh" 2>/dev/null
+  LATEST_NODE=$(ls "$NVM_DIR/versions/node/" 2>/dev/null | tail -1)
+  [ -n "$LATEST_NODE" ] && export PATH="$NVM_DIR/versions/node/$LATEST_NODE/bin:$PATH"
+fi
+
 # Common base directory for cloned scanner repos (used in Phase 3+)
 TOOLS_DIR="$HOME/.local/bin"
 mkdir -p "$TOOLS_DIR"
@@ -180,7 +188,8 @@ if ! $QUICK; then
     # Fuzzing / discovery
     "github.com/ffuf/ffuf/v2@latest"
     # Crawlers / URL collectors
-    "github.com/lc/gau@latest"
+    "github.com/lc/gau/v2/cmd/gau@latest"
+    "github.com/hakluke/hakrawler@latest"
     "github.com/jaeles-project/gospider@latest"
     "github.com/edoardottt/cariddi/cmd/cariddi@latest"
     "github.com/d3mondev/puredns/v2@latest"
@@ -379,21 +388,21 @@ with zipfile.ZipFile('/tmp/findomain.zip', 'r') as z:
     ok "x8 — already installed"
   elif command -v cargo &>/dev/null; then
     info "Installing x8 (cargo build)..."
-    X8_DIR="$TOOLS_DIR/x8"
-    if [ -d "$X8_DIR/.git" ]; then
-      git -C "$X8_DIR" pull 2>/dev/null || true
+    X8_SRC="$TOOLS_DIR/x8-src"
+    if [ -d "$X8_SRC/.git" ]; then
+      git -C "$X8_SRC" pull 2>/dev/null || true
     else
-      git clone "https://github.com/Sh1Yo/x8" "$X8_DIR" 2>/dev/null || true
+      git clone "https://github.com/Sh1Yo/x8" "$X8_SRC" 2>/dev/null || true
     fi
-    if (cd "$X8_DIR" && cargo build --release 2>/dev/null); then
-      cp "$X8_DIR/target/release/x8" "$TOOLS_DIR/x8" 2>/dev/null || true
+    if (cd "$X8_SRC" && cargo build --release 2>/dev/null); then
+      cp "$X8_SRC/target/release/x8" "$TOOLS_DIR/x8" 2>/dev/null || true
       if [ -f "$TOOLS_DIR/x8" ]; then
         ok "x8 installed to $TOOLS_DIR/x8"
       else
         warn "x8 build succeeded but binary copy failed"
       fi
     else
-      warn "x8 build failed — try: cargo build --release in $X8_DIR"
+      warn "x8 build failed — try: cargo build --release in $X8_SRC"
     fi
   else
     warn "cargo needed to install x8 — install Rust toolchain first"
@@ -570,7 +579,7 @@ fi
     rm -rf "$SME_DIR"
     mkdir -p "$SME_DIR"
     cd "$SME_DIR"
-    npm init -y 2>/dev/null
+    npm init -y 2>/dev/null || true
     if npm install source-map-explorer 2>/dev/null; then
       ok "source-map-explorer installed ($SME_DIR/node_modules/.bin/source-map-explorer)"
     else
