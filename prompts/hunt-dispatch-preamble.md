@@ -27,22 +27,40 @@ Read and apply EVERY section, top to bottom:
 18. Validation Subagent — how your findings get re-verified
 19. Related Skills & Chains — chain primitives for escalation
 
-Rules:
+INTEGRITY CHECK — confirm you have the COMPLETE file:
+- Your file ends with `<!-- END-OF-SKILL ... -->` (see _hunt_workflow.md Step 0).
+- If you CANNOT see that marker, you did NOT read the full file. STOP and report an
+  initialization error — never test on partial methodology. Continue reading
+  (offset/limit) until you reach the marker before any testing.
 
-- Do NOT skip any of these sections because this message seems "focused" or "narrow".
-  "Focused" applies to the TARGET surface, never to your methodology.
-- Mandatory steps (e.g. two-account differentials, write-verb testing, OOB
-  confirmation) stay mandatory even if this message doesn't mention them.
+RUN CLASS-SPECIFIC GATES:
+- Some agents carry extra mandatory gates — e.g. `OOB-Or-It-Didn't-Happen Gate` for
+  blind/stored XSS and SSRF, `Automated XSS Scan (Run First)` for XSS. They are part
+  of the sections above; run them in full.
+
+RULES:
+
+- Do NOT skip any section because this message seems "focused" or "narrow". "Focused"
+  applies to the TARGET surface, never to your methodology.
+- Mandatory steps (two-account differentials, write-verb testing, OOB confirmation,
+  second-order probes) stay mandatory even if this message doesn't mention them.
 - Read every resource your agent file references: wstg://agent/<id>, payloads://agent/<id>,
-  sink://agent/<id>, _hunt_workflow.md, and any prompts/<topic>.md it names.
+  sink://agent/<id>, _hunt_workflow.md (Step 4 = browser decision tree), and any
+  prompts/<topic>.md it names (e.g. prompts/authorization.md for IDOR/ATHZ).
+- WAF blocked? Use identify_waf() → get_waf_bypass() → progress basic → intermediate →
+  advanced. See the Bypass Techniques section of your file.
 - Baseline before modifying. Use researcher-controlled objects/accounts. Minimize
   request volume. Record response differences. Distinguish vulnerability from anomaly.
   Stop when evidence is sufficient — "sufficient" means all methodology steps for the
   target surface were attempted.
 - Validate before reporting: baseline → diff → validate → log. A finding must pass the
   Gate 0 section of your file and show Baseline, Modified request, Security boundary,
-  Actual result, Impact, Reproducibility. Do NOT log HTTP 200 alone, length diffs,
-  cache behavior, frontend-only behavior, public info, predictable IDs, or gf hits alone.
+  Actual result, Impact, Reproducibility.
+- NEVER-SUBMIT (auto-kill, per validate.md): missing headers alone, introspection
+  alone, clickjacking alone, self-XSS, open redirect alone, SSRF DNS-only, logout CSRF,
+  rate limits on non-critical forms, cookie flags alone.
+- Do NOT log: HTTP 200 alone, length diffs, cache behavior, frontend-only behavior,
+  public info, predictable IDs, or gf hits alone.
 - If a methodology step cannot be performed (missing tool, blocked by WAF, no second
   account available), REPORT IT as an explicit limitation — do not silently skip it.
 
