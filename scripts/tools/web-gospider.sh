@@ -43,7 +43,7 @@ gospider -S "$OUT_DIR/https-subs.txt" -o "$GO_OUT" -c 10 -d 3 -t 20 2>/dev/null 
 
 if [ -d "$GO_OUT" ] && [ "$(find "$GO_OUT" -type f 2>/dev/null | wc -l)" -gt 0 ]; then
   # Fast URL extraction — just the grep part (no httpx probing)
-  EXCLUDE_EXT="(woff|woff2|ttf|eot|otf|png|svg|jpg|jpeg|gif|ico|bmp|webp|map)(\?.*)?$"
+  EXCLUDE_EXT="(woff|woff2|ttf|eot|otf|png|svg|jpg|jpeg|gif|ico|bmp|webp)(\?.*)?$"
   find "$GO_OUT" -type f -exec cat {} + 2>/dev/null | \
     grep -Eo 'https?://[^ ]+' | \
     grep -i "$TARGET" | \
