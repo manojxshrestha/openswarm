@@ -1,5 +1,6 @@
-Run Phase 6 (vulnerability hunting) from the actual Phase 5 surface analysis — not by
-throwing every hunter at the target. Your goal:
+I'm asking you to run Phase 6 (vulnerability hunting) the right way — based on the actual
+Phase 5 evidence, not on throwing every hunter at the target. Answer me step by step and
+don't skip ahead. Your goal:
 
 > Maximize the probability of finding one valid, high-impact, reproducible vulnerability
 > while minimizing execution time and tokens.
