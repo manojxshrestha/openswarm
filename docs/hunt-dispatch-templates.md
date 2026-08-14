@@ -1,0 +1,99 @@
+---
+title: Hunt Dispatch Templates — preamble vs v2
+nav_order: 100
+description: How the two hunt dispatch templates work together — prompts/hunt-dispatch-preamble.md (script path, canonical activation core) and prompts/hunt-dispatch-v2.md (manual dispatch path, preamble + pre-resolved resource block + target context).
+---
+
+# Hunt Dispatch Templates — preamble vs v2
+
+Two files wrap every hunt subagent's `task()` prompt. They share the same
+activation core (see `hunt-agent-activation.md`) but serve different
+dispatch paths:
+
+| File | Path | Role |
+|---|---|---|
+| `prompts/hunt-dispatch-preamble.md` | Script/batch dispatch (`scripts/dispatch-hunt.sh`) | canonical activation core: attention check, integrity check, rules |
+| `prompts/hunt-dispatch-v2.md` | Manual `task()` dispatch (main agent) | preamble + **PRE-RESOLVED RESOURCES** block + target-context section |
+
+## Shared activation core (both files)
+
+Lines 1–83 of v2 are identical to the preamble. They enforce:
+
+1. **Activate your brain** — the agent file (`.opencode/agents/hunt-<id>.md`)
+   is already the full system prompt; the dispatch message only adds context.
+2. **ATTENTION CHECK** — before any testing, the agent must cite the sections
+   of its own methodology it is about to apply. If it can't cite them, it must
+   re-read its context.
+3. **INTEGRITY CHECK** — the agent must confirm its context ends with
+   `<!-- END-OF-SKILL ... -->`. If the marker is absent it is running on a
+   partial brain: STOP and report an initialization error, never test.
+4. **Bounded rescue** — recover only missing sections via read/grep with
+   offset/limit, never a full file re-read (a re-read duplicates the inline
+   system prompt and can itself be truncated).
+5. **RULES** — never-submit list, Gate 0 bar, baseline-first, WAF bypass
+   ladder, explicit limitation reporting.
+
+## What v2 adds over the preamble
+
+The `## PRE-RESOLVED RESOURCES` block (v2 lines 87–113) is the belt-and-
+suspenders fix for the dispatch failure mode observed before it existed:
+subagents were dispatched with the preamble but did not fetch the MCP
+resources their agent files reference (`wstg://agent/<id>`,
+`sink://agent/<id>`, `payloads://agent/<id>`, `_hunt_workflow.md`).
+
+v2 makes the dispatcher resolve and **inline** those resources into the
+prompt before dispatch:
+
+```
+## PRE-RESOLVED RESOURCES (inlined by dispatcher — verify, then use)
+
+### WSTG test IDs (wstg://agent/<id>)
+<WSTG_TESTS_JSON>
+
+### Sink contexts (sink://agent/<id>)
+<SINK_JSON>
+
+### Payload categories (payloads://agent/<id>)
+<PAYLOAD_JSON>
+```
+
+The subagent is told to verify each block is present; if any is missing it
+fetches it itself via `read_mcp_resource(server="wstg", uri="...")` or
+`get_wstg_test()`. The block also inlines the browser decision tree
+(`_hunt_workflow.md` Step 4) for DOM/client-side classes.
+
+The final section (`Context for THIS dispatch`) is the target-specific block:
+engagement id, scope boundary, test accounts, rate-limit discipline, the
+prioritized surface list, and recon candidate files.
+
+## Dispatcher responsibilities
+
+Whoever dispatches a hunt subagent with v2 must pre-load the resources the
+agent's mapping in `server/server.py` defines:
+
+| Resource | Dispatcher action |
+|---|---|
+| `wstg://agent/<id>` | read the mapped test IDs, then `get_wstg_test()` each |
+| `sink://agent/<id>` | read the mapped sink contexts, then `get_witness_payloads()` each |
+| `payloads://agent/<id>` | read the mapped category slug (e.g. `xss-injection`) |
+| `_hunt_workflow.md` | read for the browser decision tree |
+
+Resolved content is inlined into the dispatch prompt so the subagent gets it
+even if it skips fetching.
+
+## Reference implementation
+
+- `scripts/dispatch-hunt.sh:176` — reads `hunt-dispatch-preamble.md` and
+  requires its full text in every batch-dispatch prompt.
+- Manual dispatch — main agent reads `hunt-dispatch-v2.md`, fills the three
+  pre-resolved placeholders, appends target context, calls
+  `task(subagent_type="hunt-<id>", prompt="<v2 content>")`.
+
+## Files
+
+| File | Role |
+|---|---|
+| `prompts/hunt-dispatch-preamble.md` | canonical activation core, used by the dispatch script |
+| `prompts/hunt-dispatch-v2.md` | standalone dispatch template = preamble + pre-resolved resources + target context |
+| `server/server.py` | `AGENT_TO_WSTG`, `AGENT_TO_SINK`, `AGENT_TO_PAYLOAD_SLUG` mappings backing the `wstg://`/`sink://`/`payloads://` resources |
+| `docs/hunt-agent-activation.md` | the underlying activation + integrity-check rationale |
