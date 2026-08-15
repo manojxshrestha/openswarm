@@ -46,10 +46,27 @@ fi
 
 # ── Step 1: Extract param URLs ──────────────────────────────────────
 log_info "Extracting URLs with parameters ..."
-# Require real key=value params, drop __cf_chl + tracking noise, treat input as text (binary-safe)
-grep -aE '\?.*=' "$CRAWLED" 2>/dev/null \
-  | grep -aviE '__cf_chl|utm_[a-z_]+|fbclid|gclid|_zendesk' \
-  | sort -u > "$OUT_DIR/param-urls.txt" || true
+# Strip URL fragments (not sent to server), require key=value params,
+# strip tracking params but keep the URL. awk reads binary-safe text.
+TRACKING_NOISE='^(utm_[a-z_]+|fbclid|gclid|_zendesk)$'
+awk -v track="$TRACKING_NOISE" '
+{
+    url = $0
+    sub(/#.*/, "", url)
+    if (url !~ /\?/) { next }
+    q = url; sub(/^[^?]*\?/, "", q)
+    n = split(q, parts, /&/)
+    out = ""
+    for (i = 1; i <= n; i++) {
+        if (parts[i] !~ /=/) { continue }
+        key = parts[i]; sub(/=.*/, "", key)
+        if (key ~ track) { continue }
+        out = (out == "" ? "" : out "&") parts[i]
+    }
+    if (out == "") { next }
+    base = url; sub(/\?.*/, "", base)
+    print base "?" out
+}' "$CRAWLED" | sort -u > "$OUT_DIR/param-urls.txt"
 NPARAM=$(wc -l < "$OUT_DIR/param-urls.txt" | tr -d ' ')
 log_ok "param-urls.txt: $NPARAM URLs with parameters"
 
