@@ -62,7 +62,7 @@ Results feed into the endpoint map for Phase 6 hunters and into findings for cri
 |-----------|------|---------|
 | **Script** | `scripts/tools/dir-bruteforce.sh` | ffuf wrapper — scan plan execution, evidence, reports |
 | **Agent** | `.opencode/agents/dirbrute.md` | Subagent — methodology inlined; produces scan plans, instructs main agent |
-| **Wordlists** | `wordlists/dirbust/` (23 files) | Curated wordlists per tech stack |
+| **Wordlists** | `wordlists/dirbrute/` (23 files) | Curated wordlists per tech stack |
 | **Registry** | `agents/registry.yaml` | Registered for Phase 6 dispatch |
 
 ---

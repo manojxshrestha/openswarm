@@ -112,6 +112,8 @@ bash "$HOME/openswarm/scripts/tools/cariddi-scan.sh" <target>
 
 Call `task(subagent_type="dirbrute")` — the subagent writes the scan plan and tells you what to run.
 
+**Approval gate:** STOP and wait for user approval before executing any dirbrute scan. Dry-run first (`--dry-run`), show the request budget, then execute on approval. Never auto-scan.
+
 **Track:** `track_tool(tool_name='cariddi_dirbrute', status='run', notes='Cariddi + directory bruteforce')`
 
 ### Step 4: 403 Bypass + Vhost Fuzzing

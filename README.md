@@ -935,7 +935,7 @@ All runtime data is stored under `server/data/`:
 | `common.txt` | Common web paths |
 | `nodejs.txt` | Node.js-specific paths |
 | `nuclei-templates/` | 99 curated nuclei templates (548K) — generic vuln/misconfig/exposure patterns across 19 categories |
-| `dirbust/` | Directory brute-force wordlists (dir-bruteforce.sh) |
+| `dirbrute/` | Directory brute-force wordlists (dir-bruteforce.sh) |
 | `dns/` | DNS subdomain wordlists (dns-bruteforce.sh) |
 | `vhost/` | Virtual host fuzzing wordlists (vhost-fuzz.sh) |
 

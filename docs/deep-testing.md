@@ -18,7 +18,7 @@ arjun -u https://target.com/api/endpoint -oJ results.json -t 20 --headers "Autho
 
 ### ffuf — parameter fuzzing with wordlists
 ```bash
-ffuf -u https://target.com/api/endpoint?FUZZ=test -w $HOME/openswarm/wordlists/dirbust/params.txt -t 50 -fc 404
+ffuf -u https://target.com/api/endpoint?FUZZ=test -w $HOME/openswarm/wordlists/dirbrute/params.txt -t 50 -fc 404
 ffuf -u https://target.com/api/endpoint -X POST -d 'FUZZ=test' -H "Content-Type: application/json" -w params.txt -t 50 -fc 404
 ```
 

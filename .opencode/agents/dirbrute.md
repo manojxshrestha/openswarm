@@ -242,6 +242,16 @@ If YES → pick intent from tech fingerprint, pick profile from criticality
 
 ## Intents (Tech Stack → Wordlist Mapping)
 
+> **⚠ ALWAYS verify wordlists before planning a scan.** Resolve the path first:
+> ```bash
+> ls "$HOME/openswarm/wordlists/dirbrute"
+> ```
+> The canonical wordlist directory is **`$HOME/openswarm/wordlists/dirbrute`** (the script's `$WL_DIR`).
+> Use **only** wordlist files that exist in that dir. If a file in the table below is missing from
+> `ls`, do NOT plan around it — pick an intent whose wordlists are present (the script logs and
+> skips missing files, but planning against missing wordlists inflates budget estimates).
+> If the dir is empty or the repo path differs, run `resolve_wordlists` via a dry-run first.
+
 | Intent | Tech Fingerprint | Wordlists |
 |--------|-----------------|-----------|
 | `default` | Unknown / generic / fallback | common.txt, admin-panels.txt, Sensitive-Dirs-Files.txt, backup.txt |
@@ -465,7 +475,7 @@ Options (with --url):
 ```
 
 Location: `scripts/tools/dir-bruteforce.sh`
-Wordlists: `wordlists/dirbust/` (23 files)
+Wordlists: `wordlists/dirbrute/` (23 files)
 Output base: `${RECON_BASE}/<domain>/directories/`
 
 ### Key Environment Variables
@@ -482,7 +492,11 @@ Output base: `${RECON_BASE}/<domain>/directories/`
 - `python3` — JSON parsing, fingerprinting, report generation
 - `openssl` — run ID generation (fallback: hex timestamp)
 
-### Wordlist Directory: `wordlists/dirbust/`
+### Wordlist Directory: `wordlists/dirbrute/`
+
+Located at **`$HOME/openswarm/wordlists/dirbrute`**. Before planning any scan, confirm actual
+presence with `ls "$HOME/openswarm/wordlists/dirbrute"` and only plan around files that exist
+(the script silently skips missing files, so a dry-run is the source of truth for budget).
 
 26 curated wordlist files:
 
@@ -518,4 +532,4 @@ Output base: `${RECON_BASE}/<domain>/directories/`
 Additional wordlists available on request (`$HOME/wordlists/`): `iis.txt` (73K), `aspx.txt` (33K),
 `jsp.txt` (92K), `jsf.txt` (36K), `fuzz.txt` (22K), `exposelist.txt` (17K),
 `raft-large-*` (62K-120K), `httparchive_apiroutes_2026_01_27.txt`.
-These are deep-only due to size — copy to `wordlists/dirbust/` and update `INTENT_WL` in the script to enable.
+These are deep-only due to size — copy to `wordlists/dirbrute/` and update `INTENT_WL` in the script to enable.

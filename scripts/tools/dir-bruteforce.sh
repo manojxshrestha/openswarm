@@ -22,7 +22,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$SCRIPT_DIR/_env.sh"
 
 BASE_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
-WL_DIR="$BASE_DIR/wordlists/dirbust"
+WL_DIR="$BASE_DIR/wordlists/dirbrute"
 EVIDENCE_BASE=""  # set per-host during execution
 
 # ── Intent → wordlist mapping ─────────────────────────────────────────────
@@ -33,7 +33,7 @@ INTENT_WL["wordpress"]="common.txt,admin-panels.txt,admin-PATHS.txt,Sensitive-Di
 INTENT_WL["java"]="common.txt,admin-panels.txt,admin-PATHS.txt,Sensitive-Dirs-Files.txt,backup.txt,Apache-Tomcat.txt"
 INTENT_WL["oauth"]="common.txt,admin-panels.txt,admin-PATHS.txt,Sensitive-Dirs-Files.txt,backup.txt,oauth.txt"
 INTENT_WL["iis"]="common.txt,admin-panels.txt,admin-PATHS.txt,Sensitive-Dirs-Files.txt,backup.txt,cgi-bin.txt"
-INTENT_WL["full"]="common.txt,admin-panels.txt,admin-PATHS.txt,Sensitive-Dirs-Files.txt,backup.txt,api-endpoints.txt,graphql-paths.txt,swagger-paths.txt,swaggerAPI.txt,swagger-wordlist.txt,oauth.txt,wp-fuzz.txt,Apache-Tomcat.txt,cgi-bin.txt,business-logic-paths.txt,signup-PATHS.txt,endpoints.txt,kibana.txt,sensitivejs.txt,apac.txt,xml.txt,big.txt,pl.txt"
+INTENT_WL["full"]="common.txt,admin-panels.txt,admin-PATHS.txt,Sensitive-Dirs-Files.txt,backup.txt,api-endpoints.txt,graphql-paths.txt,swagger-paths.txt,swaggerAPI.txt,swagger-wordlist.txt,oauth.txt,wp-fuzz.txt,Apache-Tomcat.txt,cgi-bin.txt,business-logic-paths.txt,signup-PATHS.txt,endpoints.txt,kibana.txt,sensitivejs.txt,apac.txt,xml.txt,big.txt,pl.txt,raft-medium-directories.txt"
 
 # ── Extension profiles ────────────────────────────────────────────────────
 declare -A EXT_PROFILES
