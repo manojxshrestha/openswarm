@@ -36,6 +36,7 @@ Same Phase1–Phase12 pipeline as autopilot, but **you ask the user for approval
 5. **Phase 6: You MUST dispatch EVERY agent in the dispatch list.** No exceptions.
 6. **Show a live todo list to the user before each phase transition.**
 7. **If a phase script fails, stop and investigate.** Never skip it and jump to AI dispatch. An exit code != 0 means context wasn't prepared — proceeding breaks downstream phases.
+8. **Honesty about agent brains.** NEVER claim a hunt subagent's full methodology is "loaded" without proof. You must either (a) prepend the full `prompts/hunt-dispatch-preamble.md` and get the subagent's END-OF-SKILL confirmation, or (b) explicitly say you are delegating the read to the subagent and did not verify it yourself. If you did neither, say so — never state "full brain loaded" as a fact you did not establish.
 
 ## Task Tracking
 
@@ -121,9 +122,19 @@ Phase 6 has TWO parts: bash tool scanning + AI agent dispatch. BOTH are mandator
      - Read `wstg://agent/<id>` for WSTG test IDs
      - Read `sink://agent/<id>` for sink contexts
 
+     **MANDATORY — prepend the dispatch preamble to EVERY task() prompt:**
+     - Read `prompts/hunt-dispatch-preamble.md` and prepend its FULL text (do not
+       paraphrase). It enforces the ATTENTION CHECK (cite sections before testing)
+       and INTEGRITY CHECK (confirm the `<!-- END-OF-SKILL -->` marker is visible).
+     - If the subagent reports it CANNOT see the END-OF-SKILL marker, treat the
+       dispatch as FAILED — do NOT let it test on a partial brain. Report the
+       initialization error and stop that agent.
+     - Record the END-OF-SKILL confirmation in the coverage matrix before crediting
+       coverage.
+
      ```
       task(description="Phase 6: <id> on <domain>", subagent_type="<id>",
-        prompt="engagement_id=<eid>; wstg=<from wstg://agent/<id>>; sinks=<from sink://agent/<id>>; payloads=payloads://agent/<id>; workflow=_hunt_workflow.md (Step 4 for browser decision tree); browser=see agent file's browser section for tier-specific guidance; waf_bypass=identify_waf()→get_waf_bypass()")
+        prompt="<FULL hunt-dispatch-preamble.md text>\n\nengagement_id=<eid>; wstg=<from wstg://agent/<id>>; sinks=<from sink://agent/<id>>; payloads=payloads://agent/<id>; workflow=_hunt_workflow.md (Step 4 for browser decision tree); browser=see agent file's browser section for tier-specific guidance; waf_bypass=identify_waf()→get_waf_bypass()")
      ```
 11. **After each agent completes**, update the coverage matrix:
     - Change `pending` → `complete` in the status column

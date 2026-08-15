@@ -40,6 +40,7 @@ You orchestrate the full 12-phase pipeline by running each phase's script direct
 9. **Rate limits:** 1 req/sec for testing, 10 req/sec for recon. **Circuit breaker:** stop hammering if 5 consecutive 403/429/timeout on same host.
 10. **Session isolation:** One target per OpenCode session. Never mix targets in the same session.
 11. **Run each phase's script before dispatching its AI agent.** Run `bash $HOME/openswarm/scripts/tools/phase-<name>.sh <domain>` first — it sets up directories, compiles context, and prepares the data the agent consumes. If a phase script fails, investigate the error and fix it before proceeding. Phase methodology references are in `docs/phases/`.
+12. **Honesty about agent brains.** NEVER claim a hunt subagent's full methodology is "loaded" without proof. You must either (a) prepend the full `prompts/hunt-dispatch-preamble.md` and get the subagent's END-OF-SKILL confirmation, or (b) explicitly say you are delegating the read to the subagent and did not verify it yourself. If you did neither, say so — never state "full brain loaded" as a fact you did not establish.
 
 ## Task Tracking
 
@@ -161,9 +162,20 @@ This runs param extraction, secrets hunting, SQLi/XSS scanners, etc.
    - `payloads://agent/<id>` — PayloadsAllTheThings content
 6. **Dispatch EVERY agent — NO EXCEPTIONS:**
    Loop through `agents[]` in dispatch_list.json and for EACH:
+
+   **MANDATORY — prepend the dispatch preamble to EVERY task() prompt:**
+   - Read `prompts/hunt-dispatch-preamble.md` and prepend its FULL text (do not
+     paraphrase). It enforces the ATTENTION CHECK (cite sections before testing)
+     and INTEGRITY CHECK (confirm the `<!-- END-OF-SKILL -->` marker is visible).
+   - If the subagent reports it CANNOT see the END-OF-SKILL marker, treat the
+     dispatch as FAILED — do NOT let it test on a partial brain. Report the
+     initialization error and stop that agent.
+   - Record the END-OF-SKILL confirmation in the coverage matrix before crediting
+     coverage.
+
    ```
     task(description="Phase 6: <id> on <domain>", subagent_type="<id>",
-      prompt="engagement_id=<eid>; wstg=<from wstg://agent/<id>>; sinks=<from sink://agent/<id>>; payloads=payloads://agent/<id>; workflow=_hunt_workflow.md (Step 4 for browser decision tree); browser=see agent file's browser section for tier-specific guidance; waf_bypass=identify_waf()→get_waf_bypass()")
+      prompt="<FULL hunt-dispatch-preamble.md text>\n\nengagement_id=<eid>; wstg=<from wstg://agent/<id>>; sinks=<from sink://agent/<id>>; payloads=payloads://agent/<id>; workflow=_hunt_workflow.md (Step 4 for browser decision tree); browser=see agent file's browser section for tier-specific guidance; waf_bypass=identify_waf()→get_waf_bypass()")
    ```
 6. **After each agent completes**, update the coverage matrix:
    ```bash

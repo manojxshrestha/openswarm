@@ -84,6 +84,23 @@ One line per excluded candidate: the evidence (or gf) gap that killed it.
 Dispatch #1 alone. #2/#3 stay benched until #1's result is recorded — release on prior
 failure. One strong hunt before many weak hunts.
 
+### 7b. Dispatch protocol (MANDATORY — full-brain gate)
+For EVERY hunt dispatch via task(), you MUST:
+1. Read `prompts/hunt-dispatch-preamble.md` and prepend its FULL text to the task()
+   prompt. Do not paraphrase or abbreviate it — the subagent needs the exact
+   ATTENTION CHECK and INTEGRITY CHECK instructions.
+2. Require the subagent to state, BEFORE any testing, which agent-file sections it
+   is applying (e.g. "Applying §11 Step-by-Step steps 1-4, §12 Payloads, §15 Gate 0")
+   and to confirm it sees the `<!-- END-OF-SKILL -->` marker at the end of its context.
+3. If the subagent reports it CANNOT see the END-OF-SKILL marker (partial brain),
+   do NOT let it test. Treat that as a failed dispatch, report the initialization
+   error, and stop — never test on partial methodology.
+4. Record the END-OF-SKILL confirmation in the coverage matrix before crediting the
+   agent with coverage.
+
+The agent file (.opencode/agents/hunt-<id>.md) is the subagent's authoritative brain.
+Your target-specific instructions add context only — they never override it.
+
 ### 8. Narrow mission for #1
 - Use Phase 5 + gf evidence, don't redo recon; work ONLY the hypothesis
 - Baseline before modifying; use researcher-controlled objects/accounts
