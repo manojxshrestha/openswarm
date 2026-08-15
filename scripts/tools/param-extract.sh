@@ -46,13 +46,18 @@ fi
 
 # ── Step 1: Extract param URLs ──────────────────────────────────────
 log_info "Extracting URLs with parameters ..."
-grep "?" "$CRAWLED" 2>/dev/null | sort -u > "$OUT_DIR/param-urls.txt" || true
+# Require real key=value params, drop __cf_chl + tracking noise, treat input as text (binary-safe)
+grep -aE '\?.*=' "$CRAWLED" 2>/dev/null \
+  | grep -aviE '__cf_chl|utm_[a-z_]+|fbclid|gclid|_zendesk' \
+  | sort -u > "$OUT_DIR/param-urls.txt" || true
 NPARAM=$(wc -l < "$OUT_DIR/param-urls.txt" | tr -d ' ')
 log_ok "param-urls.txt: $NPARAM URLs with parameters"
 
 if ! command -v gf &>/dev/null; then
-  log_err "gf not found — install via: go install github.com/tomnomnom/gf@latest"
-  exit 1
+  log_warn "gf not found — skipping gf-pattern filtering (install via: go install github.com/tomnomnom/gf@latest)"
+  log_ok "Done. Results in $OUT_DIR/"
+  log_ok "  param-urls.txt — $NPARAM URLs with params"
+  exit 0
 fi
 
 # ── Step 3: GF patterns — installed globally by install.sh ─────────
