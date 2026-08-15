@@ -54,7 +54,7 @@ NPARAM=$(wc -l < "$OUT_DIR/param-urls.txt" | tr -d ' ')
 log_ok "param-urls.txt: $NPARAM URLs with parameters"
 
 if ! command -v gf &>/dev/null; then
-  log_warn "gf not found — skipping gf-pattern filtering (install via: go install github.com/tomnomnom/gf@latest)"
+  log_warn "gf not found — skipping gf-pattern filtering"
   log_ok "Done. Results in $OUT_DIR/"
   log_ok "  param-urls.txt — $NPARAM URLs with params"
   exit 0
