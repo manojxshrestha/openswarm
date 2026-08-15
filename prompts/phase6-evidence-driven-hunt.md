@@ -8,10 +8,11 @@ don't skip ahead. Your goal:
 ## Workflow
 
 ### 1. Read the engagement state
-Inspect Phase 5 artifacts + what's already tested:
-- engagement config/rules/scope, status, summary
-- existing findings (nothing is "new" just because it's in this conversation)
-- endpoint priority queue, task tree, coverage, checkpoints, audit trail
+Inspect Phase 5 artifacts + what's already tested using the WSTG MCP tools:
+- `get_engagement_config()` / `get_engagement_rules()` / `get_scope()` — scope & rules
+- `get_engagement_status()` / `get_engagement_summary()` — progress & state
+- `get_findings()` — existing findings (nothing is "new" just because it's in this conversation)
+- `get_priority_queue()` / `get_task_tree()` / `get_coverage()` / `get_audit_log()` — tested surface
 - Phase 5 deliverables: ranked endpoint map, priority list, clean param-URL list,
   gf pattern outputs
 
@@ -25,9 +26,14 @@ redirect · backend resource · template · API behavior · serialization · fil
 Only security-sensitive state or object references justify an agent. Don't blind-fuzz.
 
 ### 3. Use gf pattern outputs as evidence fuel
-`param-extract.sh` already ran every gf pattern against `param-urls.txt`. List ALL
+`param-extract.sh` normally runs every gf pattern against `param-urls.txt`. List ALL
 `gf-*.txt` files present and read the hits. They are evidence — not a finding, not a
 whitelist.
+
+If NO `gf-*.txt` files exist (Phase 4 was done manually and gf never ran), generate
+them FIRST from the copied `params/param-urls.txt` before classifying the surface:
+- run `param-extract.sh` (which runs all gf patterns), or run `gf` directly for each
+  pattern against `params/param-urls.txt` and write to `params/gf-<pattern>.txt`
 
 The mapping below is ONLY a non-exhaustive example of how hits can elevate agents.
 Check the actual `gf-*.txt` files present in the engagement — do not limit yourself to
@@ -106,4 +112,16 @@ D) Focused mission text for #1
 E) Confirmation + false-positive criteria
 F) Deepthink trigger condition
 
-Do NOT dispatch anything until I approve the review of this response.
+Do NOT dispatch anything yet. End your turn with an ACTION REQUEST to me,
+formatted exactly like this:
+
+  === WAITING FOR YOUR PERMISSION ===
+  Phase 6 plan ready.
+  Evidence: <summary of gf-*.txt files + hit counts>
+  Top-3 ROI: <agent list with confidence>
+  Please reply PERMISSION TO CONTINUE to dispatch hunt #1,
+  or tell me what to adjust.
+
+I will review the plan and reply "PERMISSION TO CONTINUE" to authorize dispatch
+of hunt #1. Until I give that explicit permission, you MUST stay idle after the
+ACTION REQUEST and make no further tool calls.

@@ -1,0 +1,41 @@
+Skip Phase 4 — I did it manually, do not run it. My recon output is in /home/pwn/<target>.
+
+Copy my Phase 4 outputs into the openswarm engagement folder with this exact layout
+(destination root: $HOME/openswarm/engagements/recon/<target>/):
+
+  TGT="$HOME/openswarm/engagements/recon/<target>"
+  mkdir -p "$TGT"/{crawl,subdomains,params,directories,cariddi}
+
+  cp /home/pwn/<target>/https-subs.txt              "$TGT/subdomains/live_urls.txt"
+  cp /home/pwn/<target>/merged-crawl.txt            "$TGT/crawl/merged-crawl.txt"
+  cp /home/pwn/<target>/crawledurls.txt             "$TGT/crawl/crawledurls.txt"
+  cp /home/pwn/<target>/cleansubskatanaurls.txt     "$TGT/crawl/cleansubskatanaurls.txt"
+  cp /home/pwn/<target>/waygauurls.txt              "$TGT/crawl/waygauurls.txt"
+  cp /home/pwn/<target>/alivesubsurls.txt           "$TGT/crawl/alivesubsurls.txt"
+  cp /home/pwn/<target>/param-urls.txt              "$TGT/params/param-urls.txt"
+
+Then run Phase 5:
+  bash $HOME/openswarm/scripts/tools/phase-surface.sh <target>
+
+(No second arg — it reads the engagement folder by default. If I have manual
+ffuf results, copy them to "$TGT/directories/interesting_surface.txt" too.)
+
+Then do the real surface analysis with task() (subagent_type="surface") on the
+param URLs — ranked P1/P2/P3 by attack surface.
+
+STOP AFTER Phase 5. Do NOT proceed to Phase 6 (hunting) automatically.
+
+When Phase 5 is complete, end your turn with a clear ACTION REQUEST to me,
+formatted exactly like this:
+
+  === WAITING FOR YOUR PERMISSION ===
+  Phase 5 (surface analysis) is complete.
+  Ranked map: <path to endpoint_map_ranked.txt>
+  Top priorities: <P1 list summary>
+  [dirbrute suggestion if any thin P1/P2 hosts were found]
+  Please reply PERMISSION TO CONTINUE to start Phase 6 (hunt),
+  or tell me what to adjust.
+
+I will review the ranked map and reply "PERMISSION TO CONTINUE" to authorize
+Phase 6. Until I give that explicit permission, you MUST stay idle after the
+ACTION REQUEST and make no further tool calls.
