@@ -499,6 +499,8 @@ download-apk() {
 
 ## Disclosed Report Citations (HackerOne mobile corpus)
 
+> `H1 #` IDs are distilled citations (pattern provenance), not a raw-data source. To read a raw body for an ID, run `scripts/tools/fetch-h1-report.py <id>`; if it reports "not disclosed / not found", proceed with the distilled teaching. NEVER fabricate report content.
+
 Real, verified bug-bounty / coordinated-disclosure cases that extend this Android pipeline. `H1 #ID` only — the distilled technique is what matters.
 
 ### SSL / cert validation & pinning

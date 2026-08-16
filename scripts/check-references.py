@@ -25,6 +25,11 @@ INDEX_JSON = os.path.join(REPO, "index.json")
 
 AGENT_REF_RE = re.compile(r"@([a-z][a-z0-9_-]*)")
 
+# Home-referenced corpus paths (e.g. `~/h1reports/...`). The raw H1 report corpus is NOT
+# shipped with this repo and is treated as if it never existed: any reference to such a path
+# is dangling by definition and must be flagged (the fix is a fetch fallback, never the path).
+CORPUS_REF_RE = re.compile(r"~/(?:h1reports|h1-corpus)/[A-Za-z0-9_./-]*")
+
 # @tokens that appear in prose, payloads, emails, CSS at-rules, or javadoc but
 # are NOT agent invocations. Kept in sync with validate-agents.py.
 NON_AGENT_TOKENS = {
@@ -91,6 +96,16 @@ def main():
                     if ref in NON_AGENT_TOKENS:
                         continue
                     issues.append(f"{rel}: unresolved @{ref}")
+                for line_no, line in enumerate(raw.splitlines(), 1):
+                    m = CORPUS_REF_RE.search(line)
+                    if not m:
+                        continue
+                    local = os.path.normpath(os.path.join(os.path.expanduser("~"), m.group(0)[2:]))
+                    if not os.path.exists(local):
+                        issues.append(
+                            f"{rel}:{line_no}: corpus path {m.group(0)!r} does not exist "
+                            f"(corpus is not shipped; use a fetch fallback, never the path)"
+                        )
 
     print(f"{'='*60}")
     print(f"OpenSwarm Reference Integrity")

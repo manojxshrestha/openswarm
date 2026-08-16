@@ -1,5 +1,5 @@
 ---
-description: Hunting skill for graphql vulnerabilities. Distilled from 53 public HackerOne bug bounty report bodies (h1reports graphql corpus). Covers IDOR via node() / GID, mutation IDOR / authorization, cross-tenant IDOR, SSRF via resolver arg, batching-DoS, query-cost-bypass, SQLi via argument, broken-object-level-authz, field-level authz gaps, and hidden-data parity gaps. Use when hunting graphql on any target.
+description: Hunting skill for graphql vulnerabilities. Distilled from 53 public HackerOne bug bounty report bodies (citation corpus not shipped; IDs verified at authoring time; raw bodies via scripts/tools/fetch-h1-report.py when disclosed). Covers IDOR via node() / GID, mutation IDOR / authorization, cross-tenant IDOR, SSRF via resolver arg, batching-DoS, query-cost-bypass, SQLi via argument, broken-object-level-authz, field-level authz gaps, and hidden-data parity gaps. Use when hunting graphql on any target.
 mode: subagent
 permission:
   read: allow
@@ -486,7 +486,9 @@ is fully bypassed.
 
 ## Disclosed Report Citations
 
-> H1 #-only. Grounded in the 53 public bodies under `~/h1reports/graphql/read/`
+> H1 #-only. Distilled from the 53 public bodies of the H1 GraphQL corpus. To read a raw
+> body by ID, run `scripts/tools/fetch-h1-report.py <id>`; if it reports
+> "not disclosed / not found", proceed with the distilled teaching.
 > (71 reports, 53 readable). Every readable body maps to a bullet below; 51 in-scope
 > cited + 2 out-of-class (#1085546 stale XSS, #996041 uploaded-XSS). #435066 is
 > advisory-class (also distills into `hunt-sqli`). No fabricated IDs.

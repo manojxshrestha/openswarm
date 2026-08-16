@@ -54,7 +54,7 @@ All **145 agents** in the bundle, grouped by domain. Each agent embeds its full 
 | `hunt-lfi` | Hunt Local File Inclusion (LFI), Remote File Inclusion (RFI), and Path Traversal — /etc/passwd read, log poisoning to RCE, PHP wrappers, zip:// and phar:// chains, zip-slip and package-registry writes, appliance CVE gadgets… |
 | `hunt-llm-ai` | LLM/AI security hunter. |
 | `hunt-markup-injection` | Hunt markup/engine injection — LaTeX injection, XSLT injection, Server-Side Include (SSI) injection, and related template engines (SSTI overlaps in hunt-ssti). |
-| `hunt-mfa-bypass` | Hunt MFA / 2FA bypass — 25 patterns grounded in 54 HackerOne public bodies (~/h1reports/mfa/read/). |
+| `hunt-mfa-bypass` | Hunt MFA / 2FA bypass — 25 patterns distilled from 54 HackerOne public bodies (citation corpus not shipped; IDs verified at authoring time). |
 | `hunt-misc` | Hunting skill for misc vulnerabilities and Denial-of-Service (DoS) classes. |
 | `hunt-nextjs` | Hunt Next.js specific vulnerabilities — Server Actions arbitrary function execution, Middleware auth bypass via static asset paths, ISR cache poisoning, Image Optimization SSRF (/_next/image), RSC payload leakage, getServerSideProps… |
 | `hunt-nodejs` | Hunt Node.js specific vulnerabilities — Prototype Pollution → RCE chains (lodash/merge/assign), Express trust proxy misconfiguration, child_process/eval injection, template engine SSTI (EJS/Pug/Handlebars), path traversal in file servers,… |

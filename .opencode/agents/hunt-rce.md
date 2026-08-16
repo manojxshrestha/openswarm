@@ -1591,6 +1591,8 @@ Cross-references:
 
 Distilled methodology from 209 public HackerOne RCE disclosures. `H1 #ID` references the report; the text captures the transferable technique (subclass, payload, root cause, lesson). Duplicates and memory-corruption-only writeups are omitted. Two reports in the source set (H1 #2871792, #3340109) appear AI-fabricated (no reproducible technique) and are excluded.
 
+To read a raw body for a cited ID, run `scripts/tools/fetch-h1-report.py <id>`; if it reports "not disclosed / not found", proceed with the distilled teaching above. NEVER fabricate report content.
+
 ### Deserialization & Serialization
 - **H1 #576887** — WebLogic XMLDecoder RCE (CVE-2017-10271) with `Thread.sleep(12000)` timing probe as the exec oracle when OOB/ping is blocked. Lesson: timing is a valid blind-RCE proof.
 - **H1 #153026** — JBoss `/invoker/EJBInvokerServlet` Java deserialization (CommonsCollections1) confirmed by running a fake `cmd.exe` — "file not found" error = exec proof.

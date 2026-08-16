@@ -65,6 +65,9 @@ RULES:
 - Read every resource your agent file references: wstg://agent/<id>, payloads://agent/<id>,
   sink://agent/<id>, _hunt_workflow.md (Step 4 = browser decision tree), and any
   prompts/<topic>.md it names (e.g. prompts/authorization.md for IDOR/ATHZ).
+- If you need the raw body of a cited HackerOne `#ID`, run
+  `scripts/tools/fetch-h1-report.py <id>`; if it reports "not disclosed / not found",
+  proceed with the distilled teaching already in your file. NEVER fabricate report content.
 - WAF blocked? Use identify_waf() → get_waf_bypass() → progress basic → intermediate →
   advanced. See the Bypass Techniques section of your file.
 - Baseline before modifying. Use researcher-controlled objects/accounts. Minimize

@@ -45,6 +45,16 @@ methodology. Then proceed with the steps below.
 > `skills/` source files (resolved via `$OPENSWARM_SKILLS`) are the editable
 > originals — keep this prompt as the copy you rely on.
 
+### Step 0a: HackerOne report IDs (citations, not live data)
+
+Your skill cites `H1 #` report IDs (e.g. `#2536758`) — these are distilled
+citations that verify the pattern's provenance; they are NOT a data source you
+can pull raw bodies from. If you need a raw body for a cited ID, run
+`scripts/tools/fetch-h1-report.py <id>` — it retrieves only what is publicly
+disclosed (often just the report title) and exits 1 with a clear
+"not disclosed / not found" message otherwise. On a miss, proceed with the
+distilled teaching in your skill. NEVER fabricate report content.
+
 ### Step 1: Burp Health Check
 
 Before testing, verify Burp is responsive:
