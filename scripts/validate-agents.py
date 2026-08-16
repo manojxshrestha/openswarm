@@ -41,6 +41,10 @@ NON_AGENT_TOKENS = {
     "target", "evil", "test", "example", "company", "domain", "user", "host",
     "victim", "attacker", "payload", "class", "org", "src", "get", "echo",
     "rce", "ognl", "fastify", "internal", "unlink", "text", "q", "w", "x",
+    "e", "y",
+    # scoped npm packages / tooling / protocol literals (e.g. @sentry/nextjs, @ns1)
+    "file", "main", "master", "media", "call", "babel", "netlify", "opennextjs",
+    "sentry", "firebase", "esaml2", "angular", "odata", "ns1",
     "allowed", "input", "path", "customer", "latest", "new", "app", "at",
     "swd", "tc", "rt", "v1", "v2", "v4", "v", "v35", "id_rsa", "calc",
     "md5_5", "hasn0xxxx", "nopass", "fakedomain12345", "triage-validator",
