@@ -679,9 +679,20 @@ openswarm provides the methodology ("what to test and how to exploit it"), Burp 
 | What | Why | Verify with |
 |---|---|---|
 | Python 3.11+ | MCP server runtime | `python3 --version` |
+| **Project venv (`.venv/`)** | **Canonical interpreter — the ONLY guaranteed place Playwright + browser-use live. System `python3` does NOT have Playwright.** All Playwright/CDP/browser-automation scripts must run with `$OPENSWARM_ROOT/.venv/bin/python` (resolved automatically as `$OPENSWARM_PY` by `scripts/tools/_env.sh`). | `bash $HOME/openswarm/.venv/bin/python -c "import playwright; print('playwright OK')"` |
 | OpenCode CLI | Agent host | `opencode --version` |
 | Chromium (headed browser) | Browser automation for client-side testing, auth flows, screenshot capture | `bash $HOME/openswarm/scripts/setup/setup.sh` |
 | Burp Suite (optional) | Request execution partner | — |
+
+> **⚠️ Python interpreter — read before running any script:**
+> The repo root contains a **project venv at `.venv/`** (created by `uv sync` / `setup.sh`).
+> Playwright (`playwright 1.62+`), `browser-use`, and the browser-automation stack are
+> installed **only** there. If you run `python3 script.py` with system Python you will get
+> `ModuleNotFoundError: No module named 'playwright'` — the exact failure this note prevents.
+> - Phase scripts already resolve this for you via `$OPENSWARM_PY` (see `scripts/tools/_env.sh`).
+> - When writing ad-hoc CDP/Playwright scripts (e.g. `/tmp/opencode/*.py`), use
+>   `$OPENSWARM_ROOT/.venv/bin/python` explicitly, or `source scripts/tools/_env.sh` first.
+> - Verify: `bash $HOME/openswarm/.venv/bin/python -c "import playwright"` → no error = good.
 
 ### Setup
 

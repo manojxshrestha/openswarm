@@ -101,3 +101,22 @@ _skip_check() {
     IFS="$_saved_ifs"
     return 1
 }
+
+# ── Canonical project Python ───────────────────────────────────────────
+# The project venv at $OPENSWARM_ROOT/.venv is the ONLY guaranteed place
+# where Playwright (+ browser-use) is installed. System python3 does NOT
+# have Playwright. Always resolve Python through OPENSWARM_PY so every
+# phase script and AI-driven CDP/Playwright script uses the right interpreter.
+#
+#   usage:   "$OPENSWARM_PY" your_script.py
+#   fallback: system python3 if the project venv is missing.
+if [ -x "$OPENSWARM_ROOT/.venv/bin/python" ]; then
+    OPENSWARM_PY="$OPENSWARM_ROOT/.venv/bin/python"
+else
+    OPENSWARM_PY="$(command -v python3 || command -v python)"
+fi
+export OPENSWARM_PY
+# Browser automation (Playwright/CDP) needs the same interpreter; expose the
+# venv path for scripts that import playwright directly.
+OPENSWARM_VENV_PY="$OPENSWARM_ROOT/.venv/bin/python"
+[ -x "$OPENSWARM_VENV_PY" ] && export OPENSWARM_VENV_PY

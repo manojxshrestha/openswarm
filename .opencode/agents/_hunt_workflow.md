@@ -122,6 +122,12 @@ Determine which tool to use based on your vulnerability class:
 - NEVER call `browser.newContext()` — the default context routes through Burp
 - ALWAYS call `browser_act(engagement_id, "close")` after browser use
 - Browser tools use Playwright from `<repo_root>/.venv` (project venv, NOT server venv at `<repo_root>/server/venv`). Set `LD_LIBRARY_PATH=<repo_root>/.local/lib/chromium` before using browser tools if they fail with library errors.
+- **Canonical Python:** System `python3` does NOT have Playwright. When writing ad-hoc CDP/Playwright scripts (e.g. `/tmp/opencode/x.py`), invoke them with the venv interpreter explicitly:
+  ```bash
+  "$OPENSWARM_ROOT/.venv/bin/python" /tmp/opencode/x.py
+  # or if _env.sh was sourced: "$OPENSWARM_PY" /tmp/opencode/x.py
+  ```
+  Running `python3 /tmp/opencode/x.py` fails with `ModuleNotFoundError: No module named 'playwright'`.
 
 ### Step 6: Test with Payloads
 
