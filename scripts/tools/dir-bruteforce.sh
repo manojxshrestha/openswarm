@@ -209,7 +209,7 @@ scan_host() {
   rm -rf "$evi_dir"
   mkdir -p "$evi_dir"/{200,201,204,301,302,303,307,308,401,403,405,500,502,503}
 
-  local meta_file="$evi_dir/scan_meta.json"
+  local meta_file="$evi_dir/scan-meta.json"
   local results_file="$evi_dir/results.json"
   local robots_file="$evi_dir/robots.txt"
 
@@ -286,7 +286,7 @@ scan_host() {
     local wl_count
     wl_count=$(grep -cve '^\s*\(#\|$\)' "$wl_file" 2>/dev/null || true)
     wl_count="${wl_count:-0}"
-    local ffuf_out="$evi_dir/ffuf_${wl_name%.txt}.json"
+    local ffuf_out="$evi_dir/ffuf-${wl_name%.txt}.json"
 
     # Check budget
     if [ "$total_requests" -ge "$max_req" ]; then
@@ -352,7 +352,7 @@ scan_host() {
     if [ -n "$exts" ]; then
       local ext_wl="$WL_DIR/raft-medium-files.txt"
       if [ -f "$ext_wl" ]; then
-        local ext_out="$evi_dir/ffuf_extensions.json"
+        local ext_out="$evi_dir/ffuf-extensions.json"
         log_info "  Extension scan: $ext_profile ($exts)..."
         local clean_ext
         clean_ext=$(mktemp /tmp/dirbust_ext_XXXXXX.txt)
@@ -376,7 +376,7 @@ scan_host() {
   local end_ts
   end_ts=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 
-  # ── Write scan_meta.json ──────────────────────────────────────────
+  # ── Write scan-meta.json ─────────────────────────────────────────
   local wl_json="["
   local first=true
   for n in "${wl_names[@]}"; do
@@ -404,7 +404,7 @@ scan_host() {
   "waf_suspected": $( [ -n "$waf_result" ] && echo true || echo false )
 }
 METAEOF
-  log_ok "  scan_meta.json written ($total_requests requests, reason: $stopped_reason)"
+  log_ok "  scan-meta.json written ($total_requests requests, reason: $stopped_reason)"
 
   # ── Write results.json + per-status files ─────────────────────────
   {
@@ -441,9 +441,9 @@ generate_reports() {
   local out_dir="${RECON_BASE}/${domain}/directories"
   local evi_base="$out_dir/evidence"
 
-  local critical_file="$out_dir/critical_exposure.txt"
-  local interesting_file="$out_dir/interesting_surface.txt"
-  local summary_file="$out_dir/results_summary.md"
+  local critical_file="$out_dir/critical-exposure.txt"
+  local interesting_file="$out_dir/interesting-surface.txt"
+  local summary_file="$out_dir/results-summary.md"
 
   : > "$critical_file"
   : > "$interesting_file"
@@ -541,13 +541,13 @@ with open("$summary_file", "w") as f:
 PYEOF
 
   log_ok "Reports written: $out_dir/"
-  log_ok "  critical_exposure.txt ($(grep -cve '^\s*\(#\|$\)' "$critical_file" 2>/dev/null || true) entries)"
-  log_ok "  interesting_surface.txt ($(grep -cve '^\s*\(#\|$\)' "$interesting_file" 2>/dev/null || true) entries)"
-  log_ok "  results_summary.md"
+  log_ok "  critical-exposure.txt ($(grep -cve '^\s*\(#\|$\)' "$critical_file" 2>/dev/null || true) entries)"
+  log_ok "  interesting-surface.txt ($(grep -cve '^\s*\(#\|$\)' "$interesting_file" 2>/dev/null || true) entries)"
+  log_ok "  results-summary.md"
 }
 
 # ── Aggregate reports into a target root ─────────────────────────────────
-# Copies interesting_surface.txt, critical_exposure.txt and results_summary.md
+# Copies interesting-surface.txt, critical-exposure.txt and results-summary.md
 # from a scanned host's directories/ folder into RECON_BASE/<target>/directories/.
 # Multiple hosts merge with "# source: <host>" separators (dup headers skipped).
 aggregate_to_target() {
@@ -562,7 +562,7 @@ aggregate_to_target() {
   mkdir -p "$dst_dir"
 
   local f
-  for f in interesting_surface.txt critical_exposure.txt results_summary.md; do
+  for f in interesting-surface.txt critical-exposure.txt results-summary.md; do
     local src="$src_dir/$f"
     local dst="$dst_dir/$f"
     if [ -s "$src" ]; then
