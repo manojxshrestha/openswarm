@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "generated_at": "2026-08-10T03:59:58Z",
+  "generated_at": "2026-08-16T04:15:08Z",
   "total_agents": 145,
   "total_commands": 14,
   "mcp_tools": 99,
@@ -211,7 +211,7 @@
     },
     {
       "name": "hunt-csrf",
-      "description": "Hunting skill for csrf vulnerabilities. Built from 15 public bug bounty reports including modern variants \u2014 SameSite=Lax sibling-subdomain bypass (Argo CD CVE-2024-22424), GraphQL mutations-via-GET (GitLab $3,370), framework-wide CSRF middleware disabled (Stripe Dashboard $5,000), path-traversal CSRF-token bypass (GitHub Enterprise CVE-2022-23732 $10k), Origin-omission bypass (TikTok $2,500), OAuth-state null-byte (Streamlabs), WebSocket CSRF / CSWSH (Coda), default-SameSite email-change \u2192 ATO (YoYo Games $400), social-account-link CSRF (HackerOne), JSON-CSRF via text/plain on email-change (TikTok $500). Use when hunting modern CSRF \u2014 heavy emphasis on chain-to-ATO patterns.",
+      "description": "Hunting skill for csrf vulnerabilities. Built from public bug bounty reports including modern variants \u2014 SameSite=Lax sibling-subdomain bypass (Argo CD CVE-2024-22424), GraphQL mutations-via-GET (GitLab), framework-wide CSRF middleware disabled (Stripe Dashboard), path-traversal CSRF-token bypass (GitHub Enterprise CVE-2022-23732), Origin-omission bypass (TikTok), OAuth-state null-byte (Streamlabs), WebSocket CSRF / CSWSH (Coda), default-SameSite email-change \u2192 ATO (YoYo Games), social-account-link CSRF (HackerOne), JSON-CSRF via text/plain on email-change (TikTok). Use when hunting modern CSRF \u2014 heavy emphasis on chain-to-ATO patterns.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-csrf.md"
     },
@@ -265,7 +265,7 @@
     },
     {
       "name": "hunt-graphql",
-      "description": "Hunting skill for graphql vulnerabilities. Distilled from 53 public HackerOne bug bounty report bodies (h1reports graphql corpus). Covers IDOR via node() / GID, mutation IDOR / authorization, cross-tenant IDOR, SSRF via resolver arg, batching-DoS, query-cost-bypass, SQLi via argument, broken-object-level-authz, field-level authz gaps, and hidden-data parity gaps. Use when hunting graphql on any target.",
+      "description": "Hunting skill for graphql vulnerabilities. Distilled from 53 public HackerOne bug bounty report bodies (citation corpus not shipped; IDs verified at authoring time; raw bodies via scripts/tools/fetch-h1-report.py when disclosed). Covers IDOR via node() / GID, mutation IDOR / authorization, cross-tenant IDOR, SSRF via resolver arg, batching-DoS, query-cost-bypass, SQLi via argument, broken-object-level-authz, field-level authz gaps, and hidden-data parity gaps. Use when hunting graphql on any target.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-graphql.md"
     },
@@ -361,7 +361,7 @@
     },
     {
       "name": "hunt-mfa-bypass",
-      "description": "Hunt MFA / 2FA bypass \u2014 25 patterns grounded in 54 HackerOne public bodies (~/h1reports/mfa/read/). Enforcement gaps (embedded forms #418767, subdomains #1080839, parallel features #10554, bounty-claim #2528919, transfer #2569993, invite #2571981, account delete #2197244, deactivate wipes 2FA #2463279); sessions never invalidated on 2FA enable/re-login (#667739 #1185479 #2234736 #2469706 #2479622); email-verify bypass \u2192 pre-ATO lockout (#649533 #699200 #3016540 #1394984 #1701378); OTP state machine (user[login] override #128085, attacker-chosen expected value #895722, no TOTP window expiry #2529780, activation\u2192login code reuse #695041); secret pre-generation/seed leak (#100509 #1276373) and rotation w/o current OTP (#1139535); IDOR on 2FA bind/verify (#810880); client-trusted status/flags (#2962527 #3356149 #665722); rate-limit/current-password oracle at disable (#1465277 #587910); provider-swap at login (#722748), SSO disables TFA (#178293), method downgrade no cooldown (#16696), session-key transplant (#1050244); 2FA reset default-to-disable (#2492631); CSRF on 2FA enrollment (#155774); cross-account lockout DoS (#1179232); missing audit log (#1200989). Chain: cookie theft + password oracle + no step-up = ATO. Detection: trace auth flow in Burp, enumerate every 2FA-gated action front-door, check MFA gating, OTP entropy, session invalidation and rate limit. Use when hunting auth bypass, MFA flows, chaining toward ATO.",
+      "description": "Hunt MFA / 2FA bypass \u2014 25 patterns distilled from 54 HackerOne public bodies (citation corpus not shipped; IDs verified at authoring time; raw bodies via scripts/tools/fetch-h1-report.py when disclosed). Enforcement gaps (embedded forms #418767, subdomains #1080839, parallel features #10554, bounty-claim #2528919, transfer #2569993, invite #2571981, account delete #2197244, deactivate wipes 2FA #2463279); sessions never invalidated on 2FA enable/re-login (#667739 #1185479 #2234736 #2469706 #2479622); email-verify bypass \u2192 pre-ATO lockout (#649533 #699200 #3016540 #1394984 #1701378); OTP state machine (user[login] override #128085, attacker-chosen expected value #895722, no TOTP window expiry #2529780, activation\u2192login code reuse #695041); secret pre-generation/seed leak (#100509 #1276373) and rotation w/o current OTP (#1139535); IDOR on 2FA bind/verify (#810880); client-trusted status/flags (#2962527 #3356149 #665722); rate-limit/current-password oracle at disable (#1465277 #587910); provider-swap at login (#722748), SSO disables TFA (#178293), method downgrade no cooldown (#16696), session-key transplant (#1050244); 2FA reset default-to-disable (#2492631); CSRF on 2FA enrollment (#155774); cross-account lockout DoS (#1179232); missing audit log (#1200989). Chain: cookie theft + password oracle + no step-up = ATO. Detection: trace auth flow in Burp, enumerate every 2FA-gated action front-door, check MFA gating, OTP entropy, session invalidation and rate limit. Use when hunting auth bypass, MFA flows, chaining toward ATO.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-mfa-bypass.md"
     },
