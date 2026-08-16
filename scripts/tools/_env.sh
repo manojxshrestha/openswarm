@@ -119,4 +119,4 @@ export OPENSWARM_PY
 # Browser automation (Playwright/CDP) needs the same interpreter; expose the
 # venv path for scripts that import playwright directly.
 OPENSWARM_VENV_PY="$OPENSWARM_ROOT/.venv/bin/python"
-[ -x "$OPENSWARM_VENV_PY" ] && export OPENSWARM_VENV_PY
+if [ -x "$OPENSWARM_VENV_PY" ]; then export OPENSWARM_VENV_PY; fi
