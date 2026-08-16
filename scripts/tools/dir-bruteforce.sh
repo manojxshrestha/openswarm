@@ -11,7 +11,9 @@
 #   --profile <name>      light|standard|deep (default: light)
 #   --ext-profile <name>  php|java|dotnet|generic (deep only)
 #   --wordlist <name>     Advanced: force specific wordlist (repeatable)
-#   --rate <ms>           Request delay (default 0)
+#   --threads <n>         FFUF concurrent threads (default 500)
+#   --rate <ms>           Request delay in ms (default 2 -> ~500 req/s)
+#   --target <domain>     Aggregate reports into RECON_BASE/<domain>/directories/
 #   --dry-run             Print plan without executing
 #   --force               Re-scan existing results
 #   --engagement <id>     Engagement ID for WSTG tracking
@@ -64,7 +66,9 @@ Options (with --url):
   --profile <name>      light|standard|deep (default: light)
   --ext-profile <name>  php|java|dotnet|generic (deep only)
   --wordlist <name>     Force specific wordlist file (repeatable, custom intent)
-  --rate <ms>           Request delay in ms (default 0)
+  --threads <n>         FFUF concurrent threads (default 500)
+  --rate <ms>           Request delay in ms (default 2 -> ~500 req/s)
+  --target <domain>     Aggregate reports into RECON_BASE/<domain>/directories/
   --dry-run             Print plan without executing
   --force               Re-scan existing results
   --engagement <id>     Engagement ID for tracking
@@ -120,7 +124,8 @@ estimate_requests() {
   for f in "${files[@]}"; do
     if [ -f "$f" ]; then
       local count
-      count=$(grep -cve '^\s*\(#\|$\)' "$f" 2>/dev/null || echo "0")
+      count=$(grep -cve '^\s*\(#\|$\)' "$f" 2>/dev/null || true)
+      count="${count:-0}"
       total=$((total + count))
     fi
   done
@@ -194,6 +199,7 @@ scan_host() {
   local rate_ms="$5"
   local dry_run="$6"
   local run_id="$7"
+  local threads="$8"
   local host_domain
   host_domain=$(echo "$host" | sed -E 's|https?://||' | sed 's|/.*$||')
 
@@ -258,7 +264,8 @@ scan_host() {
 
   # ── Run ffuf with each wordlist ──────────────────────────────────
   local all_results=()
-  local rate_flag=""
+  local rate_flag=()
+  local thread_flag=()
   local total_429=0
   local total_requests=0
   local stopped_reason="completed"
@@ -266,14 +273,19 @@ scan_host() {
   if [ -n "$rate_ms" ] && [ "$rate_ms" -gt 0 ]; then
     local req_per_sec=$((1000 / rate_ms))
     [ "$req_per_sec" -lt 1 ] && req_per_sec=1
-    rate_flag="-rate $req_per_sec"
+    rate_flag=(-rate "$req_per_sec")
+  fi
+
+  if [ -n "$threads" ] && [ "$threads" -gt 0 ]; then
+    thread_flag=(-t "$threads")
   fi
 
   for wl_file in "${wl_files[@]}"; do
     local wl_name
     wl_name=$(basename "$wl_file")
     local wl_count
-    wl_count=$(grep -cve '^\s*\(#\|$\)' "$wl_file" 2>/dev/null || echo "0")
+    wl_count=$(grep -cve '^\s*\(#\|$\)' "$wl_file" 2>/dev/null || true)
+    wl_count="${wl_count:-0}"
     local ffuf_out="$evi_dir/ffuf_${wl_name%.txt}.json"
 
     # Check budget
@@ -295,7 +307,7 @@ scan_host() {
     grep -vE '^\s*(#|$)' "$wl_file" | head -"$use_count" > "$clean_wl"
 
     timeout 120 ffuf -u "$host/FUZZ" -w "$clean_wl" \
-      -ac -o "$ffuf_out" -of json -s -timeout 10 "$rate_flag" || true
+      -ac -o "$ffuf_out" -of json -noninteractive -timeout 20 "${rate_flag[@]}" "${thread_flag[@]}" || true
 
     rm -f "$clean_wl"
 
@@ -346,7 +358,7 @@ scan_host() {
         clean_ext=$(mktemp /tmp/dirbust_ext_XXXXXX.txt)
         grep -vE '^\s*(#|$)' "$ext_wl" > "$clean_ext"
         timeout 120 ffuf -u "$host/FUZZ" -w "$clean_ext" -e "$exts" \
-          -ac -o "$ext_out" -of json -s -timeout 10 "$rate_flag" || true
+          -ac -o "$ext_out" -of json -noninteractive -timeout 20 "${rate_flag[@]}" "${thread_flag[@]}" || true
         rm -f "$clean_ext"
         if [ -s "$ext_out" ]; then
           while IFS= read -r line; do
@@ -438,34 +450,29 @@ generate_reports() {
 
   log_info "Generating reports..."
 
-  # Aggregate all evidence entries
-  local all_entries_json="$out_dir/_all_entries.json"
-  : > "$all_entries_json"
-  {
-    echo '['
-    local first=true
-    while IFS= read -r -d '' entry_file; do
-      if [ -s "$entry_file" ]; then
-        $first || echo ','
-        cat "$entry_file"
-        first=false
-      fi
-    done < <(find "$evi_base" -name 'entries.json' -type f -print0 2>/dev/null)
-    echo ']'
-  } > "$all_entries_json"
-
   # Classify and write critical/interesting
+  # entries.json files are JSONL (one object per line) — parse line-by-line.
   python3 <<PYEOF 2>/dev/null || true
 import json
-try:
-    with open("$all_entries_json") as f:
-        entries = json.load(f)
-except (json.JSONDecodeError, FileNotFoundError):
-    entries = []
+import glob
+import os
+
+entries = []
+evi_base = "$evi_base"
+for entry_file in sorted(glob.glob(os.path.join(evi_base, "**", "entries.json"), recursive=True)):
+    try:
+        with open(entry_file) as f:
+            for line in f:
+                line = line.strip()
+                if line:
+                    entries.append(json.loads(line))
+    except (json.JSONDecodeError, FileNotFoundError, OSError):
+        continue
 
 critical = []
 interesting = []
 all_lines = []
+seen = set()
 
 for e in entries:
     path = e.get("path", "")
@@ -474,6 +481,10 @@ for e in entries:
     words = e.get("words", 0)
     lines = e.get("lines", 0)
     length = e.get("length", 0)
+
+    if url in seen:
+        continue
+    seen.add(url)
 
     line = f"{url} [{status}] words:{words} lines:{lines} bytes:{length}"
     all_lines.append(line)
@@ -499,7 +510,7 @@ with open("$interesting_file", "w") as f:
 
 # Write summary
 with open("$summary_file", "w") as f:
-    f.write(f"# Directory Bruteforce Results: {domain}\n\n")
+    f.write(f"# Directory Bruteforce Results: $domain\n\n")
     f.write(f"## Summary\n")
     f.write(f"- Total entries: {len(entries)}\n")
     f.write(f"- Critical exposures: {len(critical)}\n")
@@ -530,11 +541,44 @@ with open("$summary_file", "w") as f:
 PYEOF
 
   log_ok "Reports written: $out_dir/"
-  log_ok "  critical_exposure.txt ($(grep -cve '^\s*\(#\|$\)' "$critical_file" 2>/dev/null || echo 0) entries)"
-  log_ok "  interesting_surface.txt ($(grep -cve '^\s*\(#\|$\)' "$interesting_file" 2>/dev/null || echo 0) entries)"
+  log_ok "  critical_exposure.txt ($(grep -cve '^\s*\(#\|$\)' "$critical_file" 2>/dev/null || true) entries)"
+  log_ok "  interesting_surface.txt ($(grep -cve '^\s*\(#\|$\)' "$interesting_file" 2>/dev/null || true) entries)"
   log_ok "  results_summary.md"
+}
 
-  rm -f "$all_entries_json"
+# ── Aggregate reports into a target root ─────────────────────────────────
+# Copies interesting_surface.txt, critical_exposure.txt and results_summary.md
+# from a scanned host's directories/ folder into RECON_BASE/<target>/directories/.
+# Multiple hosts merge with "# source: <host>" separators (dup headers skipped).
+aggregate_to_target() {
+  local host_domain="$1"
+  local target="${TARGET_DOMAIN:-}"
+  [ -z "$target" ] && return 0
+  [ "$target" = "$host_domain" ] && return 0
+
+  local src_dir="${RECON_BASE}/${host_domain}/directories"
+  local dst_dir="${RECON_BASE}/${target}/directories"
+  [ ! -d "$src_dir" ] && return 0
+  mkdir -p "$dst_dir"
+
+  local f
+  for f in interesting_surface.txt critical_exposure.txt results_summary.md; do
+    local src="$src_dir/$f"
+    local dst="$dst_dir/$f"
+    if [ -s "$src" ]; then
+      local nlines
+      nlines=$(grep -cve '^\s*\(#\|$\)' "$src" 2>/dev/null || true)
+      [ -z "$nlines" ] && nlines=0
+      if [ ! -f "$dst" ]; then
+        cp "$src" "$dst"
+      elif [ "$nlines" -gt 0 ]; then
+        { echo "# source: ${host_domain}"
+          grep -vE '^\s*#' "$src" | sed '/^[[:space:]]*$/d'
+        } >> "$dst"
+      fi
+      log_ok "Aggregated $f → $dst ($nlines entries)"
+    fi
+  done
 }
 
 # =========================================================================
@@ -550,6 +594,8 @@ INTENT="default"
 PROFILE="light"
 EXT_PROFILE=""
 RATE_MS=""
+THREADS=""
+TARGET_DOMAIN=""
 DRY_RUN="false"
 FORCE="false"
 ENGAGEMENT=""
@@ -564,7 +610,9 @@ while [ $# -gt 0 ]; do
     --profile)    shift; PROFILE="$1" ;;
     --ext-profile) shift; EXT_PROFILE="$1" ;;
     --wordlist)   shift; CUSTOM_WORDLISTS+=("$1") ;;
+    --threads)    shift; THREADS="$1" ;;
     --rate)       shift; RATE_MS="$1" ;;
+    --target)     shift; TARGET_DOMAIN="$1" ;;
     --dry-run)    DRY_RUN="true" ;;
     --force)      FORCE="true" ;;
     --engagement) shift; ENGAGEMENT="$1" ;;
@@ -589,6 +637,10 @@ fi
 
 # Generate run ID
 RUN_ID=$(date -u +"%Y%m%d-%H%M%S")-$(openssl rand -hex 3 2>/dev/null || echo "000000")
+
+# Post-parse defaults — subenum parity (500 threads / ~500 req/s)
+THREADS="${THREADS:-500}"
+RATE_MS="${RATE_MS:-2}"
 
 # ── --plan mode ─────────────────────────────────────────────────────
 if [ "$MODE" = "plan" ]; then
@@ -628,7 +680,9 @@ else:
         ;;
       SCAN)
         IFS='|' read -r host intent profile ext_prof <<< "$rest"
-        scan_host "$host" "$intent" "$profile" "$ext_prof" "$RATE_MS" "$DRY_RUN" "$RUN_ID"
+        scan_host "$host" "$intent" "$profile" "$ext_prof" "$RATE_MS" "$DRY_RUN" "$RUN_ID" "$THREADS"
+        host_domain=$(echo "$host" | sed -E 's|https?://||' | sed 's|/.*$||')
+        aggregate_to_target "$host_domain"
         ;;
     esac
   done
@@ -684,6 +738,9 @@ if [ "$MODE" = "url" ]; then
     echo "Intent:   $INTENT"
     echo "Profile:  $PROFILE"
     echo "Ext:      ${EXT_PROFILE:-none}"
+    echo "Threads:  $THREADS"
+    echo "Rate:     ~$((1000 / RATE_MS)) req/s (delay ${RATE_MS}ms)"
+    echo "Target:   ${TARGET_DOMAIN:-none (per-host output only)}"
     echo "Budget:   $budget requests"
     echo "Estimated: ~$est requests"
     echo "Wordlists:"
@@ -695,10 +752,11 @@ if [ "$MODE" = "url" ]; then
     exit 0
   fi
 
-  scan_host "$URL" "$INTENT" "$PROFILE" "$EXT_PROFILE" "$RATE_MS" "$DRY_RUN" "$RUN_ID"
+  scan_host "$URL" "$INTENT" "$PROFILE" "$EXT_PROFILE" "$RATE_MS" "$DRY_RUN" "$RUN_ID" "$THREADS"
 
   host_domain=$(echo "$URL" | sed -E 's|https?://||' | sed 's|/.*$||')
   generate_reports "$host_domain"
+  aggregate_to_target "$host_domain"
 fi
 
 log_ok "dir-bruteforce complete"
