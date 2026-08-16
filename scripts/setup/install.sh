@@ -155,10 +155,10 @@ if ! $QUICK; then
       sudo apt-get update -qq
       sudo apt-get install -y -qq \
         jq libpcap-dev libssl-dev build-essential pkg-config unzip \
-        ca-certificates curl gnupg 2>/dev/null || true
+        ca-certificates curl gnupg ripgrep 2>/dev/null || true
       ok "System packages installed"
     else
-      warn "No passwordless sudo — install manually: jq libpcap-dev build-essential unzip"
+      warn "No passwordless sudo — install manually: jq libpcap-dev build-essential unzip ripgrep"
     fi
   elif [ "$OS" = "Darwin" ] && $HAS_BREW; then
     info "Installing macOS packages..."
