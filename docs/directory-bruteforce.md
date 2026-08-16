@@ -41,7 +41,7 @@ Phase 4:
      d. Write scan_plan.json
      e. Dry-run to confirm budget
      f. Execute: bash dir-bruteforce.sh --plan <file>
-     g. Read critical_exposure.txt + interesting_surface.txt
+     g. Read critical-exposure.txt + interesting-surface.txt
      h. Add paths to endpoint map
      i. Critical finds? → log finding, consider deep scan
 
@@ -96,12 +96,16 @@ All output under `${RECON_BASE}/<domain>/directories/`:
 
 | File | What it contains |
 |------|-----------------|
-| `critical_exposure.txt` | `.git/`, `.env`, `heapdump`, `backup.zip`, config leaks |
-| `interesting_surface.txt` | `/admin`, `/graphql`, `/api/`, `/actuator`, etc. |
-| `results_summary.md` | Human-readable overview |
+| `critical-exposure.txt` | `.git/`, `.env`, `heapdump`, `backup.zip`, config leaks |
+| `interesting-surface.txt` | `/admin`, `/graphql`, `/api/`, `/actuator`, etc. |
+| `results-summary.md` | Human-readable overview |
 | `evidence/<domain>/results.json` | All hits as JSON |
-| `evidence/<domain>/scan_meta.json` | Run metadata |
+| `evidence/<domain>/scan-meta.json` | Run metadata (requests, `stopped_reason`, `waf_suspected`) |
 | `evidence/<domain>/robots.txt` | robots.txt + sitemap |
+| `evidence/<domain>/ffuf-<wordlist>.json` | Raw ffuf output per wordlist |
+| `evidence/<domain>/<status>/entries.json` | JSONL hits grouped by HTTP status |
+
+**`--target <domain>`** additionally aggregates reports into `RECON_BASE/<domain>/directories/` with `# source: <host>` separators so multiple scanned hosts merge into one surface file.
 
 ---
 
@@ -116,7 +120,27 @@ bash $HOME/openswarm/scripts/tools/dir-bruteforce.sh --url http://target.com --i
 
 # Always dry-run first
 bash $HOME/openswarm/scripts/tools/dir-bruteforce.sh --plan /tmp/scan_plan.json --dry-run
+
+# Regenerate reports from existing evidence (no rescan — recovers interrupted scans)
+bash $HOME/openswarm/scripts/tools/dir-bruteforce.sh --url http://target.com --report-only
+
+# Re-scan a host, wiping prior evidence first
+bash $HOME/openswarm/scripts/tools/dir-bruteforce.sh --url http://target.com --force
 ```
+
+## Pre-flight & WAF Handling
+
+Every scan runs a **pre-flight check** before spending budget:
+
+1. **DNS resolution** — hosts that don't resolve (NXDOMAIN, dead scope entries) are skipped immediately with a warning.
+2. **Reachability probe** — a HEAD request confirms the host responds before any ffuf run.
+3. **WAF fingerprint** — the root response body is probed for challenge/block engines (DataDome `captcha-delivery.com`, Cloudflare `cf-chl`/challenge-platform, Akamai `_abck`, AWS WAF).
+
+If a WAF is detected **and** 2+ consecutive wordlists return zero hits (with no rate-limiting), the scan aborts early and records `stopped_reason: waf_blocked` in `scan-meta.json` — it won't grind a 50K budget into a challenge wall. Check `scan-meta.json` → `waf_suspected` for the verdict.
+
+## Evidence Recovery
+
+If a scan is interrupted before finishing, per-status `entries.json` files may be missing. Run with `--report-only` to regenerate reports — it falls back to parsing the raw `ffuf-*.json` result arrays, so nothing is lost.
 
 ## Anti-Patterns
 

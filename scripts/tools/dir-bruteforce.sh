@@ -15,7 +15,8 @@
 #   --rate <ms>           Request delay in ms (default 2 -> ~500 req/s)
 #   --target <domain>     Aggregate reports into RECON_BASE/<domain>/directories/
 #   --dry-run             Print plan without executing
-#   --force               Re-scan existing results
+#   --force               Re-scan existing results (wipe evidence first)
+#   --report-only         Regenerate reports from existing evidence, no scan
 #   --engagement <id>     Engagement ID for WSTG tracking
 # =============================================================================
 set -euo pipefail
@@ -70,7 +71,8 @@ Options (with --url):
   --rate <ms>           Request delay in ms (default 2 -> ~500 req/s)
   --target <domain>     Aggregate reports into RECON_BASE/<domain>/directories/
   --dry-run             Print plan without executing
-  --force               Re-scan existing results
+  --force               Re-scan existing results (wipe evidence first)
+  --report-only         Regenerate reports from existing evidence, no scan
   --engagement <id>     Engagement ID for tracking
 EOF
   exit 0
@@ -132,17 +134,62 @@ estimate_requests() {
   echo "$total"
 }
 
+# ── Pre-flight: DNS + reachability ─────────────────────────────────────
+# Returns 0 if the host resolves and responds, 1 if it should be skipped.
+host_preflight() {
+  local host="$1"
+  local host_domain
+  host_domain=$(echo "$host" | sed -E 's|https?://||' | sed 's|/.*$||')
+
+  if ! getent hosts "$host_domain" >/dev/null 2>&1; then
+    log_err "  NXDOMAIN — $host_domain does not resolve, skipping (dead scope entry?)"
+    return 1
+  fi
+
+  local code
+  code=$(curl -s -o /dev/null -w "%{http_code}" -m 10 "$host" 2>/dev/null || echo "000")
+  if [ "$code" = "000" ]; then
+    log_err "  $host_domain unreachable (no HTTP response), skipping"
+    return 1
+  fi
+
+  log_ok "  Pre-flight OK: $host_domain → HTTP $code"
+  return 0
+}
+
 # ── Check WAF via probe request ──────────────────────────────────────
+# Detects common challenge/block engines from the root response body.
 check_waf() {
   local url="$1"
-  local headers
-  headers=$(curl -sI -o /dev/null -w "%{http_code}\n" "$url" 2>/dev/null || true)
+  local body
+  body=$(curl -s -m 10 -A "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0" "$url" 2>/dev/null || true)
+
+  # DataDome JS challenge (captcha-delivery.com script + dd= var)
+  if echo "$body" | grep -qiE 'captcha-delivery\.com|geo\.captcha|var dd=\{|"rt":"c"'; then
+    echo "datadome"
+    return 0
+  fi
+  # Cloudflare challenge / Just a moment
+  if echo "$body" | grep -qiE 'cf-chl|challenge-platform|__cf_chl|"just a moment"|cf-ray'; then
+    echo "cloudflare"
+    return 0
+  fi
+  # Akamai bot manager
+  if echo "$body" | grep -qiE 'akamai|_abck|sensor_data|akamaized'; then
+    echo "akamai"
+    return 0
+  fi
+  # AWS WAF block page
+  if echo "$body" | grep -qiE 'aws.?waf|request blocked|400 Bad Request' && echo "$body" | grep -qi 'amazonaws'; then
+    echo "aws_waf"
+    return 0
+  fi
+
+  # Fallback: status-code heuristic on root
   local code
-  code=$(echo "$headers" | tail -1)
-  # Simple WAF heuristics: 403/503 on root, or known header patterns
-  # We'd need full headers for proper detection, but keep it light
+  code=$(curl -sI -o /dev/null -w "%{http_code}" "$url" 2>/dev/null || echo "000")
   if [ "$code" = "403" ] || [ "$code" = "503" ]; then
-    echo "suspected:waf_block_${code}"
+    echo "block_${code}"
     return 0
   fi
   echo ""
@@ -203,10 +250,17 @@ scan_host() {
   local host_domain
   host_domain=$(echo "$host" | sed -E 's|https?://||' | sed 's|/.*$||')
 
+  # Pre-flight: skip dead hosts before spending any budget
+  if ! host_preflight "$host"; then
+    return 1
+  fi
+
   # Determine output directory
   local out_dir="${RECON_BASE}/${host_domain}/directories"
   local evi_dir="$out_dir/evidence/${host_domain}"
-  rm -rf "$evi_dir"
+  if [ "$FORCE" = "true" ]; then
+    rm -rf "$evi_dir"
+  fi
   mkdir -p "$evi_dir"/{200,201,204,301,302,303,307,308,401,403,405,500,502,503}
 
   local meta_file="$evi_dir/scan-meta.json"
@@ -269,6 +323,7 @@ scan_host() {
   local total_429=0
   local total_requests=0
   local stopped_reason="completed"
+  local waf_zero_streak=0
 
   if [ -n "$rate_ms" ] && [ "$rate_ms" -gt 0 ]; then
     local req_per_sec=$((1000 / rate_ms))
@@ -312,6 +367,7 @@ scan_host() {
     rm -f "$clean_wl"
 
     # Parse results
+    local result_count=0
     if [ -s "$ffuf_out" ]; then
       while IFS= read -r line; do
         [ -z "$line" ] && continue
@@ -323,7 +379,6 @@ scan_host() {
         all_results+=("$line")
       done < <(fingerprint_entry "$ffuf_out")
 
-      local result_count
       result_count=$(python3 -c "import json; d=json.load(open('$ffuf_out')); print(len(d.get('results',[])))" 2>/dev/null || echo "0")
       total_requests=$((total_requests + use_count))
       log_ok "    → $result_count hits (${total_429} rate-limited)"
@@ -335,6 +390,21 @@ scan_host() {
       if [ "$pct_429" -gt 30 ]; then
         log_warn "  >30% of responses are 429 — rate limited, stopping"
         stopped_reason="rate_limited"
+        break
+      fi
+    fi
+
+    # WAF-wall detection: WAF suspected AND 2+ consecutive wordlists yield 0 hits
+    # with 0 rate-limited → all traffic is hitting the same challenge/block page.
+    if [ -n "$waf_result" ]; then
+      if [ "$result_count" -eq 0 ] && [ "$total_429" -eq 0 ]; then
+        waf_zero_streak=$((waf_zero_streak + 1))
+      else
+        waf_zero_streak=0
+      fi
+      if [ "$waf_zero_streak" -ge 2 ]; then
+        log_warn "  ${waf_zero_streak} consecutive zero-hit wordlists under suspected $waf_result — WAF wall, stopping"
+        stopped_reason="waf_blocked"
         break
       fi
     fi
@@ -459,6 +529,8 @@ import os
 
 entries = []
 evi_base = "$evi_base"
+
+# Primary: per-status entries.json (JSONL, written on completed scans)
 for entry_file in sorted(glob.glob(os.path.join(evi_base, "**", "entries.json"), recursive=True)):
     try:
         with open(entry_file) as f:
@@ -468,6 +540,26 @@ for entry_file in sorted(glob.glob(os.path.join(evi_base, "**", "entries.json"),
                     entries.append(json.loads(line))
     except (json.JSONDecodeError, FileNotFoundError, OSError):
         continue
+
+# Fallback: raw ffuf result arrays (survives interrupted scans that never
+# wrote per-status files). Only used when entries.json yielded nothing.
+if not entries:
+    for ffuf_file in sorted(glob.glob(os.path.join(evi_base, "**", "ffuf-*.json"), recursive=True)) \
+                   + sorted(glob.glob(os.path.join(evi_base, "**", "ffuf_*.json"), recursive=True)):
+        try:
+            with open(ffuf_file) as f:
+                data = json.load(f)
+            for r in data.get("results", []):
+                entries.append({
+                    "url": r.get("url", ""),
+                    "status": r.get("status", 0),
+                    "words": r.get("words", 0),
+                    "lines": r.get("lines", 0),
+                    "length": r.get("length", 0),
+                    "path": (r.get("input", {}) or {}).get("FUZZ", r.get("url", "")),
+                })
+        except (json.JSONDecodeError, FileNotFoundError, OSError):
+            continue
 
 critical = []
 interesting = []
@@ -598,6 +690,7 @@ THREADS=""
 TARGET_DOMAIN=""
 DRY_RUN="false"
 FORCE="false"
+REPORT_ONLY="false"
 ENGAGEMENT=""
 CUSTOM_WORDLISTS=()
 RUN_ID=""
@@ -615,6 +708,7 @@ while [ $# -gt 0 ]; do
     --target)     shift; TARGET_DOMAIN="$1" ;;
     --dry-run)    DRY_RUN="true" ;;
     --force)      FORCE="true" ;;
+    --report-only) REPORT_ONLY="true" ;;
     --engagement) shift; ENGAGEMENT="$1" ;;
     --help|-h)    usage ;;
     *) log_err "Unknown option: $1"; usage ;;
@@ -680,9 +774,10 @@ else:
         ;;
       SCAN)
         IFS='|' read -r host intent profile ext_prof <<< "$rest"
-        scan_host "$host" "$intent" "$profile" "$ext_prof" "$RATE_MS" "$DRY_RUN" "$RUN_ID" "$THREADS"
-        host_domain=$(echo "$host" | sed -E 's|https?://||' | sed 's|/.*$||')
-        aggregate_to_target "$host_domain"
+        if scan_host "$host" "$intent" "$profile" "$ext_prof" "$RATE_MS" "$DRY_RUN" "$RUN_ID" "$THREADS"; then
+          host_domain=$(echo "$host" | sed -E 's|https?://||' | sed 's|/.*$||')
+          aggregate_to_target "$host_domain"
+        fi
         ;;
     esac
   done
@@ -752,9 +847,25 @@ if [ "$MODE" = "url" ]; then
     exit 0
   fi
 
+  host_domain=$(echo "$URL" | sed -E 's|https?://||' | sed 's|/.*$||')
+
+  # --report-only: regenerate reports from existing evidence, no scan
+  if [ "$REPORT_ONLY" = "true" ]; then
+    out_dir="${RECON_BASE}/${host_domain}/directories"
+    if [ -d "$out_dir/evidence" ] && { find "$out_dir/evidence" -name 'entries.json' -type f 2>/dev/null | grep -q . || find "$out_dir/evidence" -name 'ffuf-*.json' -o -name 'ffuf_*.json' 2>/dev/null | grep -q .; }; then
+      log_info "Report-only mode: regenerating reports from existing evidence"
+      generate_reports "$host_domain"
+      aggregate_to_target "$host_domain"
+    else
+      log_err "No evidence found for $host_domain — run a scan first (or --force)"
+      exit 1
+    fi
+    log_ok "dir-bruteforce complete"
+    exit 0
+  fi
+
   scan_host "$URL" "$INTENT" "$PROFILE" "$EXT_PROFILE" "$RATE_MS" "$DRY_RUN" "$RUN_ID" "$THREADS"
 
-  host_domain=$(echo "$URL" | sed -E 's|https?://||' | sed 's|/.*$||')
   generate_reports "$host_domain"
   aggregate_to_target "$host_domain"
 fi
