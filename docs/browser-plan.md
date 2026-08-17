@@ -256,7 +256,7 @@ If a browser action fails:
 |-----------|------|
 | Chromium | Resolved dynamically by `server/browser_tools.py` |
 | Mode | Headed (GUI) — `--remote-debugging-port=9222` |
-| Display | `DISPLAY=:0` (Xvfb) |
+| Display | WSLg (WSL2 GUI) — Wayland ozone flags `--ozone-platform=wayland --start-maximized`, `WAYLAND_DISPLAY=wayland-0`, `XDG_RUNTIME_DIR=/run/user/1000` |
 | Libraries | `LD_LIBRARY_PATH=$HOME/.local/lib` (libnspr4, libnss3) |
 | Driver | MCP server (`browser_analyze`, `browser_act`, `browser_login`, etc.) |
 | Backend | `server/browser_tools.py` (browser-use based) |

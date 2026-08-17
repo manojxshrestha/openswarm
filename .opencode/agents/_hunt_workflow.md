@@ -121,12 +121,12 @@ Determine which tool to use based on your vulnerability class:
 - Evidence: `browser_screenshot()` before logging any finding
 - NEVER call `browser.newContext()` — the default context routes through Burp
 - ALWAYS call `browser_act(engagement_id, "close")` after browser use
-- Browser tools use Playwright from `<repo_root>/.venv` (project venv, NOT server venv at `<repo_root>/server/venv`). Set `LD_LIBRARY_PATH=<repo_root>/.local/lib/chromium` before using browser tools if they fail with library errors.
-- **Canonical Python:** System `python3` does NOT have Playwright. When writing ad-hoc CDP/Playwright scripts (e.g. `/tmp/opencode/x.py`), invoke them with the venv interpreter explicitly:
+- MCP browser tools (`browser_analyze`, `browser_act`, etc.) run server-side under `server/venv` automatically — no venv action needed.
+- **Canonical Python for ad-hoc CDP/Playwright scripts:** System `python3` has NO Playwright. Use `server/venv/bin/python` — it is the ONLY venv with BOTH `playwright` AND `browser_use` installed (`.venv` has playwright only, no browser_use). Set `LD_LIBRARY_PATH=<repo_root>/.local/lib/chromium` before running browser scripts if they fail with library errors.
   ```bash
-  "$OPENSWARM_ROOT/.venv/bin/python" /tmp/opencode/x.py
-  # or if _env.sh was sourced: "$OPENSWARM_PY" /tmp/opencode/x.py
+  "$OPENSWARM_ROOT/server/venv/bin/python" /tmp/opencode/x.py
   ```
+  Scripts that import `browser_use` or `server.browser_tools` MUST use `server/venv/bin/python` — `.venv` fails with `ModuleNotFoundError: No module named 'browser_use'`. Scripts that only use bare `playwright` may use either, but `server/venv` is safe for both.
   Running `python3 /tmp/opencode/x.py` fails with `ModuleNotFoundError: No module named 'playwright'`.
 
 ### Step 6: Test with Payloads

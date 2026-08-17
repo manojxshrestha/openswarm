@@ -49,15 +49,20 @@ Each tool auto-detects its venv via `_run_with_timeout_in_venv()` — no manual 
 ## Project CLI Venv (`.venv/`)
 
 **Path:** `.venv/bin/python`
-**Created by:** `uv venv .venv --python 3.13 && uv pip install playwright browser-use[core]`
+**Created by:** `uv venv .venv --python 3.13 && uv pip install playwright` (playwright ONLY — no browser-use)
 **Activation:** `source .venv/bin/activate`
+
+> **IMPORTANT:** `.venv` contains **Playwright only, NOT browser-use**. The setup scripts
+> (`install.sh` / `setup.sh`) only install `playwright` here. Any script importing
+> `browser_use` (e.g. `browser_tools.py`, `browser_use_backend.py`) must use
+> `server/venv/bin/python`, which is the only venv with `browser-use[core]` installed
+> (via `server/pyproject.toml` → `uv sync`).
 
 ### Installed packages
 
 | Package | Purpose |
 |---------|---------|
 | `playwright` | Browser automation engine |
-| `browser-use[core]` | Browser class (for CLI testing) |
 | `requests` | HTTP requests (Guerrilla Mail, APIs) |
 | `pyotp` | TOTP code generation for MFA |
 
@@ -67,7 +72,7 @@ Each tool auto-detects its venv via `_run_with_timeout_in_venv()` — no manual 
 |------|------|-----------------------|
 | **browser-driver.py** | `scripts/browser-driver.py` | CLI: `.venv/bin/python scripts/browser-driver.py` |
 | **auto-auth.py** | `scripts/tools/auto-auth.py` | Auto-detects: `.venv/` → `server/venv/` → sys default |
-| **browser_use_backend.py** | `server/browser_use_backend.py` | CLI: `.venv/bin/python server/browser_use_backend.py` |
+| **browser_use_backend.py** | `server/browser_use_backend.py` | CLI: `server/venv/bin/python server/browser_use_backend.py` (needs browser-use) |
 | **bughunt.py** | `scripts/bughunt.py` | Checks `.venv/bin/python` before sys default |
 | **openswarm-browser alias** | `.bashrc`/`.zshrc` | `$OPENSWARM_HOME/.venv/bin/python $OPENSWARM_HOME/scripts/browser-driver.py` |
 
@@ -95,10 +100,10 @@ Some recon tools create their own venvs under `$HOME/.local/bin/` (installed by 
 # MCP server (browser-use, all MCP tools)
 server/venv/bin/python3 server/server.py
 
-# CLI browser testing (browser-use backend)
-.venv/bin/python server/browser_use_backend.py navigate|state|click|type|...
+# CLI browser testing (browser-use backend — needs browser-use, use server/venv)
+server/venv/bin/python server/browser_use_backend.py navigate|state|click|type|...
 
-# Legacy browser CLI (playwright)
+# Legacy browser CLI (playwright — works in either venv)
 .venv/bin/python scripts/browser-driver.py navigate|state|click|type|...
 
 # Autonomous auth (auto-detects venv)
@@ -134,7 +139,7 @@ cd server && uv venv venv && UV_PROJECT_ENVIRONMENT=venv uv sync
 
 # Project CLI venv
 uv venv .venv --python 3.13
-uv pip install --python .venv/bin/python playwright browser-use[core]
+uv pip install --python .venv/bin/python playwright
 
 # Install Chromium for Playwright
 .venv/bin/python -m playwright install chromium

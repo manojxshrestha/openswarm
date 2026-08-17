@@ -16,17 +16,17 @@ openswarm uses **browser-use** (`Browser` class) for browser-based testing via `
 
 ## Low-Level Commands
 
-For direct CLI testing, use `server/browser_use_backend.py`:
+For direct CLI testing, use `server/browser_use_backend.py` (requires `browser-use`, which lives only in `server/venv`):
 
 ```
-.venv/bin/python server/browser_use_backend.py navigate <url> [--wait=N]
-.venv/bin/python server/browser_use_backend.py state [--screenshot]
-.venv/bin/python server/browser_use_backend.py click <index>
-.venv/bin/python server/browser_use_backend.py type <index> <text>
-.venv/bin/python server/browser_use_backend.py screenshot [--full]
-.venv/bin/python server/browser_use_backend.py js <code>
-.venv/bin/python server/browser_use_backend.py cookies
-.venv/bin/python server/browser_use_backend.py close
+server/venv/bin/python server/browser_use_backend.py navigate <url> [--wait=N]
+server/venv/bin/python server/browser_use_backend.py state [--screenshot]
+server/venv/bin/python server/browser_use_backend.py click <index>
+server/venv/bin/python server/browser_use_backend.py type <index> <text>
+server/venv/bin/python server/browser_use_backend.py screenshot [--full]
+server/venv/bin/python server/browser_use_backend.py js <code>
+server/venv/bin/python server/browser_use_backend.py cookies
+server/venv/bin/python server/browser_use_backend.py close
 ```
 
 The browser is shared across all commands — MCP tools reuse the same persistent browser process.
@@ -160,6 +160,17 @@ Browser → Burp Proxy → Target
 1. Launches Chromium on CDP port 9222 via `_ensure_chromium()`
 2. Connects via `Browser.connect(cdp_url=ws_url)`
 3. Attaches watchdogs via `Browser.attach_all_watchdogs()` (required for DOM scanning)
+4. Runs `_dedup_tabs()` to close any surplus tabs browser-use spawns on connect, keeping a single persistent tab
+
+### Environment
+
+The MCP server and all browser-use code run under `server/venv` (`UV_PROJECT_ENVIRONMENT=venv exec uv run server.py`), which is the only venv with `browser-use[core]` installed (via `server/pyproject.toml` → `uv sync`). The project `.venv` has Playwright only. See `docs/virtual-environments.md`.
+
+### Display
+
+The headed Chromium runs on WSLg (WSL2 GUI). Reliable window visibility on the Windows desktop requires Wayland ozone flags:
+`--ozone-platform=wayland --start-maximized` with `WAYLAND_DISPLAY=wayland-0` and `XDG_RUNTIME_DIR=/run/user/1000`.
+Plain X11 (`DISPLAY=:0` only) can leave the window registered in the Windows taskbar without its surface being painted.
 
 ### Decision-maker: OpenCode AI (brain)
 
@@ -175,6 +186,7 @@ Element indices are populated by `get_browser_state_summary()` which triggers th
 |-------|-----|
 | `_click_element()` / `_type_text()` called `get_element_by_index()` on empty selector map | Added `_ensure_selector_map()` call before every index lookup |
 | `Element.type()` doesn't exist — method is `fill()` | Changed `el.type(text)` → `el.fill(text)` |
+| browser-use `connect()` spawns surplus blank tabs (multi-tab bug) | Added `_dedup_tabs()` after connect — closes extras, keeps `pages[0]` |
 
 ## Universal Auth Page Discovery (analyze agent + browser_analyze/browser_act)
 
@@ -210,7 +222,7 @@ The AI never hardcodes paths — it reads each page and decides what to click. S
 
 ## Setup
 
-Requires browser-use[core] + Playwright + Chromium (installed in `.venv/`). See `docs/virtual-environments.md` for details.
+Requires browser-use[core] + Playwright + Chromium (installed in `server/venv/`). See `docs/virtual-environments.md` for details.
 
 ## Agent Type Caching
 

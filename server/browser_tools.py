@@ -228,7 +228,33 @@ def _ensure_browser():
         _BROWSER = BUBrowser(headless=False, keep_alive=True)
         _get_loop().run_until_complete(_BROWSER.connect(cdp_url=ws_url))
         _get_loop().run_until_complete(_BROWSER.attach_all_watchdogs())
+        _dedup_tabs(_BROWSER)
     return _BROWSER
+
+
+def _dedup_tabs(browser):
+    """Keep only the first page; close any extra tabs browser-use spawned.
+
+    browser-use's connect()/navigate_to() path is prone to creating surplus
+    about:blank tabs on each connection. Closing extras keeps a single
+    persistent tab without changing the upstream launch behavior.
+    """
+    loop = _get_loop()
+
+    def _keep_first():
+        pages = loop.run_until_complete(browser.get_pages())
+        if len(pages) <= 1:
+            return
+        for extra in pages[1:]:
+            try:
+                loop.run_until_complete(browser.close_page(extra))
+            except Exception:
+                pass
+
+    try:
+        _keep_first()
+    except Exception:
+        pass
 
 
 def _reset_browser():
