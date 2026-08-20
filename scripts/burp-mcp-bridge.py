@@ -5,6 +5,10 @@
 #   WSL2        → Gets Windows host IP from default gateway, connects via burp-proxy.py (port 9872)
 #   Native      → Connects directly to 127.0.0.1:9876 (Kali/Parrot/Ubuntu/macOS)
 #
+# Pure passthrough: stdin JSON-RPC requests are forwarded to Burp MCP; SSE responses
+# are relayed back to stdout. No tools are added or removed — the upstream Burp MCP
+# toolset is exposed as-is.
+#
 # Usage (invoked by opencode.json mcp.burp entry):
 #   python3 burp-mcp-bridge.py
 #
@@ -12,12 +16,12 @@
 
 import sys
 import json
-import threading
 import urllib.parse
 import os
 import time
 import signal
 import subprocess
+import threading
 from urllib.request import urlopen, Request
 
 SSE_TIMEOUT = 30
@@ -26,7 +30,6 @@ RETRY_DELAYS = [1, 2, 4, 8, 16]
 session_id = [None]
 ready = threading.Event()
 running = True
-sse_thread_ref = [None]
 
 
 def is_wsl():
@@ -111,7 +114,6 @@ def main():
         sys.stderr.write(f"[burp-bridge] Native Linux -> direct {burp_url}\n")
 
     t = threading.Thread(target=sse_loop, args=(burp_url,), daemon=True)
-    sse_thread_ref[0] = t
     t.start()
 
     if not ready.wait(timeout=SSE_TIMEOUT):

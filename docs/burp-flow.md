@@ -11,7 +11,13 @@ openswarm uses the [**Burp MCP Server (Unrestricted)**](https://github.com/Raman
 3. Connected via `scripts/burp-mcp-bridge.py` (auto-detected in `.mcp.json`)
 4. If the connection drops: `bash $HOME/openswarm/scripts/setup/connect-burp.sh`
 
-**Key differences from the official extension:** No per-request approval dialogs, no 5,000-char response truncation (`maxLength=0` for full bodies), 8 additional tools including site map discovery and full Repeater send/read/rename.
+**Connection chain (WSL/Windows):** `OpenCode` → `scripts/burp-mcp-bridge.py` → `burp-proxy.py` on Windows (`0.0.0.0:9872`) → Burp MCP (`127.0.0.1:9876`).
+
+**Key differences from the official extension:** No per-request approval dialogs, no 5,000-char response truncation (`maxLength=0` for full bodies), 8 additional tools including site map discovery and full Repeater send/read/rename. **35 tools total** (verified against the live server: `tools/list` via `scripts/connect` or a raw SSE POST).
+
+### Proxy body-handling (IMPORTANT)
+
+`burp-proxy.py`'s `_rewrite_http()` rewrites only the HTTP **header block** (Host → `localhost:9876`, strips `Origin`). The request **body is passed through byte-exact**. This is deliberate: tool calls like `burp_send_http1_request()` put raw HTTP requests (containing `Host: ...`) *inside* the JSON-RPC body. If the proxy rewrote the body, the JSON would be corrupted and the MCP server would either 400 or hang indefinitely. If you ever modify `_rewrite_http`, never apply header regexes to the body.
 
 ---
 
@@ -94,6 +100,9 @@ Test flow per finding:
 | `burp_set_proxy_intercept_state(True/False)` | Toggle intercept to pause/resume requests in-flight | Scope, Surface |
 | `burp_get_proxy_http_history_latest(count, offset, regex, maxLength)` | Review discovered endpoints — **newest-first** (pass `maxLength=0` for full body) | Recon, Surface |
 | `burp_get_proxy_http_history(count, offset)` | Oldest-first (use `_latest` variant for fresh traffic) | Recon |
+| `burp_get_proxy_http_history_regex(count, offset, regex, maxLength)` | Filter proxy history by regex pattern | Recon, Surface |
+| `burp_get_proxy_websocket_history(count, offset)` | Read WebSocket history from proxy | Hunt |
+| `burp_get_proxy_websocket_history_regex(count, offset, regex)` | Filter WebSocket history by regex pattern | Hunt |
 | `burp_get_active_editor_contents()` | Read the current request in the editor | Surface, Hunt |
 | `burp_set_active_editor_contents(text)` | Modify a request in the editor before forwarding | Hunt |
 
@@ -171,6 +180,18 @@ Test flow per finding:
 | `burp_url_encode(content)` | URL encode payloads | Hunt |
 | `burp_url_decode(content)` | URL decode response values | Surface |
 | `burp_swing_dump(maxDepth, maxLength, showingOnly)` | Dump Burp's Swing UI tree — diagnostic for Repeater button mapping | Debug |
+
+### Config — Project / User Options
+
+| Tool | Description | Phase |
+|------|-------------|-------|
+| `burp_output_project_options()` | Dump current project-level config (JSON) — inspect schema before setting | Debug |
+| `burp_output_user_options()` | Dump current user-level config (JSON) — inspect schema before setting | Debug |
+| `burp_set_project_options(json)` | Merge project-level options (wrap JSON in top-level `user_options` object) | Debug |
+| `burp_set_user_options(json)` | Merge user-level options (wrap JSON in top-level `project_options` object) | Debug |
+| `burp_set_task_execution_engine_state(running)` | Pause/resume Burp's task execution engine | Debug |
+
+**⚠️ Config notes:** `output_*`/`set_*` options operate on Burp's Montoya config model — always `output_project_options()` first to confirm the schema before merging. `set_*` merges with existing config rather than replacing it.
 
 ---
 

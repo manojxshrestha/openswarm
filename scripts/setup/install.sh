@@ -732,9 +732,11 @@ else:
     sys.stderr.write("[install] Native Linux/macOS → Burp MCP remote :9876\n")
 
 # ── WSTG server ────────────────────────────────────────────────────────────
+WSTG_PROMPT = "You are the openswarm WSTG MCP server: a full OWASP Web Security Testing Guide (WSTG) penetration-testing methodology and findings-tracking engine. You expose 100+ tools covering the complete test lifecycle — scope and engagement config, WSTG test methodology and payloads, Burp-driven request execution, exploitation queues across the full vulnerability taxonomy, PoC validation and false-positive reduction, WAF fingerprinting and bypass, knowledge-graph chaining, task trees, checkpoints, and report generation. Discovery is done manually by hunt-* agents; automated scanners (sqlmap, dalfox, etc.) are used only as independent confirmation engines via check_tool_output(). Your toolset is cross-session persistent (SQLite findings DB) and designed to be driven by hunt-* agents during authorized engagements."
+
 mcp["wstg"] = {
     "type": "local",
-    "prompt": "You are a Swarm WSTG penetration testing MCP server.",
+    "prompt": WSTG_PROMPT,
     "command": [
         "bash",
         "-c",
@@ -745,7 +747,12 @@ mcp["wstg"] = {
 # ── Write config ───────────────────────────────────────────────────────────
 config = {
     "$schema": "https://opencode.ai/config.json",
-    "mcp": mcp
+    "mcp": mcp,
+    "permission": {
+        "burp_send_http1_request": "allow",
+        "burp_repeater_read": "allow",
+        "burp_repeater_send": "allow"
+    }
 }
 
 os.makedirs(os.path.dirname(config_path), exist_ok=True)

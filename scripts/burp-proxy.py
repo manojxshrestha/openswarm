@@ -9,11 +9,25 @@ UPSTREAM_PORT = 9876
 
 
 def _rewrite_http(data: bytes) -> bytes:
-    """Rewrite Host header and strip Origin from an HTTP request."""
+    """Rewrite Host header and strip Origin from an HTTP request.
+
+    Only the header block is rewritten. The request body is passed through
+    byte-exact: tool calls like send_http1_request put raw HTTP requests
+    (containing 'Host: ...') inside the JSON-RPC body, and rewriting inside
+    the body corrupts the JSON and hangs the MCP server.
+    """
     text = data.decode('utf-8', errors='replace')
-    text = re.sub(r'Host: [^\r\n]+', f'Host: localhost:{UPSTREAM_PORT}', text)
-    text = re.sub(r'\r\nOrigin: [^\r\n]+', '', text)
-    return text.encode('utf-8')
+    if '\r\n\r\n' in text:
+        head, body = text.split('\r\n\r\n', 1)
+        sep = '\r\n\r\n'
+    elif '\n\n' in text:
+        head, body = text.split('\n\n', 1)
+        sep = '\n\n'
+    else:
+        head, body, sep = text, '', ''
+    head = re.sub(r'(?im)^Host: [^\r\n]+', f'Host: localhost:{UPSTREAM_PORT}', head)
+    head = re.sub(r'(?im)^Origin: [^\r\n]+', '', head)
+    return (head + sep + body).encode('utf-8') if sep else head.encode('utf-8')
 
 
 def _is_connect(data: bytes) -> bool:
