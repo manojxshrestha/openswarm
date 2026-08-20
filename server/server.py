@@ -1040,11 +1040,7 @@ def check_tool_output(
 
     # ── Passive mode: parse tool output file ─────────────────────────────
     if not tool_name or not file_path:
-        return (
-            "## Tool Output Check: USAGE\n\n"
-            "PASSIVE mode: `tool_name` + `file_path` — parses existing tool output\n\n"
-            "Passive mode supports: " + ", ".join(sorted(TOOL_SUCCESS_MARKERS))
-        )
+        return "## Tool Output Check: USAGE\n\n" "PASSIVE mode: `tool_name` + `file_path` — parses existing tool output\n\n" "Passive mode supports: " + ", ".join(sorted(TOOL_SUCCESS_MARKERS))
 
     fp = Path(file_path)
     if not fp.exists():
