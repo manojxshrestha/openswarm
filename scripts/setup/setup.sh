@@ -397,7 +397,7 @@ fi
 
 info "Checking core Go tools..."
 
-for tool in subfinder dnsx httpx ffuf gf gau katana nuclei dalfox crlfuzz anew jq; do
+for tool in subfinder dnsx httpx ffuf gf gau katana dalfox crlfuzz anew jq; do
 
   if command -v "$tool" &>/dev/null; then
 
@@ -428,20 +428,6 @@ for tool in trufflehog interactsh-client; do
   fi
 
 done
-
-
-
-# naabu
-
-if command -v naabu &>/dev/null; then
-
-  ok "naabu — found"
-
-else
-
-  warn "naabu — not in PATH"
-
-fi
 
 
 
@@ -496,36 +482,6 @@ fi
 
 
 # Venv-based tools
-
-if [ -f "$HOME/.local/bin/mitmproxy2swagger/venv/bin/mitmproxy2swagger" ]; then
-
-  ok "mitmproxy2swagger — found (venv)"
-
-else
-
-  warn "mitmproxy2swagger — not installed"
-
-fi
-
-if [ -f "$HOME/.local/bin/source-map-explorer/node_modules/.bin/source-map-explorer" ]; then
-
-  ok "source-map-explorer — found (npm)"
-
-else
-
-  warn "source-map-explorer — not installed"
-
-fi
-
-if [ -f "$HOME/.local/bin/unwebpack-sourcemap/venv/bin/python" ] && [ -f "$HOME/.local/bin/unwebpack-sourcemap/unwebpack_sourcemap.py" ]; then
-
-  ok "unwebpack-sourcemap — found (venv)"
-
-else
-
-  warn "unwebpack-sourcemap — not installed"
-
-fi
 
 if [ -f "$HOME/.local/bin/git-dumper/venv/bin/git-dumper" ]; then
 

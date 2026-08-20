@@ -419,7 +419,7 @@ This gate prevents "header/record missing", "passive scan flagged a cipher", and
 - **`hunt-ssrf`** — AXFR zone dumps reveal internal hostnames/IPs that become SSRF targets.
 - **`hunt-cicd` / `hunt-cloud-misconfig`** — dangling CNAMEs to cloud providers and stale hosted zones overlap cloud-asset takeover.
 - **`hunt-jwt-confusion` / `hunt-saml`** — mTLS client-cert trust boundaries (EKU, ticket reuse) are the TLS-side identity primitive.
-- **`security-arsenal`** — `testssl.sh`, `sslyze`, `nmap ssl-enum-ciphers`, `openssl s_client`, `dig`, `dnsrecon`, `can-i-take-over-dns`, `subjack`, `nuclei takeovers/`, `swaks`, crt.sh.
+- **`security-arsenal`** — `testssl.sh`, `sslyze`, `nmap ssl-enum-ciphers`, `openssl s_client`, `dig`, `dnsrecon`, `can-i-take-over-dns`, `subjack`, `swaks`, crt.sh.
 - **`wstg`** — WSTG-CRYP-01/02/03 (weak crypto, HSTS, TLS), WSTG-CONF-04 (email/DNS config), WSTG-CLNT-10 (UI redress/phishing) govern; use `validate_poc()` and `log_finding()` per the standard workflow.
 
 ---

@@ -412,15 +412,14 @@ When a specific technology is fingerprinted, run a structured CVE hunt:
 
 **Input:** `alive-domains.txt` (already produced from recon)
 
-**Run nuclei by category** (store results separately)
+**Probe endpoints by category manually** (store results separately)
 ```bash
-nuclei -l alive-domains.txt -t nuclei-templates/http/misconfiguration -o misconfig.txt
-nuclei -l alive-domains.txt -t nuclei-templates/http/exposed-panels -o panels.txt
-nuclei -l alive-domains.txt -t nuclei-templates/http/cves -o cves.txt
-nuclei -l alive-domains.txt -t nuclei-templates/http/technologies -o tech.txt
+# Misconfiguration — common admin/debug paths on each live host
+# Exposed panels — /jenkins, /grafana, /zabbix, /jira, /wordpress/wp-admin
+# Technologies — fingerprint from headers, 404 pages, meta tags
 ```
 
-**Identify interesting technologies** from tech.txt (e.g., Jira, WordPress, Jenkins, Grafana)
+**Identify interesting technologies** (e.g., Jira, WordPress, Jenkins, Grafana)
 
 **Check version** on the live endpoint (headers, 404 page, login page meta tags)
 

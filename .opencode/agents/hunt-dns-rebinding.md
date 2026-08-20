@@ -307,7 +307,7 @@ The inspector's rebinding protection was bypassed three times: `0.0.0.0`/illegal
 A Burp Suite MCP Server's `send_http1_request` tool had no origin validation and permissive CORS — a malicious page reached the local MCP server on `:9876` and the surrounding local network. Lesson: loopback automation/MCP HTTP servers are rebinding-ready targets; check them on every lab and engagement.
 
 **Scenario F — MindsDB SSRF on the whole site (CVE-2024-24759)**
-DNS rebinding bypassed SSRF protection site-wide (CVSS 9.3). A Nuclei template exists — a reference detector pattern for confirming the class.
+DNS rebinding bypassed SSRF protection site-wide (CVSS 9.3).
 
 ---
 

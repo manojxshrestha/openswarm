@@ -446,7 +446,7 @@ This gate prevents "workflow pattern suggests the CVE", "endpoint reachable but 
 - **`hunt-llm-ai`** — AI-agent-in-Actions prompt injection (H1 #3387969/#3556799/#3544297) is an emerging Critical class inside CI.
 - **`hunt-cloud-misconfig` / `hunt-cloud-iam-deep`** — OIDC federation abuse and Terraform-state cloud creds pivot into cloud IAM.
 - **`hunt-k8s`** — self-hosted runners on K8s (ARC) and runner registry access chain into cluster primitives.
-- **`security-arsenal`** — `gato`, `zizmor`, `actionlint`, `jenkins-cli.jar`, `nuclei` (CVE-2024-23897, jenkins panels), `trufflehog`, `gitleaks`, `s3scanner`.
+- **`security-arsenal`** — `gato`, `zizmor`, `actionlint`, `jenkins-cli.jar`, `trufflehog`, `gitleaks`, `s3scanner`.
 - **`wstg`** — WSTG-CONF-02/04 (config exposure), WSTG-INPV-13 (code injection), WSTG-ERRH-01 (information disclosure) govern; use `validate_poc()` and `log_finding()` per the standard workflow.
 
 ---

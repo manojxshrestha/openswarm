@@ -474,7 +474,7 @@ This gate prevents "upload accepted but served attachment/nosniff", "version str
 - **`hunt-xxe`** — SVG/DjVu/Office-doc container XXE overlaps upload payloads.
 - **`hunt-idor` / `hunt-csrf`** — attachment ownership IDOR and upload CSRF are the access-control half.
 - **`hunt-misc`** — multipart complexity / decompression-bomb / billion-laughs DoS classes.
-- **`security-arsenal`** — Burp Repeater/Intruder, `nuclei` (upload/imagetragick), `dalfox`, local `convert`/`gs`/`exiftool`/`ffmpeg` parser lab, Synacktiv PNG chunk generators, PayloadsAllTheThings.
+- **`security-arsenal`** — Burp Repeater/Intruder, `dalfox`, local `convert`/`gs`/`exiftool`/`ffmpeg` parser lab, Synacktiv PNG chunk generators, PayloadsAllTheThings.
 - **`wstg`** — WSTG-BUSL-09 (upload unexpected files), WSTG-BUSL-10 (malicious files), WSTG-INPV-13 (code injection), WSTG-IDNT-02 (authz) govern; use `validate_poc()` and `log_finding()` per the standard workflow.
 
 ---

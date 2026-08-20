@@ -5,7 +5,7 @@
 # A single script to install everything:
 #   - System dependencies (libpcap, build-essential, etc.)
 #   - OpenCode agents, rules, skills
-#   - Go CLI security tools (subfinder, httpx, ffuf, gf, naabu, etc.)
+#   - Go CLI security tools (subfinder, httpx, ffuf, gf, etc.)
 #   - GF patterns, SecLists wordlists
 #   - Playwright Chromium browser
 #   - Python virtual environment for the Swarm MCP server
@@ -183,22 +183,16 @@ if ! $QUICK; then
     "github.com/tomnomnom/gf@latest"
     "github.com/tomnomnom/anew@latest"
     "github.com/tomnomnom/unfurl@latest"
-    # Port scanning
-    "github.com/projectdiscovery/naabu/v2/cmd/naabu@latest"
     # Fuzzing / discovery
     "github.com/ffuf/ffuf/v2@latest"
     # Crawlers / URL collectors
     "github.com/lc/gau/v2/cmd/gau@latest"
-    "github.com/hakluke/hakrawler@latest"
     "github.com/jaeles-project/gospider@latest"
     "github.com/edoardottt/cariddi/cmd/cariddi@latest"
     "github.com/d3mondev/puredns/v2@latest"
-    "github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest"
     "github.com/hahwul/dalfox/v2@latest"
     "github.com/dwisiswant0/crlfuzz/cmd/crlfuzz@latest"
     "github.com/haccer/subjack@latest"
-    "github.com/bojand/ghz/cmd/ghz@latest"
-    "github.com/fullstorydev/grpcui/cmd/grpcui@latest"
 
   )
 
@@ -551,63 +545,6 @@ else
 fi
 
   # Additional tools referenced by hunt-* skills
-  # mitmproxy2swagger (hunt-api-misconfig) — install in dedicated venv like waymore
-  MITM2SWAGGER_DIR="$TOOLS_DIR/mitmproxy2swagger"
-  if [ -f "$MITM2SWAGGER_DIR/venv/bin/mitmproxy2swagger" ]; then
-    ok "mitmproxy2swagger — already installed"
-  else
-    info "Installing mitmproxy2swagger..."
-    rm -rf "$MITM2SWAGGER_DIR"
-    mkdir -p "$MITM2SWAGGER_DIR"
-    if uv venv "$MITM2SWAGGER_DIR/venv" --python 3.13 2>/dev/null; then
-      if uv pip install --python "$MITM2SWAGGER_DIR/venv/bin/python" mitmproxy2swagger 2>/dev/null; then
-        ok "mitmproxy2swagger installed"
-      else
-        warn "mitmproxy2swagger install failed (manual: cd $MITM2SWAGGER_DIR && source venv/bin/activate && uv pip install mitmproxy2swagger)"
-      fi
-    else
-      warn "mitmproxy2swagger venv creation failed"
-    fi
-  fi
-
-  # source-map-explorer (hunt-source-leak) — npm tool in dedicated dir
-  SME_DIR="$TOOLS_DIR/source-map-explorer"
-  if [ -f "$SME_DIR/node_modules/.bin/source-map-explorer" ]; then
-    ok "source-map-explorer — already installed"
-  else
-    info "Installing source-map-explorer..."
-    rm -rf "$SME_DIR"
-    mkdir -p "$SME_DIR"
-    cd "$SME_DIR"
-    npm init -y 2>/dev/null || true
-    if npm install source-map-explorer 2>/dev/null; then
-      ok "source-map-explorer installed ($SME_DIR/node_modules/.bin/source-map-explorer)"
-    else
-      warn "source-map-explorer install failed"
-    fi
-    cd "$REPO_DIR"
-  fi
-
-  # unwebpack-sourcemap (hunt-source-leak) — Python tool in dedicated dir + venv
-  UWS_DIR="$TOOLS_DIR/unwebpack-sourcemap"
-  if [ -f "$UWS_DIR/venv/bin/python" ] && [ -f "$UWS_DIR/unwebpack_sourcemap.py" ]; then
-    ok "unwebpack-sourcemap — already installed"
-  else
-    info "Installing unwebpack-sourcemap..."
-    rm -rf "$UWS_DIR"
-    git clone --depth 1 https://github.com/rarecoil/unwebpack-sourcemap.git "$UWS_DIR" 2>/dev/null || {
-      warn "unwebpack-sourcemap — git clone failed"
-      true
-    }
-    if [ -f "$UWS_DIR/unwebpack_sourcemap.py" ]; then
-      uv venv "$UWS_DIR/venv" --python 3.13 2>/dev/null || true
-      uv pip install --python "$UWS_DIR/venv/bin/python" requests beautifulsoup4 2>/dev/null || true
-      ok "unwebpack-sourcemap installed ($UWS_DIR)"
-    else
-      warn "unwebpack-sourcemap — clone or setup failed"
-    fi
-  fi
-
   # wscat (hunt-websocket)
   if command -v wscat &>/dev/null; then
     ok "wscat — already installed"
@@ -887,7 +824,7 @@ header "PHASE 11: Verification"
 if ! $QUICK; then
   info "Checking core tools..."
   # tool list for command -v check (standalone binaries)
-  for tool in subfinder dnsx httpx ffuf gf gau katana nuclei dalfox crlfuzz anew jq trufflehog interactsh-client naabu; do
+  for tool in subfinder dnsx httpx ffuf gf gau katana dalfox crlfuzz anew jq trufflehog interactsh-client; do
     if command -v "$tool" &>/dev/null; then
       ok "$tool — found"
     else
@@ -917,21 +854,6 @@ if ! $QUICK; then
   fi
 
   # Venv-based tools (full path, like waymore)
-  if [ -f "$TOOLS_DIR/mitmproxy2swagger/venv/bin/mitmproxy2swagger" ]; then
-    ok "mitmproxy2swagger — found (venv)"
-  else
-    warn "mitmproxy2swagger — not installed"
-  fi
-  if [ -f "$TOOLS_DIR/source-map-explorer/node_modules/.bin/source-map-explorer" ]; then
-    ok "source-map-explorer — found (npm)"
-  else
-    warn "source-map-explorer — not installed"
-  fi
-  if [ -f "$TOOLS_DIR/unwebpack-sourcemap/venv/bin/python" ] && [ -f "$TOOLS_DIR/unwebpack-sourcemap/unwebpack_sourcemap.py" ]; then
-    ok "unwebpack-sourcemap — found (venv)"
-  else
-    warn "unwebpack-sourcemap — not installed"
-  fi
   if [ -f "$TOOLS_DIR/git-dumper/venv/bin/git-dumper" ]; then
     ok "git-dumper — found (venv)"
   else

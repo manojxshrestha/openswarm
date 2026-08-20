@@ -171,7 +171,7 @@ $RECON_BASE/$TARGET/
 ├── subdomains/live_urls.txt            # full https:// URLs
 ├── crawl/https-subs.txt                # https://sub.domain.com — full URL per line (httpx -probe output)
 ├── crawl/alive-domains.txt             # sub.domain.com — domains only (extracted from https-subs, used by cariddi/vhost/dir)
-├── crawl/crawledurls.txt               # filtered live URLs from crawlers (hakrawler+katana+waymore+gau → filter.sh)
+├── crawl/crawledurls.txt               # filtered live URLs from crawlers (katana+waymore+gau → filter.sh)
 ├── params/param-urls.txt               # URLs with ? parameters
 ├── params/gf-xss.txt                   # GF-filtered XSS candidates
 ├── params/gf-sqli.txt                  # GF-filtered SQLi candidates

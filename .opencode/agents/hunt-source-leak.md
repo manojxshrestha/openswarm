@@ -999,7 +999,7 @@ This gate prevents false positives, hallucinated impact, and non-reproducible fi
 - **`hunt-rce`** — Dependency-version leaks from `vendor/composer/installed.json` (#1211061) and `build-info.json` drive exact CVE targeting (e.g. a known-vulnerable framework version → drop a matching exploit).
 - **`hunt-spa-api`** — Source maps and `.js` bundles that reconstruct the frontend reveal the exact backend endpoint + parameter surface; treat every reconstructed route as a new target to test for SSTI/SQLi/IDOR.
 - **`hunt-xss`** — `.js` bundles and source maps containing attacker-reachable reflection points or `innerHTML` sinks are XSS recon; check `sourceMappingURL` bundles for sink-bearing code.
-- **`security-arsenal`** — Reach for git-dumper, trufflehog, unwebpack-sourcemap, ds_store_exp, and the FPD trigger payload list when sweeping a target for leaked source/state.
+- **`security-arsenal`** — Reach for git-dumper, trufflehog, ds_store_exp, and the FPD trigger payload list when sweeping a target for leaked source/state.
 - **`triage-validation`** — A single generic warning (`array given` without a path) is NOT an FPD finding; require the absolute path. Two independent FPD triggers converging on the same webroot is the reproducibility bar before logging.
 
 ---

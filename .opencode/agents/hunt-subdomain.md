@@ -208,15 +208,12 @@ Subdomain takeover is high-value because it allows an attacker to serve content 
    cat alive-domains.txt | dnsx -a -cname -o resolved.txt
    ```
 
-3. **Cross-reference CNAMEs** against known vulnerable provider fingerprints using `subjack`/`SubOver`/`nuclei`:
+3. **Cross-reference CNAMEs** against known vulnerable provider fingerprints using `subjack`/`SubOver`:
    ```bash
    subjack -w alive-domains.txt -t 100 -timeout 30 -ssl -c fingerprints.json
 
    # SubOver (alternative)
    SubOver -l alive-domains.txt
-
-   # Nuclei templates — updated community fingerprints
-   nuclei -l alive-domains.txt -t nuclei-templates/takeovers/ -o takeovers.txt
    ```
 
 4. **Manual verification** for each flagged subdomain:

@@ -213,7 +213,7 @@ for P in trace.axd Trace.axd TRACE.AXD "trace.axd?id=1" "trace.axd?id=9" elmah.a
 done
 # elmah.axd 200 = full error log (server code, cookies, SQL, stack, paths).
 # trace.axd 200 = request traces incl. QueryString/cookies/session ids and per-request SQL.
-# nuclei: aspnet-traceaxd-exposure (CVE-2025-54459).
+# Manual check: trace.axd exposed unauthenticated = CVE-2025-54459 info disclosure.
 ```
 
 ### Phase 3 — Trigger and read YSOD
@@ -406,7 +406,7 @@ Distilled from 6 verified public HackerOne ASP.NET disclosures and 13 verified C
 - **CVE-2020-1046 / CVE-2020-1147** — .NET Framework XML source-markup RCE (DataSet/DataTable family); 1147 in KEV.
 - **CVE-2025-27218** — Sitecore XM/XP `ThumbnailsAccessToken` → BinaryFormatter RCE (H1 #3090123).
 - **CVE-2025-53690** — Sitecore sample machineKey → ViewState RCE, exploited in the wild (GHSA-g88c-8gfj-6c98, KEV 2025-09).
-- **CVE-2025-54459** — ASP.NET trace.axd unauthenticated information disclosure (nuclei `aspnet-traceaxd-exposure`).
+- **CVE-2025-54459** — ASP.NET trace.axd unauthenticated information disclosure (detect: trace.axd returns 200 without auth).
 - **CVE-2026-5426** — KnowledgeDeliver hard-coded ASP.NET/IIS machineKey → ViewState RCE.
 
 **Excluded (unverifiable / out of scope):**

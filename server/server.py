@@ -220,7 +220,6 @@ WAF_DATA_DIR = DATA_DIR / "waf-data"
 GRAPH_DIR = DATA_DIR / "knowledge-graphs"
 QA_TRACKING_DIR = DATA_DIR / "qa-tracking"
 ENGAGEMENTS_DIR = Path(__file__).parent.parent / "engagements"
-NUCLEI_TEMPLATES_DIR = Path(__file__).parent.parent / "wordlists" / "nuclei-templates"
 WAF_KB_DIR = Path(__file__).parent.parent / "knowledge" / "waf" / "waf-knowledge-base"
 
 WAF_CATEGORIES: dict[str, dict[str, str]] = {
@@ -232,35 +231,7 @@ WAF_CATEGORIES: dict[str, dict[str, str]] = {
     "tech-specific-bypasses": {"code": "TECH", "title": "Tech-Specific Bypasses", "dir": "06-tech-specific-bypasses"},
 }
 
-# Vuln class → nuclei template subdirectory mapping
-VULN_TO_NUCLEI_DIR: dict[str, str] = {
-    "sqli": "sqli",
-    "xss_reflected": "xss",
-    "xss_stored": "xss",
-    "xss_dom": "xss",
-    "xss": "xss",
-    "ssrf": "ssrf",
-    "ssti": "ssti",
-    "cmdi": "cmdi",
-    "path_traversal": "path-traversal",
-    "lfi": "path-traversal",
-    "open_redirect": "open-redirect",
-    "xxe": "xxe",
-    "nosqli": "nosqli",
-    "ldap_injection": "ldap-injection",
-    "graphql_abuse": "graphql",
-    "graphql": "graphql",
-    "cors": "cors",
-    "cors_misconfiguration": "cors",
-    "csp": "csp",
-    "clickjacking": "clickjacking",
-    "csrf": "csrf",
-    "prototype_pollution": "prototype-pollution",
-    "host_header_injection": "misc",
-}
-
 TOOL_SUCCESS_MARKERS: dict[str, list[str]] = {
-    "nuclei": ["[critical]", "[high]", "[medium]", "[low]"],
     "sqlmap": ["parameter.*appears to be", "injectable", "vulnerable"],
     "dalfox": ["Vulnerable", "POC"],
     "smuggler": ["Vulnerable", "CL.TE", "TE.CL", "TE.TE"],
@@ -1036,7 +1007,7 @@ def mark_browser_verified(
     return "\n".join(lines)
 
 
-# ── Independent Engine Check (Phase L — Tool Output / Nuclei) ────────────────
+# ── Independent Engine Check (Phase L — Tool Output) ─────────────────────────
 
 
 @mcp.tool()
@@ -1052,141 +1023,26 @@ def check_tool_output(
 
     PASSIVE MODE (tool_name + file_path) — for ANY supported tool:
       Parse an existing tool output file and check for success markers.
-      Supported tools: nuclei, sqlmap, dalfox, smuggler, commix, sstimap, crlfuzz, corscanner
+      Supported tools: sqlmap, dalfox, smuggler, commix, sstimap, crlfuzz, corscanner
 
-    ACTIVE MODE (url + vuln_class) — runs nuclei automatically:
-      Selects the right template directory based on vuln_class and runs
-      `nuclei -json -silent`. Only nuclei supports active mode.
-
-    Either way, generates a poc_token on PASS that can be passed to
+    Generates a poc_token on PASS that can be passed to
     add_vuln(confidence='confirmed', independent_engine=True).
 
     Args:
         engagement_id: The engagement identifier
-        tool_name: Tool name for passive mode (nuclei/sqlmap/dalfox/smuggler/commix/etc.)
+        tool_name: Tool name for passive mode (sqlmap/dalfox/smuggler/commix/etc.)
         file_path: Path to existing tool output file (passive mode only)
-        url: Target URL (active mode only — runs nuclei)
-        vuln_class: Vulnerability class for nuclei template selection (active mode only)
+        url: Unused (kept for API compatibility)
+        vuln_class: Unused (kept for API compatibility)
         label: Optional human-readable label
     """
     label_str = f" [{label}]" if label else ""
-
-    # ── Active mode: run nuclei ──────────────────────────────────────────
-    if url and vuln_class:
-        template_dir = VULN_TO_NUCLEI_DIR.get(vuln_class, "")
-        if not template_dir:
-            return f"## Tool Output Check{label_str}: SKIPPED ⏭️\n\n" f"**URL**: {url}\n" f"**Vuln Class**: {vuln_class}\n\n" f"No nuclei templates available for this vuln class."
-        templates_path = NUCLEI_TEMPLATES_DIR / template_dir
-        if not templates_path.exists() or not any(templates_path.iterdir()):
-            return f"## Tool Output Check{label_str}: SKIPPED ⏭️\n\n" f"**URL**: {url}\n" f"**Templates Dir**: {templates_path}\n\n" f"Template directory is empty or missing."
-
-        try:
-            start = time.time()
-            result = subprocess.run(
-                [
-                    "nuclei",
-                    "-u",
-                    url,
-                    "-t",
-                    str(templates_path),
-                    "-json",
-                    "-silent",
-                    "-timeout",
-                    "10",
-                ],
-                capture_output=True,
-                text=True,
-                timeout=120,
-            )
-            elapsed = time.time() - start
-        except FileNotFoundError:
-            return f"## Tool Output Check{label_str}: ERROR ❌\n\n" f"`nuclei` binary not found in PATH.\n" f"Install with: `go install -v github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest`"
-        except subprocess.TimeoutExpired:
-            return f"## Tool Output Check{label_str}: TIMEOUT ⏱️\n\n" f"**URL**: {url}\n" f"Nuclei did not complete within 120 seconds."
-
-        stdout = result.stdout or ""
-        stderr = result.stderr or ""
-
-        findings: list[dict] = []
-        for line in stdout.strip().split("\n"):
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                findings.append(json.loads(line))
-            except json.JSONDecodeError:
-                continue
-
-        if not findings:
-            return (
-                f"## Tool Output Check{label_str}: NOT DETECTED ❌\n\n"
-                f"**URL**: {url}\n"
-                f"**Template Dir**: {template_dir}\n"
-                f"**Time**: {elapsed:.1f}s\n"
-                f"**Info**: {stderr[:500] if stderr else 'No findings'}\n\n"
-                f"Nuclei ran {len(list(templates_path.glob('*.yaml')))} templates "
-                f"— zero matches. This vulnerability was NOT independently confirmed."
-            )
-
-        # Generate poc_token from the nuclei findings
-        poc_token = secrets.token_hex(16)
-        ev_dir = ENGAGEMENTS_DIR / _sanitize_id(engagement_id) / "evidence"
-        ev_dir.mkdir(parents=True, exist_ok=True)
-        ev_file = ev_dir / f"nuclei-{poc_token[:8]}.json"
-        ev_file.write_text(
-            json.dumps(
-                {
-                    "poc_token": poc_token,
-                    "tool": "nuclei",
-                    "vuln_class": vuln_class,
-                    "target": url,
-                    "findings": findings,
-                    "timestamp": datetime.now(timezone.utc).isoformat(),
-                    "template_dir": template_dir,
-                },
-                indent=2,
-            ),
-            encoding="utf-8",
-        )
-
-        lines = [
-            f"## Tool Output Check{label_str}: PASS ✅\n",
-            f"**URL**: {url}",
-            "**Tool**: nuclei",
-            f"**Templates**: {template_dir}/ ({len(findings)} findings)",
-            f"**Time**: {elapsed:.1f}s",
-            f"**PoC Token**: `{poc_token}`",
-            "",
-            "### Findings",
-        ]
-        for f in findings[:10]:
-            template_id = f.get("template-id", "?")
-            name = f.get("info", {}).get("name", "?")
-            severity = f.get("info", {}).get("severity", "?")
-            matched = f.get("matched-at", "")
-            lines.append(f"- **{name}** [{severity}] — `{matched}` (template: {template_id})")
-        if len(findings) > 10:
-            lines.append(f"- ... and {len(findings) - 10} more findings")
-
-        lines.append("")
-        lines.append("**Next**: Pass `independent_engine=True` and `poc_token=...` to `add_vuln()`")
-        _append_event(
-            engagement_id,
-            {
-                "tool": "check_tool_output",
-                "args": {"vuln_class": vuln_class, "url": url, "label": label},
-                "result": f"PASS: {len(findings)} nuclei findings",
-            },
-        )
-        return "\n".join(lines)
 
     # ── Passive mode: parse tool output file ─────────────────────────────
     if not tool_name or not file_path:
         return (
             "## Tool Output Check: USAGE\n\n"
-            "Two modes:\n"
-            "- ACTIVE: `url` + `vuln_class` — runs **nuclei** automatically\n"
-            "- PASSIVE: `tool_name` + `file_path` — parses existing tool output\n\n"
+            "PASSIVE mode: `tool_name` + `file_path` — parses existing tool output\n\n"
             "Passive mode supports: " + ", ".join(sorted(TOOL_SUCCESS_MARKERS))
         )
 

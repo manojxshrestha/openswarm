@@ -838,7 +838,7 @@ Full tool reference: `index.json` — tools are auto-discovered by OpenCode.
 - **`findings_list_vulns` / `findings_list_hosts` / `findings_stats` / `findings_export` / `findings_handoff`**
 
 ### PoC Validation & False-Positive Reduction
-- **`check_tool_output`** — Run nuclei or parse existing tool output for independent PoC validation. Returns `poc_token` for confirmed findings.
+- **`check_tool_output`** — Parse existing tool output for independent PoC validation. Returns `poc_token` for confirmed findings.
 - **`validate_poc`** / **`validate_finding_poc`** — Execute PoC commands and verify responses in real time. Supports consensus-based FP reduction with `extra_payloads` param.
 - **`collect_baseline`** / **`diff_response`** / **`list_baselines`** — Baseline fingerprint + smart response diffing for attack-vs-normal comparison.
 - **`get_witness_payloads`** — Context-aware witness payloads matched to HTML, JS, SQL, command, template, SSRF, and path-traversal sinks.
@@ -901,7 +901,7 @@ openswarm uses a **multi-layer deterministic FP reduction** pipeline — no LLM 
 Every injectable vulnerability class has 2–3 witness payloads with `min_success: 1`. A finding needs at least one payload to succeed before it's logged. Defined in `CONSENSUS_RULES` for: XSS, SQLi, SSTI, CMDi, SSRF, path traversal, open redirect, NoSQLi, XXE, LDAP injection, GraphQL abuse.
 
 ### Layer 2: Independent Detection Engines
-`check_tool_output()` runs **nuclei** (active mode) or parses existing scanner output (sqlmap, dalfox, smuggler, etc.). Returns a `poc_token` that gates `confidence='confirmed'` findings. Finding confidence gets +10 score when `independent_engine=True`.
+`check_tool_output()` parses existing scanner output (sqlmap, dalfox, smuggler, etc.). Returns a `poc_token` that gates `confidence='confirmed'` findings. Finding confidence gets +10 score when `independent_engine=True`.
 
 ### Layer 3: Verification Requirements
 Per-class verification gates defined in `VERIFICATION_REQUIREMENTS` (29 entries) — maps every known vuln class to a strategy: `consensus`, `browser` (headed browser confirm), `diff` (response diffing), `custom`, or `""` (no gate).
@@ -945,7 +945,6 @@ All runtime data is stored under `server/data/`:
 | `raft-medium-dirs.txt` | Medium-size directory brute-force wordlist |
 | `common.txt` | Common web paths |
 | `nodejs.txt` | Node.js-specific paths |
-| `nuclei-templates/` | 99 curated nuclei templates (548K) — generic vuln/misconfig/exposure patterns across 19 categories |
 | `dirbrute/` | Directory brute-force wordlists (dir-bruteforce.sh) |
 | `dns/` | DNS subdomain wordlists (dns-bruteforce.sh) |
 | `vhost/` | Virtual host fuzzing wordlists (vhost-fuzz.sh) |
@@ -1009,7 +1008,7 @@ The per-class `@hunt-*` agents address gap-zero (*"what should I look for in web
 
 ## Roadmap
 
-- [x] FP reduction system — consensus payloads, independent engine (nuclei/tool output), per-class verification gates
+- [x] FP reduction system — consensus payloads, independent engine (tool output), per-class verification gates
 - [x] Eval harness for judge/reflection loop — baseline comparison, case export from findings DB, column schema (`program_outcome`/`triage_verdict`)
 - [x] SQLite findings database — cross-session persistence with structured vuln/host/credential/chain tables
 - [x] Scout scanner tools — 25 Go+Python scanners installed via git+venv (no sudo), direct venv activation

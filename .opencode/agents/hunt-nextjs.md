@@ -436,7 +436,7 @@ This gate prevents "version matches CVE" and "middleware exists" false positives
 - **`hunt-http-smuggling`** — CVE-2026-29057 rewriting/smuggling and CVE-2024-34350 response-queue-poisoning classes chain with desync methodology.
 - **`hunt-ato` / `hunt-auth-bypass`** — middleware bypass and locale-less data-route bypass are auth-bypass primitives feeding ATO chains.
 - **`hunt-source-leak`** — `.map`/dev-endpoint source disclosure is the recon enabler for everything else.
-- **`security-arsenal`** — `whatweb`, `sourcemapper`, Burp Repeater/Intruder, `nuclei` (nextjs templates), Playwright for cache-poison second-client proof.
+- **`security-arsenal`** — `whatweb`, `sourcemapper`, Burp Repeater/Intruder, Playwright for cache-poison second-client proof.
 - **`wstg`** — WSTG-CONF-01/06 (HTTP methods / headers), WSTG-INPV-01 (reflection), WSTG-SESS-01 (authz) govern; use `validate_poc()` and `log_finding()` per the standard workflow.
 
 ---
