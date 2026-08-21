@@ -42,8 +42,14 @@ The `scripts/setup/setup.sh` generates the MCP + permissions sections **and over
         "auto/best-fast": { "name": "auto/best-fast", "limit": { "context": 1048576, "output": 384000, "input": 1048576 } },
         "auto/cheap": { "name": "auto/cheap", "limit": { "context": 1048576, "output": 384000, "input": 1048576 } },
         "auto/free": { "name": "auto/free", "limit": { "context": 1048576, "output": 384000, "input": 1048576 } },
+        "auto/coding:free": { "name": "auto/coding:free", "limit": { "context": 1048576, "output": 384000, "input": 1048576 } },
+        "auto/best-free": { "name": "auto/best-free", "limit": { "context": 1048576, "output": 384000, "input": 1048576 } },
         "oc/nemotron-3-ultra-free": { "name": "oc/nemotron-3-ultra-free", "limit": { "context": 200000, "output": 8192, "input": 200000 } },
-        "oc/deepseek-v4-flash-free": { "name": "oc/deepseek-v4-flash-free", "limit": { "context": 1000000, "output": 384000, "input": 1000000 } }
+        "oc/deepseek-v4-flash-free": { "name": "oc/deepseek-v4-flash-free", "limit": { "context": 1000000, "output": 384000, "input": 1000000 } },
+        "oc/mimo-v2.5-free": { "name": "oc/mimo-v2.5-free", "limit": { "context": 1048576, "output": 131072, "input": 1048576 } },
+        "oc/hy3-free": { "name": "oc/hy3-free", "limit": { "context": 200000, "output": 8192, "input": 200000 } },
+        "oc/north-mini-code-free": { "name": "oc/north-mini-code-free", "limit": { "context": 200000, "output": 8192, "input": 200000 } },
+        "oc/big-pickle": { "name": "oc/big-pickle", "limit": { "context": 200000, "output": 8192, "input": 200000 } }
       }
     }
   },
@@ -61,6 +67,7 @@ The `scripts/setup/setup.sh` generates the MCP + permissions sections **and over
 - Each model MUST have complete `limit: {context, output, input}` — OpenCode rejects incomplete entries
 - The `mcp` and `permission` sections are managed by `setup.sh` — don't edit them manually
 - Only add the `provider.omniroute` block shown above
+- All free models from OmniRoute are included (13 models)
 
 > ⚠️ **Do NOT use the full OmniRoute-generated config** (`omniroute config opencode`) — it produces 100+ models with incomplete limits that OpenCode rejects. Use the minimal model list above.
 
@@ -76,10 +83,15 @@ The `scripts/setup/setup.sh` generates the MCP + permissions sections **and over
 | **Report** | `auto/best-chat` | Clear technical writing |
 
 **Free tiers** (no API key needed beyond OmniRoute):
+- `auto/best-free` — OmniRoute auto-router for best free model
+- `auto/coding:free` — Auto-router optimized for coding (free tier)
 - `oc/nemotron-3-ultra-free` — NVIDIA Nemotron 3 Ultra
 - `oc/deepseek-v4-flash-free` — DeepSeek V4 Flash
 - `oc/mimo-v2.5-free` — Mimo v2.5
-- `felo/felo-chat` — Felo chat
+- `oc/hy3-free` — Hy3
+- `oc/north-mini-code-free` — North Mini Code
+- `oc/big-pickle` — Big Pickle
+- `felo/felo-chat` — Felo chat (enable in OmniRoute dashboard)
 
 ## MCP Server Access
 
