@@ -19,6 +19,22 @@ openswarm uses the [**Burp MCP Server (Unrestricted)**](https://github.com/Raman
 
 `burp-proxy.py`'s `_rewrite_http()` rewrites only the HTTP **header block** (Host → `localhost:9876`, strips `Origin`). The request **body is passed through byte-exact**. This is deliberate: tool calls like `burp_send_http1_request()` put raw HTTP requests (containing `Host: ...`) *inside* the JSON-RPC body. If the proxy rewrote the body, the JSON would be corrupted and the MCP server would either 400 or hang indefinitely. If you ever modify `_rewrite_http`, never apply header regexes to the body.
 
+### Burp MCP Extension — Server Configuration Settings
+
+In the Burp Suite UI, open the **MCP+** tab → **Server Configuration**. These settings control what the MCP server is allowed to do:
+
+| Setting | Purpose | Recommended for openswarm |
+|---------|---------|---------------------------|
+| **Enable tools that can edit your config** | Allows MCP tools like `burp_set_project_options()`, `burp_set_user_options()`, `burp_set_task_execution_engine_state()` to modify Burp's project/user configuration | **Enable** — required for config management tools |
+| **Require approval for HTTP requests** | Prompts for confirmation before each HTTP request sent via MCP tools (Repeater, Intruder, Scanner, etc.) | **Disable** — openswarm agents drive testing autonomously; per-request approval breaks the workflow |
+| **Require approval for project data access** | Prompts for confirmation before reading proxy history, site map, organizer, scanner issues, etc. | **Disable** — agents need to read history/maps without interruption |
+| **Always allow HTTP history access** | Bypasses the project-data-access approval for proxy HTTP history specifically | **Enable** (if approval enabled) — ensures `burp_get_proxy_http_history_latest()` works |
+| **Always allow WebSocket history access** | Bypasses approval for WebSocket history | **Enable** (if approval enabled) |
+| **Always allow Organizer access** | Bypasses approval for Organizer items | **Enable** (if approval enabled) |
+| **Filter config credentials** | Hides sensitive data (Platform Authentication, SOCKS proxy credentials, etc.) from config output tools | **Enable** — prevents accidental credential leakage in `burp_output_project_options()` / `burp_output_user_options()` |
+
+**Recommended openswarm config:** Enable "Enable tools that can edit your config" + "Filter config credentials". Disable the two "Require approval" checkboxes. Enable the three "Always allow" checkboxes (they're no-ops if approval is disabled).
+
 ---
 
 ## Per-Phase Workflow
