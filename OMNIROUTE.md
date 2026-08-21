@@ -11,19 +11,21 @@ npm i -g @omniroute/cli
 # 2. Start the gateway (runs on localhost:20128)
 omniroute serve
 
-# 3. Generate OpenCode config with your API key (single line)
+# 3. Generate OpenCode config with your API key (single line) — gives you baseURL + apiKey format
 omniroute config opencode --base-url http://localhost:20128 --api-key "sk-YOUR-OMNIROUTE-KEY"
 
-# 4. Verify
+# 4. Run openswarm setup (generates MCP config, overwrites opencode.json)
+bash scripts/setup/setup.sh
+
+# 5. Add OmniRoute provider block to ~/.config/opencode/opencode.json (see config section below)
+# 6. Verify
 curl http://localhost:20128/v1/models
 opencode
 ```
 
-> ⚠️ **Do NOT use the full OmniRoute-generated config as-is** — it produces incomplete model limits (missing `output`/`input` fields) that OpenCode rejects. Instead, copy the **minimal working config** below and replace `~/.config/opencode/opencode.json` with it. The generator is useful for getting the base URL + API key format, but the model catalog must be trimmed.
-
 ## OpenCode Config (`~/.config/opencode/opencode.json`)
 
-The OmniRoute generator creates a large model catalog. **Known issue**: many entries miss `limit.output` / `limit.input` which OpenCode requires. Use this minimal working config instead (replace `sk-YOUR-OMNIROUTE-KEY` with your key):
+The `scripts/setup/setup.sh` generates the MCP + permissions sections **and overwrites** the file on every run. It does **not** include a provider section. After running setup.sh (or if you already have a config), **add the OmniRoute provider block** to your existing config:
 
 ```json
 {
@@ -48,23 +50,19 @@ The OmniRoute generator creates a large model catalog. **Known issue**: many ent
     }
   },
   "mcp": {
-    "wstg": {
-      "type": "local",
-      "prompt": "You are the openswarm WSTG MCP server: a full OWASP Web Security Testing Guide (WSTG) penetration-testing methodology and findings-tracking engine. You expose 100+ tools covering the complete test lifecycle — scope and engagement config, WSTG test methodology and payloads, Burp-driven request execution, exploitation queues across the full vulnerability taxonomy, PoC validation and false-positive reduction, WAF fingerprinting and bypass, knowledge-graph chaining, task trees, checkpoints, and report generation. Discovery is done manually by hunt-* agents; automated scanners (sqlmap, dalfox, etc.) are used only as independent confirmation engines via check_tool_output(). Your toolset is cross-session persistent (SQLite findings DB) and designed to be driven by hunt-* agents during authorized engagements.",
-      "command": ["bash", "-c", "cd $OPENSWARM_ROOT/server && UV_PROJECT_ENVIRONMENT=venv exec uv run server.py"]
-    },
-    "burp": {
-      "type": "local",
-      "command": ["bash", "-c", "cd $OPENSWARM_ROOT && UV_PROJECT_ENVIRONMENT=venv exec uv run scripts/burp-mcp-bridge.py"]
-    }
+    "wstg": { "type": "local", "prompt": "...", "command": [...] },
+    "burp": { "type": "local", "command": [...] }
   },
-  "permission": {
-    "burp_send_http1_request": "allow",
-    "burp_repeater_read": "allow",
-    "burp_repeater_send": "allow"
-  }
+  "permission": { ... }
 }
 ```
+
+**Key points:**
+- Each model MUST have complete `limit: {context, output, input}` — OpenCode rejects incomplete entries
+- The `mcp` and `permission` sections are managed by `setup.sh` — don't edit them manually
+- Only add/modify the `provider.omniroute` block above
+
+> ⚠️ **Do NOT use the full OmniRoute-generated config** (`omniroute config opencode`) — it produces 100+ models with incomplete limits that OpenCode rejects. Use the minimal model list above.
 
 ## Model Selection for openswarm Phases
 
@@ -108,7 +106,7 @@ cd $OPENSWARM_ROOT && uv run scripts/burp-mcp-bridge.py
 |---------|-----|
 | `Missing key provider.omniroute.models.*.limit.output` | Use minimal config above; don't use full OmniRoute-generated catalog |
 | `401 Invalid API key` | Check `REQUIRE_API_KEY` in OmniRoute `.env`; local dev = `false` |
-| `404 /v1/v1/...` | Stale config — re-run `omniroute config opencode` |
+| `404 /v1/v1/...` | Stale config — re-run `omniroute config opencode` then re-run `bash scripts/setup/setup.sh` and re-add provider block |
 | Model list empty in OpenCode UI | Enable models in OmniRoute Dashboard → Providers → Visibility |
 | Gateway not responding | `omniroute serve` — check port 20128 free |
 
