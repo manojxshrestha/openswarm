@@ -28,8 +28,6 @@ opencode
 The `scripts/setup/setup.sh` generates the MCP + permissions sections **and overwrites** the file on every run. It does **not** include a provider section. After running setup.sh (or if you already have a config), **add the OmniRoute provider block** to your existing config:
 
 ```json
-{
-  "$schema": "https://opencode.ai/config.json",
   "provider": {
     "omniroute": {
       "name": "OmniRoute",
@@ -57,10 +55,12 @@ The `scripts/setup/setup.sh` generates the MCP + permissions sections **and over
 }
 ```
 
+**Insert the `"provider": { ... }` block above the `"mcp": {` line** in your existing `~/.config/opencode/opencode.json` (after running `bash scripts/setup/setup.sh`).
+
 **Key points:**
 - Each model MUST have complete `limit: {context, output, input}` — OpenCode rejects incomplete entries
 - The `mcp` and `permission` sections are managed by `setup.sh` — don't edit them manually
-- Only add/modify the `provider.omniroute` block above
+- Only add the `provider.omniroute` block shown above
 
 > ⚠️ **Do NOT use the full OmniRoute-generated config** (`omniroute config opencode`) — it produces 100+ models with incomplete limits that OpenCode rejects. Use the minimal model list above.
 
