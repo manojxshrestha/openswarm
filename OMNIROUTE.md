@@ -23,7 +23,7 @@ opencode
 
 ## OpenCode Config (`~/.config/opencode/opencode.json`)
 
-The OmniRoute generator creates a large model catalog. **Known issue**: many entries miss `limit.output` / `limit.input` which OpenCode requires. Use this minimal working config instead:
+The OmniRoute generator creates a large model catalog. **Known issue**: many entries miss `limit.output` / `limit.input` which OpenCode requires. Use this minimal working config instead (replace `sk-YOUR-OMNIROUTE-KEY` with your key):
 
 ```json
 {
@@ -34,7 +34,7 @@ The OmniRoute generator creates a large model catalog. **Known issue**: many ent
       "npm": "@ai-sdk/openai-compatible",
       "options": {
         "baseURL": "http://localhost:20128/v1",
-        "apiKey": "sk-YOUR-KEY"
+        "apiKey": "sk-339faed65eac0e1d-faaf03-2ab004be"
       },
       "models": {
         "auto/best-coding": { "name": "auto/best-coding", "limit": { "context": 1048576, "output": 384000, "input": 1048576 } },
@@ -50,7 +50,7 @@ The OmniRoute generator creates a large model catalog. **Known issue**: many ent
   "mcp": {
     "wstg": {
       "type": "local",
-      "prompt": "You are the openswarm WSTG MCP server...",
+      "prompt": "You are the openswarm WSTG MCP server: a full OWASP Web Security Testing Guide (WSTG) penetration-testing methodology and findings-tracking engine. You expose 100+ tools covering the complete test lifecycle — scope and engagement config, WSTG test methodology and payloads, Burp-driven request execution, exploitation queues across the full vulnerability taxonomy, PoC validation and false-positive reduction, WAF fingerprinting and bypass, knowledge-graph chaining, task trees, checkpoints, and report generation. Discovery is done manually by hunt-* agents; automated scanners (sqlmap, dalfox, etc.) are used only as independent confirmation engines via check_tool_output(). Your toolset is cross-session persistent (SQLite findings DB) and designed to be driven by hunt-* agents during authorized engagements.",
       "command": ["bash", "-c", "cd $OPENSWARM_ROOT/server && UV_PROJECT_ENVIRONMENT=venv exec uv run server.py"]
     },
     "burp": {
