@@ -27,6 +27,7 @@ GREEN='\033[0;32m'; RED='\033[0;31m'; YELLOW='\033[1;33m'; CYAN='\033[0;36m'; NC
 # Normalize target: strip protocol and trailing path
 RAW_TARGET="${1:?Usage: $0 <domain>}"
 TARGET=$(echo "$RAW_TARGET" | sed -E 's|https?://||' | sed 's|/.*||')
+_scope_guard "$TARGET"
 
 cleanup() { rm -rf "${TMP_DIR:-}"; }
 trap cleanup EXIT INT TERM

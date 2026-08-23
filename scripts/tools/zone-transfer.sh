@@ -21,6 +21,7 @@ GREEN='\033[0;32m'; RED='\033[0;31m'; YELLOW='\033[1;33m'; CYAN='\033[0;36m'; NC
 
 
 TARGET="${1:?Usage: $0 <domain>}"
+_scope_guard "$TARGET"
 OUT_DIR="$RECON_BASE/$TARGET/zone-transfer"
 mkdir -p "$OUT_DIR"
 

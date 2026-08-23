@@ -136,6 +136,8 @@ Loose CORS on the store (es.example:9200 with Access-Control-Allow-Origin: *)
    nmap --script mongodb-info -p 27017 <ip>
    ```
 
+
+   **Burp wiring:** Probe cache-store HTTP endpoints (Elasticsearch `:9200/_cat/indices`, Redis REST gateways, MongoDB REST API) via `burp_send_http1_request(content, targetHostname, targetPort, usesHttps)` — inspect for unauthenticated data exposure, index listing, or configuration disclosure.
 2. **Determine auth state.** Try the default/empty credential; check if `requirepass` is set (Redis `AUTH` fails), or ES has security on (401). If auth is on, note the version for credential-rotation paths, else you have full access.
 
 3. **Map the data.** What's actually stored?

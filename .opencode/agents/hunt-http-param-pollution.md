@@ -239,6 +239,8 @@ Detection payloads: `?par=<safe>&par=<random-marker>` for every interesting para
 ## Common Root Causes
 
 1. **No standard for duplicate parameters.** RFC 3986/2396 define the query as opaque field-value pairs; each parser invents its own policy. This is the enabling condition for the whole class.
+
+   **Burp wiring:** Send duplicate-parameter requests via `burp_send_http1_request()` — compare responses between single-param and HPP variants to detect parameter parsing differences.
 2. **WAF/gateway inspects a different occurrence than the app executes.** ModSecurity CRS evaluated each duplicate separately while ASP.NET concatenated with commas; modern WAFs still frequently check first/last while the backend honors the other.
 3. **CDN/ALB query-string normalization or sorting.** Cloudflare "Query String Sort", LB reordering, or cache-key coalescing reshuffle duplicates so the value the backend validated differs from the one the browser/JS reads (#293689).
 4. **Frameworks auto-promoting scalars to arrays** (Express/qs, PHP `param[]`) breaking code that assumes `string` — validation checks `is_string`/`length` on an array and fails open or throws.

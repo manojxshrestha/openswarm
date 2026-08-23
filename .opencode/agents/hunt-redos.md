@@ -128,6 +128,8 @@ Request spends 1-10s in a single handler with a regex on the call stack
 
 1. **Find regex entry points.** Enumerate every input that is validated or searched server-side: signup fields, login username, search query, filter params, CSV import fields, API `id` format checks.
 
+
+   **Burp wiring:** Send ReDoS trigger payloads (nested quantifiers like `(a+)+$`) via `burp_send_http1_request()` — measure response timing; >5s delay on short input confirms catastrophic backtracking.
 2. **Time the baseline.** `time curl -w "%{time_total}"` a normal request (should be ms). Establish the baseline per endpoint.
 
 3. **Throw known-bad inputs.** Feed strings designed to hit catastrophic backtracking. Classic vulnerable pattern shapes:

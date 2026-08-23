@@ -341,6 +341,8 @@ forged session cookie is accepted -> authenticated as target user (state change 
 ## Common Root Causes
 
 1. **`APP_DEBUG=true` in production** — Ignition becomes an unauthenticated RCE primitive; Whoops dumps `$_SERVER`/`$_ENV` including APP_KEY, DB/SMTP/cloud creds.
+
+   **Burp wiring:** Probe Laravel-specific surfaces (`/_debugbar/`, `/.env`, `/phpunit.xml`, `/telescope`, `/horizon`) via `burp_send_http1_request(content, targetHostname, targetPort, usesHttps)` — inspect for debug-mode disclosure, APP_KEY leakage, or ungated Telescope/Horizon dashboard access.
 2. **`.env` served from docroot** — nginx/php-fpm serving hidden files, directory listing, or `.git` with `.env` in history exposes the full secret set.
 3. **Ungated Telescope/Horizon** — installed as normal dependencies and left without the `Gate`/auth middleware; leak requests, tokens, queries, jobs, env.
 4. **APP_KEY leak / reuse** — reused keys across envs, weak keys; enables cookie/session forgery and (on old versions) deserialization RCE.

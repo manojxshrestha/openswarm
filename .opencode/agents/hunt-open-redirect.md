@@ -249,6 +249,9 @@ grep -iE "(oauth|authorize|sso|saml|sign_in|logout|disconnect|unlink)" \
 ```
 
 ### Phase 2 — Basic Test
+
+**Burp wiring:** Send each redirect candidate via `burp_send_http1_request(content, targetHostname, targetPort, usesHttps)` and inspect the response headers for `Location:` pointing to an external domain. Save confirmed open redirects with `burp_create_repeater_tab(content, targetHostname, targetPort, usesHttps, tabName="redirect-<param>")`.
+
 ```bash
 COLLAB="https://evil.com"
 cat $RECON_BASE/$TARGET/redirect-candidates.txt | qsreplace "$COLLAB" | while read url; do

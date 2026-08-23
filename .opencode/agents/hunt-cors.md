@@ -192,6 +192,8 @@ Admin: /api/admin/*, /api/internal/*
 
 1. **Map authenticated endpoints** — Spider the authed session; collect every JSON API and account/management route. Include `/wp-json/`, `/api/jsonws/`, `/api/token/*`, `/dashboard`, profile/paywall endpoints.
 
+
+   **Burp wiring:** Send cross-origin probes via `burp_send_http1_request(content, targetHostname, targetPort, usesHttps)` with `Origin: https://evil.com` — inspect `Access-Control-Allow-Origin` and `Access-Control-Allow-Credentials` in the response headers.
 2. **Probe for the ACAO header at scale** — Send a request with `Origin: https://evil.com` to every endpoint; grep responses for `access-control`:
 ```bash
 cat $RECON_BASE/$TARGET/api-endpoints.txt | while read url; do

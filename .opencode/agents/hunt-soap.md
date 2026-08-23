@@ -182,6 +182,8 @@ APIs accepting XML/soap POST bodies with WSDL discovery: ?WSDL, ?WSDL&, ?wsdl, ?
 
 1. **Discover SOAP/XML endpoints** — crawl for `.asmx`, `.svc`, `.jws`, `.wsdl`, `/services`, `/axis2/*.jws`, `/wls-wsat/*`; enumerate `_vti_bin/**/*.asmx`; request `?WSDL`, `?WSDL&`, `?wsdl`, `?singleWsdl`; check `spdisco.aspx` and API docs/JS bundles for client-initiated POSTs with `Content-Type: text/xml` or `application/soap+xml`. Batch probe candidates and record which return `200` with XML / `wsdl:definitions`.
 
+
+   **Burp wiring:** Send SOAP action spoofing and WSDL discovery probes via `burp_send_http1_request()` with `Content-Type: text/xml` and `SOAPAction` headers — inspect for WSDL disclosure, unrestricted method invocation, or XXE in the SOAP body.
 2. **Map operations from the WSDL** — extract `wsdl:operation` names, `soapAction` values, parameter elements/types. Note which ops look privileged (`ExecuteCommand`, `Admin*`, `Delete*`, `Update*`, `Internal*`) and cross-check naming-convention guesses for unpublished siblings.
 
 3. **Collect a baseline** for each endpoint (normal request, WSDL-fetch, and fault responses) before sending payloads — clean diff oracle for later.

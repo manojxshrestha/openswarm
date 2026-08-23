@@ -315,6 +315,8 @@ auth metadata observed in cleartext on the wire (packet capture)
 ## Common Root Causes
 
 1. **Reflection enabled in production** — dev boilerplate shipped; `reflection.Register(s)`/`tonic_reflection` registered unconditionally on internet-exposed listeners.
+
+   **Burp wiring:** Intercept gRPC-over-HTTP/2 traffic via `burp_set_proxy_intercept_state(True)` — decode protobuf bodies, replay modified messages via `burp_send_http2_request()` to test for missing auth or injection on internal gRPC services.
 2. **No per-method auth / gateway-only auth** — interceptors absent or only on some services; streaming endpoints don't auth per-message; `info.FullMethod` not validated in canonical form (leading `/`) before authz (CVE-2026-33186).
 3. **Plaintext h2c** — TLS off by default in local/dev servers leaked to prod; load balancers forward to h2c backends.
 4. **Proxy forwards Upgrade/Connection** — `proxy_pass`/`proxy_set_header` blindly forwards user `Upgrade: h2c` and `HTTP2-Settings`; after 101 the traffic is binary H2 and control-plane rules no longer apply.

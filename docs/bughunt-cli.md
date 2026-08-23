@@ -14,7 +14,7 @@
 | Bulk passive recon (hundreds of subdomains) | **`bughunt recon`** — real `subfinder`/`dig`/`curl`, no LLM in the loop |
 | Verifying labs / reproducing claims | **`bughunt`** — every Phase 2 doc's curls work via `bughunt` too |
 | Reading skills without Claude Code installed | **`bughunt`** + browsing `.opencode/agents/` (inlined methodology) and `docs/disclosed-reports/` |
-| Triage gate at PR time / pre-submit linting | **`bughunt triage`** — deterministic keyword-match against the 7-Question Gate |
+| Triage gate at PR time / pre-submit linting | **`bughunt triage`** — deterministic keyword-match against the 11-Question Gate |
 
 The two interfaces consume the same content (`.opencode/agents/` with inlined methodology + `docs/disclosed-reports/`). They produce different outputs because they execute differently. Pick by context, not by preference.
 
@@ -45,7 +45,7 @@ Run targeted vulnerability hunting against a target. If `--class` is omitted, ru
 
 ### `bughunt triage [finding-dir]`
 
-Apply the 7-Question Gate to each finding: real request? accepted impact? in-scope? not admin-only? concrete? not on never-submit? verdict.
+Apply the 11-Question Gate to each finding: real request? accepted impact? in-scope? not admin-only? concrete? not on never-submit? verdict.
 
 - Exits non-zero if any finding fails triage
 - Output: triage report with PASS/KILL/DOWNGRADE/CHAIN-REQUIRED per finding

@@ -335,6 +335,8 @@ h2-console 200 login form + JDBC URL accepted → CREATE ALIAS executes command.
 ## Common Root Causes
 
 1. **Actuator exposure from the framework's default insecurity** — Boot 1.x exposed most endpoints by default; operators copy-paste `management.endpoints.web.exposure.include=*` (often for metrics) and forget access control. Never expose `heapdump`, `env`, `shutdown`, `loggers` writes, `jolokia`, or `gateway` publicly; run management on a locked-down port.
+
+   **Burp wiring:** Probe Spring Boot actuator endpoints (`/actuator`, `/actuator/env`, `/actuator/heapdump`, `/actuator/loggers`) via `burp_send_http1_request(content, targetHostname, targetPort, usesHttps)` — inspect for exposed environment variables, heap dumps containing secrets, or configuration property disclosure.
 2. **SpEL injection** — user input evaluated by `SpelExpressionParser`/`parseExpression()` in a permissive context; Cloud Function `routing-expression`; Gateway route-create on exposed actuator.
 3. **Data binding traversal** — `class.*`, `class.module.*`, `*.class.*` nested-property binding writes into Tomcat internals (Spring4Shell; ancestor CVE-2010-1622).
 4. **H2 console / JNDI reachable remotely** — console enabled in prod, `com.sun.jndi.rmi/ldap` restrictions are only a mitigation.

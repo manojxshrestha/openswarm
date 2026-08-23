@@ -174,8 +174,17 @@ OOB means: a Burp Collaborator domain, an `interactsh-client` listener, `openswa
 ### Default workflow
 
 1. **Plant the Collaborator subdomain first** (sub-tag it per sink: `dlsrcurl.<collab>`, `import.<collab>`, etc., so callbacks tell you which sink fired).
+
+   **Burp wiring:** Call `burp_generate_collaborator_payload()` to get the base Collaborator domain. Construct sub-tagged variants per sink: `webhook.<payload>`, `import.<payload>`, `preview.<payload>`.
+
 2. **Send the request** to the target endpoint.
+
+   **Burp wiring:** Fire via `burp_send_http1_request(content, targetHostname, targetPort, usesHttps)` — replace the URL parameter value with your sub-tagged Collaborator domain. Use `burp_create_repeater_tab(content, targetHostname, targetPort, usesHttps, tabName="ssrf-<sink>")` for each sink tested.
+
 3. **Wait 30–120 seconds**, then poll the OOB listener.
+
+   **Burp wiring:** Poll `burp_get_collaborator_interactions(payloadId)` at 5s, 15s, 60s, then every 2 minutes. Any DNS or HTTP callback = confirmed SSRF.
+
 4. **Only after a confirmed callback** do you claim SSRF.
 5. If zero callbacks across all sub-tagged sinks: SSRF claims must be retracted, even if error messages echo URLs.
 

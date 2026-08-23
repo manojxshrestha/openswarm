@@ -330,6 +330,8 @@ or physical paths that the unauthenticated client should not see.
 ## Common Root Causes
 
 1. **Static / sample / leaked `machineKey` (validationKey + decryptionKey)** — shipped in product config (Exchange CVE-2020-0688), left from sample configs (Sitecore CVE-2025-53690), hard-coded in software (KnowledgeDeliver CVE-2026-5426) → forge any signed blob.
+
+   **Burp wiring:** Probe ASP.NET-specific surfaces (`/trace.axd`, `/elmah.axd`, `/web.config.bak`, `/?aspxerrorpath=/`) via `burp_send_http1_request(content, targetHostname, targetPort, usesHttps)` — inspect for stack traces, machine key disclosure, or ViewState MAC validation gaps.
 2. **`BinaryFormatter`/`LosFormatter`/`XmlSerializer` on untrusted input** — Telerik `rauPostData`, Sitecore `ThumbnailsAccessToken`, DNN `DNNPersonalization` cookie, `__VIEWSTATE` itself (CVE-2017-9822, CVE-2019-18935, CVE-2025-27218, H1 #1391576).
 3. **Padding-oracle-prone error handling** — the MAC/padding error split enabling key recovery (CVE-2010-3332); one uniform error response is required.
 4. **`trace.axd` / `elmah.axd` enabled in production** — unauthenticated request traces and error logs with sessions/SQL/stack/paths (CVE-2025-54459, H1 #962753/#1139340).

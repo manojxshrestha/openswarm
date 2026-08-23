@@ -316,6 +316,8 @@ token signed with secret="" or null signature accepted → every token forgeable
 ## Common Root Causes
 
 1. **Signature verification skipped or absent on a code path** — `alg: none` honored by lenient parsers, verification omitted on token refresh or registration endpoints (#736522, #2536758, #2472798, #1328546).
+
+   **Burp wiring:** Intercept JWTs via `burp_set_proxy_intercept_state(True)`. Test weak secrets by re-signing, then replay forged tokens via `burp_send_http1_request()` — check if protected endpoints accept the forged token.
 2. **`algorithms` left unset or derived from the attacker's header** — `get_default_algorithms()`, pre-9 jsonwebtoken defaults, Authlib's `alg:none` refactor, HarbourJwt empty-alg fallback (CVE-2022-23540, CVE-2022-29217, CVE-2026-28802, CVE-2026-23993).
 3. **Blank/null/empty signature or blank shared secret accepted** — presence-only signature checks; `secret=""` (CVE-2019-20933, CVE-2020-28042).
 4. **Weak, predictable, or hardcoded signing secrets** — dictionary words, default config values shipped in product/firmware, predictable inputs used as secret material (CVE-2025-20188, CVE-2026-27804, #896649).

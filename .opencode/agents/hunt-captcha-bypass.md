@@ -182,11 +182,15 @@ token | verification_token | sitekey | k= | action=
 
 **Phase 3 — Test bypass families in order of cheapness:**
 1. **Omit/strip the field entirely (fastest)** — POST all fields except the CAPTCHA field; if the action succeeds (200, redirect, "success") → no server-side validation (#124173).
+
+   **Burp wiring:** Send the token-less request via `burp_send_http1_request(content, targetHostname, targetPort, usesHttps)` — if the response is 200/redirect/"success", the server never verified the CAPTCHA token. Save confirmed bypasses with `burp_create_repeater_tab(content, targetHostname, targetPort, usesHttps, tabName="captcha-strip")`.
 2. **Empty/null/dummy** — `captcha=`, `null`, `0`, `undefined`, `[]`, whitespace, `"x"`; flip method POST↔GET and content-type form↔JSON.
 3. **Token replay** — capture one valid token/answer, submit repeatedly, across sessions, after TTL. No single-use check = bypass (#1655629, #223324, #739737).
 4. **Token/action rebinding** — token for action A on action B; session X token in session Y.
 5. **Guessable/static challenges** — custom math captcha solved programmatically; finite image set hash-and-match (#224342, #229584).
 6. **Header-spoofed counter reset** — for reactive CAPTCHA (after N failures), vary `X-Forwarded-For`, `X-Real-IP`, `X-Originating-IP`, `True-Client-IP`, `CF-Connecting-IP`, `Forwarded` (#210417; CVE-2022-2913).
+
+   **Burp wiring:** Use `burp_send_to_intruder(content, targetHostname, targetPort, usesHttps, tabName="captcha-header-spoof")` with a payload list of rotated IP headers per request — if rate-limit stops triggering, the bucket key is client-controlled.
 7. **Alternate endpoints** — port the action to the API/JSON path, remove the widget, hit AJAX handlers (#642498; CVE-2026-5415).
 8. **Response manipulation** — proxy-rewrite or replay the response that solves/validates the challenge (#642498).
 9. **Race/concurrency** — fire submits concurrently with token-validation or challenge-issue; some apps only check the first request of a race.

@@ -144,6 +144,8 @@ Server-parsed suffixes: .shtml, .shtm, .stm, or an Options Includes vhost
 ### Phase 1 — LaTeX injection
 
 1. **Detect the engine** — submit benign LaTeX (`\textbf{injection}`) and see if output structure changes (bold, headings → a real engine compiles it).
+
+   **Burp wiring:** Send LaTeX injection probes (`\textbf{injection}`, `\input{/etc/passwd}`) via `burp_send_http1_request()` — inspect response for compiled output, file content, or engine error messages confirming template execution.
 2. **File-read probes in order of likelihood:**
    - `\input{/etc/passwd}` → classic
    - `\include{/etc/passwd}`

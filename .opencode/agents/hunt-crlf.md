@@ -276,6 +276,8 @@ Detection heuristics: request contains `%0d%0a`/`%0a`/`%0d`/`%250d`/`%0c`/`%0b`;
 This class has an unusually high false-positive rate because URL-encoded newlines are everywhere but only *decoded-then-written* bytes are exploitable. The passing bar:
 
 1. **Wire-level proof.** The raw response (captured with `nc -l`/proxy/`curl --raw`) contains real 0x0D 0x0A bytes that create a second header line or a blank line — NOT the literal strings `%0d%0a` echoed back. If the response shows `%0d%0a` percent-encoded in a header value, it is an encoding artifact and fails.
+
+   **Burp wiring:** Inject CRLF payloads (`%0d%0a`) into header values via `burp_send_http1_request(content, targetHostname, targetPort, usesHttps)` — inspect response headers for injected Set-Cookie or split body.
 2. **A second, distinct header is present.** e.g. `X-Injected: probe` appears as its own header line in the same raw response, proving structural influence, not reflection.
 3. **Observable sink reached.** At least one of: (a) a browser sets the injected cookie — verified via browser storage/screenshot; (b) XSS executes — screenshot with payload marker visible; (c) redirect lands on attacker-controlled URL — response chain captured; (d) a cacheable URL serves the forged body on a subsequent *clean* request (cache poisoning proven persistent); (e) OOB collaborator receives a canary header/body byte.
 4. **Reproducibility.** Same result 3× consecutively, re-tested after a short wait. For cache poisoning, confirm the poisoned entry survives and is served to a second distinct client.

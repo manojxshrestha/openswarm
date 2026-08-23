@@ -35,7 +35,83 @@ WAF detection is also performed by `scripts/tools/phase-auth.sh` which saves raw
 curl -sI "https://<domain>" > auth/waf_detection.txt
 ```
 
-### 2. Browser Auto-Auth (Autonomous)
+### 2. Auth Endpoint Discovery (discovery-first)
+
+Modern apps rarely expose `/login` at the root. Auth hides behind prefixed routes
+(`/account/signin`), PascalCase framework conventions (`/RegistrationController?flow=sign_up_and_save`),
+SSO modals ("Continue with Google"), or versioned API paths (`/api/v2/auth/login`).
+**Discover before authenticating** — in signal-per-request order:
+
+#### Layer 1 — Zero-noise (no brute force)
+
+- `robots.txt`, `sitemap.xml` — grep for auth-ish Disallow/URL entries
+- Homepage + JS bundles — extract hrefs matching `login|register|signup|join|auth|reg\b`
+
+```python
+browser_act(engagement_id, "js", code="""
+JSON.stringify([...new Set(
+  [...document.querySelectorAll('a')]
+    .map(a => a.href)
+    .filter(h => /login|register|signup|join|auth/i.test(h))
+)])
+""")
+```
+
+Live example (TripAdvisor): this found `/RegistrationController?flow=sign_up_and_save`
+in two requests — a route no wordlist contains.
+
+#### Layer 2 — Targeted core terms (~20)
+
+`login, signin, sign-in, register, signup, sign-up, auth, account, user(s), member(s),
+admin, portal, join` — highest-probability paths first.
+
+#### Layer 3 — Full intent list
+
+```bash
+bash scripts/tools/dir-bruteforce.sh --url https://target --intent auth
+```
+
+Wordlists: `auth-endpoints.txt` (**932 entries** — variants × extensions × prefixed
+routes, password recovery/reset, change-password, profile/settings, email verification,
+OTP/MFA/2FA, security questions, sessions/logout, tokens, OAuth/OIDC/SAML/SSO,
+versioned API auth, ASP.NET Identity `Areas/Identity/Pages/Account/*`) plus legacy
+`signup-PATHS.txt` (185).
+
+**Filtering pipeline:** status triage (drop 404) → wildcard-baseline suppression
+(SPA catch-all 200s) → `INTERESTING_PATTERNS` classifier (`/signup|/register|
+/sign-in|/auth/|/create-account|/forgot-password|…`) → **content verification**: fetch
+each survivor and require form signatures:
+
+```bash
+curl -s "$CANDIDATE" | grep -iE 'type="password"|Continue with|<form|name="email"'
+```
+
+A path is only confirmed when its body proves it's an auth surface.
+
+#### Layer 4 — WAF pivot
+
+If curl/ffuf gets 403-walled at the edge (mega-sites), switch to the stealth browser:
+
+```python
+browser_analyze(engagement_id, url)   # real Chromium fingerprint passes where curl fails
+```
+
+#### SSO Modal Awareness
+
+Auth modals hide entry points behind text-labeled buttons. The analyzer surfaces them
+with clickable indexes:
+
+```
+[6435] <button> text="Continue with Google" type=button
+[6438] <button> text="Continue with email"  type=button
+```
+
+- **Continue with email** → click via `browser_act(engagement_id, "click", index)`,
+  then fill the revealed form (auto-auth / browser_login)
+- **Continue with Google/Apple/Facebook** → OAuth redirect/popup flow; capture the
+  callback and resulting session like any other login
+
+### 3. Browser Auto-Auth (Autonomous)
 
 If no credentials are provided via env vars (`BBHUNT_AUTH_HEADERS`, `BBHUNT_COOKIE`, `BBHUNT_BEARER`) or an existing `session.json`, the pipeline launches autonomous browser auth:
 
@@ -44,7 +120,7 @@ python3 scripts/tools/auto-auth.py <domain> --output-dir <out_dir>
 ```
 
 The auto-auth flow:
-1. **Signup page discovery** — Navigate to `/signup`, `/register`, or detect from page analysis
+1. **Signup page discovery** — Use the Step-2 discovery-first pipeline (Layer 1–4); feed the confirmed URL to this script
 2. **Guerrilla Mail** — Generate a temporary email for account creation
 3. **Form filling** — Fill username, email, password fields
 4. **Email verification** — Poll Guerrilla Mail for verification link
@@ -53,7 +129,7 @@ The auto-auth flow:
 
 Runs in background — log at `auth/auto-auth.log`.
 
-### 3. Manual Auth via Browser Login
+### 4. Manual Auth via Browser Login
 
 ```python
 browser_login(engagement_id, agent_id, url, username, password,
@@ -62,7 +138,7 @@ browser_login(engagement_id, agent_id, url, username, password,
 
 Custom selectors can be specified for non-standard login forms. Auto-detects fields if left empty.
 
-### 4. Session Token Extraction
+### 5. Session Token Extraction
 
 ```python
 browser_extract_storage(engagement_id, agent_id, url)
@@ -73,7 +149,7 @@ Extracts:
 - **localStorage** — JWTs, refresh tokens, client-side state
 - **sessionStorage** — Per-tab session data
 
-### 5. Save Auth Deliverable
+### 6. Save Auth Deliverable
 
 ```python
 save_deliverable(engagement_id, "auth_analysis", content, "auth")

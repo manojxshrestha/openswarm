@@ -148,6 +148,8 @@ Cookie-name regex: session(id|token), csrf, xsrf, state, _s, jid, sid
 ## Step-by-Step Hunting Methodology
 
 1. **Enumerate the cookie surface** — browse the target logged-in AND logged-out; capture every `Set-Cookie` (name, Domain, Path, prefix). Flag any session/state cookie lacking `__Host-`.
+
+   **Burp wiring:** Capture every `Set-Cookie` via `burp_get_proxy_http_history()` during authenticated browsing — record Domain, Path, Secure, HttpOnly, SameSite per cookie. Test duplicate-cookie parsing by sending conflicting values via `burp_send_http1_request(content, targetHostname, targetPort, usesHttps)` and comparing which value the server trusts.
 2. **Verify sibling-subdomain writability** — from each discovered subdomain, test for a cookie-write primitive: stored/self-XSS (`<script>document.cookie=...`), header/CRLF injection (`%0d%0aSet-Cookie:...`), takeover-able wildcard DNS, or an unvalidated `postMessage` that writes `document.cookie`.
 3. **Confirm server duplicate-cookie parse** — send a request with the SAME cookie name twice but different values (attacker + victim); confirm which value (first by Path-specificity, or last by Django) the server trusts:
 ```bash

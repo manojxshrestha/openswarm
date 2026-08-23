@@ -233,6 +233,8 @@ done
 ### Phase 3 — Build the boolean oracle (blind exfil ground truth)
 
 1. Send the TRUE filter → record response R_true.
+
+   **Burp wiring:** Send LDAP injection payloads (`*`, `)(&`, `*)(objectClass=*`) via `burp_send_http1_request()` targeting login/search parameters — inspect for directory data leakage or auth bypass. Save confirmed injections with `burp_create_repeater_tab(content, targetHostname, targetPort, usesHttps, tabName="ldap-<type>")`.
 2. Send the FALSE filter → record response R_false.
 3. If R_true != R_false consistently (login-status, byte length, 200/404, latency), the oracle is usable.
 

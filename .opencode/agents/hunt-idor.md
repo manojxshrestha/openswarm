@@ -207,6 +207,8 @@ state.currentUser.organizationId
    - Capture all requests in Burp Suite
    - Filter for requests containing: `id=`, `_id=`, `uuid=`, `/v1/{noun}/{id}`, query params with numeric/UUID values
 
+   **Burp wiring:** Use `burp_get_proxy_http_history()` to review all captured requests, then `burp_set_proxy_intercept_state(True)` to intercept and log every request containing an ID parameter during browsing.
+
 2. **Enumerate ID types**
    - Sequential integers → enumerate ±1, ±100
    - UUIDs → check if they appear in other responses or JS files
@@ -221,6 +223,8 @@ state.currentUser.organizationId
    - Replace session cookie/token with User B's credentials
    - Send identical requests referencing User A's object IDs
    - Test ALL HTTP verbs: GET, POST, PUT, PATCH, DELETE on each endpoint
+
+   **Burp wiring:** For each endpoint, use `burp_send_http1_request(content, targetHostname, targetPort, usesHttps)` with User B's session cookie but User A's object ID. Compare the response status and body against User A's original response. Save confirmed IDOR with `burp_create_repeater_tab(content, targetHostname, targetPort, usesHttps, tabName="idor-<endpoint>")`.
 
 5. **Test cross-tenant/cross-org scenarios**
    - Create accounts in separate organizations/businesses

@@ -158,11 +158,10 @@ mcp = FastMCP(
         "3. If vulnerability found:\n"
         "   a. log_finding() with evidence\n"
         "   b. create_exploitation_queue() — queue by class (xss, sqli, cmdi, ssti, ssrf, idor, path_traversal)\n"
-        "   c. get_technique_guide() — load attack techniques + payloads\n"
-        "   d. get_witness_payloads(sink_context) — context-aware PoC payloads\n"
-        "   e. Execute exploit payloads via Burp\n"
-        "   f. If blocked: get_waf_bypass(vendor, vuln_class)\n"
-        "   g. mark_exploited() with classification:\n"
+        "   c. get_witness_payloads(sink_context) — context-aware PoC payloads\n"
+        "   d. Execute exploit payloads via Burp\n"
+        "   e. If blocked: get_waf_bypass(vendor, vuln_class)\n"
+        "   f. mark_exploited() with classification:\n"
         "      - 'exploited' — reproducible impact\n"
         "      - 'potential' — blocked after exhaustive bypass\n"
         "      - 'failed' — inconclusive\n"
@@ -421,14 +420,23 @@ def _make_logged_tool(original_tool_decorator):
             def logged_func(*args, **kwargs):
                 # Extract engagement_id if present
                 engagement_id = None
+                eid_idx = param_names.index("engagement_id") if has_eid else -1
                 if has_eid:
                     if "engagement_id" in kwargs:
                         engagement_id = kwargs["engagement_id"]
-                    else:
-                        eid_idx = param_names.index("engagement_id")
-                        if eid_idx < len(args):
-                            engagement_id = args[eid_idx]
+                    elif eid_idx < len(args):
+                        engagement_id = args[eid_idx]
 
+                if has_eid and engagement_id:
+                    clean_id = _sanitize_id(str(engagement_id))
+                    if clean_id != engagement_id:
+                        if "engagement_id" in kwargs:
+                            kwargs["engagement_id"] = clean_id
+                        else:
+                            args = list(args)
+                            args[eid_idx] = clean_id
+                            args = tuple(args)
+                        engagement_id = clean_id
                 # Build full args dict for logging
                 bound = sig.bind(*args, **kwargs)
                 bound.apply_defaults()
@@ -844,7 +852,7 @@ def findings_add_vuln(
         response_body: Response body for noise classification
         confidence: Evidence confidence: confirmed, version_based, speculative
         program_outcome: Program disposition: accepted, rejected, pending, n/a
-        triage_verdict: Triage verdict from 7-Question Gate (PASS, KILL-Q1, KILL-Q4, etc.)
+        triage_verdict: Triage verdict from 11-Question Gate (PASS, KILL-Q1, KILL-Q4, etc.)
     """
     valid_severities = {"Critical", "High", "Medium", "Low", "Informational"}
     if severity not in valid_severities:
@@ -1808,7 +1816,7 @@ def update_finding(
         evidence: Updated evidence with PoC request/response (if changing)
         poc_output: The validated PoC command + response (if changing, output from validate_poc())
         program_outcome: Program disposition: accepted, rejected, pending, n/a
-        triage_verdict: Triage verdict from 7-Question Gate (PASS, KILL-Q1, KILL-Q4, etc.)
+        triage_verdict: Triage verdict from 11-Question Gate (PASS, KILL-Q1, KILL-Q4, etc.)
         notes: Reason for the update (e.g., "Upgraded per Final Judge - chaining with FINDING-003")
     """
     vuln = _fdb.get_vuln_by_ref(engagement_id, finding_id.upper())
@@ -3224,7 +3232,6 @@ def get_judge_data(engagement_id: str) -> str:
 
     # Define Tier 2 features that should be used during a proper pentest
     TIER2_FEATURES = {  # noqa: N806
-        "get_technique_guide": "PortSwigger technique guides for attack reference",
         "get_witness_payloads": "Context-aware witness payloads for sink confirmation",
         "get_evidence_checklist": "Evidence checklist before logging findings",
         "create_exploitation_queue": "Structured exploitation queue for vuln classes",
@@ -3441,7 +3448,7 @@ def _get_phase_brainstorming(
             suggestions.append("SQLi FOUND. Capture database fingerprint evidence " "(version banner, user, database name) for the report.")
 
     if phase == 5:
-        suggestions.append("VALIDATE done. Run the 7-Question Gate on every finding before reporting.")
+        suggestions.append("VALIDATE done. Run the 11-Question Gate on every finding before reporting.")
         suggestions.append("Check coverage: call get_coverage() and " "get_tool_coverage() to identify gaps before generating report.")
         suggestions.append("For each finding, verify the vulnerability class is mapped " "to the correct severity and VRT category.")
 
@@ -5871,6 +5878,16 @@ def git_checkpoint(engagement_id: str, description: str) -> str:
         if result.returncode != 0:
             return f"Failed to initialize git repo: {result.stderr}"
 
+    # Local identity so commits work without global git config
+    subprocess.run(  # nosec B603, B607
+        ["git", "config", "user.name", "openswarm-checkpoint"],
+        cwd=str(engagement_dir), capture_output=True, text=True,
+    )
+    subprocess.run(  # nosec B603, B607
+        ["git", "config", "user.email", "checkpoint@openswarm.local"],
+        cwd=str(engagement_dir), capture_output=True, text=True,
+    )
+
     # Stage all files
     subprocess.run(  # nosec B603, B607
         ["git", "add", "-A"],
@@ -5886,6 +5903,7 @@ def git_checkpoint(engagement_id: str, description: str) -> str:
         capture_output=True,
         text=True,
     )
+
 
     # Get commit hash
     hash_result = subprocess.run(  # nosec B603, B607
@@ -7709,7 +7727,7 @@ def detect_prompt_injection(content: str) -> str:
         matches = re.findall(pattern, content_lower, re.IGNORECASE | re.DOTALL)
         if matches:
             example = matches[0] if isinstance(matches[0], str) else matches[0][0]
-            return f"INJECTION_DETECTED: pattern matched" f" [{_INJECTION_PATTERNS[idx].pattern[:60]}]\n" f"Example match: {example[:200]}"
+            return f"INJECTION_DETECTED: pattern matched" f" [{pattern[:60]}]\n" f"Example match: {example[:200]}"
 
     return "SAFE"
 
@@ -8368,6 +8386,7 @@ AGENT_TO_PAYLOAD_SLUG: dict[str, str] = {
     "hunt-soap": "xpath-injection",
     "hunt-cicd": "cve-exploits",
     "hunt-misc": "cve-exploits",
+    "hunt-zeroday": "cve-exploits",
     "hunt-dispatch": "methodology-and-resources",
     "hunt-xs-leak": "xs-leak",
     "hunt-redos": "regular-expression",
@@ -8446,7 +8465,7 @@ CATEGORY_TO_AGENTS: dict[str, list[str]] = {
     "rag-vector": ["hunt-rag-vector", "hunt-llm-ai"],
     "shadow-api": ["hunt-shadow-api", "hunt-api-misconfig", "hunt-subdomain", "hunt-source-leak"],
     "spa-api": ["hunt-spa-api", "hunt-api-misconfig", "hunt-nextjs", "hunt-source-leak"],
-    "cve-exploits": ["hunt-cicd", "hunt-misc"],
+    "cve-exploits": ["hunt-cicd", "hunt-misc", "hunt-zeroday"],
     "directory-traversal": [
         "hunt-lfi",
         "hunt-springboot",
@@ -8510,6 +8529,7 @@ AGENT_TO_WSTG: dict[str, list[str]] = {
     "hunt-dependency-confusion": [],
     "hunt-ldap": ["WSTG-INPV-06"],
     "hunt-misc": [],
+    "hunt-zeroday": ["WSTG-CONF-01", "WSTG-CONF-02", "WSTG-CONF-13"],
     "hunt-llm-ai": ["WSTG-INPV-20"],
     # ── Authentication ──
     "hunt-ato": ["WSTG-ATHN-03", "WSTG-ATHN-04", "WSTG-ATHN-07", "WSTG-IDNT-01", "WSTG-IDNT-02", "WSTG-IDNT-03", "WSTG-IDNT-04", "WSTG-IDNT-05"],
@@ -8605,6 +8625,7 @@ AGENT_TO_SINK: dict[str, list[str]] = {
     "hunt-llm-ai": ["url_param"],
     "hunt-http-smuggling": ["url_param"],
     "hunt-misc": ["url_param"],
+    "hunt-zeroday": ["url_param"],
     "hunt-aspnet": ["url_param"],
     "hunt-nodejs": ["command_shell", "javascript_string", "path_traversal"],
     "hunt-nextjs": ["javascript_string", "url_param"],
@@ -8666,6 +8687,7 @@ HUNT_WAF_MAPPING: dict[str, str] = {
     "hunt-rce": "cloudflare",
     "hunt-xxe": "cloudflare",
     "hunt-idor": "cloudflare",
+    "hunt-zeroday": "cloudflare",
     "hunt-oauth": "cloudflare",
     "hunt-saml": "cloudflare",
     "hunt-cors": "cloudflare",

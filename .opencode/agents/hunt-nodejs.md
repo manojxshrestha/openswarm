@@ -338,6 +338,8 @@ a reflected string.
 ## Common Root Causes
 
 1. **Unsafe recursive merge / clone** that copies `__proto__`/`constructor.prototype`/`prototype` keys (lodash pre-4.17.12, defaults-deep, merge.recursive, jQuery `$.extend` deep, TypeORM entity merge).
+
+   **Burp wiring:** Probe Node.js-specific surfaces (`/package.json`, source maps, `/node_modules/` exposure) via `burp_send_http1_request(content, targetHostname, targetPort, usesHttps)` — inspect for dependency version disclosure, prototype-pollution sinks in exposed code, or `child_process.exec` triggers.
 2. **Option reads without `hasOwnProperty` guards** in template engines (EJS `outputFunctionName`, lodash `_.template` options) and process spawners (child_process, Kibana `patchOptions`) letting inherited polluted values become code/options.
 3. **Blind trust of forwarded headers** (`trust proxy` misconfiguration) for security decisions.
 4. **Command concatenation** in ecosystem packages (`exec`/`execFile` with string args).

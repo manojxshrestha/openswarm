@@ -51,6 +51,7 @@ OUTPUT_DIR=""
 
 # Parse target
 TARGET="${1:-}"
+_scope_guard "$TARGET"
 [ -z "$TARGET" ] && { log_err "No target specified"; usage; }
 [ "$TARGET" = "-h" ] || [ "$TARGET" = "--help" ] && usage
 shift

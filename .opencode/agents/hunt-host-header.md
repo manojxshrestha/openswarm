@@ -267,6 +267,8 @@ Confirm the poisoned value reaches a victim channel: actual reset email delivere
 ## Common Root Causes
 
 1. Server code builds absolute URLs from the incoming Host header instead of a configured canonical base URL.
+
+   **Burp wiring:** Inject manipulated Host/X-Forwarded-Host headers via `burp_send_http1_request(content, targetHostname, targetPort, usesHttps)` — inspect response for password-reset links, cache poisoning, or internal SSRF callbacks.
 2. Reverse proxies/frameworks trust `X-Forwarded-Host`/`Forwarded`/`X-Forwarded-Port` from any client (no trusted-proxy allowlist).
 3. Default/fallback vhost answers any Host (no reject-unknown-Host 400, catch-all serves the app).
 4. No Host validation on password-reset / email generation flows.

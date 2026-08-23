@@ -146,6 +146,8 @@ Browser origins that embed attacker content: link preview, cover/avatar image, P
 ## Step-by-Step Hunting Methodology
 
 1. **Find the fetch surface** — enumerate webhook, avatar, import, preview, proxy, parse endpoints that take a URL. Confirm direct internal IPs are REJECTED (`127.0.0.1`, `169.254.169.254`) and public IPs ALLOWED (this proves a blocklist exists to race).
+
+   **Burp wiring:** Send each SSRF-probe URL pointing at the rebinding domain via `burp_send_http1_request(content, targetHostname, targetPort, usesHttps)` — after TTL expiry the server resolves to internal IP, confirming DNS rebinding. Monitor `burp_get_collaborator_interactions(payloadId)` for callback timing evidence.
 2. **Grab a rebinding hostname** — use `lock.cmpxchg8b.com/rebinder.html`, `rbndr.us`, `1u.ms`, or self-hosted `DNSrebinder` to make a hostname alternate public-IP ↔ target-internal-IP, TTL 0.
 ```bash
 # rbndr.us format (alternates each query): 7f000001.c0a80103.rbndr.us

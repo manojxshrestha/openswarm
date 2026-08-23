@@ -289,18 +289,25 @@ def _state_to_elements(summary) -> list[dict]:
     elements = []
     if summary.dom_state and summary.dom_state.selector_map:
         for idx, node in sorted(summary.dom_state.selector_map.items()):
+            # Visible label for BUTTON/A/[role=button] lives in child text
+            # nodes, not node_value (which is empty for elements).
+            try:
+                inner = " ".join((node.get_all_children_text() or "").split())
+            except Exception:
+                inner = ""
             el = {
                 "index": idx,
-                "tag": getattr(node, "node_name", "") or "",
+                "tag": getattr(node, "tag_name", "") or getattr(node, "node_name", "") or "",
                 "type": (node.attributes or {}).get("type", ""),
                 "name": (node.attributes or {}).get("name", ""),
                 "id": (node.attributes or {}).get("id", ""),
-                "class": (node.attributes or {}).get("class", ""),
+                "class": ((node.attributes or {}).get("class", ""))[:80],
                 "placeholder": (node.attributes or {}).get("placeholder", ""),
-                "text": getattr(node, "node_value", "") or "",
+                "text": inner or getattr(node, "node_value", "") or "",
                 "label": (node.attributes or {}).get("aria-label", ""),
                 "value": (node.attributes or {}).get("value", ""),
                 "role": (node.attributes or {}).get("role", ""),
+                "href": (node.attributes or {}).get("href", ""),
             }
             elements.append(el)
     return elements
@@ -519,7 +526,8 @@ def browser_login(
         submit_field: Optional CSS selector or label text for the submit button (auto-detected if empty)
         wait_for: Optional CSS selector to wait for after successful login
     """
-    runtime_dir = _engagement_dir(engagement_id) / "runtime" / engagement_id
+    _e = _engagement_dir(engagement_id)
+    runtime_dir = _e / "runtime" / _e.name
     runtime_dir.mkdir(parents=True, exist_ok=True)
     cookie_jar = str(runtime_dir / f"cookies-{agent_id}.json")
 
@@ -585,7 +593,8 @@ def browser_screenshot(
         full_page: Whether to capture the full scrollable page
         label: Optional label for the filename (e.g., 'login-page', 'config-leak')
     """
-    runtime_dir = _engagement_dir(engagement_id) / "runtime" / engagement_id
+    _e = _engagement_dir(engagement_id)
+    runtime_dir = _e / "runtime" / _e.name
     evidence_dir = runtime_dir / "evidence"
     evidence_dir.mkdir(parents=True, exist_ok=True)
 
@@ -631,7 +640,8 @@ def browser_crawl(
         depth: Maximum crawl depth (default 2)
         agent_id: Subagent identifier (default 'crawler')
     """
-    runtime_dir = _engagement_dir(engagement_id) / "runtime" / engagement_id
+    _e = _engagement_dir(engagement_id)
+    runtime_dir = _e / "runtime" / _e.name
     runtime_dir.mkdir(parents=True, exist_ok=True)
     safe_url = start_url.replace("://", "-").replace("/", "-")[:80]
     output_path = runtime_dir / "evidence" / f"crawl-{safe_url}.json"
@@ -708,7 +718,8 @@ def browser_extract_storage(
         agent_id: Subagent identifier
         url: The URL to extract storage from
     """
-    runtime_dir = _engagement_dir(engagement_id) / "runtime" / engagement_id
+    _e = _engagement_dir(engagement_id)
+    runtime_dir = _e / "runtime" / _e.name
     runtime_dir.mkdir(parents=True, exist_ok=True)
     output_path = runtime_dir / "evidence" / f"storage-{agent_id}.json"
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -771,9 +782,14 @@ def browser_auto_auth(
         email: Optional email override (auto-generated if empty)
         headless: Whether to run headless (defaults to OPENSWARM_BROWSER_HEADLESS env or true)
     """
+    import re
     from urllib.parse import urlparse
 
-    domain = urlparse(url).netloc or urlparse(f"https://{url}").netloc
+    domain = urlparse(url).netloc.strip()
+    if not re.fullmatch(
+        r"[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?(?::\d{1,5})?", domain or ""
+    ):
+        return "## Auto-Auth\n\n- **Status:** ❌ invalid URL host\n"
 
     python = str(_REPO_ROOT / ".venv" / "bin" / "python")
     if not Path(python).exists():

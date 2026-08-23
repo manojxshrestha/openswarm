@@ -300,6 +300,8 @@ If a second request arrives "G..."-prefixed, front-end trusts TE, back-end trust
 ## Common Root Causes
 
 1. **No SID rotation at privilege boundaries** — `request.getSession()` before setting auth attributes; `req.session.regenerate()` never called; framework default rotation disabled (H1 #2121960, #1181962).
+
+   **Burp wiring:** Manipulate session cookies/tokens via `burp_set_active_editor_contents(modified_request)` and replay with `burp_send_http1_request()` — test fixation, prediction, and missing invalidation.
 2. **Accepting attacker-supplied SIDs** — SID from URL/query copied into a cookie; trusting `SessionID` headers.
 3. **Server-side session never invalidated** — logout only clears the client cookie; session record lives until expiry; no revocation primitive (H1 #288).
 4. **No invalidation hooks on credential/privilege events** — password reset/change, email change, MFA toggle, role change, deactivation, user→bot do not touch the session table (H1 #1118402, #2295098; CVE-2025-1412, CVE-2025-24859).

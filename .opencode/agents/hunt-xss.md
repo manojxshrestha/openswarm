@@ -218,6 +218,13 @@ Any field whose value might be viewed in an admin UI / log viewer / email / repo
 
 **Always sub-tag the Collaborator subdomain by sink** so callbacks identify which field fired.
 
+**Burp wiring for blind-XSS OOB:**
+1. Call `burp_generate_collaborator_payload()` → returns a unique Collaborator URL (e.g., `abc123.oastify.com`)
+2. Sub-tag per sink: replace the prefix with your sink identifier (e.g., `error.bxss.abc123.oastify.com`, `ua.bxss.abc123.oastify.com`)
+3. Inject payloads into each target field via `burp_send_http1_request(content, targetHostname, targetPort, usesHttps)`
+4. Poll `burp_get_collaborator_interactions(payloadId)` at 5s, 15s, 60s, then hourly for stored XSS
+5. Any HTTP callback with a browser User-Agent = confirmed blind XSS
+
 **Lesson from a authorized engagement:** 10 blind-XSS Collaborator beacons planted across `ErrorMessage`, `Source`, the Authentication.asmx username field, User-Agent header, Referer header, and request paths. Zero callbacks over a 10-minute polling window. Conclusion: the SharePoint SOC views logs / errors in tooling that does not render HTML, AND the ASP.NET request validator blocks `<` in query strings before the payload reaches storage. Stored-XSS claim correctly retracted.
 
 ---
@@ -282,9 +289,13 @@ $(location
 
 3. **Probe sanitizer behavior** — Send harmless canary strings first: `aaa"bbb'ccc<ddd` to determine which characters are escaped. Observe if output is in HTML context, attribute context, JS context, or URL context.
 
+   **Burp wiring:** Send the canary via `burp_send_http1_request(content, targetHostname, targetPort, usesHttps)` — inspect the response body in the return value for the canary string. If reflection found, escalate with `burp_create_repeater_tab(content, targetHostname, targetPort, usesHttps, tabName="xss-canary")` to save for further testing.
+
    **Marker Discipline:** When choosing canary strings, they MUST be unique random alphanumeric strings (8+ chars, no English words, no protocol keywords). Bad markers: `test`, `marker`, `evil`, `attacker`, `payload`, `javascript`, `script`. Good markers: `cpmark987abc`, `x4hd2k9pq`, `__ZZ_MARKER_<random>_ZZ__`. Before claiming reflection, search the baseline (no-marker) response for the marker — if it appears naturally in the page (e.g., the word `javascript` is in every page's help-link hrefs), it's a false-positive trap and you need a different marker. This single check catches 80% of false-positive reflection reports.
 
 4. **Test allowlisted tag combinations** — If a sanitizer is in use, probe for dangerous tag combos: `<math>+<style>`, `<svg>+<style>`, `<iframe srcdoc>`, `<style>` with expressions.
+
+   **Burp wiring:** Send each combo via `burp_send_http1_request(content, targetHostname, targetPort, usesHttps)` and check if the response body contains the unescaped payload. Save confirmed bypasses with `burp_create_repeater_tab(content, targetHostname, targetPort, usesHttps, tabName="xss-tagbypass")`.
 
 5. **Hunt SVG and file upload vectors** — Upload SVG files containing `<script>` tags. Check Content-Type response header. Test if CSP applies to SVG responses separately.
 
@@ -298,7 +309,11 @@ $(location
 
 10. **Attempt stored XSS in profile/metadata fields** — Username, bio, tag names, label colors, organization names — these render in many contexts and often have weaker validation.
 
+   **Burp wiring:** Use `burp_set_active_editor_contents(payload)` to inject the stored payload into the profile-update request, then `burp_send_http1_request()` to fire it. Navigate to any page that renders the stored field and check for execution. Save the full request via `burp_create_repeater_tab(content, targetHostname, targetPort, usesHttps, tabName="xss-stored-profile")` for evidence.
+
 11. **Check cache poisoning** — Test if reflected XSS payloads can be cached and served to other users (especially on CDN-fronted pages), transforming reflected XSS into stored-equivalent.
+
+   **Burp wiring:** Send the poisoned request via `burp_send_http1_request()` with unkeyed inputs, then fetch the same URL with a clean `burp_send_http1_request()` (no payload) — if the cached response still contains your payload, cache poisoning confirmed.
 
 12. **Validate with headed browser** — Always confirm in a real browser before reporting. Many payloads work in Burp but not in Chrome due to XSS auditors or browser parsing differences. Use the headed browser for automated validation:
 

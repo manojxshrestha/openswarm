@@ -215,10 +215,21 @@ for f in "$PRIORITY_DIR/critical_hosts.txt" "$PRIORITY_DIR/high_hosts.txt" "$PRI
 done
 # Clean and uniqify
 awk '!seen[$0]++' "$ORDERED_SCAN" > "${ORDERED_SCAN}.tmp" && mv "${ORDERED_SCAN}.tmp" "$ORDERED_SCAN"
-[ ! -s "$ORDERED_SCAN" ] && log_err "No scan targets found" && exit 1
+# C2: scope-filter scan targets (pre-guard artifacts may contain off-site links)
+TARGET_ENG="$(basename "$RECON_DIR")"
+ORDERED_SCOPED="${ORDERED_SCAN}.scoped"
+_scope_filter_urls "$ORDERED_SCAN" "$ORDERED_SCOPED" "$TARGET_ENG" 2>/dev/null || cp "$ORDERED_SCAN" "$ORDERED_SCOPED"
+mv "$ORDERED_SCOPED" "$ORDERED_SCAN"
+[ ! -s "$ORDERED_SCAN" ] && log_err "No in-scope scan targets found" && exit 1
 
 LIVE_URLS="$RECON_DIR/live/urls.txt"
 PARAMS_FILE="$RECON_DIR/urls/with_params.txt"
+
+# C2: scope-filter URL artifacts (hostile pages can plant off-site links)
+TARGET_ENG="$(basename "$RECON_DIR")"
+PARAMS_SCOPED="$RECON_DIR/urls/with_params.scoped.txt"
+_scope_filter_urls "$PARAMS_FILE" "$PARAMS_SCOPED" "$TARGET_ENG"
+PARAMS_FILE="$PARAMS_SCOPED"
 
 # ── Check 0: Upload Surface Discovery ──────────────────────────────────
 if ! skip_has upload; then

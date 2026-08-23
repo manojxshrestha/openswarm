@@ -213,6 +213,8 @@ await useVoucher(); await deductBalance();
 
 1. **Enumerate one-time or limited-use actions** — Map every endpoint that enforces a "once per user", "limited quantity", or "deduct balance" constraint. These are your primary targets.
 
+
+   **Burp wiring:** Fire parallel requests via `burp_send_to_intruder()` with sniper/pitchfork attack — detect race wins by checking for duplicated side-effects (double-spend, duplicate resource).
 2. **Understand the state machine** — For each target action, identify: (a) what state is read, (b) what state is written, (c) what validation sits between read and write. The gap between read and write is your window.
 
 3. **Capture a clean baseline request** — Perform the action once legitimately with Burp Suite intercepting. Confirm you get the expected single-use behavior (e.g., coupon marked used, vote counted once).

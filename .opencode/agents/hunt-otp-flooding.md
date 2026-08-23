@@ -191,6 +191,8 @@ Detection patterns to record: **no throttle** (all 10 responses identical 200/20
 ## Common Root Causes
 
 1. **No server-side cooldown or counter at all** on the send endpoint (MTN #1780399/#1060518, CompanyHub #794395).
+
+   **Burp wiring:** Fire OTP-send requests via `burp_send_to_intruder(content, targetHostname, targetPort, usesHttps, tabName="otp-flood")` with 20+ identical payloads — check for missing 429/lockout in responses. Test header-spoof bypasses by swapping `X-Forwarded-For` values per request via `burp_send_http1_request()`.
 2. **Cooldown enforced client-side only** — JS timer/localStorage, bypassed by request replay.
 3. **Cooldown/counter keyed per-IP or per-session instead of per-number/account**, and keyed on attacker-controlled headers (`X-Forwarded-For` family) or rotatable IPs (IPv6 /64).
 4. **Counter reset on success or on a sibling endpoint** — independent counters per route, attacker cycles endpoints.

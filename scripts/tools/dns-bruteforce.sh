@@ -27,6 +27,7 @@ while [ "$#" -gt 0 ]; do
   shift
 done
 [ -z "$TARGET" ] && { echo "Usage: $0 <domain> [--wordlist <file>]" >&2; exit 1; }
+_scope_guard "$TARGET"
 
 OUT_DIR="${RECON_OUT_DIR:-${RECON_BASE}/$TARGET}"
 mkdir -p "$OUT_DIR"

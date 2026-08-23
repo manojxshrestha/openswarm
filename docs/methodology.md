@@ -31,7 +31,7 @@ This is the single source of truth for bug bounty hunting methodology. The `bug-
 
 1. **READ FULL SCOPE FIRST** -- verify every asset/domain is owned by the target org
 2. **NO THEORETICAL BUGS** -- "Can an attacker steal funds, leak PII, takeover account, or execute code RIGHT NOW?" If no, STOP.
-3. **KILL WEAK FINDINGS FAST** -- run the 7-Question Gate BEFORE writing any report
+3. **KILL WEAK FINDINGS FAST** -- run the 11-Question Gate BEFORE writing any report
 4. **Validate before writing** -- check CHANGELOG, design docs, deployment scripts FIRST
 5. **One bug class at a time** -- go deep, don't spray
 6. **Verify data isn't already public** -- check web UI in incognito before reporting API "leaks"
@@ -313,7 +313,7 @@ Research payloads, CVEs, WAF bypass techniques when EXPLOIT stalls.
 Sanitized evidence collection — screenshots, raw HTTP requests, redaction.
 
 ## Phase 11: VALIDATE
-Re-validate PoCs, run 7-Question Gate, assign verdict.
+Re-validate PoCs, run 11-Question Gate, assign verdict.
 
 ## Phase 12: REPORT
 Coverage check, generate final report, platform-specific formatting.
@@ -1308,7 +1308,7 @@ curl -s http://TARGET:2375/containers/json
 
 # PHASE 4: VALIDATE
 
-## The 7-Question Gate (Run BEFORE Writing ANY Report)
+## The 11-Question Gate (Run BEFORE Writing ANY Report)
 
 All 7 must be YES. Any NO -> STOP.
 
@@ -1397,7 +1397,7 @@ Read your report as if you're a tired triager at 5pm on a Friday. Does it pass?
 
 Missing CSP/HSTS/security headers, missing SPF/DKIM/DMARC, GraphQL introspection alone, banner/version disclosure without working CVE exploit, clickjacking on non-sensitive pages, tabnabbing, CSV injection, CORS wildcard without credential exfil PoC, logout CSRF, self-XSS, open redirect alone, OAuth client_secret in mobile app, SSRF DNS-ping only, host header injection alone, no rate limit on non-critical forms, session not invalidated on logout, concurrent sessions, internal IP disclosure, mixed content, SSL weak ciphers, missing HttpOnly/Secure cookie flags alone, broken external links, pre-account takeover (usually), autocomplete on password fields.
 
-**N/A hurts your validity ratio. Informative is neutral. Only submit what passes the 7-Question Gate.**
+**N/A hurts your validity ratio. Informative is neutral. Only submit what passes the 11-Question Gate.**
 
 ## Conditionally Valid With Chain
 

@@ -269,6 +269,8 @@ st.rtu=double_encoded_redirect_with_action_bus
     - Switch method, add/remove params, change enctype in the generator
     - Always test the generated PoC in a real browser before reporting
 
+   **Burp wiring:** Capture the state-changing request via `burp_set_proxy_intercept_state(True)`, then save to a named tab with `burp_create_repeater_tab(content, targetHostname, targetPort, usesHttps, tabName="csrf-<action>")`. Replay without the token via `burp_send_http1_request()` to confirm server accepts token-less requests before building the HTML PoC.
+
 11. **Build PoC HTML page** — Host on a different origin, fire the request, confirm cookies are sent and action executes.
 
 11. **Validate CSRF with headed browser** — Use the headed browser to automate PoC validation in a real browser:

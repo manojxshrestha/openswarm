@@ -59,7 +59,7 @@ Phase 12 (REPORT)     → suggest next → ask user → advance on approval
 | DEEPTHINK | Gaps identified, chains analyzed | "Re-run Phase 6 for under-tested classes" | "Skip to exploitation" |
 | EXPLOIT | Findings exploited or blocked | "Run research if blocked by WAF/CVEs" | "Proceed to capture" |
 | SEARCH | CVEs, payloads, bypasses found | "Re-run exploitation with new techniques" | "Skip to capture" |
-| CAPTURE | Evidence saved, redacted | "Validate through 7-Question Gate" | "Skip validation, go straight to report" |
+| CAPTURE | Evidence saved, redacted | "Validate through 11-Question Gate" | "Skip validation, go straight to report" |
 | VALIDATE | PASS/DOWNGRADE/KILL counts | "Draft final report" | "Review findings before reporting" |
 
 ---

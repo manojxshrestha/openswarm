@@ -164,6 +164,8 @@ Signals a codebase is likely PP-reachable — grep for these to find sources:
 ### Phase 1 — Client-side: find the source
 
 1. **Inventory JS**: list every third-party + first-party script. Fingerprint known PP-prone parsers (jQuery BBQ `deparam`, `can-deparam`, HubSpot/segment trackers, query-object plugins).
+
+   **Burp wiring:** Inject `__proto__` payloads via `burp_send_http1_request()` with modified JSON body — inspect for privilege escalation or property injection in subsequent responses.
 2. **Test query and hash** (curl gets you the page; the browser console confirms pollution on the same page):
 ```
 https://target/?__proto__[polluted]=vuln

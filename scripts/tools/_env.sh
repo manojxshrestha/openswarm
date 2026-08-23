@@ -67,6 +67,33 @@ _have() { command -v "$1" >/dev/null 2>&1; }
 # Reads $RECON_BASE/<target>/scope/scope.txt and aborts (exit 1) BEFORE any
 # request if the target is out of scope. Missing/empty scope file → warn and
 # allow, unless STRICT_SCOPE=1 (then fail-closed).
+_scope_filter_urls() {
+    # C2 defense-in-sink: reduce a URL artifact (crawl/gf output) to in-scope
+    # hosts only. Hostile pages can plant off-site links that crawlers harvest;
+    # consumers of these artifacts MUST call this before batch tools.
+    # $1 = artifact file · $2 = filtered output · $3 = ENGAGEMENT target id
+    # (hosts are validated against that engagement's scope list).
+    local in_file="$1" out_file="$2" engagement="${3:-}"
+    mkdir -p "$(dirname "$out_file")"
+    : > "$out_file"
+    [ -f "$in_file" ] && [ -s "$in_file" ] || return 0
+    local scope_file="${RECON_BASE}/${engagement}/scope/scope.txt"
+    local checker="$(dirname "${BASH_SOURCE[0]}")/scope-checker.py"
+    local py=""
+    _have python3 && py="python3"
+    local url host
+    while IFS= read -r url; do
+        [ -z "$url" ] && continue
+        host=$(printf '%s' "$url" | sed -E 's|^[a-zA-Z][a-zA-Z0-9+.-]*://||' | cut -d'/' -f1 | cut -d'?' -f1)
+        if [ -n "$py" ] && [ -s "$scope_file" ] \
+           && ! "$py" "$checker" "$host" "$scope_file" >/dev/null 2>&1; then
+            log_warn "scope-filter: dropped out-of-scope URL → $url"
+            continue
+        fi
+        printf '%s\n' "$url" >> "$out_file"
+    done < "$in_file"
+}
+
 _scope_guard() {
     local target="$1"
     [ -z "$target" ] && return 0

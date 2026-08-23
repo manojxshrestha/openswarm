@@ -31,6 +31,7 @@ while [ "$#" -gt 0 ]; do
 done
 
 [ -z "$TARGET" ] && { echo "Usage: $0 <domain> [--crawled <file>]" >&2; exit 1; }
+_scope_guard "$TARGET"
 [ -z "$CRAWLED" ] && CRAWLED="${RECON_BASE}/$TARGET/crawl/crawledurls.txt"
 
 OUT_DIR="${RECON_BASE}/$TARGET/params"

@@ -181,6 +181,8 @@ Cloud metadata SSRF is Critical because the metadata server sits at a fixed link
 ### Phase 1 — Confirm SSRF exists
 
 1. Set up an out-of-band callback (Burp Collaborator, `openswarm-oob`, interactsh)
+
+   **Burp wiring:** Call `burp_generate_collaborator_payload()` to get the Collaborator URL, then inject it into every SSRF-prone parameter via `burp_send_http1_request()`. Target cloud metadata IPs (`169.254.169.254`, `metadata.google.internal`) through the SSRF primitive.
 2. Inject your OOB URL into every URL parameter:
 ```bash
 interactsh-client &

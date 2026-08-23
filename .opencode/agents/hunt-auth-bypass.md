@@ -221,6 +221,8 @@ passport.js authenticate
    - Test signature stripping, comment injection, and XML wrapping attacks
    - Test if SP validates the signature at all (send unsigned assertion)
 
+   **Burp wiring:** Use `burp_set_proxy_intercept_state(True)` to capture the raw SAMLResponse during login. Decode/modify in `burp_set_active_editor_contents(modified_saml_request)` then replay with `burp_send_http1_request()`. Save confirmed bypasses with `burp_create_repeater_tab(content, targetHostname, targetPort, usesHttps, tabName="authbypass-saml")`.
+
 5. **Test cross-portal session/token reuse**
    - Log into `partners.shopify.com` type portals
    - Attempt to use the issued token/cookie against the main admin portal

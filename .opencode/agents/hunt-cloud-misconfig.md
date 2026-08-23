@@ -302,6 +302,8 @@ metadata endpoint returns AccessKeyId/SecretAccessKey/Token; get-caller-identity
 ## Common Root Causes
 
 1. **Default-open ACL / policy drift** — a bucket flipped public for sharing and never reverted; `AuthenticatedUsers` WRITE persists from an old default (Shopify #98819, Nutanix #881004, HackerOne #128088). GuardDuty S3 Block Public Access can be bypassed by an explicit allow (AWS-2023-002).
+
+   **Burp wiring:** Probe cloud storage endpoints (S3 bucket URLs, Azure blob containers, GCS paths) via `burp_send_http1_request(content, targetHostname, targetPort, usesHttps)` — inspect responses for public list/read/write permissions on buckets misconfigured for anonymous access.
 2. **Assume-it-was-never-registered** — bucket referenced in CI/CD, installers, or DNS CNAMEs that was deleted or never created (Reddit #1285598, Khan Academy #1777077, rubygems.org #2262939).
 3. **Secrets in version-controlled code/artifacts** — hardcoded keys in JS, MSI, `secrets.yml`, webpack bundles (8x8 #1368690, Mozilla #2401648, Grab #456997).
 4. **Metadata reachable from app logic** — any SSRF-capable feature reaches IMDS (DoD #1624140, Omise #508459, Concrete CMS CVE-2021-22969).

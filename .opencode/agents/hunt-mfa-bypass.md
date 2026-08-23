@@ -198,6 +198,8 @@ MFA/2FA bypass is a growing bug class that pays High/Critical because it is the 
 
 ### Phase 1 — Map every MFA gate
 1. Enumerate all authentication flows: web login, mobile, API, SSO, magic links, embedded forms, subdomains.
+
+   **Burp wiring:** Replay OTP codes via `burp_send_http1_request()` after initial verification — test missing single-use enforcement. Brute-force short OTPs via `burp_send_to_intruder()` with 0000-9999 payload list.
 2. For each, determine WHERE the 2FA challenge is enforced (middleware, route guard, client JS) and which endpoints sit *behind* the gate.
 3. Create two accounts: one 2FA-enabled, one not. Also create a test account with an **unverified email** (#649533, #699200).
 4. Map the 2FA lifecycle endpoints: enroll, verify, disable, reset, recovery-code download, factor-change, session management.

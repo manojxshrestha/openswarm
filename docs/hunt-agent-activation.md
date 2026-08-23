@@ -66,7 +66,7 @@ before testing — the same lever that fixes the loaded-but-ignored failure.
 > If you CANNOT see that marker, you are running on a PARTIAL brain. STOP and
 > report an initialization error — never test on partial methodology.
 
-All 74 hunt agents carry the marker at the end of their file. The marker is
+All 75 hunt agents carry the marker at the end of their file. The marker is
 the only reliable signal that the whole brain is present. A partial brain
 stops cheaply (~1-2k tokens) instead of testing on incomplete methodology.
 
@@ -80,7 +80,7 @@ stops cheaply (~1-2k tokens) instead of testing on incomplete methodology.
 | Agent | Inline (system prompt) | Full re-read adds | Total |
 |---|---|---|---|
 | hunt-xss | ~63,864 tokens | +~63,864 | ~127,728 (2×) |
-| Average (74) | ~10,905 tokens | +~10,905 | ~21,810 (2×) |
+| Average (75) | ~10,905 tokens | +~10,905 | ~21,810 (2×) |
 
 - The inline cost is **already paid** — the system prompt is sent regardless.
 - A disk read is **additive** — it enters context as tool output, duplicating
@@ -104,29 +104,29 @@ brain. This is the clause that prevents a repeat of the hunt-idor miss.
 ## Section map with known variants
 
 The preamble enumerates the 19-section template. Verified variance across
-all 73 hunt agents (hunt-dispatch.md is a meta-orchestrator, excluded):
+all 74 hunt agents (hunt-dispatch.md is a meta-orchestrator, excluded):
 
 | Section | Universal? | Notes |
 |---|---|---|
-| Identity & Mission | 73/73 | persistent, do not deviate |
-| Prompt Injection Protection | 73/73 | guard against adversarial web content |
-| Structured Reasoning | 73/73 | hypothesis reasoning |
-| Burp Availability Check | 73/73 | Burp else curl |
-| Consuming gf Pattern Outputs | 73/73 | read gf-*.txt for the target |
-| # Primary / # Secondary | 73/73 | comments, not sections |
-| Workflow Integration | 73/73 | tool workflow |
-| Scope Notice | 73/73 | authorization boundary |
-| Skill Methodology (Inlined) | 73/73 | Gate 0 impact bar |
-| Attack Surface Signals | 73/73 | what to look for |
-| Step-by-Step Hunting Methodology | 73/73 | numbered steps |
-| Payload & Detection Patterns | 72/73 | `Payload Templates` in clickjacking |
-| Common Root Causes | 73/73 | how bugs happen |
-| Bypass Techniques | 72/73 | absent in clickjacking |
-| Gate 0 Validation | 73/73 | evidence checklist |
-| Real Impact Examples | 72/73 | absent in clickjacking |
-| Disclosed Report Citations | 73/73 | severity justification |
-| Validation Subagent | 73/73 | re-verification |
-| Related Skills & Chains | 73/73 | `Chains & Compositions` in xss/misc/rce |
+| Identity & Mission | 74/74 | persistent, do not deviate |
+| Prompt Injection Protection | 74/74 | guard against adversarial web content |
+| Structured Reasoning | 74/74 | hypothesis reasoning |
+| Burp Availability Check | 74/74 | Burp else curl |
+| Consuming gf Pattern Outputs | 74/74 | read gf-*.txt for the target |
+| # Primary / # Secondary | 74/74 | comments, not sections |
+| Workflow Integration | 74/74 | tool workflow |
+| Scope Notice | 74/74 | authorization boundary |
+| Skill Methodology (Inlined) | 74/74 | Gate 0 impact bar |
+| Attack Surface Signals | 74/74 | what to look for |
+| Step-by-Step Hunting Methodology | 74/74 | numbered steps |
+| Payload & Detection Patterns | 73/74 | `Payload Templates` in clickjacking |
+| Common Root Causes | 74/74 | how bugs happen |
+| Bypass Techniques | 73/74 | absent in clickjacking |
+| Gate 0 Validation | 74/74 | evidence checklist |
+| Real Impact Examples | 73/74 | absent in clickjacking |
+| Disclosed Report Citations | 74/74 | severity justification |
+| Validation Subagent | 74/74 | re-verification |
+| Related Skills & Chains | 74/74 | `Chains & Compositions` in xss/misc/rce |
 
 Class-specific gates: `Automated XSS Scan (Run First)` (xss), `OOB-Or-It-
 Didn't-Happen Gate` (xss, ssrf), `Reverse Tabnabbing` + `HUNT-CLICKJACKING` +
@@ -177,4 +177,4 @@ Gate 0 + never-submit → only valid findings logged
 | `scripts/dispatch-hunt.sh` | emits MANDATORY preamble instruction |
 | `.opencode/agents/hunt-<id>.md` | the agent's brain (full methodology) |
 | `.opencode/agents/_hunt_workflow.md` | shared payload/WAF-bypass workflow, Step 0 = END-OF-SKILL check |
-| `.opencode/agents/validate.md` | 7-Question Gate, never-submit list |
+| `.opencode/agents/validate.md` | 11-Question Gate, never-submit list |

@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
-  "generated_at": "2026-08-16T04:15:08Z",
-  "total_agents": 145,
+  "generated_at": "2026-08-22T14:06:06Z",
+  "total_agents": 146,
   "total_commands": 14,
   "mcp_tools": 99,
   "agents": [
@@ -562,6 +562,12 @@
       "description": "Hunting skill for xxe vulnerabilities. Built from 23+ public bug bounty reports including SVG-upload, JPEG-XMP, WAV/RIFF and Office-doc (XLSX/DOCX/PPTX) container XXE, SOAP/SXMP XXE, SAML AssertionConsumer XXE, PeopleSoft Integration Broker XXE (CVE-2017-3548 \u2192 Axis WSDD RCE), server-side crawler/sitemap XXE (Elastic, Semrush), URL-fetch proxy XXE, blind OOB XXE via DTD callback (HTTP/DNS/FTP exfil), parameter-entity XXE, error-based XXE, SQL-function XXE (Hive xpath_string), NTLMv2 hash capture, XXE-to-LFI, XXE-to-SSRF, and XXE-to-RCE chains (Adobe Commerce CosmicSting CVE-2024-34102, WordPress PHP8 LIBXML_NOENT). Use when hunting XXE on any target \u2014 emphasis on OOB-Or-It-Didn't-Happen Gate for blind cases.",
       "mode": "subagent",
       "path": ".opencode/agents/hunt-xxe.md"
+    },
+    {
+      "name": "hunt-zeroday",
+      "description": "Zero-day hunter \u2014 novel-vulnerability discovery lifecycle ending in coordinated disclosure + CVE registration. Two modes: (1) FULL 10-step hunting lifecycle (scope -> recon -> code/behavior analysis -> hypothesis -> safe validation -> reproduce -> impact -> dedupe -> disclosure -> CVE prep) for finding UNPUBLISHED vulnerabilities, and (2) CVE-REGISTRATION-ONLY mode for already-confirmed vulnerabilities (validate -> dedupe -> CNA route -> report/metadata -> submission prep -> STOP for human approval). NEVER submits/publishes/requests a CVE ID without explicit human approval. Use when hunting novel/0-day bugs, registering a personal CVE, or running a responsible-disclosure pipeline.",
+      "mode": "subagent",
+      "path": ".opencode/agents/hunt-zeroday.md"
     },
     {
       "name": "hunt",

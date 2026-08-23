@@ -291,6 +291,8 @@ Confirm code execution (command output in response) or OOB DNS/HTTP callback. Th
 ## Common Root Causes
 
 1. Blind `readObject()` / `pickle.loads` / `unserialize()` on request-originated data with no allowlist.
+
+   **Burp wiring:** Send serialized gadget-chain payloads (ysoserial/phpggc/pickle) via `burp_send_http1_request()` — confirm RCE via Collaborator callback using `burp_get_collaborator_interactions(payloadId)`.
 2. Missing `ObjectInputFilter`/`AllowedSerializationClasses` (Java), no `yaml.safe_load` (Python), no `allowed_classes=[]` (PHP), no `SerializationBinder` (.NET).
 3. Exposing RMI/JMX/T3/EJB invoker servlets to the network (WebLogic `InvokerTransformer`, `iiop`/`t3`, JBoss `EJBInvokerServlet`/`JMXInvokerServlet`).
 4. Using native serialization for state/cookies instead of signed, non-executable tokens (JWT/HMAC) — DNN cookie deserialization (#876708), Airflow XCom pickle (#2334460).

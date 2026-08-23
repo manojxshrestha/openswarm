@@ -71,7 +71,7 @@ Phase 2:   AUTH        → test credentials, detect WAF, save auth deliverable
 Phase 3:   INTEL       → passive OSINT: WHOIS, M365, cloud, spoof check
 Phase 4:   RECON       → subdomain enum, crawl, params, secrets
 Phase 5:   SURFACE     → load recon, classify tiers + functional groups, prioritize endpoints
-Phase 6:   HUNT        → test all bug classes via 74 hunt-* sub-agents
+Phase 6:   HUNT        → test all bug classes via 75 hunt-* sub-agents
                         ├── group-based testing (1-2 reps per functional group)
                         ├── Ralph Wiggum loop: every endpoint must be covered before gate
                         └── (parallel) credential-attack → wordlist-gen → breach-check → osint-employees → spray
@@ -81,7 +81,7 @@ Phase 8:   EXPLOIT     → deepen confirmed findings, escalate impact
                         └── exhaustive exploitation gate (no finding skipped)
 Phase 9:   SEARCH → (conditional) 13-resource retrieval when EXPLOIT stalls
 Phase 10:  CAPTURE     → evidence collection, screenshots, redaction
-Phase 11:  VALIDATE    → re-validate PoCs, 7-Question Gate
+Phase 11:  VALIDATE    → re-validate PoCs, 11-Question Gate
 Phase 12:  REPORT      → coverage check, generate final report
 ```
 
@@ -103,7 +103,7 @@ flowchart LR
     VALIDATE -->|DOWNGRADE| REPORT
     VALIDATE -->|CHAIN| HUNT
 
-    subgraph Gate["7-Question Gate"]
+    subgraph Gate["11-Question Gate"]
         Q1["Q1: Real HTTP request?"]
         Q2["Q2: Accepted impact?"]
         Q3["Q3: Asset in scope?"]
@@ -321,12 +321,12 @@ flowchart LR
 | Step | Action | Script |
 |------|--------|--------|
 | 1 | Prepare findings for validation | `scripts/tools/phase-validate.sh <domain>` |
-| 2 | Call `@validate` + `@triage-validation` | AI runs 7-Question Gate on each finding |
+| 2 | Call `@validate` + `@triage-validation` | AI runs 11-Question Gate on each finding |
 | 3 | Assign verdict | PASS / KILL / DOWNGRADE / CHAIN REQUIRED |
 
 **Script:** `bash $HOME/openswarm/scripts/tools/phase-validate.sh <domain>`
 
-**The 7-Question Gate** (run by AI agent):
+**The 11-Question Gate** (run by AI agent):
 ```
 Q1: Real HTTP request?
 Q2: Accepted impact?
@@ -416,7 +416,7 @@ bash $HOME/openswarm/scripts/tools/phase-recon.sh target.com
 2. **AI for analysis only** — agents analyze results and guide testing, they don't orchestrate phases
 3. **Phase gates enforce ordering** — `phase-gate.sh` tracks completed phases and warns on skips
 4. **Each phase has one script** — `scripts/tools/phase-<name>.sh` — run it or call it via pipeline.sh
-5. **Validate before drafting** — the 7-Question Gate prevents wasted effort on N/A findings
+5. **Validate before drafting** — the 11-Question Gate prevents wasted effort on N/A findings
 6. **MCP tracks everything** — findings, tests, tools, coverage — nothing gets lost
 7. **Evidence hygiene by default** — redact before capture, not after
 8. **Burp is optional** — curl + browser works fine for most testing

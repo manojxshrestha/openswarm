@@ -501,6 +501,8 @@ curl -s "https://$TARGET/" | grep -oE "adf\.rich.*version[^<]{0,40}|oracle\.adf\
 ### Step 12 — Code Review Methodology
 When source code is available (leaked .git, source maps, or white-box access):
 1. **Important functions first** — auth, password reset, state-changing actions, sensitive reads.
+
+   **Burp wiring:** Probe each discovered endpoint via `burp_send_http1_request(content, targetHostname, targetPort, usesHttps)` and inspect responses for hardcoded secrets, internal IPs, or framework-specific error traces. Save confirmed leaks with `burp_create_repeater_tab(content, targetHostname, targetPort, usesHttps, tabName="leak-<type>")`.
 2. **Follow user input** — HTTP params, headers, paths, DB entries, file reads, uploads → XXE/XSS/SQLi/LFI entry points.
 3. **Hardcoded secrets** — grep `key`, `secret`, `password`, `encrypt`, hex/base64 regex.
 4. **Dangerous functions + outdated deps** — `eval`, `exec`, `system`, `unserialize`, `pickle.loads`; check dependency versions vs CVE DBs.

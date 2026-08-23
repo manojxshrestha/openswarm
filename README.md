@@ -6,7 +6,7 @@
   <br>
 </h1>
 
-<h4 align="center">Offensive security — OWASP WSTG · OWASP Top 10 · OWASP API Top 10 · OWASP ASI · WAF/CRS · CWE · MITRE ATT&CK · CVSS — as an MCP server + 145 vulnerability hunting agents</h4>
+<h4 align="center">Offensive security — OWASP WSTG · OWASP Top 10 · OWASP API Top 10 · OWASP ASI · WAF/CRS · CWE · MITRE ATT&CK · CVSS — as an MCP server + 146 vulnerability hunting agents</h4>
 
 <p align="center">
   <img src="https://img.shields.io/badge/python-3.11%2B-blue" alt="Python 3.11+">
@@ -17,19 +17,19 @@
   <img src="https://img.shields.io/badge/CVSS-scoring-orange" alt="CVSS">
   <img src="https://img.shields.io/badge/MCP%20tools-99-orange" alt="99 MCP Tools">
   <img src="https://img.shields.io/badge/engagements-3%20real%20%7C%2025%20findings-blue" alt="3 Verified Engagements">
-  <img src="https://img.shields.io/badge/agents-145-blueviolet" alt="145 Agents">
+  <img src="https://img.shields.io/badge/agents-146-blueviolet" alt="146 Agents">
 
 </p>
 
 <p align="center">
   OpenSwarm is a self-contained OpenCode agent bundle + MCP server for bug hunting,
-  external red-team work, and authorized pentests — <b>145 agents</b> · <b>99 MCP tools</b> ·
+  external red-team work, and authorized pentests — <b>146 agents</b> · <b>99 MCP tools</b> ·
   OWASP WSTG v4.2 · OWASP Top 10 · OWASP API Security Top 10 · OWASP ASI ·
   OWASP CRS/WAF bypass · CWE · MITRE ATT&CK · CVSS ·
   custom payload libraries ·
   enterprise identity + infrastructure attack matrices ·
   engagement management · Burp MCP integration ·
-  <b>128 GF patterns</b> for parameter discovery.
+  <b>127 GF patterns</b> for parameter discovery.
 </p>
 
 ---
@@ -45,17 +45,19 @@ OpenSwarm works with any LLM provider that OpenCode supports — OpenAI GPT-4o/5
 Four layers stack:
 
 - **Methodology + agents** — *how to think.* 12-phase pipeline (scope→auth→intel→recon→surface→hunt→deepthink→exploit→search→capture→validate→report), critical-thinking framework, developer-psychology heuristics, anomaly detection patterns, and the red-team operator-discipline corrections (when scope is "external red team" not "bug hunting / WAPT"). Available as auto-loading OpenCode agents.
+- **Fail-closed scope enforcement** — out-of-scope targets blocked at the tool boundary before any packet leaves your machine. Every standalone scanner validates its target against the engagement scope file before firing.
+- **Evidence-first validation** — every finding requires a verified PoC token before it can be marked `confirmed`. The 11-Question Gate kills false positives before they waste reporting time.
 - ***@hunt-*` agents** — *what to look for in webapps.* Per-class detection patterns, payloads, bypass tables, and chain templates — curated from OWASP WSTG v4.2 methodology across 25+ vulnerability classes, plus 25+ framework/surface skills (Next.js, Spring Boot, Laravel, Kubernetes, CI/CD, WebSocket, deserialization, CAPTCHA bypass, JWT crypto, shadow APIs, RAG vector stores, ...).
 - **Credential-attack pipeline** — *password spray as a parallel branch to web vuln hunting.* 4-stage pipeline: company-specific wordlist generation (cewler + hashcat rules) → HIBP k-anonymity breach ranking → OSINT employee discovery (theHarvester + username-anarchy) → low-rate spray (http-form / oauth / o365 / okta). Legal guardrails, lockout math, and spray → authenticated hunt chain template.
 - **Enterprise platform attack chains** — *what to look for on the perimeter.* M365/Entra ID, Okta, cloud IAM, VMware vCenter, enterprise VPN, SharePoint, ASP.NET, NTLM, APK + iOS red-team pipelines, supply-chain recon — current CVE chains, AADSTS error references, version-fingerprint matrices, and post-credential escalation paths.
-- **Validation + reporting** — *how to ship it.* 7-Question Gate, VRT category fallback, severity-request paragraphs, OOS rebuttals, cookie/PII redaction, client-facing red-team deliverable format, and SOC-patch / mid-engagement attacker detection methodology.
+- **Validation + reporting** — *how to ship it.* 11-Question Gate, VRT category fallback, severity-request paragraphs, OOS rebuttals, cookie/PII redaction, client-facing red-team deliverable format, and SOC-patch / mid-engagement attacker detection methodology.
 
 All triggered automatically by topic — describe what you're testing in plain English and the relevant agent loads. No invocation by name.
 
 > **Supported platform: Linux (Kali / Parrot / Debian / Ubuntu / WSL2).** The pipeline
 > scripts, tooling, and browser backend assume a POSIX environment (bash, `nohup`, `/tmp`,
 > X11/Chromium). macOS is best-effort. **Windows is not supported for running engagements** —
-> use WSL2. (The Python modules carry small portability shims so the unit/benchmark suites can
+> use WSL2. (The Python modules carry small portability shims so the unit suites can
 > run on Windows for development, but the pentest pipeline itself targets Linux.)
 
 ---
@@ -88,7 +90,7 @@ If you're running an internal red team that includes domain-takeover chains via 
 
 ## Capability Map
 
-145 agents group into 18 pipeline agents + *@hunt-*` + 53 specialty (enterprise attack, OSINT, red-team ops, reporting, WAF bypass, auth-session, browser). Agents auto-load when their description keywords match what you're describing to OpenCode.
+146 agents group into 18 pipeline agents + *@hunt-*` + 53 specialty (enterprise attack, OSINT, red-team ops, reporting, WAF bypass, auth-session, browser). Agents auto-load when their description keywords match what you're describing to OpenCode.
 
 > **OpenCode vs openswarm:** `/plan` and `/build` are OpenCode's built-in modes. openswarm adds 12 pipeline phases below — invoke via `@agent-name` or let `@autopilot`/`@consult` run them sequentially.
 
@@ -109,7 +111,7 @@ If you're running an internal red team that includes domain-takeover chains via 
 | 8 | **EXPLOIT** | `@exploit` | Deep-research exploitation + WAF bypass |
 | 9 | **SEARCH** | `@search` | *(conditional)* Re-dispatch for uncovered classes |
 | 10 | **CAPTURE** | `@capture` | Evidence collection, screenshots, redaction |
-| 11 | **VALIDATE** | `@validate` | Re-validate PoCs, 7-Question Gate |
+| 11 | **VALIDATE** | `@validate` | Re-validate PoCs, 11-Question Gate |
 | 12 | **REPORT** | `@report` | Coverage check, generate report |
 | — | **REFERENCE** | `@web2-vuln-classes` | 22 bug class reference — detection, bypass, exploit tables |
 
@@ -153,7 +155,7 @@ graph TB
         R4["@dirbrute<br/>AI-driven ffuf wrapper"]:::recon
     end
 
-    subgraph HUNT ["Hunt — Web App (74 @hunt-* agents)"]
+    subgraph HUNT ["Hunt — Web App (75 @hunt-* agents)"]
         direction TB
         H1["Injection<br/>@hunt-sqli · @hunt-xss · @hunt-ssti · @hunt-rce"]:::hunt
         H2["Authorization<br/>@hunt-idor · @hunt-auth-bypass · @hunt-csrf"]:::hunt
@@ -180,7 +182,7 @@ graph TB
 
     subgraph VALIDATE ["Validation & Discipline"]
         direction TB
-        V1["@triage-validation<br/>7-Question Gate"]:::validate
+        V1["@triage-validation<br/>11-Question Gate"]:::validate
         V2["@evidence-hygiene<br/>Cookie/PII redaction"]:::validate
     end
 
@@ -239,7 +241,7 @@ flowchart TD
     Surface["5. SURFACE<br/>Rank Tier 0/1/2<br/>endpoint_map_raw → endpoint_map_ranked<br/>agent: @surface"]:::phase
     Surface --> Hunt
 
-    Hunt["6. HUNT<br/>Test bug-class hypotheses<br/>Apply payloads from Pattern Libraries<br/>74 @hunt-* agents auto-load by keyword"]:::phase
+    Hunt["6. HUNT<br/>Test bug-class hypotheses<br/>Apply payloads from Pattern Libraries<br/>75 @hunt-* agents auto-load by keyword"]:::phase
     Hunt --> Think
 
     Think{"Gaps found?"}:::decision
@@ -264,7 +266,7 @@ flowchart TD
     Capture["10. CAPTURE<br/>Cookie redaction · PII black-bar<br/>HAR sanitization · screenshot order<br/>agent: evidence-hygiene"]:::phase
     Capture --> Validate
 
-    Validate["11. VALIDATE<br/>Run the 7-Question Gate<br/>Q1: real HTTP request?<br/>Q2: accepted-impact list?<br/>Q3: in scope?<br/>Q4: no admin-only assumption?<br/>Q5: not already known?<br/>Q6: concrete impact, not 'technically possible'?<br/>Q7: not on never-submit list?<br/>agent: @triage-validation"]:::phase
+    Validate["11. VALIDATE<br/>Run the 11-Question Gate<br/>Q1: real HTTP request?<br/>Q2: accepted-impact list?<br/>Q3: in scope?<br/>Q4: no admin-only assumption?<br/>Q5: not already known?<br/>Q6: concrete impact, not 'technically possible'?<br/>Q7: not on never-submit list?<br/>agent: @triage-validation"]:::phase
     Validate --> Verdict{"Gate verdict"}:::gate
 
     Verdict -->|"PASS (all 7)"| Report
@@ -316,7 +318,7 @@ openswarm agents are flat `.md` files invoked via `@agent-name`. **18 pipeline a
 ```
 openswarm/
 ├── .opencode/
-│   ├── agents/                    # 145 flat .md OpenCode agents
+│   ├── agents/                    # 146 flat .md OpenCode agents
 │   │   ├── autopilot.md               # fully autonomous Phase1–Phase12 pipeline
 │   │   ├── scope.md                   # engagement scaffold/program rules
 │   │   ├── recon.md                   # recon orchestration
@@ -336,7 +338,7 @@ openswarm/
 │   │   ├── hunt-api-misconfig.md      # mass assignment, JWT, prototype pollution
 │   │   ├── hunt-soap.md               # SOAP/XML — WSDL, XXE, WS-Security, XPath
 │   │   ├── hunt-aspnet.md             # ASP.NET ViewState, machineKey, WebForms
-│   │   ├── ... (74 @hunt-* agents)    # per-class hunting tradecraft
+│   │   ├── ... (75 @hunt-* agents)    # per-class hunting tradecraft
 │   │   ├── m365-entra-attack.md       # M365/Entra full chain
 │   │   ├── meme-coin-audit.md         # token rug-pull + SPL audit
 │   │   ├── offensive-osint.md         # 15-reference probe arsenal
@@ -346,7 +348,7 @@ openswarm/
 │   │   ├── redteam-report-template.md # client-facing deliverable format
 │   │   ├── report-writing.md          # H1/Bugcrowd/Intigriti templates
 │   │   ├── supply-chain-attack-recon.md # dep-confusion, GH Actions injection
-│   │   ├── triage-validation.md       # 7-Question Gate
+│   │   ├── triage-validation.md       # 11-Question Gate
 │   │   ├── web2-recon.md              # subdomain enum, host discovery
 │   │   └── web2-vuln-classes.md       # 22 bug class reference
 │   └── opencode.json                # OpenCode configuration
@@ -378,8 +380,6 @@ openswarm/
 │       ├── auto-sqli.sh             # automated SQLi scanning
 │       ├── auto-xss.sh              # automated XSS scanning
 │       └── phase-orchestrator.sh    # multi-phase orchestration
-├── benchmarks/
-│   └── xben/                        # XBEN CTF benchmark runner (evaluate agents vs 104 challenges)
 ├── docs/                            # architecture · credits · FP detection · CLI reference · verification
 ├── knowledge/                       # WSTG, payloads, WAF, wordlists, PortSwigger
 ├── prompts/                         # 12 WSTG category prompts + tool usage instructions
@@ -394,7 +394,7 @@ openswarm/
 
 ## Agent Index
 
-145 agents across 18 pipeline + *@hunt-*` + 53 specialty agents. **Agents auto-load by `@name`** — invoke the pipeline agents directly (`@scope` → `@recon` → ...) or describe what you're testing and the matching `@hunt-*` agent loads.
+146 agents across 18 pipeline + *@hunt-*` + 53 specialty agents. **Agents auto-load by `@name`** — invoke the pipeline agents directly (`@scope` → `@recon` → ...) or describe what you're testing and the matching `@hunt-*` agent loads.
 
 ### Quick lookup — find an agent by what you're seeing
 
@@ -580,7 +580,7 @@ If none of the above match: tell the LLM *"I want to test for X"* (where X is th
 | `@bug-bounty` | Master orchestrator — pulls in other agents as needed | vendored |
 | `@hunt-dispatch` | Two-track dispatcher — Red Team vs WAPT mode, fingerprints target, loads platform skills | original |
 | `@security-arsenal` | Security tool reference — tool selection by phase, install commands, output interpretation | curated |
-| `@triage-validation` | 7-Question Gate · 4 pre-submission gates · never-submit list | original |
+| `@triage-validation` | 11-Question Gate · 4 pre-submission gates · never-submit list | original |
 
 ### Reporting & Hygiene (4 agents)
 
@@ -632,7 +632,7 @@ If none of the above match: tell the LLM *"I want to test for X"* (where X is th
 
 ---
 
-## The 7-Question Gate
+## The 11-Question Gate
 
 Before drafting any report — `@triage-validation` or `@validate` runs every candidate finding through:
 
@@ -662,7 +662,7 @@ openswarm provides the methodology ("what to test and how to exploit it"), Burp 
 
 1. **Knowledge layer** — WSTG v4.2 (109 tests, 12 categories) + payload libraries and WAF bypass references
 2. **Engagement layer** — scope registration, findings database, test tracking, phase gates, QA review, reporting
-3. **Agent layer** — 145 OpenCode agents: 18 pipeline agents, *@hunt-*` agents, 53 specialty agents
+3. **Agent layer** — 146 OpenCode agents: 18 pipeline agents, *@hunt-*` agents, 53 specialty agents
 
 ### Integration points
 
@@ -736,28 +736,14 @@ All CI checks run via GitHub Actions (`.github/workflows/`). Four parallel jobs:
 | Job | What it checks | How to run locally |
 |-----|---------------|-------------------|
 | **Lint** | `ruff check`, `black --check`, `mypy` | `cd server && ruff check . && black --check . && mypy server.py` |
-| **Unit tests** | `pytest tests/` (160 tests + coverage) | `cd server && python3 -m pytest tests/ -v --tb=short` |
-| **Lab + Benchmark** | End-to-end consensus oracles against Docker targets | `cd tests/lab && docker compose up -d --build && cd ../.. && python3 -m pytest tests/lab/ -v --tb=short` |
-| **FP Regression** | Benchmark only (benign targets yield zero false positives) | `python3 -m pytest tests/lab/ -k "no_false" -v --tb=short` |
-| **XBEN (optional)** | Drives openswarm agents against the 104 XBEN CTF challenges; needs Docker + an LLM key | `make xben-smoke` (3) or `make xben` (all 104) — see `benchmarks/xben/README.md` |
-
-Lab targets run in Docker:
-- **`vuln`** — intentionally vulnerable Python server (`tests/lab/vuln_server.py`) exposing SQLi (`/sqli`), XSS (`/xss`), and a safe control endpoint (`/safe`)
-- **`httpbin`** — benign control (must produce zero false positives)
+| **Unit tests** | Server unit suite (193 tests) | `cd server && python3 -m pytest tests/ -v --tb=short` |
 
 ```bash
-# Run all checks (requires Docker for lab tests)
 cd server
 ruff check .
 black --check .
 mypy server.py
 python3 -m pytest tests/ -v --tb=short
-cd ../tests/lab && docker compose up -d --build && cd ../..
-python3 -m pytest tests/lab/ -v --tb=short
-docker compose -f tests/lab/docker-compose.yml down -v
-
-# Quick check — unit tests only (no Docker needed)
-cd server && python3 -m pytest tests/ -v --tb=short
 ```
 
 ### Your first hunt
@@ -790,7 +776,7 @@ Agents auto-load as you describe what you're testing:
 | *"Cloud IAM review — S3 bucket policies, IAM role chaining."* | `@cloud-iam-deep` | AWS/Azure/GCP IAM analysis, privilege escalation paths |
 | *"M365 tenant — Entra ID config, federation, SharePoint enum."* | `@m365-entra-attack` | Tenant fingerprint, federated domain risk, application permissions |
 | *"Android APK analysis — decompile, secrets, hardcoded endpoints."* | `@apk-redteam-pipeline` | APK extraction, manifest review, embedded secrets, Frida templates |
-| *"Validate this finding — should I report it?"* | `@validate`, `@triage-validation` | 7-Question Gate: PASS / KILL / DOWNGRADE / CHAIN REQUIRED |
+| *"Validate this finding — should I report it?"* | `@validate`, `@triage-validation` | 11-Question Gate: PASS / KILL / DOWNGRADE / CHAIN REQUIRED |
 | *"Draft the report with evidence and CVSS score."* | `@report`, `@report-writing`, `@bugcrowd-reporting` | Platform-specific template, VRT mapping, severity request |
 
 ---
@@ -939,7 +925,7 @@ All runtime data is stored under `server/data/`:
 **Wordlists** (`wordlists/`):
 | File/Dir | Contents |
 |----------|----------|
-| `gf-patterns/` | 128 GF parameter discovery patterns (XSS, SSRF, SQLi, IDOR, etc.) |
+| `gf-patterns/` | 127 GF parameter discovery patterns (XSS, SSRF, SQLi, IDOR, etc.) |
 | `api-endpoints.txt` | Common API endpoint paths |
 | `params.txt` | Parameter name wordlist (54K entries) |
 | `raft-medium-dirs.txt` | Medium-size directory brute-force wordlist |
@@ -973,7 +959,7 @@ This kills stale proxy processes, checks port 9876, toggles the Burp MCP entry i
 
 These agents are intended for assets you **own** or have **written authorization to assess** (bug-bounty in-scope assets, pentest engagement letters, CTF challenges, your own infrastructure).
 
-The bundle includes validation gates that auto-trigger when you point the LLM at unverified third-party targets — `triage-validation`'s 7-Question Gate explicitly asks whether the asset is in scope (Q3) and on the program's accepted-impact list (Q2).
+The bundle includes validation gates that auto-trigger when you point the LLM at unverified third-party targets — `triage-validation`'s 11-Question Gate explicitly asks whether the asset is in scope (Q3) and on the program's accepted-impact list (Q2).
 
 The bundle explicitly **excludes**: weaponizing 0-days against unauthorized targets, post-exploitation tooling, malware development, mass-targeting infrastructure. See [`SECURITY.md`](SECURITY.md) for the full posture.
 

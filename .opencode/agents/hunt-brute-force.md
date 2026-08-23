@@ -180,6 +180,8 @@ For ONE account you control, send login attempts at a gentle documented rate (e.
 
 From a fixed source IP, alternate `X-Forwarded-For`, `X-Real-IP`, `X-Originating-IP`, `X-Client-IP`, `CF-Connecting-IP`, `True-Client-IP`, `Forwarded`, `X-Remote-IP`. If the limit stops triggering, the bucket key is client-controlled. Then test: trailing comma/space in `X-Forwarded-For`, `127.0.0.1`, the LB's own IP, duplicate headers. Confirm the same bypass works on OTP-verify and password-reset endpoints (programs fix login and forget the twins).
 
+**Burp wiring:** Fire each header-spoof variant via `burp_send_http1_request(content, targetHostname, targetPort, usesHttps)` — swap the spoofed header per request and check whether the rate-limit response disappears. For high-volume spraying, use `burp_send_to_intruder(content, targetHostname, targetPort, usesHttps, tabName="bf-header-spoof")` with a payload list of rotated header values.
+
 ### Phase 3 — Test per-account vs per-IP isolation
 
 If per-IP limiting exists but per-account doesn't, demonstrate distributed brute force: spray distinct passwords against one account from rotated sources (what makes per-IP limits moot — #1007689's Tor analysis, #127844's IPv6 subnet rotation of 677 addresses at ~30 guesses/s). If per-account limiting is keyed on an identifier alias (email vs username, case, `%00`), demonstrate limit reset via identifier mutation (#170310).
@@ -265,6 +267,8 @@ Detection fingerprints: baseline vs limited response diff (status, `Retry-After`
 ## Common Root Causes
 
 1. **Client-controlled rate-limit key** — limiter reads source IP from `X-Forwarded-For`/`X-Real-IP`/`CF-Connecting-IP` without verifying a trusted proxy stripped it (#210417; CVE-2026-55501).
+
+   **Burp wiring:** Use `burp_send_to_intruder()` with pitchfork attack for distributed credential spraying — rotate username/password payload sets while alternating `X-Forwarded-For` headers per request.
 2. **Per-IP, not per-account, limiting** — distributed sources bypass it entirely; doesn't protect a targeted account from a botnet (#1007689).
 3. **Non-atomic counter check/increment** — race between check and increment allows a parallel burst through (CVE-2023-32320).
 4. **Throttle applied only on failure path** — valid-password attempts skip the counter (Shopify #708013).

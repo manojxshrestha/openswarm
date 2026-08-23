@@ -339,6 +339,8 @@ curl https://LB/gaf/token returns the SA token; that identity can list cluster s
 ## Common Root Causes
 
 1. **kubelet anonymous auth / exposed port** — `--anonymous-auth=true`, no firewall on 10250, read-only 10255 left on, cloud SG allows `0.0.0.0/0`. Kubelet API is outside audit logging.
+
+   **Burp wiring:** Probe Kubernetes API endpoints (`/api/v1/pods`, `/apis/apps/v1/deployments`, kubelet `:10250/run`, etcd `:2379/version`) via `burp_send_http1_request(content, targetHostname, targetPort, usesHttps)` — inspect for anonymous access, pod listing, exec endpoint availability, or version disclosure.
 2. **etcd without mTLS / exposed 2379** — `--client-cert-auth` disabled or SG open. K8s relies on the API server as the auth boundary, so network + mTLS restriction is mandatory (CVE-2026-33413 advisory).
 3. **docker.sock in containers / TCP daemon** — CI/CD + monitoring patterns (`-v /var/run/docker.sock:...`) or legacy `-H tcp://0.0.0.0:2375`. Socket sharing is effectively root (GitLab/Traefik document this).
 4. **Dashboard / Argo CD / Rancher exposure** — `--enable-skip-login`, no ingress allowlist, sessions not expiring, Content-Type not validated (Argo CD CSRF).

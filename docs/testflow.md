@@ -4,7 +4,7 @@
 
 openswarm uses a **triage-first, reference-informed** testing strategy drawing from OWASP WSTG v4.2, OWASP Top 10, OWASP API Security Top 10, OWASP ASI, WAF/CRS bypass, CWE, MITRE ATT&CK, NIST, CVSS 3.1/4.0, PortSwigger Academy, and custom payload libraries. Not every endpoint gets every test — the pipeline classifies endpoints by risk, checks disclosed report patterns for the target's tech stack, and dispatches per-class hunt agents with methodology, real-world report references, and WAF-aware payload selection.
 
-145 agents total: 74 `@hunt-*` agents + 18 pipeline + 53 specialty agents.
+146 agents total: 75 `@hunt-*` agents + 18 pipeline + 53 specialty agents.
 
 ---
 
@@ -117,7 +117,7 @@ SCOPE(1) → AUTH(2) → INTEL(3) → RECON(4) → SURFACE(5) → HUNT(6) → [D
 ### Phase P11: VALIDATE
 - Re-validate each PoC via `validate_poc()` or `validate_finding_poc()`
 - Cross-reference severity against MCP technique guides
-- Run the 7-Question Gate (real request? accepted impact? in scope? no privileged access? not known? provable? not never-submit?)
+- Run the 11-Question Gate (real request? accepted impact? in scope? no privileged access? not known? provable? not never-submit?)
 - Assign verdict: PASS / KILL / DOWNGRADE / CHAIN-REQUIRED
 - Update finding via `update_finding()`
 

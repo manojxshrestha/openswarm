@@ -20,7 +20,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from crypto_utils import decrypt_secret, encrypt_secret
+from crypto_utils import InvalidToken, decrypt_secret, encrypt_secret
 
 logger = logging.getLogger("openswarm-findings-db")
 
@@ -713,6 +713,17 @@ class FindingsDB:
         if not updates:
             row = self._fetchone("SELECT * FROM vulns WHERE id = ?", (vuln_id,))
             return self._row_to_dict(row)
+        # H2 invariant must hold on the update path too: escalating to
+        # 'confirmed' requires a PoC token now OR one already stored.
+        if updates.get("confidence") == "confirmed" and not updates.get("poc_token"):
+            existing = self._fetchone(
+                "SELECT poc_token FROM vulns WHERE id = ?", (vuln_id,)
+            )
+            if not existing or not existing["poc_token"]:
+                raise ValueError(
+                    "confidence='confirmed' requires a valid poc_token. "
+                    "Run validate_poc() first, then pass poc_token=..."
+                )
         updates["updated_at"] = _now_iso()
         sets = ", ".join(f"{k} = ?" for k in updates)
         vals = list(updates.values()) + [vuln_id]
@@ -759,7 +770,10 @@ class FindingsDB:
         row = self._fetchone("SELECT * FROM credentials WHERE id = last_insert_rowid()")
         result = self._row_to_dict(row)
         if "secret" in result:
-            result["secret"] = decrypt_secret(result["secret"])
+            try:
+                result["secret"] = decrypt_secret(result["secret"])
+            except InvalidToken:
+                result["secret"] = "[undecryptable]"
         return result
 
     # FIX #4: Audit log — every credential list is recorded
@@ -777,7 +791,10 @@ class FindingsDB:
             rows = self._rows_to_list(self._fetchall("SELECT * FROM credentials"))
         for r in rows:
             if "secret" in r:
-                r["secret"] = decrypt_secret(r["secret"])
+                try:
+                    r["secret"] = decrypt_secret(r["secret"])
+                except InvalidToken:
+                    r["secret"] = "[undecryptable]"
         with self._lock:
             self._execute(
                 "INSERT INTO credential_access_log (engagement_id, action, timestamp) VALUES (?, 'list', ?)",
@@ -1430,6 +1447,8 @@ class FindingsDB:
             "session_log": self.get_session_log(engagement_id=engagement_id, limit=1000),
             "confidence_log": self.get_confidence_log(engagement_id),
         }
+        for cred in data["credentials"]:
+            cred["secret"] = "[redacted]"
         return json.dumps(data, indent=2, default=str)
 
     def handoff_markdown(self, engagement_id: str) -> str:

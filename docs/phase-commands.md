@@ -713,7 +713,7 @@ update_finding(engagement_id, finding_id, severity, description)
 generate-poc-report.sh <eid> <finding-id> --domain <domain>
 ```
 
-### 7-Question Gate
+### 11-Question Gate
 ```
 Q1: Real HTTP request?
 Q2: On accepted-impact list?

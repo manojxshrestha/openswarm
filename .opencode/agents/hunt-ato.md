@@ -169,6 +169,8 @@ List every flow that can establish, change, or link identity: forgot-password, r
 
 **Phase 2 — Reset-flow audit (highest yield).**
 1. Request a reset token for your own account. Capture the full response body AND the email. Does the token appear in the response? Is it numeric/short/sequential?
+
+   **Burp wiring:** Send the reset-token request via `burp_send_http1_request(content, targetHostname, targetPort, usesHttps)` and inspect the response body for token leakage. Capture the email via Guerrilla Mail. Test token replay by sending a second `burp_send_http1_request()` with the same consumed token. Save any working replay with `burp_create_repeater_tab(content, targetHostname, targetPort, usesHttps, tabName="ato-reset-replay")`.
 2. Consume the token, then reuse it → still valid? (replay). Request token #2, then use token #1 → still valid? (not invalidated on new request).
 3. Change your account email, then replay the OLD reset link → still valid? (reset not invalidated by email change).
 4. Inspect the reset page: does it load third-party scripts that receive the token in the `Referer`? Is there a `Referrer-Policy`?

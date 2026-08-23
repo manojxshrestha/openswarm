@@ -23,7 +23,7 @@ Full 12-phase autonomous pipeline — no approval stops. Runs end-to-end: scope 
 4. **Phase 8** — `pipeline.sh` compiles findings, then `@exploit` agent deepens each one through 5 tiers
 5. **Phase 9** — Conditional: search triggers if WAF dead-ends, missing CVEs, payload rate < 20%
 6. **Phase 10** — `@capture` agent collects screenshots and evidence
-7. **Phase 11** — `@validate` runs 7-Question Gate on every finding
+7. **Phase 11** — `@validate` runs 11-Question Gate on every finding
 8. **Phase 12** — `@report` agent generates the final report
 
 ---

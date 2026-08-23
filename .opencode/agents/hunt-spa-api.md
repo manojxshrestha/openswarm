@@ -254,6 +254,8 @@ grep -ohiE 'configure\(\{[^}]*apiKey[^}]*\}' bundles/*.js
 ## Common Root Causes
 
 1. **Auth enforced at the gateway/login, not per-route** — one middleware group missed in the router.
+
+   **Burp wiring:** Extract API routes from JS bundles, then probe each discovered route via `burp_send_http1_request(content, targetHostname, targetPort, usesHttps)` — inspect for undocumented endpoints returning JSON data without authentication.
 2. **SPAs ship the full backend route map to the browser** — the API surface is public by design.
 3. **Client-supplied privilege parameters** — authorization derived from `is_admin`/`role_id` request fields.
 4. **Env-specific hosts with weaker controls** — dev/beta/staging APIs reachable from prod, referenced by bundles.

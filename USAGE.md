@@ -1,6 +1,6 @@
 # openswarm — Usage Guide
 
-A practical guide to using the 118-agent openswarm bundle + WSTG MCP server for bug hunting (bounty programs, authorized pentesting, CTFs, vuln research) **and external red-team engagements** against enterprise targets. This document covers how the agents compose, and how to use them on a real engagement from intake through paid bounty (or final client deliverable).
+A practical guide to using the 146-agent openswarm bundle + WSTG MCP server for bug hunting (bounty programs, authorized pentesting, CTFs, vuln research) **and external red-team engagements** against enterprise targets. This document covers how the agents compose, and how to use them on a real engagement from intake through paid bounty (or final client deliverable).
 
 > Built and validated through authorized red-team and bug-bounty engagements — exposed four bug-bounty capability gaps and five additional gaps around platform attack chains, mid-engagement IR detection, and client-facing reporting. The final stack documented here addresses both modes.
 
@@ -12,7 +12,7 @@ This section is for people who have **never used the bundle before, never used O
 
 ### What is this bundle, in plain English?
 
-It's a collection of 118 OpenCode agents + 99 MCP tools that turn OpenCode into a methodical bug-hunting assistant.
+It's a collection of 146 OpenCode agents + 99 MCP tools that turn OpenCode into a methodical bug-hunting assistant.
 
 Without the bundle, asking the LLM *"is this XSS?"* gets you a generic answer. With the bundle installed, the same question loads the `hunt-xss` agent — which contains specific detection patterns from disclosed reports, the exact payloads that have worked, and a validation gate that prevents you from filing a false-positive bug report.
 
@@ -36,7 +36,7 @@ You don't "learn" the bundle. You install it once, then describe what you're tes
 - ❌ You don't need to know how to write exploits. The agents include working payloads.
 - ❌ You don't need to know Burp Suite. It's optional. Agents work with curl + browser.
 - ❌ You don't need a bug bounty account yet. You can practice on OWASP Juice Shop first.
-- ❌ You don't need to read all 118 agent files. They auto-load when relevant.
+- ❌ You don't need to read all 146 agent files. They auto-load when relevant.
 
 ### Pick a practice target
 
@@ -89,11 +89,11 @@ The stack maps to a 12-phase engagement workflow. Agents compose left-to-right t
 |---|---|---|
 | **1. Scope** | Reading program rules, deciding what's in/out, scaffolding the engagement folder | `bug-bounty`, `bb-methodology` (skill), `osint-methodology` |
 | **2. Recon** | Asset discovery, subdomain enum, endpoint mapping, secret hunting | `offensive-osint`, `web2-recon`, `bb-local-toolkit` (skill) |
-| **3. Hunt** | Active testing for bugs in specific vuln classes | 74 `hunt-*` agents + enterprise-platform + `web2-vuln-classes` |
+| **3. Hunt** | Active testing for bugs in specific vuln classes | 75 `hunt-*` agents + enterprise-platform + `web2-vuln-classes` |
 | **3.5. Deep-think** | (conditional) First-principles gap analysis when hunt yields zero | `deepthink` |
-| **4. Exploit** | Deepen confirmed findings, attempt WAF bypass | 74 `hunt-*` agents + `web2-vuln-classes` |
+| **4. Exploit** | Deepen confirmed findings, attempt WAF bypass | 75 `hunt-*` agents + `web2-vuln-classes` |
 | **4.5. Search-agent** | (conditional) 13-resource retrieval when exploit stalls | `search` |
-| **5. Validate** | Decide whether a lead is actually a reportable bug | `triage-validation` (7-Question Gate) via `/triage` or `/validate` |
+| **5. Validate** | Decide whether a lead is actually a reportable bug | `triage-validation` (11-Question Gate) via `/triage` or `/validate` |
 | **6. Capture** | PoC screenshots, HAR files, evidence redaction | `evidence-hygiene` |
 | **7. Report** | Draft and submit | `report-writing`, `bugcrowd-reporting` |
 
@@ -105,7 +105,7 @@ The stack maps to a 12-phase engagement workflow. Agents compose left-to-right t
 
 Beyond the agents themselves, the stack enforces three habits that separate productive bug-bounty researchers from the noise:
 
-1. **Validate before drafting.** `triage-validation`'s 7-Question Gate kills weak findings in 30 seconds. Submitting one well-validated P3 is better than three half-baked P4s, and dramatically better for your researcher reputation.
+1. **Validate before drafting.** `triage-validation`'s 11-Question Gate kills weak findings in 30 seconds. Submitting one well-validated P3 is better than three half-baked P4s, and dramatically better for your researcher reputation.
 
 2. **Redact by default.** `evidence-hygiene` makes redaction the first step of evidence capture, not an afterthought. Every screenshot you take is reflexively cookie-safe and PII-safe.
 
@@ -173,7 +173,7 @@ You think you have a finding. Before writing anything:
 /triage
 ```
 
-Or describe the finding to the LLM. The `triage-validation` agent runs the 7-Question Gate:
+Or describe the finding to the LLM. The `triage-validation` agent runs the 11-Question Gate:
 
 - Q1: Real HTTP request? Show me.
 - Q2: Accepted impact per program?

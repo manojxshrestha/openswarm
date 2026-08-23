@@ -236,6 +236,8 @@ Detection helpers: DOM Invader **Canary** (`z.` prefix) → find sinks, then rep
 ## Common Root Causes
 
 1. **Missing or weak `postMessage` origin check** — no `event.origin` gate, substring `indexOf`, or `e.source === window.opener` pseudo-check (#398054, #499030, #374919, #900619).
+
+   **Burp wiring:** Use `browser_analyze(engagement_id, url)` to capture DOM state after navigation — check `document.location`, `document.referrer`, and JS sinks (`innerHTML`, `eval`) for attacker-controlled input flowing to execution.
 2. **Unsafe sink reachable from *any* source** — a sink accepting `javascript:` URLs (`location.href`, `location.assign`) with no scheme allow-list (#361287, #646505, #88719).
 3. **Sanitizer gaps** — hand-rolled `strip()`/regex "sanitizers" (#406587), parser round-trip (mXSS) gaps (CVE-2024-45801, CVE-2023-23913), or clobberable control flags in the sanitizer (#308158/CVE-2017-0928).
 4. **Clobberable globals used as security or routing primitives** — `document.currentScript`, `document.scripts`, `window.gon`, and other named-element lookups trusted as "real" values (CVE-2024-43788, CVE-2024-45812, CVE-2024-47885, #1422166).

@@ -134,6 +134,8 @@ Detection checklist — grep the app for these and you have a target list:
 
 **Phase A — Inventory (passive-ish):**
 1. Crawl the app, fetch all JS bundles. Grep for `serviceWorker`, `register(`, `importScripts`, `caches.open`, `pushManager`, `manifest.json`.
+
+   **Burp wiring:** Use `browser_analyze(engagement_id, url)` to enumerate registered service workers — check scope, cached responses, and fetch event handlers. Probe worker script URLs via `burp_send_http1_request()` for cache-poisoning or request-interception vulnerabilities.
 2. For each registration: record scriptURL, scope option, and the *source* of any dynamic values.
 3. Directly GET the worker file; record response headers (`Content-Type`, `Cache-Control`, `Service-Worker-Allowed`, `Content-Security-Policy`).
 4. Determine caching strategy per route (cache-first vs network-first) — sensitive routes served cache-first are the highest-value cache-poisoning targets.

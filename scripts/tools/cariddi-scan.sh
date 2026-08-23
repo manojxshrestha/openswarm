@@ -40,6 +40,7 @@ else
   TARGET="$TARGET_RAW"
   [ -z "$ALIVE_FILE" ] && ALIVE_FILE="${RECON_BASE}/$TARGET/subdomains/alive-domains.txt"
 fi
+_scope_guard "$TARGET"
 
 OUT_DIR="${RECON_BASE}/$TARGET/cariddi"
 mkdir -p "$OUT_DIR"

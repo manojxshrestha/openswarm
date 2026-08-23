@@ -16,6 +16,7 @@ source "$(dirname "$0")/_env.sh"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 TARGET="${1:?Usage: $0 <domain> [<live-file>]}"
+_scope_guard "$TARGET"
 HTTPS_SUBS="${2:-${RECON_BASE}/$TARGET/subdomains/live_urls.txt}"
 
 OUT_DIR="${RECON_BASE}/$TARGET/crawl"

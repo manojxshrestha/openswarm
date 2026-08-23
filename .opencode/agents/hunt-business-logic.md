@@ -242,6 +242,8 @@ Asset types that pay: checkout flows, subscription endpoints, callback/verificat
 
 4. **Intercept and tamper with payment flows.** Use Burp Suite to intercept every request between your browser, the application, and the payment provider. Identify where price, currency, order ID, or status fields are set. Attempt to modify amounts to $0.01 or currency to a low-value currency. Look for POST-back/webhook endpoints that accept payment confirmation — test if they validate HMAC/signature.
 
+   **Burp wiring:** Use `burp_set_proxy_intercept_state(True)` to capture payment requests in-flight. Tamper via `burp_set_active_editor_contents(modified_request)` then forward with `burp_send_http1_request()`. Save confirmed price-manipulation PoCs with `burp_create_repeater_tab(content, targetHostname, targetPort, usesHttps, tabName="bl-payment-tamper")`.
+
 5. **Test phone/callback number verification.** Whenever a platform accepts a callback number, test: can you set it to a number you don't own? Does the platform call/text that number and grant trust based solely on submission? Try setting it to a victim's number.
 
 6. **Check for unprotected employee/internal surfaces.** Search Shodan, GitHub, JS bundles, and Wayback Machine for internal subdomain/path references. Test access without authentication. Check if these surfaces allow order placement, data access, or privilege escalation.
@@ -900,7 +902,7 @@ This gate prevents false positives, hallucinated impact, and non-reproducible fi
 - **`hunt-ssrf`** — Business features with URL-fetch surfaces (integration validation, image/avatar import, video conversion, webhook-test) are SSRF entry points; the error-body port oracle and `%00` extension bypass carry over.
 - **`hunt-session`** — Cookie-write endpoints, cookie-attribute injection, and post-logout cache exposure are session-management flaws with financial impact when they reach payment/auth cookies.
 - **`security-arsenal`** — Load the Business-Logic Probe Checklist (negative quantity, decimal overflow, currency swap, step-skip via direct URL nav, state-machine reverse) and the Always-Rejected list to avoid filing self-inflicted bugs.
-- **`triage-validation`** — Apply the 7-Question Gate (especially Q4 "Is this exploitable by an outside attacker without unrealistic preconditions?"): logic bugs need a concrete dollar/PII/state impact, not just "the flow looks weird".
+- **`triage-validation`** — Apply the 11-Question Gate (especially Q4 "Is this exploitable by an outside attacker without unrealistic preconditions?"): logic bugs need a concrete dollar/PII/state impact, not just "the flow looks weird".
 
 ---
 

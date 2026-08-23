@@ -10,7 +10,7 @@ openswarm is a dual-interface security testing platform: an **MCP server** (99 t
           ┌────────────┴────────────┐
           ▼                         ▼
 ┌──────────────────┐    ┌──────────────────────────┐
-│  openswarm MCP      │    │  OpenCode Agents (145)   │
+│  openswarm MCP      │    │  OpenCode Agents (146)   │
 │  Server (99 tools)│    │                         │
 │  ──────────────── │    │  ──────────────────────  │
 │  • WSTG v4.2 · OWASP Top 10 · OWASP API Top 10 · OWASP ASI · WAF/CRS · CWE · MITRE ATT&CK · NIST · CVSS · Burp MCP (Unrestricted) · Payload libraries     │    │  • hunt-xss, hunt-sqli   │
@@ -59,7 +59,7 @@ The core methodology engine. 99 tools organized into:
 | WAF Evasion | 3 | Fingerprint + bypass payloads |
 | Agent Reasoning & Guardrails | 3 | Prompt-injection scan, agent notes |
 
-### 2. OpenCode Agents (145)
+### 2. OpenCode Agents (146)
 
 Agents auto-load when you describe what you're testing. Each is a flat `.md` file at `.opencode/agents/<name>.md` with YAML frontmatter and markdown body.
 
@@ -100,7 +100,7 @@ Slash commands in `.opencode/commands/` that route to specific agents:
 | `/scope <asset>` | scope | Register target domain, scope, credentials |
 | `/search <vuln-class>` | search | RAG-powered re-dispatch for uncovered classes |
 | `/surface <target>` | surface | Ranked P1/P2/Kill-List attack surface |
-| `/validate <finding-id>` | validate | 7-Question Gate — kills weak findings |
+| `/validate <finding-id>` | validate | 11-Question Gate — kills weak findings |
 
 ### 4. Scripts & Tools (`scripts/`)
 

@@ -160,6 +160,8 @@ WebSocket (RFC 6455) is a long-lived, full-duplex channel that begins as an HTTP
 ## Step-by-Step Hunting Methodology
 
 1. **Map the socket surface.** Capture real handshakes and messages in Burp WS history; catalog every `ws://`/`wss://` endpoint, its query params (channel, `connectionId`, `docId`, `token`), and subprotocol. Use `wscat -c wss://...`, `websocat`, or a Python `websockets` client to replay.
+
+   **Burp wiring:** Configure Burp to intercept WebSocket connections (Proxy → WebSocket history). Clone handshakes in Repeater via "Edit WebSocket connection" — test Origin restriction, auth bypass, and message-level injection. Replay modified frames to test authorization and cross-tenant access.
 2. **Test handshake Origin handling (CSWSH gate).** Clone the handshake to Burp Repeater → "Edit WebSocket connection" → set `Origin: https://evil.example` (and `Origin: null`, and a substring like `https://target.example.evil`), Connect. If the server returns `101` and starts pushing frames, Origin is not validated. Confirm a cross-origin browser page can do the same (Gate 0).
 3. **Test handshake authentication.** Replay the upgrade with `Cookie` removed:
    - `101` + data flows = **no auth at all** (unauthorized WS, e.g. Nuri #862835).

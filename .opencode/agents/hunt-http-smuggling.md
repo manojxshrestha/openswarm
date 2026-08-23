@@ -338,6 +338,8 @@ GET https://COLLAB/ HTTP/1.1
 ## Common Root Causes
 
 1. **Parser disagreement between two HTTP components** — CDN/WAF parses stricter (RFC 7230: TE wins over CL, first valid TE wins, whitespace-before-colon = 400); backend parses leniently (accepts space/tab before colon, honors duplicate TE differently, chunk extensions/HTTP/0.9). Fix: enforce identical parsing semantics at every hop; reject ambiguous requests at the front.
+
+   **Burp wiring:** Send CL.TE / TE.CL smuggling payloads via `burp_send_http1_request(content, targetHostname, targetPort, usesHttps)` with raw socket timing — detect desync via response delay or poisoned subsequent request.
 2. **Proxy forwarding raw attacker headers into the origin's request** (H2.CL/H2.TE) — the HTTP/2→HTTP/1.1 downgrader copies `content-length`/`transfer-encoding` instead of stripping/recomputing.
 3. **Load balancer/proxy config** (LINE #740037) — how the LB forwards requests (mangles TE, adds CL) causes the split.
 4. **Backend ignoring the request body** (CL.0, LinkedIn #1943608) — endpoints that never read the body leave bytes on the socket for the next request. Fix: consume the body or close the connection.

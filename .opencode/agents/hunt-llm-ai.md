@@ -193,6 +193,8 @@ x-bedrock-region: us-east-1
 ### Phase 1 — Map the AI surface
 
 1. Spider the app for endpoints containing `chat`, `ask`, `agent`, `ai`, `llm`, `search`, `summarize`, `generate`
+
+   **Burp wiring:** Send prompt-injection payloads via `burp_send_http1_request()` targeting LLM chat/completion endpoints — inspect for system-prompt leakage, RAG poisoning evidence, or unauthorized tool invocation in responses.
 2. Check the browser network tab while using the AI feature
 3. Identify whether the system uses: direct LLM call, RAG pipeline, agentic loop with tool calls, MCP server
 4. Extract the system prompt via extraction attacks (Phase 6)

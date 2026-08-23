@@ -241,6 +241,8 @@ For each operation that exists in **both** versions, compare security-relevant b
 Non-production service endpoints accept standard credentials but are not covered by the audit plane (AWS CloudTrail, SIEM, invocation-logging config) — so every permission check they return is a **silent oracle** for an attacker holding a compromised key.
 
 1. **Enumerate the non-prod endpoint hostnames.** Sources: certificate-transparency feeds (crtsh, certspotter) filtered by service-name keywords (`bedrock`, `ssm`, `datazone`, `s3tables`, ...) and env markers (`dev`, `test`, `nonprod`, `people`, employee aliases); internal-NLB hostnames in API docs / SDK configs; DNS brute of `*.corp`/`*.internal` style names; the report corpus shows `*.people.aws.dev`, `*.api.aws` variants and per-region `{service}.{region}.api.aws` hosts. Monitor the CT feed over time — fresh endpoints keep appearing.
+
+   **Burp wiring:** Probe versioned API paths (`/api/v1/`, `/api/v2/`, `/api/beta/`) via `burp_send_http1_request(content, targetHostname, targetPort, usesHttps)` — compare auth/rate-limit responses across versions for regressions. Check OpenAPI specs at standard locations (`/swagger.json`, `/openapi.json`, `/.well-known/openapi.json`).
 2. **Probe with the standard CLI + `--endpoint-url`.** Issue the identical API call against prod vs. non-prod:
    ```bash
    aws bedrock-agent list-agents --region us-west-2                          # prod call

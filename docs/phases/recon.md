@@ -103,6 +103,7 @@ bash "$HOME/openswarm/scripts/tools/cariddi-scan.sh" <target>
 | WordPress | `wordpress` | default + wp-fuzz.txt (6.5K) |
 | Java, Tomcat, Spring | `java` | default + Apache-Tomcat.txt (29) |
 | OAuth, SSO, login page | `oauth` | default + oauth.txt (10) |
+| Auth surface discovery (login/signup portals on any target) | `auth` | default + auth-endpoints.txt (932: variants × extensions × prefixed routes, recovery, MFA/OTP, SSO/OAuth/SAML, versioned API auth, ASP.NET Identity paths) + signup-PATHS.txt (185) |
 | IIS, ASP.NET, .NET | `iis` | default + cgi-bin.txt (91) |
 | High-value, multiple techs | `full` | All 26 wordlists (~103K lines) |
 

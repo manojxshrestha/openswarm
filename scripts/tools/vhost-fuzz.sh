@@ -41,6 +41,7 @@ if [ $# -lt 1 ] || [ "$1" = "--help" ] || [ "$1" = "-h" ]; then
 fi
 
 TARGET="$1"
+_scope_guard "$TARGET"
 BASE_URL="https://$TARGET"
 ORIGIN_IP=""
 QUICK=false

@@ -234,6 +234,9 @@ done
 ```
 
 ### Phase 2 — Basic Path Traversal
+
+**Burp wiring:** Send each traversal payload via `burp_send_http1_request(content, targetHostname, targetPort, usesHttps)` and inspect the response for `root:` or the expected file content marker. Save confirmed traversals with `burp_create_repeater_tab(content, targetHostname, targetPort, usesHttps, tabName="lfi-<bypass-type>")`.
+
 ```bash
 # Linux basic
 ?file=../../../etc/passwd

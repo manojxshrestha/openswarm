@@ -7,7 +7,7 @@
 #   dir-bruteforce.sh --url <url> [options]            Single host scan
 #
 # Options (with --url):
-#   --intent <name>       default|api|wordpress|java|oauth|iis|full|custom
+   --intent <name>       default, api, auth, wordpress, java, oauth, iis, full or custom
 #   --profile <name>      light|standard|deep (default: light)
 #   --ext-profile <name>  php|java|dotnet|generic (deep only)
 #   --wordlist <name>     Advanced: force specific wordlist (repeatable)
@@ -35,6 +35,7 @@ INTENT_WL["api"]="common.txt,admin-panels.txt,admin-PATHS.txt,Sensitive-Dirs-Fil
 INTENT_WL["wordpress"]="common.txt,admin-panels.txt,admin-PATHS.txt,Sensitive-Dirs-Files.txt,backup.txt,wp-fuzz.txt"
 INTENT_WL["java"]="common.txt,admin-panels.txt,admin-PATHS.txt,Sensitive-Dirs-Files.txt,backup.txt,Apache-Tomcat.txt"
 INTENT_WL["oauth"]="common.txt,admin-panels.txt,admin-PATHS.txt,Sensitive-Dirs-Files.txt,backup.txt,oauth.txt"
+INTENT_WL["auth"]="common.txt,auth-endpoints.txt,signup-PATHS.txt"
 INTENT_WL["iis"]="common.txt,admin-panels.txt,admin-PATHS.txt,Sensitive-Dirs-Files.txt,backup.txt,cgi-bin.txt"
 INTENT_WL["full"]="common.txt,admin-panels.txt,admin-PATHS.txt,Sensitive-Dirs-Files.txt,backup.txt,api-endpoints.txt,graphql-paths.txt,swagger-paths.txt,swaggerAPI.txt,swagger-wordlist.txt,oauth.txt,wp-fuzz.txt,Apache-Tomcat.txt,cgi-bin.txt,business-logic-paths.txt,signup-PATHS.txt,endpoints.txt,kibana.txt,sensitivejs.txt,apac.txt,xml.txt,big.txt,pl.txt,raft-medium-directories.txt"
 
@@ -53,7 +54,7 @@ PROFILE_BUDGET["deep"]=150000
 
 # ── High-value path patterns (substring match) ──────────────────────────
 CRITICAL_PATTERNS="\.git/|\.env|heapdump|backup\.zip|backup\.tar|dump\.sql|database\.sql|web\.config|app\.config|settings\.py|\.svn/|\.hg/config|phpinfo\.php|id_rsa|\.aws/credentials|\.npmrc|\.dockercfg|\.env\.production"
-INTERESTING_PATTERNS="/admin|/graphql|/graphiql|/swagger|/api-docs|/actuator|/manager/html|/jmx-console|/server-status|/server-info|/oauth/|/login|/wp-admin|/wp-login|/api/|/console|\.well-known"
+INTERESTING_PATTERNS="/admin|/graphql|/graphiql|/swagger|/api-docs|/actuator|/manager/html|/jmx-console|/server-status|/server-info|/oauth/|/login|/wp-admin|/wp-login|/api/|/console|\.well-known|/signup|/sign-up|/sign-up_|/signin|/sign-in|/register|/registration|/auth/|/authenticate|/create-account|/forgot-password|/reset-password|/password-reset"
 
 # ── Help ──────────────────────────────────────────────────────────────────
 usage() {
@@ -63,7 +64,7 @@ Usage:
   $0 --url <url> [options]            Single host scan
 
 Options (with --url):
-  --intent <name>       default|api|wordpress|java|oauth|iis|full|custom
+  --intent <name>       default, api, auth, wordpress, java, oauth, iis, full or custom
   --profile <name>      light|standard|deep (default: light)
   --ext-profile <name>  php|java|dotnet|generic (deep only)
   --wordlist <name>     Force specific wordlist file (repeatable, custom intent)
@@ -240,6 +241,11 @@ classify_path() {
 # ── Scan a single host ─────────────────────────────────────────────────
 scan_host() {
   local host="$1"
+  # C1: skip out-of-scope hosts (subshell so batch mode skips, not dies)
+  if ! ( _scope_guard "$host" ) 2>/dev/null; then
+    log_warn "skipping out-of-scope host: $host"
+    return 1
+  fi
   local intent="$2"
   local profile="$3"
   local ext_profile="$4"

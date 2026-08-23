@@ -320,6 +320,8 @@ is accepted → session for the attacker-chosen identity.
 ## Common Root Causes
 
 1. **Signature verification and business-logic consumption are different code paths** — the code that verifies the XMLDSig and the code that reads NameID/attributes disagree about *which* element is the real one (XSW, parser differentials; CVE-2022-39300, CVE-2022-41912, CVE-2024-45409, CVE-2025-25291/92, CVE-2025-23369, CVE-2026-58066).
+
+   **Burp wiring:** Capture SAMLResponse via `burp_set_proxy_intercept_state(True)`, decode Base64, modify assertion then replay via `burp_send_http1_request()`. Test signature wrapping by inserting attacker assertion alongside legit one. Save bypasses with `burp_create_repeater_tab(content, targetHostname, targetPort, usesHttps, tabName='saml-xsw')`.
 2. **Fail-open verification defaults** — `signed` flag defaults to false (CVE-2023-37471), empty IdP-cert field short-circuits the check (CVE-2026-46423), or a code path never calls the validator at all (H1 #223014 class).
 3. **Document-`KeyInfo` trust** — SP trusts a key embedded in the document rather than a static configured key selector (CVE-2023-48703).
 4. **Comment / canonicalization mishandling** — DOM-traversal truncates at comments that canonicalization stripped pre-signing, so NameID can be truncated into a victim's (CVE-2017-11427/28/29/30, CVE-2018-0489, CVE-2018-5387, CVE-2018-7340).

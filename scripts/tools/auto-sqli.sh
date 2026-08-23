@@ -14,6 +14,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 BASE_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 TARGET="${1:?Usage: $0 <domain>}"
+_scope_guard "$TARGET"
 RECON_DIR="${RECON_BASE}/$TARGET"
 OUT_DIR="${RECON_DIR}/sqli"
 mkdir -p "$OUT_DIR"
@@ -26,6 +27,15 @@ PARAMS_FILE="${RECON_DIR}/params/gf-sqli.txt"
 [ ! -s "$PARAMS_FILE" ] && PARAMS_FILE="${RECON_DIR}/params/param-urls.txt"
 [ ! -s "$PARAMS_FILE" ] && PARAMS_FILE="${RECON_DIR}/recon/params.txt"
 ENDPOINTS_FILE="${RECON_DIR}/recon/urls.txt"
+
+# C2: hostile pages can plant off-site links in crawl artifacts — scope-filter
+# every URL list before handing it to batch tools.
+SCOPE_FILTERED="${RECON_DIR}/params/gf-sqli.scoped.txt"
+_scope_filter_urls "$PARAMS_FILE" "$SCOPE_FILTERED" "$TARGET"
+PARAMS_FILE="$SCOPE_FILTERED"
+ENDPOINTS_SCOPED="${RECON_DIR}/recon/urls.scoped.txt"
+_scope_filter_urls "$ENDPOINTS_FILE" "$ENDPOINTS_SCOPED" "$TARGET"
+ENDPOINTS_FILE="$ENDPOINTS_SCOPED"
 
 if [ -f "$PARAMS_FILE" ] && [ -s "$PARAMS_FILE" ]; then
     log_info "Testing $(wc -l < "$PARAMS_FILE") param endpoints with sqlmap..."

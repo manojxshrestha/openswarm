@@ -216,6 +216,8 @@ answers. Find the resolver that forgot the check the UI enforces.
    it's GraphQL, note the engine (graphw00f). Grab the schema: full introspection; if
    blocked, use the bypasses in §Bypass (field suggestion, aliased `__schema`, WS).
 
+
+   **Burp wiring:** Send introspection queries, mutations, and IDOR probes via `burp_send_http1_request()` with JSON body targeting `/graphql` — inspect for schema disclosure and unauthorized data access.
 2. **Map privileged fields** — from the schema, list every field whose *name or type
    smells like gated data*: `email`, `pin`, `balance`, `invoice`, `scope`, `session`,
    `apiKey`, `permissions`, `private*`, `*_count`, `sla_*`, `industry`. Note which are

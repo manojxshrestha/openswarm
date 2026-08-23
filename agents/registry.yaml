@@ -266,6 +266,11 @@ agents:
     priority: mandatory
     description: General / Catch-all — uncovered classes, emerging threats, zero-day patterns, uncommon attack surfaces, novel vulnerability types.
 
+  - id: hunt-zeroday
+    category: specialized
+    priority: recommended
+    description: Zero-day hunter — novel-vulnerability discovery lifecycle ending in coordinated disclosure + CVE registration. Full 10-step lifecycle (scope → recon → code/behavior analysis → hypothesis → safe validation → reproduce → impact → dedupe → disclosure → CVE prep) for unpublished vulnerabilities, plus a CVE-registration-only mode for already-confirmed bugs. Never submits/publishes/requests a CVE ID without explicit human approval.
+
   # ═══════════════════════════════════════════════════════════════════════
   # TECH-STACK MATCH — dispatched only when matching tech is identified
   # ═══════════════════════════════════════════════════════════════════════

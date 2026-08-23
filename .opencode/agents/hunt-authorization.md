@@ -190,6 +190,8 @@ The hunt is a systematic search for the *authorization blind spot*. Work in this
 ### 2. Find the UI/API enforcement gap (single most common source)
 The UI hides things; the API rarely does. For EVERY restricted operation:
 1. In an authorized session, perform the restricted action in the UI and capture the exact request.
+
+   **Burp wiring:** Send horizontal/vertical authz probes via `burp_send_http1_request()` — swap role headers, user IDs, admin paths between sessions. Compare response status + body against expected access level.
 2. REPEAT it as a low-privileged/denied user (same request, own cookies, direct endpoint). If it executes, it's "UI-only enforcement."
 3. Repeat at every URL variant: `.html`, `.json`, alternate extension, trimmed, query-only, direct POST.
 

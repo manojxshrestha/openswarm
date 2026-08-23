@@ -313,6 +313,8 @@ out-of-band hit on collaborator/burp poller when a jku URL is referenced.
 ## Common Root Causes
 
 1. **`algorithms` not pinned server-side** — `verify(token, key)` defaults to permissive/`none` handling, or `algorithms=[...]` is omitted/derived from the attacker's header claim (CVE-2022-23540, CVE-2026-28802, CVE-2015-9235).
+
+   **Burp wiring:** Capture a live JWT via `burp_get_proxy_http_history()`. Decode header+payload via `burp_base64_decode(content)`. Re-sign with `alg:none` / swapped algorithm and replay via `burp_send_http1_request()` — compare response for auth bypass.
 2. **Key resolution driven by `kid` without a server-side allowlist/whitelist** — `kid` flows into a filesystem, SQL, or shell lookup (CVE-2021-29157; `kid`-as-key-selection primitive).
 3. **`jwk`/`jku`/`x5u` honored as verification key candidates** — the server fetches or embeds a key source the attacker controls, including the default keystore fallback (CVE-2018-0114, CVE-2026-34240).
 4. **Symmetric algorithms accepted under asymmetric configuration** — HS* accepted when RS/ES is expected, so the public key becomes the HMAC secret (CVE-2016-10555, CVE-2021-39215, CVE-2022-29217, CVE-2023-48223, CVE-2024-33663, CVE-2026-48526).

@@ -13,6 +13,7 @@ GREEN='\033[0;32m'; RED='\033[0;31m'; YELLOW='\033[1;33m'; CYAN='\033[0;36m'; NC
 
 [ $# -eq 0 ] && { echo "Usage: $0 <domain> [--skip xss,sqli,secrets]" >&2; exit 1; }
 TARGET="$1"
+_scope_guard "$TARGET"
 SKIP_ARRAY=()
 shift
 

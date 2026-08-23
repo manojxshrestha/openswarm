@@ -1,6 +1,6 @@
 # Hunt Agent → GF Pattern Matrix
 
-Maps each of the **74 hunt agents** to the **gf pattern classes** whose candidate
+Maps each of the **75 hunt agents** to the **gf pattern classes** whose candidate
 files (`params/gf-<class>.txt`) the agent should consume as input during hunting.
 
 ## How to use
@@ -57,6 +57,7 @@ files (`params/gf-<class>.txt`) the agent should consume as input during hunting
 | **hunt-markup-injection** | `xml-parsing`, `xpath` | `ssti`, `xxe-params`, `interestingparams` |
 | **hunt-mfa-bypass** | `http-auth`, `authz-keywords`, `api-endpoints` | `jwt`, `oauth-config`, `interestingparams` |
 | **hunt-misc** | **all 127** (fallback catch-all) | — |
+| **hunt-zeroday** | `servers`, `frameworks-tech`, `modern-frameworks`, `http-headers-raw` | `endpoints`, `api-endpoints`, `interestingparams`, `takeovers` |
 | **hunt-nextjs** | `modern-frameworks`, `api-endpoints`, `frameworks-tech` | `json-secrets`, `servers`, `js-interesting` |
 | **hunt-nodejs** | `cors`, `api-endpoints`, `servers`, `interestingparams` | `js-sinks`, `js-variables`, `json-secrets`, `websocket` |
 | **hunt-nosqli** | `nosqli`, `interestingparams`, `json-secrets` | `api-endpoints`, `url-parameters` |

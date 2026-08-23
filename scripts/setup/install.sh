@@ -252,15 +252,24 @@ if ! $QUICK; then
   # ═══════════════════════════════════════════════════════════════════════════
   header "PHASE 3: Python tools (pip)"
 
-  # trufflehog (uses official install script; go install fails due to replace directives)
+  # trufflehog — pinned release + sha256 verified via official checksums.txt
+  # (was: curl|sh from moving `main` branch — supply-chain risk)
+  TRUFFLEHOG_VERSION="3.97.0"
   if command -v trufflehog &>/dev/null; then
     ok "trufflehog — already installed ($(trufflehog --version 2>/dev/null))"
   else
-    info "Installing trufflehog (official install script)..."
-    if curl -sSfL https://raw.githubusercontent.com/trufflesecurity/trufflehog/main/scripts/install.sh | sh -s -- -b "$TOOLS_DIR" 2>/dev/null; then
-      ok "trufflehog installed"
+    info "Installing trufflehog v${TRUFFLEHOG_VERSION} (pinned + checksum-verified)..."
+    TH_BASE="https://github.com/trufflesecurity/trufflehog/releases/download/v${TRUFFLEHOG_VERSION}"
+    if curl -fsSL "${TH_BASE}/trufflehog_${TRUFFLEHOG_VERSION}_linux_amd64.tar.gz" -o /tmp/trufflehog.tar.gz && \
+       curl -fsSL "${TH_BASE}/trufflehog_${TRUFFLEHOG_VERSION}_checksums.txt" -o /tmp/trufflehog.sum && \
+       [ "$(grep "trufflehog_${TRUFFLEHOG_VERSION}_linux_amd64.tar.gz" /tmp/trufflehog.sum | awk '{print $1}')" = "$(sha256sum /tmp/trufflehog.tar.gz | awk '{print $1}')" ] && \
+       tar -xzf /tmp/trufflehog.tar.gz -C /tmp trufflehog && \
+       install -m0755 /tmp/trufflehog "$TOOLS_DIR/trufflehog" && \
+       rm -f /tmp/trufflehog.tar.gz /tmp/trufflehog.sum /tmp/trufflehog; then
+      ok "trufflehog v${TRUFFLEHOG_VERSION} installed (checksum verified)"
     else
-      warn "trufflehog install failed — manual: curl -sSfL https://raw.githubusercontent.com/trufflesecurity/trufflehog/main/scripts/install.sh | sh -s -- -b ~/.local/bin"
+      warn "trufflehog install failed — manual: see https://github.com/trufflesecurity/trufflehog/releases"
+      rm -f /tmp/trufflehog.tar.gz /tmp/trufflehog.sum /tmp/trufflehog
     fi
   fi
 
@@ -359,7 +368,10 @@ if ! $QUICK; then
       fname=""
     fi
     if [ -n "$fname" ]; then
-      if curl -sL "https://github.com/findomain/findomain/releases/latest/download/$fname" -o /tmp/findomain.zip && \
+      # F014b fix: pin to release tag (was: releases/latest — silent updates)
+      # No upstream checksums published; cargo-from-crates.io is the safer primary.
+      warn "findomain binary downloads are unpinned upstream — prefer: cargo install findomain --version 10.0.1"
+      if curl -sL "https://github.com/findomain/findomain/releases/download/10.0.1/$fname" -o /tmp/findomain.zip && \
          python3 -c "
 import zipfile, os
 with zipfile.ZipFile('/tmp/findomain.zip', 'r') as z:
@@ -368,9 +380,10 @@ with zipfile.ZipFile('/tmp/findomain.zip', 'r') as z:
          chmod +x /tmp/findomain/findomain && \
          cp /tmp/findomain/findomain "$HOME/.local/bin/findomain" && \
          rm -rf /tmp/findomain /tmp/findomain.zip; then
-        ok "findomain installed"
+        ok "findomain 10.0.1 installed (pinned release, no checksum available upstream)"
+        warn "findomain: verify provenance — no upstream checksums exist for this artifact"
       else
-        warn "findomain download failed — manual: cargo install findomain"
+        warn "findomain download failed — manual: cargo install findomain --version 10.0.1"
       fi
     fi
   else

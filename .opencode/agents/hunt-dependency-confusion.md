@@ -375,6 +375,8 @@ curl -s "https://registry.npmjs.org/@$org" | jq '.error // "scope claimable or e
 ## Common Root Causes
 
 1. **Private package names never reserved/claimed on public registries** — the same name is installable publicly, which is the entire confusion primitive (H1 #1007014, #1104874, #1187816, #1763343).
+
+   **Burp wiring:** Verify package-name exploitation by checking if the target's CI/CD resolves your higher-versioned public package — monitor via DNS callback (`burp_generate_collaborator_payload()`) or build-log disclosure.
 2. **Unpinned / loose version ranges** (`^`, `~`, `*`, `>=`) — a public "higher version" wins resolution (H1 #1007014).
 3. **Misconfigured registry priority** — `--extra-index-url`/`--index-url` ordering, `.npmrc` without scope binding, flat multi-source resolution, or public fallback when the private registry is unreachable (H1 #1104874).
 4. **Unscoped internal package names** indistinguishable from public ones (no `@org/` or namespaced scheme).

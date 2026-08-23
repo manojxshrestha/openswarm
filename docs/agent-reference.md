@@ -122,7 +122,7 @@
 | `@report-writing` | Writing findings. HackerOne/Bugcrowd/Intigriti/Immunefi templates, CVSS scoring, impact. |
 | `@bugcrowd-reporting` | Bugcrowd-specific reports. VRT mapping, OOS rebuttal, alias hygiene. |
 | `@evidence-hygiene` | Before submitting evidence. Cookie/PII redaction, HAR sanitization, screenshot metadata strip. |
-| `@triage-validation` | Before submitting. 7-Question Gate: real request? accepted impact? in-scope? verdict: PASS/KILL. |
+| `@triage-validation` | Before submitting. 11-Question Gate: real request? accepted impact? in-scope? verdict: PASS/KILL. |
 | `@redteam-report-template` | Client-facing deliverables. DOCX templates with PoC screenshots, executive summary. |
 | `@hunt-misc` | Catch-all. When no other agent fits. Emerging threats, zero-day patterns, uncommon surfaces. |
 | `@supply-chain-attack-recon` | Dependency confusion, package squatting, typosquatting, SBOM mining. |

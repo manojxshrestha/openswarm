@@ -278,12 +278,16 @@ Attack shape: attacker completes their own request-token flow, captures `oauth_t
    - Capture the authorization request: note `client_id`, `redirect_uri`, `state`, `nonce`, `response_type`
    - Capture the callback: note where tokens/codes land, what validates state/nonce
 
+   **Burp wiring:** Use `burp_set_proxy_intercept_state(True)` to capture the full OAuth flow in real-time. Save each stage with `burp_create_repeater_tab(content, targetHostname, targetPort, usesHttps, tabName="oauth-<stage>")` so you can replay modified requests later.
+
 3. **Test `redirect_uri` validation (highest yield)**
    - Try exact host bypass: `redirect_uri=https://legit.com.evil.com`
    - Try path traversal: `redirect_uri=https://legit.com/callback/../../../evil`
    - Try open redirects on the legitimate domain first, then chain into OAuth
    - Try parameter pollution: `redirect_uri=https://legit.com&redirect_uri=https://evil.com`
    - Try encoded characters: `%2F`, `%40`, `%23` to confuse parsers
+
+   **Burp wiring:** Fire each redirect_uri bypass via `burp_send_http1_request()` and inspect the response for a `Location:` header pointing to your attacker domain or a `code=` parameter leaking in the redirect. Save confirmed bypasses with `burp_create_repeater_tab(content, targetHostname, targetPort, usesHttps, tabName="oauth-redirect-bypass")`.
 
 4. **Test `state` parameter (CSRF)**
    - Remove `state` entirely — does the flow complete?

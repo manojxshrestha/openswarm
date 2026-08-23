@@ -189,6 +189,8 @@ Client-supplied file_id/attachment_ids accepted without ownership check
 
 ### Phase 2 — Webshell RCE via extension/MIME bypass (HIGHEST VALUE)
 
+**Burp wiring:** Use `burp_set_active_editor_contents(modified_upload_request)` to swap the file body/extension/MIME type for each bypass layer. Fire via `burp_send_http1_request()`. Save confirmed webshell uploads with `burp_create_repeater_tab(content, targetHostname, targetPort, usesHttps, tabName="upload-rce-<bypass>")`. Access the uploaded shell via a follow-up `burp_send_http1_request()` GET to the stored path.
+
 ```bash
 # Layer-by-layer bypass (test each validation layer the app uses):
 # Extension blacklist:  .php5 .phtml .php7 .phar .inc .pht        (H1 841397)

@@ -79,6 +79,7 @@ if [ -n "$DOMAIN" ]; then
 fi
 
 [ -z "$URL" ] && [ -z "$LIST" ] && { err "url, domain, or -l <file> required"; exit 2; }
+_scope_guard "$URL"
 
 # ── Precondition: confirm target returns 403/401/400 ────────────────
 _check_blocked() {

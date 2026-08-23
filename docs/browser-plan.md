@@ -180,7 +180,7 @@ or engagements/<eid>/runtime/<eid>/cookies-<agent_id>.json
 | Phase 3 (INTEL) | Passive OSINT: WHOIS, M365, spoof, cloud | `docs/pipeline.md` |
 | Phase 4 (RECON) | Subdomains, crawl, params, secrets | `docs/pipeline.md` |
 | Phase 5 (SURFACE) | Endpoint classification, risk scoring | `docs/pipeline.md` |
-| Phase 6 (HUNT) | Per-class vulnerability testing (74 agents) | `docs/pipeline.md` |
+| Phase 6 (HUNT) | Per-class vulnerability testing (75 agents) | `docs/pipeline.md` |
 | Phase 8 (EXPLOIT) | Multi-auth-context PoC exploitation | `docs/pipeline.md` |
 | Phase 10 (CAPTURE) | Evidence collection, screenshots | `docs/pipeline.md` |
 | Phase 12 (REPORT) | Coverage check, report generation | `docs/pipeline.md` |

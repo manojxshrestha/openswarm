@@ -291,6 +291,8 @@ Sanitizer config smells: allowlists missing `iframe`, `form`, `meta`, `base`, `o
 Work top-down: simplest structural payload first, layer bypasses only when the top layer filters.
 
 1. **Direct payload** — `<iframe src=x>`, `<meta http-equiv=refresh ...>`, `<form action=x>`. If reflected verbatim, done.
+
+   **Burp wiring:** Send HTML injection payloads via `burp_send_http1_request()` — inspect response body for unescaped tags rendering in output. Save confirmed injections with `burp_create_repeater_tab(content, targetHostname, targetPort, usesHttps, tabName='htmlinj')`.
 2. **Attribute breakout** — `"><iframe>`, `'><iframe>`, backtick `` `><img ...> ``, or `></tag>` then re-open `<tag>`.
 3. **Allowed-tag abuse (sanitizer bypass)** — when `<script>`/`<svg>`/event handlers are stripped, pivot to allowed-but-dangerous tags: `<iframe>`, `<form>`, `<base>`, `<meta>`, `<object>`, `<embed>`, `<img src=//attacker>`, `<link rel=stylesheet href=//attacker>`, `<a href=//phish>`.
 4. **Case and tag-whitespace variation** — `<IFRAME>`, `<iFrAmE>`, `<iframe ` (trailing space), newline/tab/CR inside the tag. The HTML parser is case-insensitive and whitespace-tolerant; filters that lowercase-compare but forget whitespace are trivially bypassed.

@@ -326,6 +326,8 @@ docker push of a tag overwrites a victim image, or /api/v4/projects/<id>/variabl
 ## Common Root Causes
 
 1. **`pull_request_target` + untrusted checkout** — checking out or executing PR-controlled code in a privileged, secret-bearing workflow.
+
+   **Burp wiring:** Probe exposed Jenkins/GitLab endpoints via `burp_send_http1_request(content, targetHostname, targetPort, usesHttps)` — test `/script` console, `/job/*/config.xml`, and CI webhook URLs for unauth access. Confirm expression-injection RCE via `burp_get_collaborator_interactions(payloadId)` when the payload calls back to your Collaborator domain.
 2. **Expression injection** — interpolating `${{ github.event.* }}` values into `run:`/`env:` instead of passing via env vars.
 3. **GITHUB_TOKEN / secrets hygiene** — missing `permissions:` block, `persist-credentials: true` default, secrets echoed/logged, multiline secrets defeating `add-mask`.
 4. **Self-hosted runners on public repos** — non-ephemeral, no approval gate for fork PRs.

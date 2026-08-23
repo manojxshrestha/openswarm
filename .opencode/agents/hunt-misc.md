@@ -356,6 +356,8 @@ abc: xyz
 
    **Body-Diff Rule:** a privilege-bypass claim requires response BODY differential, not status-code-only. 200 OK with byte-identical body to baseline is NOT a bypass. Always diff bodies side-by-side before claiming bypass. Status-code-only claims are the most common rejected-as-N/A category on bug-bounty platforms.
 
+
+   **Burp wiring:** Send class-specific probes via `burp_send_http1_request(content, targetHostname, targetPort, usesHttps)` — this catch-all agent covers emerging threats; wire the Burp tool matching whichever vulnerability class the target presents.
 2. **Test invitation flows end-to-end** — accept invitations without completing verification steps; modify invitation tokens; test whether accepting an invitation as a different user grants access
 
 3. **Test post-removal access** — add a user to a resource, remove them, then test if their session/token still grants access (especially after company/org removal)
@@ -1034,7 +1036,7 @@ This gate prevents false positives, hallucinated impact, and non-reproducible fi
 - **`hunt-redos`** — Regex-based CPU DoS is a sibling class; this skill carries the 24 redos corpus reports, this one the 227 non-regex DoS/misc corpus. Chain primitive: a redos regex behind an unbounded-length field multiplies CPU cost.
 - **`hunt-cache-poison`** — Cache-poisoning-DoS (CPDoS) is the DoS subclass where the cache is both the amplifier and the target. Chain primitive: unkeyed header (Host, X-Forwarded-Host, Origin) + cached 404/redirect → mass persistent DoS.
 - **`hunt-http-smuggling`** — CL.TE/TE.CL and HTTP/2 downgrade bugs are a distinct DoS/poisoning family from protocol-level frame floods; cross-ref for request-smuggling-driven cache poisoning.
-- **`triage-validation`** — Apply the 7-Question Gate plus the Body-Diff Rule: misc bugs are the highest-N/A category — a state desync claim needs a concrete cross-tenant read or admin-action PoC, not just "the API let me call it". For DoS, triage rejects "theoretical CPU usage" and "we crashed the server for everyone" alike; demand a contained, reproducible resource-exhaustion delta.
+- **`triage-validation`** — Apply the 11-Question Gate plus the Body-Diff Rule: misc bugs are the highest-N/A category — a state desync claim needs a concrete cross-tenant read or admin-action PoC, not just "the API let me call it". For DoS, triage rejects "theoretical CPU usage" and "we crashed the server for everyone" alike; demand a contained, reproducible resource-exhaustion delta.
 
 ### Chains & Compositions (Senior Hunting)
 

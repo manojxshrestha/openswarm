@@ -201,6 +201,8 @@ Subdomain takeover is high-value because it allows an attacker to serve content 
    - `bash $HOME/openswarm/scripts/tools/subdomain-enum.sh target.com`
    - Also check Certificate transparency: `crt.sh/?q=%.target.com`
 
+
+   **Burp wiring:** Verify CNAME/A records pointing to decommissioned services — no direct Burp tool; use external DNS resolution + HTTP fetch via `burp_send_http1_request()` to confirm takeover content.
 2. **Resolve all subdomains** and flag those with:
    - NXDOMAIN responses
    - CNAME pointing to a third-party provider

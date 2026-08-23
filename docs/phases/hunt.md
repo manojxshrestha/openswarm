@@ -21,6 +21,22 @@
 3. **NO independent recon.** Do not re-run subdomain enum or crawl. Use the `endpoint_map` deliverable from Phase 5.
 4. **NEVER install wordlists.** Use `scripts/tools/` wrappers which handle wordlist paths correctly.
 5. **Browser FIRST** — For OAuth flows, SPA testing, and PoC evidence, use browser MCP tools before falling back to curl/Burp.
+6. **Scope guard runs before first packet.** Every standalone tool calls `_scope_guard` against the engagement scope file. Out-of-scope targets abort before any request is sent.
+
+---
+
+## Per-Class Burp Tool Wiring
+
+All 75 hunt agents have class-specific Burp MCP tool calls embedded in their methodology steps — not just listed as available tools, but wired into the actual testing instructions with correct parameters and expected responses.
+
+| Class | Wired Burp Tools | Example |
+|-------|-----------------|---------|
+| SSRF | Collaborator generate + poll + send_http1 | Sub-tagged per sink (webhook/import/preview) |
+| SQLi | send_http1, repeater_tab, Collaborator DNS exfil | Error-based, time-based blind, OOB extraction |
+| XSS | send_http1, repeater_tab, Collaborator | Reflected probe → stored delivery → blind beacon |
+| IDOR | proxy_history, intercept_state, send_http1, repeater_tab | User B replay with response comparison |
+| RCE | send_http1, repeater_tab, Collaborator | SSTI probe verification + OOB command-output exfil |
+| OAuth | intercept_state, repeater_tab, send_http1 | Flow interception + redirect_uri bypass matrix |
 
 ---
 

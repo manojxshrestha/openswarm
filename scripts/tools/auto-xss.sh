@@ -14,6 +14,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 BASE_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 TARGET="${1:?Usage: $0 <domain>}"
+_scope_guard "$TARGET"
 RECON_DIR="${RECON_BASE}/$TARGET"
 OUT_DIR="${RECON_DIR}/xss"
 mkdir -p "$OUT_DIR"
@@ -27,12 +28,20 @@ ENDPOINTS_FILE="${RECON_DIR}/params/gf-xss.txt"
 [ ! -s "$ENDPOINTS_FILE" ] && ENDPOINTS_FILE="${RECON_DIR}/crawl/crawledurls.txt"
 PARAMS_FILE="${RECON_DIR}/params/param-urls.txt"
 
+# C2: hostile pages can plant off-site links in crawl artifacts — scope-filter
+# every URL list before handing it to batch tools.
+SCOPE_FILTERED="${RECON_DIR}/params/gf-xss.scoped.txt"
+_scope_filter_urls "$ENDPOINTS_FILE" "$SCOPE_FILTERED" "$TARGET"
+ENDPOINTS_FILE="$SCOPE_FILTERED"
+PARAMS_SCOPED="${RECON_DIR}/params/param-urls.scoped.txt"
+_scope_filter_urls "$PARAMS_FILE" "$PARAMS_SCOPED" "$TARGET"
+PARAMS_FILE="$PARAMS_SCOPED"
+
 if [ -f "$ENDPOINTS_FILE" ] && [ -s "$ENDPOINTS_FILE" ]; then
     log_info "Scanning $(wc -l < "$ENDPOINTS_FILE") endpoints with dalfox..."
     if command -v dalfox &>/dev/null; then
         dalfox file "$ENDPOINTS_FILE" \
             --mining-dict \
-            --only-custom-payload \
             --skip-bav \
             --follow-redirects \
             --deep-domxss \

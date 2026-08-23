@@ -266,6 +266,8 @@ curl -s -o /dev/null -D- "https://target/_layouts/15/" | grep -i '^www-authentic
 ## Common Root Causes
 
 1. **EoL farms still online with no ESU path** — SP 2013 (EoL 2023-04-11), **SP 2016 & 2019 (EoL 2026-07-14)** receive no patches ever; CVE-2026-58644 (9.8), CVE-2026-55040 (9.1), CVE-2026-56164 (5.3) published on the exact EoL date → permanent vulnerabilities.
+
+   **Burp wiring:** Probe SharePoint-specific paths (`/_layouts/15/`, `/_api/web/`, `/_vti_bin/`, `/_catalogs/masterpage`, `/_api/contextinfo`) via `burp_send_http1_request()` — inspect for anonymous access, version disclosure, or SOAP login bypass on legacy authentication endpoints.
 2. **Anonymous Forms-auth zones** — anonymous login pages make `Authentication.asmx` `Login` a rate-limit/lockout-bypassing credential sink; Forms-mode + ToolShell precondition is the classic 2019→2025 ladder.
 3. **FormDigest minted to anonymous users** — `POST /_api/contextinfo` returns a valid `FormDigestValue` without a session → precondition for anonymous write ops and the ToolShell chain.
 4. **ToolPane.aspx/ToolShell misconfiguration** — ToolPane reachable anonymously (CVE-2025-53770); improper-auth bypass (CVE-2025-53771); FormDigest bypass via `Referer: /_layouts/SignOut.aspx` (CVE-2025-49706).

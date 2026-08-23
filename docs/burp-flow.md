@@ -95,7 +95,7 @@ Test flow per finding:
 
 - Re-run the exact PoC via Repeater to confirm it still works
 - Verify the response matches expected vulnerable behavior (`burp_repeater_read()` for full body)
-- Run the 7-Question Gate (`@triage-validation`) before logging
+- Run the 11-Question Gate (`@triage-validation`) before logging
 
 ### P12: REPORT — Evidence Export
 

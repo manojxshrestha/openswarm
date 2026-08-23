@@ -236,6 +236,8 @@ Player Card / social card embeds: (Twitter/X cards, viral worm vectors)
 <iframe src="https://target.com/admin/delete-user" width="500" height="500"></iframe>
 ```
 
+**Burp wiring:** Fetch each target page via `burp_send_http1_request(content, targetHostname, targetPort, usesHttps)` and inspect the response headers for `X-Frame-Options` and `Content-Security-Policy: frame-ancestors`. Save pages missing both protections with `burp_create_repeater_tab(content, targetHostname, targetPort, usesHttps, tabName="clickjack-<page>")` for PoC building.
+
 If the iframe renders the page, the page is framable. Check response headers:
 - Missing `X-Frame-Options` AND missing `CSP frame-ancestors` → vulnerable
 - `X-Frame-Options: ALLOW-FROM` → Chrome ignores, still vulnerable
@@ -896,6 +898,8 @@ Distilled from 96 publicly-disclosed H1 clickjacking reports. Citations are `H1 
 Before logging a finding, spawn a dedicated subagent to independently confirm exploitability:
 
 1. Pass all evidence (URL, parameters, request/response, payload) to the subagent.
+
+   **Burp wiring:** Replay the framed-page fetch via `burp_send_http1_request(content, targetHostname, targetPort, usesHttps)` — confirm `X-Frame-Options` and `CSP frame-ancestors` are absent in the subagent's independent check. Save the header evidence with `burp_create_repeater_tab(content, targetHostname, targetPort, usesHttps, tabName="clickjack-confirm")`.
 2. The subagent must independently reproduce the PoC — not just restate the hypothesis.
 3. **Always use headed browser for clickjacking validation** — header checks alone are insufficient. Real browsers differ in frame-ancestors CSP enforcement, X-Frame-Options override behavior, and sandbox attribute interaction.
 4. If blind/OOB is required, the subagent must start an interactsh listener and demonstrate out-of-band callback before the finding is logged.

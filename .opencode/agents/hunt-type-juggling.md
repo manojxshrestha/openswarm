@@ -150,6 +150,8 @@ Legacy cookie systems: serialized blobs (verify = base64 starts with a: / O: / i
 ## Step-by-Step Hunting Methodology
 
 1. **Fingerprint PHP version** — headers, default/error pages, HTTP responses. `< 8.0` exposes `"abc" == 0` and strcmp-array; 8.x still allows magic hashes + JSON bool/null traps.
+
+   **Burp wiring:** Send PHP magic-hash payloads (`240610708`, `QNKCDZO`, `0e1136125944`) via `burp_send_http1_request()` targeting loose-comparison auth/login checks — inspect for authentication bypass when hash starts with `0e`.
 2. **Enumerate comparison sinks** — from the endpoint map, list every auth/token/signature parameter (password, pass, pwd, otp, token, sig, hmac, checksum, state) on login, API-token, webhook-callback, and cookie-validation paths.
 3. **Static grep (if source available)** — `== ` + `md5(`, `hash(`, `hash_hmac(`, `crypt(`, `uniqid`, `in_array(` w/o strict, `strcmp(`, `!=` on cookies, `json_decode(`/`unserialize(` feeding `==`.
 4. **Magic-hash login test** — register a test account whose password hash is a magic hash, or target a user whose stored hash begins `0e`:

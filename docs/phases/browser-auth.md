@@ -17,10 +17,14 @@ Browser-based authentication for flows that cannot be completed via simple API c
 
 | Dependency | Required | Notes |
 |------------|----------|-------|
-| Playwright | Yes | Browser automation engine |
-| Python 3 | Yes | For `auto-auth.py` |
+| Chromium | Yes | Installed via `playwright install chromium` (download only — runtime uses CDP directly) |
+| Python 3 | Yes | For `auto-auth.py` subprocess |
 | Guerrilla Mail API | For auto-signup | Email verification polling |
-| Browser running | Yes | Headed mode on port 9222 |
+| Browser running | Yes | Headless by default (set `OPENSWARM_BROWSER_HEADLESS=false` for headed) |
+
+**Hostname validation:** URLs starting with `-` or containing path-traversal sequences are rejected before subprocess spawn. Hostnames must match a standard DNS name pattern.
+
+**SSO button detection:** `browser_analyze` surfaces text-labeled auth buttons (`Continue with Google`, `Continue with email`, etc.) with clickable indexes — agents can identify and interact with SSO entry points on modern auth modals without hardcoded selectors.
 
 ---
 
@@ -62,12 +66,12 @@ loop: observe → decide → act
   4. Repeat until authenticated or blocked
 ```
 
-### Method 3: `browser_auto-auth` (autonomous signup → verify → login)
+### Method 3: `browser_auto_auth` (autonomous signup → verify → login)
 
 When no credentials exist and signup is available:
 
 ```python
-browser_auto-auth(
+browser_auto_auth(
     engagement_id="<eid>",
     url="https://target.com/signup",
     email="custom@email.com",    # omit for auto-generated Guerrilla Mail
@@ -130,7 +134,7 @@ Standard email/password with submit button. Use `browser_login` first. If auto-d
 | Type | Handling |
 |------|----------|
 | TOTP | Generate code via `pyotp.TOTP(secret)` if shared secret is available |
-| Email OTP | Guerrilla Mail polling + OTP code entry (automated by `browser_auto-auth`) |
+| Email OTP | Guerrilla Mail polling + OTP code entry (automated by `browser_auto_auth`) |
 | SMS / Phone | Cannot automate → report `captcha` status |
 | Push notification | Cannot automate → report `captcha` status |
 
@@ -179,7 +183,7 @@ Saved to `engagements/<eid>/runtime/<eid>/`:
 2. Run analyze agent to discover auth page and classify mechanism
 3. Choose auth method:
    - Credentials known → browser_login
-   - No creds, signup allowed → browser_auto-auth
+   - No creds, signup allowed → browser_auto_auth
    - Complex UI / SPA → browser_analyze + browser_act loop
    - Tokens/cookies from other source → inject and verify
 4. Execute auth flow (max 2 retries)

@@ -303,6 +303,8 @@ Prove Gate 0 (auth bypass with session, extracted+used reset token, error-based 
 ## Common Root Causes
 
 1. **Type confusion — no runtime validation** — TS type assertions give zero runtime enforcement; `req.body.password` stays an object passed to `findOne({password})`. Zod/Joi/Yup/`String()` coercion would block it (PortSwigger login lab, most `$ne` bypasses).
+
+   **Burp wiring:** Send NoSQL operator payloads (`$gt`, `$ne`, `$regex`) via `burp_send_http1_request()` with modified JSON body — inspect for auth bypass or data dump.
 2. **Splatted request objects** — `db.users.find(req.body)` / `find(req.query)` — the whole user object becomes the filter; `qs` bracket parsing makes this implicit from GET/form params.
 3. **Blocklist (deny-list) field filtering** — `users.list` strips known-sensitive fields but forgets top-level operators like `$where` (Rocket.Chat Security Issue 0025 / #1130874).
 4. **Unvalidated `match`/`filter` objects reaching JS-evaluating code** — Mongoose `populate({match})` passes matches to `sift()`, which compiles `$where` strings into raw JS on the Node server, bypassing the MongoDB sandbox (CVE-2024-53900, CVE-2025-23061).

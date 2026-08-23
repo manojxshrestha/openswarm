@@ -26,7 +26,7 @@ F --- S --- X --- T
 %% MATRIX MACRO
 
 A1[Agents]:::feature
-A2[145 agents<br/>74 Hunt<br/>18 Pipeline<br/>53 Specialty]:::openswarm
+A2[146 agents<br/>75 Hunt<br/>18 Pipeline<br/>53 Specialty]:::openswarm
 A3[Dynamic sub-agents<br/>Task spawned<br/>Max 5 skills]:::strix
 A4[No agents<br/>Tool execution only]:::tools
 
@@ -68,7 +68,7 @@ G4[None]:::tools
 
 
 H1[False Positive Control]:::feature
-H2[7 Question Gate<br/>Regression suite<br/>1% threshold]:::openswarm
+H2[11 Question Gate<br/>Regression suite<br/>1% threshold]:::openswarm
 H3[Sandbox validation only]:::strix
 H4[None]:::tools
 

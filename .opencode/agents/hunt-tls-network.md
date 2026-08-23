@@ -287,6 +287,8 @@ a login form submits credentials over http:// with no HSTS preload coverage
 ## Common Root Causes
 
 1. **Missing HSTS / HTTP still served** — header omitted, HTTP endpoints retained, forms post to `http://`, no preload submission.
+
+   **Burp wiring:** Inspect HSTS headers, certificate details, and TLS version negotiation from `burp_send_http1_request()` response headers — Burp cannot intercept raw TLS handshakes; use testssl.sh/sslyze for cipher-level testing. Focus on HTTP-layer security headers (HSTS absence, missing CSP upgrade-insecure-requests).
 2. **Weak ciphers / legacy protocols** — legacy-compat defaults; SSLv3/TLS1.0 enabled; RC4/3DES/CBC/DHE-1024.
 3. **Expired/invalid/mismatched cert** — no cert lifecycle automation; hostname/CNAME drift.
 4. **mTLS trust-boundary bugs** — TLS session tickets/caches shared across vhosts; client cert not origin-bound on redirects/pool reuse; EKU not enforced.

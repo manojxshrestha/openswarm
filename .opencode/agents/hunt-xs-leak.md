@@ -135,6 +135,8 @@ XS-Leaks (Cross-Site Information Leaks) is a browser-side vulnerability class wh
 ## Step-by-Step Hunting Methodology
 
 1. **Define the two (or N) states.** Pick a concrete discriminator: logged-in, admin, account-owner, content-exists.
+
+   **Burp wiring:** Use `collect_baseline()` to fingerprint response deltas (status code, body size, timing) between the two states for each candidate endpoint — any non-empty delta is a potential XS-Leak observation channel. Confirm leaks in a real browser, not just Burp.
 2. **Map the state-to-response delta with Burp.** For each candidate endpoint, record status code, body size, timing, and headers in each state. The delta MUST be non-empty for a leak to exist.
 3. **Establish a browser baseline.** `collect_baseline()` so attack responses can be diffed against normal traffic.
 4. **Choose the observation channel** that matches the response delta and the target's header posture (see Payload & Detection Patterns).

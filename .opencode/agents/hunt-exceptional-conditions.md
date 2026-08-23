@@ -180,6 +180,8 @@ Exceptional-conditions flaws are applications that handle malformed input badly 
 ## Step-by-Step Hunting Methodology
 
 1. **Capture a known-good request** to an input-accepting endpoint.
+
+   **Burp wiring:** Send each malformed-input variant via `burp_send_http1_request(content, targetHostname, targetPort, usesHttps)` — inspect response bodies for stack traces, framework names, internal paths, or ORM error messages. Save confirmed disclosures with `burp_create_repeater_tab(content, targetHostname, targetPort, usesHttps, tabName="exc-<type>")`.
 2. **Break ONE assumption at a time** and replay:
    - **Wrong type** — a field expected to be a number/string sent as an array or object: `{"rating":"x","comment":[1,2,3]}`, `{"quantity":{}}`
    - **Malformed body** — truncated/invalid JSON, unterminated string, stray brace, wrong/missing Content-Type

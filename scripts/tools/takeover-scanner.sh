@@ -41,6 +41,8 @@ while [ "$#" -gt 0 ]; do
   shift
 done
 
+[ -n "$DOMAIN" ] && _scope_guard "$DOMAIN"
+
 # If INPUT isn't a file, try as a domain name (look in standard recon path)
 if [ -n "$INPUT" ] && [ ! -f "$INPUT" ]; then
   ORIG_DOMAIN="$INPUT"
