@@ -5881,11 +5881,15 @@ def git_checkpoint(engagement_id: str, description: str) -> str:
     # Local identity so commits work without global git config
     subprocess.run(  # nosec B603, B607
         ["git", "config", "user.name", "openswarm-checkpoint"],
-        cwd=str(engagement_dir), capture_output=True, text=True,
+        cwd=str(engagement_dir),
+        capture_output=True,
+        text=True,
     )
     subprocess.run(  # nosec B603, B607
         ["git", "config", "user.email", "checkpoint@openswarm.local"],
-        cwd=str(engagement_dir), capture_output=True, text=True,
+        cwd=str(engagement_dir),
+        capture_output=True,
+        text=True,
     )
 
     # Stage all files
@@ -5903,7 +5907,6 @@ def git_checkpoint(engagement_id: str, description: str) -> str:
         capture_output=True,
         text=True,
     )
-
 
     # Get commit hash
     hash_result = subprocess.run(  # nosec B603, B607

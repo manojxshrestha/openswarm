@@ -716,14 +716,9 @@ class FindingsDB:
         # H2 invariant must hold on the update path too: escalating to
         # 'confirmed' requires a PoC token now OR one already stored.
         if updates.get("confidence") == "confirmed" and not updates.get("poc_token"):
-            existing = self._fetchone(
-                "SELECT poc_token FROM vulns WHERE id = ?", (vuln_id,)
-            )
+            existing = self._fetchone("SELECT poc_token FROM vulns WHERE id = ?", (vuln_id,))
             if not existing or not existing["poc_token"]:
-                raise ValueError(
-                    "confidence='confirmed' requires a valid poc_token. "
-                    "Run validate_poc() first, then pass poc_token=..."
-                )
+                raise ValueError("confidence='confirmed' requires a valid poc_token. " "Run validate_poc() first, then pass poc_token=...")
         updates["updated_at"] = _now_iso()
         sets = ", ".join(f"{k} = ?" for k in updates)
         vals = list(updates.values()) + [vuln_id]

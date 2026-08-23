@@ -786,9 +786,7 @@ def browser_auto_auth(
     from urllib.parse import urlparse
 
     domain = urlparse(url).netloc.strip()
-    if not re.fullmatch(
-        r"[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?(?::\d{1,5})?", domain or ""
-    ):
+    if not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?(?::\d{1,5})?", domain or ""):
         return "## Auto-Auth\n\n- **Status:** ❌ invalid URL host\n"
 
     python = str(_REPO_ROOT / ".venv" / "bin" / "python")
