@@ -433,9 +433,9 @@ def _make_logged_tool(original_tool_decorator):
                         if "engagement_id" in kwargs:
                             kwargs["engagement_id"] = clean_id
                         else:
-                            args = list(args)
-                            args[eid_idx] = clean_id
-                            args = tuple(args)
+                            new_args = list(args)
+                            new_args[eid_idx] = clean_id
+                            args = tuple(new_args)
                         engagement_id = clean_id
                 # Build full args dict for logging
                 bound = sig.bind(*args, **kwargs)
