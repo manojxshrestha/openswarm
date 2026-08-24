@@ -950,9 +950,8 @@ def findings_add_vuln(
     except Exception as e:
         logger.debug(f"Auto-chain detection failed (non-critical): {e}")
 
-    # Truncate poc_token in response to avoid leaking full token
-    if "poc_token" in vuln and vuln["poc_token"]:
-        vuln = {**vuln, "poc_token": vuln["poc_token"][:8] + "..."}
+    # Operator policy (pinterest-bc engagement): FULL poc_token — no truncation.
+    # Redaction is the operator's job at submission time, never the tooling's.
     return json.dumps(vuln, indent=2, default=str)
 
 
@@ -3226,10 +3225,10 @@ def get_judge_data(engagement_id: str) -> str:
         }
         findings_sorted = sorted(findings, key=lambda f: severity_order.get(f["severity"], 5))
         for f in findings_sorted:
-            desc_preview = f.get("description", "")[:200]
             lines.append(f"- **{f['id']}** [{f['severity']}] {f['title']}")
             lines.append(f"  - Test: {f['test_id']} | URL: {f['affected_url']}")
-            lines.append(f"  - {desc_preview}")
+            for dline in f.get("description", "").split("\n"):
+                lines.append(f"  - {dline}")
         lines.append("")
     else:
         lines.append("No findings logged.\n")
@@ -5359,11 +5358,11 @@ def get_exploitation_queue(engagement_id: str, vuln_class: str) -> str:
         lines.append(f"- **Parameter**: {v.get('parameter', '?')}")
         lines.append(f"- **Confidence**: {v.get('confidence', '?')}")
         if v.get("evidence"):
-            lines.append(f"- **Evidence**: {v['evidence'][:200]}")
+            lines.append(f"- **Evidence**: {v['evidence']}")
         if v.get("payload_example"):
-            lines.append(f"- **Payload**: `{v['payload_example'][:100]}`")
+            lines.append(f"- **Payload**: `{v['payload_example']}`")
         if v.get("exploitation_evidence"):
-            lines.append(f"- **Exploitation Evidence**: {v['exploitation_evidence'][:200]}")
+            lines.append(f"- **Exploitation Evidence**: {v['exploitation_evidence']}")
         lines.append("")
 
     return "\n".join(lines)
