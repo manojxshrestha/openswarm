@@ -590,7 +590,11 @@ shell_counts = {}
 for e in entries:
     mu = re.match(r"https?://([^/]+)", e.get("url",""))
     hk = mu.group(1) if mu else ""
-    sg = (e.get("status",0), e.get("words",0), e.get("lines",0), e.get("length",0))
+    ln_ = e.get("length", 0)
+    # coarse length bucket for large pages: shells vary by nonces/dynamic
+    # content between requests, so exact-byte equality misses them
+    qlen = ("big" + str(ln_ // 100000)) if ln_ >= 50000 else str(ln_)
+    sg = (e.get("status",0), e.get("words",0), e.get("lines",0), qlen)
     shell_counts.setdefault(hk, {}).setdefault(sg, 0)
     shell_counts[hk][sg] += 1
 
@@ -618,7 +622,8 @@ for e in entries:
     if ctl and status == ctl[0] and abs(length - ctl[1]) <= max(256, int(ctl[1] * 0.02)):
         fp_dropped_control += 1
         continue
-    sig = (status, words, lines, length)
+    qlen = ("big" + str(length // 100000)) if length >= 50000 else str(length)
+    sig = (status, words, lines, qlen)
     if shell_counts.get(hkey, {}).get(sig, 0) >= 5:
         fp_dropped_shell += 1
         continue
@@ -700,6 +705,18 @@ aggregate_to_target() {
   [ ! -d "$src_dir" ] && return 0
   mkdir -p "$dst_dir"
 
+  # Fresh-aggregate: truncate target files once per batch (sentinel in /tmp)
+  if [ "$FRESH_AGGREGATE" = "true" ]; then
+    local sentinel="/tmp/.dirbrute-agg-${target}"
+    if [ ! -f "$sentinel" ]; then
+      : > "${dst_dir}/interesting-surface.txt"
+      : > "${dst_dir}/critical-exposure.txt"
+      : > "${dst_dir}/results-summary.md"
+      touch "$sentinel"
+      log_info "Fresh aggregate: truncated ${dst_dir} targets"
+    fi
+  fi
+
   local f
   for f in interesting-surface.txt critical-exposure.txt results-summary.md; do
     local src="$src_dir/$f"
@@ -738,6 +755,7 @@ TARGET_DOMAIN=""
 DRY_RUN="false"
 FORCE="false"
 REPORT_ONLY="false"
+FRESH_AGGREGATE="${FRESH_AGGREGATE:-false}"
 ENGAGEMENT=""
 CUSTOM_WORDLISTS=()
 RUN_ID=""
@@ -756,6 +774,7 @@ while [ $# -gt 0 ]; do
     --dry-run)    DRY_RUN="true" ;;
     --force)      FORCE="true" ;;
     --report-only) REPORT_ONLY="true" ;;
+    --fresh-aggregate) FRESH_AGGREGATE="true" ;;
     --engagement) shift; ENGAGEMENT="$1" ;;
     --help|-h)    usage ;;
     *) log_err "Unknown option: $1"; usage ;;
