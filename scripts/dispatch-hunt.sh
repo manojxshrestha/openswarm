@@ -22,6 +22,12 @@
 #
 #   bash scripts/dispatch-hunt.sh target.com --tech-only nextjs,aws
 #       -> dispatches ONLY agents matching these tech stacks (no mandatory)
+#
+# Evidence-first mode (DEFAULT):
+#   Reads $OUT_DIR/params/gf-*.txt hit counts, classifies each pattern
+#   (STRONG / WEAK / ZERO-DISCRIMINATION), maps patterns to agents, selects
+#   the ROI TOP-3 for immediate dispatch, marks the rest BENCH or SKIP with
+#   reasons (hunt/hunt_plan.md). Use --full to restore dispatch-everything.
 # =============================================================================
 
 set -euo pipefail
@@ -34,6 +40,7 @@ shift
 
 TECH_FILTER=""
 FILTER_MODE="add"
+HUNT_MODE="${HUNT_MODE:-evidence}"
 while [ $# -gt 0 ]; do
   case "$1" in
     --tech)
@@ -44,6 +51,14 @@ while [ $# -gt 0 ]; do
     --tech-only)
       TECH_FILTER="$2"
       FILTER_MODE="only"
+      shift 2
+      ;;
+    --full)
+      HUNT_MODE="full"
+      shift
+      ;;
+    --mode)
+      HUNT_MODE="$2"
       shift 2
       ;;
     *)
@@ -67,7 +82,7 @@ if [ ! -f "$REGISTRY" ]; then
 fi
 
 # -- Parse registry.yaml and generate dispatch files --
-REGISTRY="$REGISTRY" TECH_FILTER="$TECH_FILTER" FILTER_MODE="$FILTER_MODE" TARGET="$TARGET" DISPATCH_FILE="$DISPATCH_FILE" COVERAGE_FILE="$COVERAGE_FILE" \
+HUNT_MODE="$HUNT_MODE" REGISTRY="$REGISTRY" TECH_FILTER="$TECH_FILTER" FILTER_MODE="$FILTER_MODE" TARGET="$TARGET" DISPATCH_FILE="$DISPATCH_FILE" COVERAGE_FILE="$COVERAGE_FILE" PARAMS_DIR="$OUT_DIR/params" PLAN_FILE="$HUNT_DIR/hunt_plan.md" \
 python3 << 'PYEOF'
 import json, sys, os, re
 from datetime import datetime, timezone
@@ -130,6 +145,98 @@ if tech_filter:
 else:
     filtered_agents = mandatory + tech_match + recommended
 
+hunt_mode = os.environ.get("HUNT_MODE", "evidence")
+params_dir = os.environ.get("PARAMS_DIR", "")
+plan_file = os.environ.get("PLAN_FILE", "")
+
+GF_AGENT_MAP = {
+    "idor": ["hunt-idor", "hunt-authorization"],
+    "authz-keywords": ["hunt-authorization", "hunt-api-misconfig"],
+    "redirect": ["hunt-open-redirect"],
+    "oauth": ["hunt-oauth"],
+    "saml": ["hunt-saml"],
+    "graphql": ["hunt-graphql"],
+    "openapi": ["hunt-api-misconfig", "hunt-shadow-api"],
+    "swagger": ["hunt-api-misconfig", "hunt-shadow-api"],
+    "nosqli": ["hunt-nosqli"],
+    "jwt": ["hunt-jwt-crypto", "hunt-jwt-confusion"],
+    "secrets": ["hunt-source-leak"],
+    "xml-parsing": ["hunt-xxe"],
+    "file-upload": ["hunt-file-upload"],
+    "ssrf": ["hunt-ssrf"],
+    "sqli": ["hunt-sqli"],
+    "ssti": ["hunt-ssti"],
+    "xss": ["hunt-xss"],
+    "lfi": ["hunt-lfi"],
+    "rce-params": ["hunt-rce"],
+    "crlf": ["hunt-crlf"],
+}
+FAMILY_WEIGHT = {
+    "hunt-authorization": 3, "hunt-idor": 3, "hunt-api-misconfig": 3,
+    "hunt-shadow-api": 2, "hunt-open-redirect": 2, "hunt-oauth": 2,
+    "hunt-saml": 2, "hunt-jwt-crypto": 2, "hunt-jwt-confusion": 2,
+}
+
+def _classify_gf(pdir):
+    import glob as _glob
+    res = {}
+    pf = os.path.join(pdir, "param-urls.txt")
+    total = 0
+    if os.path.isfile(pf):
+        with open(pf, errors="ignore") as fh:
+            total = sum(1 for _ in fh)
+    for p in sorted(_glob.glob(os.path.join(pdir, "gf-*.txt"))):
+        name = os.path.basename(p)[3:-4]
+        try:
+            with open(p, errors="ignore") as fh:
+                hits = sum(1 for _ in fh)
+        except OSError:
+            continue
+        thresh = max(20, int(total * 0.05)) if total else 20
+        # Absolute floor: a pattern with <3 hits is anecdotal (often a single
+        # false-positive URL, e.g. base64 JS blobs matching 'jwt') and must
+        # never justify dispatching an agent on its own.
+        if hits == 0:
+            cls = "NO-HITS"
+        elif hits < 3:
+            cls = "INSUFFICIENT"
+        elif total and hits >= total * 0.9:
+            cls = "ZERO-DISCRIMINATION"
+        elif hits <= thresh:
+            cls = "STRONG"
+        else:
+            cls = "WEAK"
+        res[name] = (hits, total, cls)
+    return res
+
+verdicts = {}
+top_ids = []
+if hunt_mode == "evidence":
+    gf = _classify_gf(params_dir) if params_dir else {}
+    known = {a["id"] for a in filtered_agents}
+    if not gf:
+        for a in filtered_agents:
+            verdicts[a["id"]] = ("SKIP", "no gf evidence found - run param-extract.sh first", 0)
+    else:
+        scores, ev_notes = {}, {}
+        for pat, (hits, total, cls) in gf.items():
+            pts = {"STRONG": 3, "WEAK": 1}.get(cls, 0)
+            if not pts:
+                continue  # ZERO-DISCRIMINATION / NO-HITS / INSUFFICIENT carry no weight
+            for aid in GF_AGENT_MAP.get(pat, []):
+                scores[aid] = scores.get(aid, 0) + pts * FAMILY_WEIGHT.get(aid, 1)
+                ev_notes.setdefault(aid, []).append(f"{pat}({hits},{cls})")
+        ranked = sorted(scores.items(), key=lambda kv: -kv[1])
+        top_ids = [aid for aid, _ in ranked[:3] if aid in known]
+        for a in filtered_agents:
+            aid = a["id"]
+            if aid in top_ids:
+                verdicts[aid] = ("DISPATCH", "; ".join(ev_notes.get(aid, [])), scores.get(aid, 0))
+            elif aid in ev_notes:
+                verdicts[aid] = ("BENCH", "; ".join(ev_notes[aid]), scores.get(aid, 0))
+            else:
+                verdicts[aid] = ("SKIP", "no supporting gf evidence", 0)
+
 dispatch = {
     "domain": target,
     "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -141,8 +248,14 @@ dispatch = {
         "total": len(filtered_agents),
         "tech_filter_applied": bool(tech_filter),
         "tech_filter_values": tech_filter or [],
+        "hunt_mode": hunt_mode,
+        "top3_dispatch": top_ids,
     },
-    "agents": filtered_agents
+    "agents": [
+        dict(a, **({"evidence_verdict": verdicts[a["id"]][0],
+                    "evidence_reason": verdicts[a["id"]][1]} if verdicts else {}))
+        for a in filtered_agents
+    ]
 }
 
 with open(dispatch_file, "w") as f:
@@ -150,12 +263,57 @@ with open(dispatch_file, "w") as f:
 
 csv_lines = ["agent,category,priority,dispatched,findings,status"]
 for a in filtered_agents:
-    csv_lines.append(f"{a['id']},{a['category']},{a['priority']},,,pending")
+    v = verdicts.get(a["id"], ("pending", "", 0))[0] if verdicts else "pending"
+    csv_lines.append(f"{a['id']},{a['category']},{a['priority']},,,{v.lower()}")
 with open(coverage_file, "w") as f:
     f.write("\n".join(csv_lines) + "\n")
 
+if hunt_mode == "evidence":
+    plan = [f"# Hunt Plan - {target} (evidence-first)", "",
+            f"Generated: {datetime.now(timezone.utc).isoformat()}", ""]
+    no_ev = (not gf) if 'gf' in dir() else True
+    if no_ev:
+        plan.append("**NO gf EVIDENCE FOUND** - run `param-extract.sh <domain>` first.")
+        plan.append("No agent may be dispatched until evidence artifacts exist.")
+    else:
+        plan.append("## DISPATCH NOW (top-3 by ROI)")
+        for aid in top_ids:
+            plan.append(f"- [ ] {aid} - evidence: {verdicts[aid][1]}")
+        plan.append("")
+        plan.append("## BENCH (evidence exists; release only after prior dispatch fails)")
+        for a in filtered_agents:
+            v = verdicts.get(a["id"], ("SKIP", "", 0))
+            if v[0] == "BENCH":
+                plan.append(f"- {a['id']} - {v[1]}")
+        plan.append("")
+        plan.append("## SKIP (no evidence - reason preserved, do not dispatch)")
+        for a in filtered_agents:
+            v = verdicts.get(a["id"], ("SKIP", "", 0))
+            if v[0] == "SKIP":
+                plan.append(f"- {a['id']} - {v[1]}")
+        plan.append("")
+        plan.append("Discipline: dispatch #1 ALONE; record its result before releasing #2/#3.")
+        plan.append("Full-brain gate: preamble + END-OF-SKILL confirmation required for every dispatch.")
+    with open(plan_file, "w") as pf:
+        pf.write("\n".join(plan) + "\n")
+
 agent_ids = "\n    ".join([a["id"] for a in filtered_agents])
 tech_info = ", ".join(tech_filter) if tech_filter else "ALL (no filter)"
+
+if hunt_mode == "evidence":
+    disp = ", ".join(top_ids) if top_ids else "(none - generate gf evidence first)"
+    instructions_body = (
+        "  EVIDENCE-FIRST MODE: dispatch ONLY the top-3 DISPATCH agents:\n"
+        f"      >> {disp}\n"
+        "  BENCH agents wait until a prior dispatch fails. SKIP agents must NOT\n"
+        "  be dispatched - their reasons are recorded. Plan: " + str(plan_file) + "\n"
+        "  Full-brain gate applies to every dispatch (preamble + END-OF-SKILL).\n"
+    )
+else:
+    instructions_body = (
+        "  FULL MODE (legacy): You MUST dispatch EVERY agent in the list.\n"
+        "  Do NOT skip any agent.\n"
+    )
 
 summary = f"""
 [DISPATCH SUMMARY]
@@ -168,9 +326,8 @@ summary = f"""
   Dispatch list: {dispatch_file}
   Coverage:      {coverage_file}
 
-  [DISPATCH INSTRUCTIONS]
-  You MUST dispatch EVERY agent in the dispatch list.
-  Do NOT skip any agent. Dispatch ALL of them.
+  [DISPATCH INSTRUCTIONS - MODE: {hunt_mode}]
+{instructions_body}
 
   MANDATORY: every task() prompt MUST include the shared dispatch preamble:
     Read prompts/hunt-dispatch-preamble.md and prepend its full text to every
@@ -200,4 +357,5 @@ print(summary.strip())
 PYEOF
 
 log_ok "Dispatch list generated: $DISPATCH_FILE"
+if [ "$HUNT_MODE" = "evidence" ] && [ -f "$HUNT_DIR/hunt_plan.md" ]; then log_ok "Evidence hunt plan: $HUNT_DIR/hunt_plan.md"; fi
 log_ok "Coverage matrix generated: $COVERAGE_FILE"
