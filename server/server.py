@@ -6638,6 +6638,68 @@ def _generate_poc_token(engagement_id: str, command: str, response_body: str, ti
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
+def _curl_to_raw_request(command: str) -> str:
+    """Best-effort conversion of a curl command into a raw HTTP/1.1 request.
+    Supports: URL, -X, -H, -b, -d/--data*/--data-raw, -u. Ignores output/
+    compression/TLS flags (they don't change wire format)."""
+    import shlex as _shlex
+    from urllib.parse import urlparse as _urlparse
+
+    try:
+        tokens = _shlex.split(command)
+    except ValueError:
+        tokens = command.split()
+    if not tokens or tokens[0] != "curl":
+        return ""
+    method, headers, body, url = None, [], None, ""
+    i = 1
+    SKIP_PREFIXES = ("-o", "-w", "-v", "-s", "-S", "-k", "--compressed",
+                     "--silent", "-L", "--max-redirs", "-i", "-A")
+    while i < len(tokens):
+        t = tokens[i]
+        if t == "-X":
+            method = tokens[i + 1]; i += 2; continue
+        if t in ("-H", "--header"):
+            headers.append(tokens[i + 1]); i += 2; continue
+        if t == "-b":
+            headers.append("Cookie: " + tokens[i + 1]); i += 2; continue
+        if t in ("-d", "--data", "--data-raw", "--data-binary"):
+            body = tokens[i + 1]; i += 2; continue
+        if t == "-u":
+            import base64 as _b64
+            headers.append("Authorization: Basic " +
+                           _b64.b64encode(tokens[i + 1].encode()).decode()); i += 2; continue
+        if t in ("--max-redirs", "-w", "-o"):
+            i += 2; continue
+        if t.startswith("-") and t not in ("-I",):
+            i += 1; continue
+        if t.startswith("http"):
+            url = t; i += 1; continue
+        i += 1
+    if not url:
+        return ""
+    pu = _urlparse(url)
+    host = pu.netloc
+    path = (pu.path or "/") + (("?" + pu.query) if pu.query else "")
+    hdr_map = {}
+    for h in headers:
+        if ":" in h:
+            k, v = h.split(":", 1)
+            hdr_map[k.strip()] = v.strip()
+    lines = [f"{method or ('POST' if body is not None else 'GET')} {path} HTTP/1.1",
+             f"Host: {host}"]
+    for k, v in hdr_map.items():
+        if k.lower() != "host":
+            lines.append(f"{k}: {v}")
+    if body is not None:
+        lines.append(f"Content-Length: {len(body)}")
+    lines.append("Connection: close")
+    raw = "\r\n".join(lines) + "\r\n\r\n"
+    if body is not None:
+        raw += body
+    return raw
+
+
 def _save_poc_evidence(
     engagement_id: str,
     command: str,
@@ -6671,9 +6733,10 @@ def _save_poc_evidence(
         "elapsed": elapsed,
         "http_status": http_status or "",
         "timestamp": datetime.now(timezone.utc).isoformat(),
-        "response_body": stdout[:5000],
-        "response_body_truncated": len(stdout) > 5000,
-        "stderr": stderr[:1000],
+        "response_body": stdout,
+        "response_body_bytes": len(stdout),
+        "stderr": stderr,
+        "raw_http_request": _curl_to_raw_request(command),
     }
     json_file = ev_dir / f"{stem}.json"
     json_file.write_text(json.dumps(evidence, indent=2), encoding="utf-8")
@@ -6705,17 +6768,29 @@ def _save_poc_evidence(
             f"   {command}",
             "   ```",
             "",
+        ]
+    )
+    raw_req = evidence.get("raw_http_request", "")
+    if raw_req:
+        lines.extend([
+            "### Raw HTTP Request (paste into Burp Repeater)",
+            "```http",
+            raw_req,
+            "```",
+            "",
+        ])
+    lines.extend([
             "## Supporting Material",
             "",
-            "### Response Body",
+            "### Response Body (FULL)",
             "```",
-            stdout[:2000] + ("\n... (truncated)" if len(stdout) > 2000 else ""),
+            stdout,
             "```",
             "",
         ]
     )
     if stderr:
-        lines.extend(["### stderr", "```", stderr[:1000], "```\n"])
+        lines.extend(["### stderr (FULL)", "```", stderr, "```\n"])
     md_file.write_text("\n".join(lines), encoding="utf-8")
 
     return json_file
@@ -7429,9 +7504,7 @@ def validate_poc(
             passes.append(f"Confirmed absence of: '{expected_no_match[:100]}'")
 
     # Determine verdict
-    response_preview = stdout[:2000]
-    if len(stdout) > 2000:
-        response_preview += f"\n... (truncated, {len(stdout)} total chars)"
+    response_preview = stdout  # full fidelity — operator redacts at submission time
 
     if issues:
         verdict = "FAIL"
