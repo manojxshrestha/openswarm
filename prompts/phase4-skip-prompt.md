@@ -13,6 +13,12 @@ Copy my Phase 4 outputs into the openswarm engagement folder with this exact lay
   cp /home/pwn/<target>/waygauurls.txt              "$TGT/crawl/waygauurls.txt"
   cp /home/pwn/<target>/alivesubsurls.txt           "$TGT/crawl/alivesubsurls.txt"
   cp /home/pwn/<target>/param-urls.txt              "$TGT/params/param-urls.txt"
+  cp /home/pwn/<target>/api-routes.txt              "$TGT/params/api-routes.txt" 2>/dev/null || true
+
+Generate gf evidence for Phase 6 right after copying (fail-closed dispatch
+depends on these files existing):
+  bash $HOME/openswarm/scripts/tools/param-extract.sh <target>
+(regenerates params/gf-*.txt and api-routes.txt from crawl/crawledurls.txt)
 
 Then run Phase 5:
   bash $HOME/openswarm/scripts/tools/phase-surface.sh <target>
@@ -21,7 +27,7 @@ Then run Phase 5:
 ffuf results, copy them to "$TGT/directories/interesting_surface.txt" too.)
 
 Then do the real surface analysis with task() (subagent_type="surface") on the
-param URLs — ranked P1/P2/P3 by attack surface.
+param URLs AND api-routes — ranked P1/P2/P3 by attack surface.
 
 STOP AFTER Phase 5. Do NOT proceed to Phase 6 (hunting) automatically.
 

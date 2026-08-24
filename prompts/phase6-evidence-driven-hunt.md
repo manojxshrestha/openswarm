@@ -7,6 +7,21 @@ don't skip ahead. Your goal:
 
 ## Workflow
 
+### 0. Read the tooling-generated plan FIRST
+`dispatch-hunt.sh` runs in evidence-first mode by default. It already classified
+`params/gf-*.txt`, mapped patterns to agents, and wrote:
+- `$TGT/hunt/hunt_plan.md` — DISPATCH top-3 / BENCH / SKIP-with-reasons
+- `$TGT/hunt/dispatch_list.json` — per-agent `evidence_verdict` + `evidence_reason`
+
+Read both BEFORE your own analysis. That is the mechanical baseline; your job is the
+judgment layer on top:
+- Verify classifications — catch false-positive pools the script CANNOT see
+  (e.g. base64 JS-aggregation blobs matching `jwt`, or identical-size files that
+  matched the whole corpus).
+- Override any verdict ONLY with a written one-line reason.
+If `hunt_plan.md` says NO EVIDENCE FOUND: stop and generate gf artifacts first
+(`param-extract.sh <target>`); nothing is dispatchable without them.
+
 ### 1. Read the engagement state
 Inspect Phase 5 artifacts + what's already tested using the WSTG MCP tools:
 - `get_engagement_config()` / `get_engagement_rules()` / `get_scope()` — scope & rules
@@ -14,38 +29,26 @@ Inspect Phase 5 artifacts + what's already tested using the WSTG MCP tools:
 - `get_findings()` — existing findings (nothing is "new" just because it's in this conversation)
 - `get_priority_queue()` / `get_task_tree()` / `get_coverage()` / `get_audit_log()` — tested surface
 - Phase 5 deliverables: ranked endpoint map, priority list, clean param-URL list,
-  gf pattern outputs
+  api-routes, gf pattern outputs
 
 Summarize the evidence back before hunting. No artifacts read = not ready.
 
 ### 2. Classify the attack surface
-For each parameterized endpoint, tag what each parameter controls:
+For each parameterized endpoint AND path-parameterized route, tag what each parameter
+controls:
 object/resource selection · account identity · transaction/support object · search/filter ·
 redirect · backend resource · template · API behavior · serialization · file retrieval.
 
 Only security-sensitive state or object references justify an agent. Don't blind-fuzz.
 
 ### 3. Use gf pattern outputs as evidence fuel
-`param-extract.sh` normally runs every gf pattern against `param-urls.txt`. List ALL
-`gf-*.txt` files present and read the hits. They are evidence — not a finding, not a
-whitelist.
-
-If NO `gf-*.txt` files exist (Phase 4 was done manually and gf never ran), generate
-them FIRST from the copied `params/param-urls.txt` before classifying the surface:
-- run `param-extract.sh` (which runs all gf patterns), or run `gf` directly for each
-  pattern against `params/param-urls.txt` and write to `params/gf-<pattern>.txt`
-
-The mapping below is ONLY a non-exhaustive example of how hits can elevate agents.
-Check the actual `gf-*.txt` files present in the engagement — do not limit yourself to
-these rows, and do not assume every pattern produces hits:
-
-| Example gf hits (non-zero) | May elevate |
-|---|---|
-| `gf-idor`, `gf-authz-keywords` | hunt-idor / hunt-authorization / hunt-api-misconfig |
-| `gf-ssrf`, `gf-cmdi`, `gf-lfi`, `gf-sqli`, `gf-ssti`, `gf-xss` | matching injection agent |
-| `gf-redirect` | hunt-open-redirect (+ OAuth chain) |
-| `gf-secrets`, `gf-jwt`, `gf-crypto` | hunt-source-leak / hunt-jwt-crypto / hunt-api-misconfig |
-| `gf-graphql`, `gf-openapi`, `gf-nosqli` | hunt-graphql / hunt-api-misconfig / hunt-nosqli |
+List ALL `gf-*.txt` files present with hit counts and read the actual hits. They are
+evidence — not a finding, not a whitelist. The tooling's classes mean:
+- STRONG = small selective hit set (dispatch-grade)
+- WEAK = generic param presence (supporting signal only)
+- INSUFFICIENT (<3 hits) = anecdotal, often a single FP URL — never dispatch-grade alone
+- ZERO-DISCRIMINATION (~whole corpus) = pattern matched everything, meaningless
+Trust those floors, but reclassify manually when content inspection shows an FP pool.
 
 Rules:
 - A gf class with zero hits does NOT justify its agent.
@@ -54,7 +57,8 @@ Rules:
 
 ### 4. Rank the top 3 hunt agents by expected ROI
 
-Pick exactly THREE. Score against:
+Pick exactly THREE (validate/correct the tooling's picks rather than redoing from
+scratch). Score against:
 
 | Agent | Evidence | Likelihood | Impact | Trust boundary | Testability | Cost | ROI |
 
@@ -84,6 +88,9 @@ One line per excluded candidate: the evidence (or gf) gap that killed it.
 Dispatch #1 alone. #2/#3 stay benched until #1's result is recorded — release on prior
 failure. One strong hunt before many weak hunts.
 
+Coverage-matrix note: initial statuses are `dispatch` / `bench` / `skip` (not all
+`pending`). Do NOT reset SKIP rows to pending — their no-evidence reasons are load-bearing.
+
 ### 7b. Dispatch protocol (MANDATORY — full-brain gate)
 For EVERY hunt dispatch via task(), you MUST:
 1. Read `prompts/hunt-dispatch-preamble.md` and prepend its FULL text to the task()
@@ -100,6 +107,12 @@ For EVERY hunt dispatch via task(), you MUST:
 
 The agent file (.opencode/agents/hunt-<id>.md) is the subagent's authoritative brain.
 Your target-specific instructions add context only — they never override it.
+
+### 7c. Persist the approved plan BEFORE dispatching #1
+After I reply PERMISSION TO CONTINUE: write the final plan (top-3, exclusions with
+reasons, mission for #1, FP criteria) via write_agent_notes(agent_id='phase6-hunt-plan').
+Plans living only in conversation die on compaction/session loss — this makes the
+reasoning durable for any future session resuming the engagement.
 
 ### 8. Narrow mission for #1
 - Use Phase 5 + gf evidence, don't redo recon; work ONLY the hypothesis
@@ -122,7 +135,8 @@ or hunt failure with strong overlooked-surface evidence. Purpose: find the missi
 hypothesis, not re-run tests.
 
 ## Output
-A) Phase 5 + gf evidence summary (list the actual gf-*.txt files and their hit counts)
+A) Phase 5 + gf evidence summary (list the actual gf-*.txt files and their hit counts,
+   noting where you agree/disagree with hunt_plan.md's classification)
 B) Top-3 ROI table + per-agent justification (Agent/Why/Surface/Hypothesis/Impact/Confidence)
 C) Why the excluded agents lost (one line each)
 D) Focused mission text for #1

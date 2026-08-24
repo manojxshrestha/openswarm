@@ -1,15 +1,19 @@
-Let's hunt bugs on Bugcrowd — program: bugcrowd.com/engagements/openai-safety.
+Let's hunt bugs on Bugcrowd — program: <program-url> (e.g. bugcrowd.com/engagements/acme).
 Authorized bounty program, we're an invited tester.
 
-engagement_id: openai-safety
+engagement_id: <engagement_id>
 
 Run Phase 1 (SCOPE):
-- Pull the scope table from the program page and register every in-scope
-  domain with its eligibility, plus what's out of scope.
-- Set up the engagement, load config, create the task tree, verify the
-  main target is reachable.
-- I'll paste the scope details if you need them; otherwise use the program
-  page as the source of truth.
+- Register every in-scope asset with its eligibility tier, plus everything
+  out of scope. IMPORTANT: program pages are auth-gated — fetching returns
+  only a login shell. Wait for me to PASTE the scope brief; never guess or
+  reconstruct the asset list from memory/training data.
+- Parse the pasted targets table into structured entries (parse_scope_table
+  MCP tool, or manual parse if the tool errors — say so honestly), register
+  each entry, and load the out-of-scope constraints into the engagement
+  config as avoid rules so downstream agents inherit them.
+- Set up the engagement, verify the main target is reachable, archive the
+  pasted brief into the engagement folder.
 
 Then walk me through Phases 2 (auth) and 3 (intel) one at a time — pause
 at each phase, show me the highlights, and wait for my go-ahead.
