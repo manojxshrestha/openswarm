@@ -148,3 +148,4 @@ a=alert;b=document;c=location;d=c.hash;eval(a(b(c(d))))
 - Redirect chaining: first redirect to safe URL, second to cloud metadata
 - HTTP/2 frame splitting: send headers first, DATA frames later
 - Buffer overflow: pad payload to exceed WAF body inspection limit
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

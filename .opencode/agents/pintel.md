@@ -92,3 +92,5 @@ track_tool(tool_name='pintel', status='run', notes='WHOIS + Spoofy + cloud_enum'
 - If `whois` is unavailable, domain_info is skipped
 - Missing tools are gracefully skipped with a `[MISSING TOOLS]` warning — OSINT is informative, not blocking
 - Intel results are informational context, not blocking — proceed to Phase 4 (RECON) regardless
+
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

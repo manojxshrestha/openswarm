@@ -176,3 +176,4 @@ python3 -c 'import os; os.system("cat /etc/passwd")'
 - [ ] Have I tried wildcard obfuscation?
 - [ ] Have I tried alternative interpreters?
 - [ ] Have I documented the exact bypass technique?
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

@@ -82,3 +82,5 @@ track_tool(tool_name='osint', status='run', notes='theHarvester — emails + sub
 - theHarvester is installed via `scripts/setup/install.sh` at `~/theHarvester/`
 - Runs via `uv run` — no manual venv activation needed
 - 0 results is normal for security-mature targets
+
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

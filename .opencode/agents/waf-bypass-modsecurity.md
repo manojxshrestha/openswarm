@@ -164,3 +164,4 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 - [ ] Have I tried comment injection?
 - [ ] Have I tested encoding variations?
 - [ ] Is the bypass reproducible across requests?
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

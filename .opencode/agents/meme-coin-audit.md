@@ -478,3 +478,4 @@ Mitigations (rank by 2026 effectiveness):
 4. **Splitting orders** — N smaller trades vs 1 large; reduces sandwich profitability per trade
 
 If the mint is so illiquid that even split orders sandwich — that's the signal to skip the trade, not the signal to use better tooling.
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

@@ -219,3 +219,4 @@ time curl -s -k "https://target.com/?q=1' OR SLEEP(5)='1"
 - [ ] Have I identified the specific WAF vendor?
 - [ ] Have I confirmed the WAF detection with at least 2 independent indicators?
 - [ ] Have I documented all identification artifacts (headers, cookies, response codes)?
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

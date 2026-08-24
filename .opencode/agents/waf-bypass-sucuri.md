@@ -156,3 +156,4 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 - [ ] Have I confirmed Sucuri presence?
 - [ ] Have I tried event handler XSS?
 - [ ] Have I attempted origin IP discovery via DNS history?
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

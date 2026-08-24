@@ -533,3 +533,5 @@ Additional wordlists available on request (`$HOME/wordlists/`): `iis.txt` (73K),
 `jsp.txt` (92K), `jsf.txt` (36K), `fuzz.txt` (22K), `exposelist.txt` (17K),
 `raft-large-*` (62K-120K), `httparchive_apiroutes_2026_01_27.txt`.
 These are deep-only due to size — copy to `wordlists/dirbrute/` and update `INTENT_WL` in the script to enable.
+
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

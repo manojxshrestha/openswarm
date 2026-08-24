@@ -173,3 +173,4 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 - [ ] Have I confirmed Cloudflare WAF presence?
 - [ ] Have I tried all HTML5 event handler payloads?
 - [ ] Have I attempted origin IP discovery?
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

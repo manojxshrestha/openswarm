@@ -166,3 +166,4 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 - [ ] Does the backend accept duplicate parameters?
 - [ ] Have I determined the concatenation/behavior pattern?
 - [ ] Have I successfully split a payload across parameters?
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

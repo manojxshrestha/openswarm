@@ -153,3 +153,5 @@ q[]=1' OR '1'='1                              # array param
 - HTTP/2 HEADERS / frame smuggling
 - Origin discovery to bypass the Zscaler proxy entirely
 - Rule-scope gaps: unmanaged-source bypass
+
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

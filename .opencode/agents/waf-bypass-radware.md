@@ -154,3 +154,5 @@ Host: target.com
 - Cookie/session tampering to skip attack classification
 - HTTP/2 HEADERS / chunked smuggling
 - Origin discovery to bypass the appliance
+
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

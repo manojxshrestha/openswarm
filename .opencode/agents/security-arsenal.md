@@ -1028,3 +1028,4 @@ def welch_t(a, b):
 ```
 
 Same rule applies to blind boolean oracles where the diff is response-length or status-code under jitter — sample, don't assume.
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

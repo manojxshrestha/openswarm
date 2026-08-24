@@ -138,3 +138,4 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 - Content-type switching: multipart smuggled as JSON, or vice versa
 - Payload padding: exceed WAF buffer size for partial/no inspection
 - Origin IP discovery: find real origin via Censys/masscan
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

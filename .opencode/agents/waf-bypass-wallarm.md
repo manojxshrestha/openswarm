@@ -156,3 +156,5 @@ Content-Type: application/json
 - Per-location rule gaps (uncovered paths)
 - Monitoring-mode bypass
 - Origin discovery to bypass the NGINX+Wallarm node
+
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

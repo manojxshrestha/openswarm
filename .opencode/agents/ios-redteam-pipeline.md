@@ -394,3 +394,5 @@ Real, verified bug-bounty / coordinated-disclosure cases that extend this iOS pi
   inclusion.
 - **`offensive-osint`** — App Store developer-page enumeration is part of the broader org recon
   graph; pair with certificate-transparency lookups for the same brand.
+
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

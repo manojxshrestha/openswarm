@@ -154,3 +154,4 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 - [ ] Have I confirmed AWS WAF presence?
 - [ ] Have I tested managed rules only vs custom rules?
 - [ ] Have I tried basic encoding/obfuscation?
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

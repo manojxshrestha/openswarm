@@ -198,3 +198,5 @@ If FAIL → fix blockers, re-run gated steps, retry gate.
 - [ ] Deliverable saved for Phase 6 consumption
 - [ ] `track_tool()` called for surface
 - [ ] Phase 5 gate passed
+
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

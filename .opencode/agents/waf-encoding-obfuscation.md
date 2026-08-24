@@ -186,3 +186,4 @@ python3 obfu.py -s '%3Cscript%3E' -e utf-16 -udi -ueo
 - [ ] Have I tried double URL encoding?
 - [ ] Have I tried alternative character sets?
 - [ ] Have I documented which encoding worked?
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

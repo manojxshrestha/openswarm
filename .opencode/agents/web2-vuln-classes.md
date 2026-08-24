@@ -1016,3 +1016,5 @@ Opacity overlay + completes a sensitive action in PoC                  = Medium/
 Only cosmetic CSS allowed (no url()/@import) + no exfil path           = N/A
 CSS in HTML email with rendered attacker styles                        = Medium (case-by-case)
 ```
+
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

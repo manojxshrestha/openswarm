@@ -187,3 +187,4 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 - [ ] Have I tried all alternative event handlers?
 - [ ] Have I tested encoding variations?
 - [ ] Have I documented which bypass technique worked?
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

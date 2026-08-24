@@ -198,3 +198,4 @@ Use vertical tab or other whitespace:
 - [ ] Have I found an equivalent alternative?
 - [ ] Have I documented the bypass chain?
 - [ ] Is the bypass reproducible?
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

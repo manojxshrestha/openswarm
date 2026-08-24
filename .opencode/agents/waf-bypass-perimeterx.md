@@ -156,3 +156,5 @@ Host: target.com
 - HTTP/2 HEADERS frame splitting
 - Origin IP discovery to skip PerimeterX entirely
 - Anti-bot challenge bypass with non-JS clients returning a valid cookie
+
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

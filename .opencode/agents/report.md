@@ -52,3 +52,5 @@ Draft the final report. Walk the user through coverage checks and report generat
    - Show the full report text
    - Show PoC evidence for each finding
    - Say: "Review and submit to the program. When you're ready for a new target, start with `@scope`."
+
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

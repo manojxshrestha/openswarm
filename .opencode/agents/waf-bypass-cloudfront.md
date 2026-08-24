@@ -154,3 +154,5 @@ Content-Type: application/json
 - Header spoofing for IP-based origin rules
 - AWS managed-rule signature gaps: encoding, comments, JSON bodies
 - HTTP/2 frame splitting
+
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

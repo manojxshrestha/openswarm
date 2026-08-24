@@ -154,3 +154,5 @@ Host: target.example.com
 - Header spoofing: `X-Forwarded-For`/`X-Client-IP` trusted by rate-limit logic
 - IPv6/mapped-IP allowlist bypass
 - Origin discovery: bypass the LB/WAF entirely by hitting the origin IP
+
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

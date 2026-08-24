@@ -212,3 +212,5 @@ Return a structured summary:
 1. Install nmap: sudo apt-get install nmap
 2. Manual review needed: custom protocol analysis in static-data-gap-custom-protocol.md
 ```
+
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

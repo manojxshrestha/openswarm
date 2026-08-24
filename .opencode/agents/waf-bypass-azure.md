@@ -153,3 +153,5 @@ username=admin&password[]=x               # array param, JSON body variant
 - Managed-ruleset gaps: `SLEEP` vs `sleep/*x*/` (case + comment), tab/newline separators
 - HTTP/2 HEADERS delay: attack in DATA after WAF inspects headers
 - Origin bypass: Front Door edge discovered origin IP serves requests without WAF inspection
+
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

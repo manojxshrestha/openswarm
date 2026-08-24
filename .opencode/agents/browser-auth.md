@@ -414,3 +414,5 @@ After completing auth, return a structured summary:
 - **Method used**: login / analyze-act / auto-auth / inject
 - **MFA encountered**: yes/no + type
 - **Next steps**: what recon to run in Phase 4
+
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

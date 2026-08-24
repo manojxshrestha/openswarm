@@ -91,3 +91,5 @@ This overwrites `poc-report.md` with updated data (validated PoC output, evidenc
 - [ ] CHAIN REQUIRED findings routed back to `@hunt`
 
 Proceed to Phase 12 (`@report`) when all findings have verdicts.
+
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

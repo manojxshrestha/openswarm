@@ -158,3 +158,4 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 - [ ] Have I tested XSS with encoding?
 - [ ] Have I tested XXE if applicable?
 - [ ] Have I tried directory traversal?
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

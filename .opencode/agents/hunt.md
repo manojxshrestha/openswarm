@@ -280,3 +280,5 @@ If a dispatched `@hunt-*` agent gets stuck on any of these, it MUST invoke the f
 - **Stale payloads, missing CVE, no technique match, severity precedent** → `task(@search)` with trigger context
 
 The fallback agent returns structured analysis or creates issue docs. The hunt agent then incorporates the results instead of aborting. See `@hunt-dispatch` for the full invocation contract.
+
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

@@ -138,3 +138,5 @@ The PoC report follows the standard template at `templates/poc-report-template.m
 - [ ] Deliverable saved for Phase 11 consumption
 
 Proceed to Phase 11 (`@validate`) when all findings have clean evidence.
+
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

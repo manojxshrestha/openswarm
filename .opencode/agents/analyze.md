@@ -378,3 +378,5 @@ After completing analysis, return a structured summary:
 - **MFA**: detected or not
 - **Deliverable saved**: path or type
 - **Next steps**: what downstream agents should do
+
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

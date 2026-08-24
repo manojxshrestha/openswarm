@@ -176,3 +176,4 @@ curl -H "X-Forwarded-For: 127.0.0.1" \
 - [ ] Have I tried all common spoof headers?
 - [ ] Have I tried multiple internal IP ranges?
 - [ ] Have I tested user-agent spoofing?
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

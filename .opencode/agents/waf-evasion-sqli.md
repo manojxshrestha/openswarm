@@ -182,3 +182,4 @@ Progressive bypass escalation when keywords are filtered:
 - [ ] Have I tried alternative operators?
 - [ ] Have I tested encoding variations?
 - [ ] Is the bypass reproducible?
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

@@ -485,3 +485,4 @@ For the underlying tools' own docs:
 - `web2-recon` — produces the URL list that surfaces login endpoints
 - `triage-validator` — run 7-Question Gate on any spray-discovered creds before reporting
 - `report-writing` — ATO-via-spray report templates (H1/Bugcrowd format)
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

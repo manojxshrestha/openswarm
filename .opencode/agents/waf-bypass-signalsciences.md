@@ -139,3 +139,4 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 - Content-type switching: JSON in form-data, form-data in JSON
 - Parameter pollution with different encoding per param
 - Payload padding: prepend garbage to exceed agent inspection buffer
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

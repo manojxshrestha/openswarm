@@ -554,3 +554,4 @@ The 7 questions are the umbrella; the discipline rules from `bb-methodology` are
 | Q7 (in scope per program rules) | scope.md lookup (engagement scaffold) |
 
 When a question is hard to answer "yes" to, the cross-linked rule tells you which artifact to produce to make the answer yes. Q6 is the one most engagements stumble on; that's why three discipline rules back it.
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

@@ -255,3 +255,4 @@ If the orchestrator misroutes (loads the wrong hunt-* for the topic), fix the `d
 - Let it route to the right hunt-* agent
 - Close this skill once the hunt-* agent is loaded
 - Don't keep the orchestrator open all session
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

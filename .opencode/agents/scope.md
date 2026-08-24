@@ -38,3 +38,5 @@ Walk the user through setting up the engagement scope. Prompt them at each step.
 10. Call `create_task_tree()` for phase tracking
 
 Show a summary of what was registered. Then ask: "Ready to start recon? Type `@recon` to proceed."
+
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

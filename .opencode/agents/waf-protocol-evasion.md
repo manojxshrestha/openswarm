@@ -184,3 +184,4 @@ X-Ignore: X
 - [ ] Have I tested HTTP protocol downgrade?
 - [ ] Have I tested request smuggling?
 - [ ] Have I tested non-standard HTTP methods?
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

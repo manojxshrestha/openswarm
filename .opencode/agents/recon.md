@@ -153,3 +153,5 @@ phase-gate_check(phase_completed=4)
 
 If PASS → `save_checkpoint()` → proceed to Phase 5 SURFACE.
 If FAIL → fix blockers, re-run gated steps, retry gate.
+
+<!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
