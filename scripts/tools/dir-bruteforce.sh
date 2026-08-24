@@ -567,6 +567,35 @@ if not entries:
         except (json.JSONDecodeError, FileNotFoundError, OSError):
             continue
 
+# ---- FP KILL LAYER -----------------------------------------------------
+# FP mechanism A: SPA soft-shell (identical app HTML for ANY path, incl .git/*)
+# FP mechanism B: WAF block page repeated across flagged paths
+# Defense: random-path control probe per host + identical-signature clustering.
+import re, urllib.request, uuid
+
+hosts = sorted({re.match(r"https?://([^/]+)", e.get("url","")).group(1)
+                for e in entries if re.match(r"https?://", e.get("url",""))})
+controls = {}
+for h in hosts:
+    try:
+        req = urllib.request.Request(
+            "https://" + h + "/fp-control-" + uuid.uuid4().hex + "/",
+            headers={"User-Agent": "dirbrute-fpcheck"})
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            controls[h] = [resp.status, len(resp.read())]
+    except Exception:
+        controls[h] = None
+
+shell_counts = {}
+for e in entries:
+    mu = re.match(r"https?://([^/]+)", e.get("url",""))
+    hk = mu.group(1) if mu else ""
+    sg = (e.get("status",0), e.get("words",0), e.get("lines",0), e.get("length",0))
+    shell_counts.setdefault(hk, {}).setdefault(sg, 0)
+    shell_counts[hk][sg] += 1
+
+fp_dropped_control = 0
+fp_dropped_shell = 0
 critical = []
 interesting = []
 all_lines = []
@@ -583,6 +612,16 @@ for e in entries:
     if url in seen:
         continue
     seen.add(url)
+    mu = re.match(r"https?://([^/]+)", url)
+    hkey = mu.group(1) if mu else ""
+    ctl = controls.get(hkey)
+    if ctl and status == ctl[0] and abs(length - ctl[1]) <= max(256, int(ctl[1] * 0.02)):
+        fp_dropped_control += 1
+        continue
+    sig = (status, words, lines, length)
+    if shell_counts.get(hkey, {}).get(sig, 0) >= 5:
+        fp_dropped_shell += 1
+        continue
 
     line = f"{url} [{status}] words:{words} lines:{lines} bytes:{length}"
     all_lines.append(line)
@@ -613,6 +652,8 @@ with open("$summary_file", "w") as f:
     f.write(f"- Total entries: {len(entries)}\n")
     f.write(f"- Critical exposures: {len(critical)}\n")
     f.write(f"- Interesting surface: {len(interesting)}\n")
+    f.write(f"- FP dropped (control-match): {fp_dropped_control}\n")
+    f.write(f"- FP dropped (shell-signature): {fp_dropped_shell}\n")
 
     if critical:
         f.write(f"\n## Critical Exposures\n")
