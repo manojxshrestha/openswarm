@@ -1,4 +1,7 @@
-Skip Phase 4 — I did it manually, do not run it. My recon output is in /home/pwn/<target>.
+Skip Phase 4 — I did it manually, do not run it. My recon output is in $HOME/<target>.
+
+(Placeholders: <target> = program domain AND your local recon folder name,
+e.g. pinterest.com → $HOME/pinterest.com/)
 
 Copy my Phase 4 outputs into the openswarm engagement folder with this exact layout
 (destination root: $HOME/openswarm/engagements/recon/<target>/):
@@ -6,14 +9,14 @@ Copy my Phase 4 outputs into the openswarm engagement folder with this exact lay
   TGT="$HOME/openswarm/engagements/recon/<target>"
   mkdir -p "$TGT"/{crawl,subdomains,params,directories,cariddi}
 
-  cp /home/pwn/<target>/https-subs.txt              "$TGT/subdomains/live_urls.txt"
-  cp /home/pwn/<target>/merged-crawl.txt            "$TGT/crawl/merged-crawl.txt"
-  cp /home/pwn/<target>/crawledurls.txt             "$TGT/crawl/crawledurls.txt"
-  cp /home/pwn/<target>/cleansubskatanaurls.txt     "$TGT/crawl/cleansubskatanaurls.txt"
-  cp /home/pwn/<target>/waygauurls.txt              "$TGT/crawl/waygauurls.txt"
-  cp /home/pwn/<target>/alivesubsurls.txt           "$TGT/crawl/alivesubsurls.txt"
-  cp /home/pwn/<target>/param-urls.txt              "$TGT/params/param-urls.txt"
-  cp /home/pwn/<target>/api-routes.txt              "$TGT/params/api-routes.txt" 2>/dev/null || true
+  cp $HOME/<target>/https-subs.txt              "$TGT/subdomains/live_urls.txt"
+  cp $HOME/<target>/merged-crawl.txt            "$TGT/crawl/merged-crawl.txt"
+  cp $HOME/<target>/crawledurls.txt             "$TGT/crawl/crawledurls.txt"
+  cp $HOME/<target>/cleansubskatanaurls.txt     "$TGT/crawl/cleansubskatanaurls.txt"
+  cp $HOME/<target>/waygauurls.txt              "$TGT/crawl/waygauurls.txt"
+  cp $HOME/<target>/alivesubsurls.txt           "$TGT/crawl/alivesubsurls.txt"
+  cp $HOME/<target>/param-urls.txt              "$TGT/params/param-urls.txt"
+  cp $HOME/<target>/api-routes.txt              "$TGT/params/api-routes.txt" 2>/dev/null || true
 
 Generate gf evidence for Phase 6 right after copying (fail-closed dispatch
 depends on these files existing):
