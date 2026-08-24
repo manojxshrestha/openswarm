@@ -81,6 +81,16 @@ if [ ! -f "$REGISTRY" ]; then
   exit 1
 fi
 
+# Fail LOUD on unknown modes: a typo must never silently degrade evidence-
+# first into dispatch-everything.
+case "$HUNT_MODE" in
+  evidence|full) ;;
+  *)
+    log_err "Unknown HUNT_MODE '$HUNT_MODE' (valid: evidence, full). Refusing to generate a plan."
+    exit 1
+    ;;
+esac
+
 # -- Parse registry.yaml and generate dispatch files --
 HUNT_MODE="$HUNT_MODE" REGISTRY="$REGISTRY" TECH_FILTER="$TECH_FILTER" FILTER_MODE="$FILTER_MODE" TARGET="$TARGET" DISPATCH_FILE="$DISPATCH_FILE" COVERAGE_FILE="$COVERAGE_FILE" PARAMS_DIR="$OUT_DIR/params" PLAN_FILE="$HUNT_DIR/hunt_plan.md" \
 python3 << 'PYEOF'
@@ -269,12 +279,24 @@ with open(coverage_file, "w") as f:
     f.write("\n".join(csv_lines) + "\n")
 
 if hunt_mode == "evidence":
+    gf_present = bool(globals().get("gf"))
     plan = [f"# Hunt Plan - {target} (evidence-first)", "",
             f"Generated: {datetime.now(timezone.utc).isoformat()}", ""]
-    no_ev = (not gf) if 'gf' in dir() else True
-    if no_ev:
+    if not gf_present:
         plan.append("**NO gf EVIDENCE FOUND** - run `param-extract.sh <domain>` first.")
         plan.append("No agent may be dispatched until evidence artifacts exist.")
+    elif not top_ids:
+        plan.append("**NO AGENT QUALIFIED**: gf artifacts exist but every mapped pattern")
+        plan.append("scored below the evidence bar (WEAK-only or filtered classes).")
+        plan.append("Do NOT fall back to dispatch-everything. Options:")
+        plan.append("  1. Gather stronger evidence (deeper crawl, more param coverage), or")
+        plan.append("  2. Escalate to the operator for an explicit manual agent choice.")
+        plan.append("")
+        plan.append("## BENCH / SKIP inventory")
+        for a in filtered_agents:
+            v = verdicts.get(a["id"], ("SKIP", "", 0))
+            if v[0] == "BENCH":
+                plan.append(f"- {a['id']} - {v[1]}")
     else:
         plan.append("## DISPATCH NOW (top-3 by ROI)")
         for aid in top_ids:
@@ -296,7 +318,6 @@ if hunt_mode == "evidence":
         plan.append("Full-brain gate: preamble + END-OF-SKILL confirmation required for every dispatch.")
     with open(plan_file, "w") as pf:
         pf.write("\n".join(plan) + "\n")
-
 agent_ids = "\n    ".join([a["id"] for a in filtered_agents])
 tech_info = ", ".join(tech_filter) if tech_filter else "ALL (no filter)"
 
