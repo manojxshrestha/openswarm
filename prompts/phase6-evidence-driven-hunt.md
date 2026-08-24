@@ -64,6 +64,9 @@ scratch). Score against:
 
 **ROI = (Evidence × Likelihood × Impact × Trust-boundary) ÷ Execution cost**
 (requests/tokens/time). A cheap near-certain finding can beat a costly speculative one.
+NOTE: these factors are ORDINAL judgments (Low/Med/High), not computed numbers — present
+rankings as reasoned judgment, never as measurement. hunt_plan.md's mechanical scoring is
+the quantitative baseline; you supply the judgment layer.
 
 Default candidate pool (add others only if Phase 5 evidence supports them):
 hunt-idor, hunt-authorization, hunt-api-misconfig, hunt-graphql, hunt-spa-api,
@@ -85,8 +88,11 @@ boundary crossed · expected impact · confidence (Low/Med/High).
 One line per excluded candidate: the evidence (or gf) gap that killed it.
 
 ### 7. Dispatch discipline
-Dispatch #1 alone. #2/#3 stay benched until #1's result is recorded — release on prior
-failure. One strong hunt before many weak hunts.
+Dispatch #1 alone. #2/#3 stay benched until #1's result is recorded. Release #2 only
+when #1 ended in EITHER (a) a confirmed finding logged, OR (b) a negative result with
+CONSISTENT behavior across the tested surface (an informative clean — it kills the
+hypothesis, not just the attempt). Inconsistent/partial results → DeepThink (§10)
+BEFORE releasing anything. One strong hunt before many weak hunts.
 
 Coverage-matrix note: initial statuses are `dispatch` / `bench` / `skip` (not all
 `pending`). Do NOT reset SKIP rows to pending — their no-evidence reasons are load-bearing.
@@ -104,6 +110,9 @@ For EVERY hunt dispatch via task(), you MUST:
    error, and stop — never test on partial methodology.
 4. Record the END-OF-SKILL confirmation in the coverage matrix before crediting the
    agent with coverage.
+5. Restate the engagement's target-specific avoid-rules (PII stop-rule, OOS classes,
+   rate-limit constraints etc. from the config) VERBATIM inside every dispatch
+   prompt — subagents do not read the engagement config themselves.
 
 The agent file (.opencode/agents/hunt-<id>.md) is the subagent's authoritative brain.
 Your target-specific instructions add context only — they never override it.
@@ -119,6 +128,11 @@ reasoning durable for any future session resuming the engagement.
 - Baseline before modifying; use researcher-controlled objects/accounts
 - Smallest reproducible request sequence; minimize request volume
 - Stop when evidence is sufficient
+- HARD request ceiling: <=35 requests per hunt by default; exceeding it
+  requires my explicit approval mid-hunt
+- Cross-user confirmation (classic IDOR): if the program permits, create a
+  SECOND researcher-controlled account for A-accesses-B testing — never
+  touch real users' objects
 
 ### 9. Validate before reporting
 Finding must show: Baseline · Modified request · Security boundary · Actual result ·

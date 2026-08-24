@@ -19,4 +19,8 @@ Then walk me through Phases 2 (auth) and 3 (intel) one at a time — pause
 at each phase, show me the highlights, and wait for my go-ahead.
 
 I'll take over Phase 4 (recon) manually. Don't start it.
+At Phase 2b I'll hand you my own tester credentials or log in myself in the
+headed browser — never touch accounts belonging to anyone else.
+If a pipeline script or MCP tool fails mid-phase, STOP and report the error
+honestly — never skip the failed step and continue silently.
 Answer step by step, don't skip ahead.
