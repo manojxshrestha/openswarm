@@ -7,6 +7,7 @@ ok() { P "  ✓ $1"; }
 fail() { P "  ✗ FAIL: $1"; FAILED=1; }
 
 FAILED=0
+FAST="${LOCAL_CI_FAST:-0}"
 
 P "══ SECTION 1: SYNTAX / COMPILE ══"
 for s in scripts/tools/phase-auth.sh scripts/tools/_env.sh scripts/tools/param-extract.sh \
@@ -85,6 +86,7 @@ n=$(wc -l < engagements/recon/vpe-test.local/params/api-routes.txt 2>/dev/null |
 [ "$n" = "4" ] && ok "api-routes 4/4 captured" || fail "api-routes=$n expected 4"
 rm -rf engagements/recon/vpe-test.local /tmp/opencode/vpe
 
+if [ "$FAST" = "0" ]; then
 P ""
 P "══ SECTION 8: EXTRACTURLS HOST-BOUNDARY ════"
 mkdir -p /tmp/opencode/vex/out && printf '%s\n' \
@@ -95,6 +97,7 @@ lines=$(grep -c . /tmp/opencode/vex/out/allsubsurls.txt 2>/dev/null || echo 0)
 other=$(grep -cvE "pinterest\.com" /tmp/opencode/vex/out/allsubsurls.txt 2>/dev/null || echo 0)
 [ "$lines" = "1" ] && [ "$other" = "0" ] && ok "host filter: only in-scope survives" || fail "filter broken ($lines lines, $other foreign)"
 rm -rf /tmp/opencode/vex
+fi
 
 P ""
 P "══ SECTION 9: CURATED WRITER (standalone, title-named + suffix) ══"
@@ -131,12 +134,14 @@ missing = [n for n, t in zip(["method/path","Host","Cookie","Accept","Content-Le
 print("  ✓ raw renderer complete (POST/headers/body)" if not missing else f"  ✗ FAIL missing {missing}")
 PYV
 
+if [ "$FAST" = "0" ]; then
 P ""
 P "══ SECTION 11: PHASE-AUTH LIVE (benign external HEAD) ══"
 BBHUNT_AUTH_HEADERS="Cookie: x=1" bash scripts/tools/phase-auth.sh example.com >/tmp/opencode/pa.log 2>&1
 grep -q "managed externally" /tmp/opencode/pa.log && ok "session-status honesty (env-auth)" || fail "status lie"
 grep -qE "HTTP/2 200|HTTP/1.1 200" engagements/recon/example.com/auth/waf_detection.txt && ok "WAF probe captured live headers" || fail "waf probe empty"
 rm -rf engagements/recon/example.com
+fi
 
 P ""
 P "══ SECTION 12: REPO HYGIENE ══"
