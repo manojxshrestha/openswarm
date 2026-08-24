@@ -49,7 +49,7 @@ fi
 log_info "Extracting URLs with parameters ..."
 # Strip URL fragments (not sent to server), require key=value params,
 # strip tracking params but keep the URL. awk reads binary-safe text.
-TRACKING_NOISE='^(utm_[a-z_]+|fbclid|gclid|_zendesk)$'
+TRACKING_NOISE='^(utm_[a-z_]+|fbclid|gclid|msclkid|mc_eid|igshid|_zendesk)$'
 awk -v track="$TRACKING_NOISE" '
 {
     url = $0
@@ -70,6 +70,45 @@ awk -v track="$TRACKING_NOISE" '
 }' "$CRAWLED" | sort -u > "$OUT_DIR/param-urls.txt"
 NPARAM=$(wc -l < "$OUT_DIR/param-urls.txt" | tr -d ' ')
 log_ok "param-urls.txt: $NPARAM URLs with parameters"
+
+# ── Step 1b: Extract PATH-parameterized routes ───────────────────────
+# Query-param extraction above structurally misses REST/RPC-style routes
+# where identifiers live in the PATH (/resource/XResource/create,
+# /api/v3/pidgets/boards/{u}/{b}/pins, /url_shortener/{token}/redirect,
+# /users/12345/profile). These are prime IDOR/authz targets. Emit them
+# separately so hunting phases see both URL species.
+log_info "Extracting path-parameterized API routes ..."
+awk '
+{
+    url = $0
+    sub(/#.*/, "", url)
+    sub(/\?.*/, "", url)                      # path-only view
+    host = ""
+    if (match(url, /^https?:\/\/[^\/?#]+/)) {
+        host = substr(url, RSTART, RLENGTH)
+        sub(/^https?:\/\//, "", host)
+        host = tolower(host)
+    }
+    path = url
+    sub(/^https?:\/\/[^\/]+/, "", path)
+    if (path !~ /\//) { next }
+    n = split(path, seg, "/")
+    hit = 0
+    for (i = 1; i <= n; i++) {
+        s = seg[i]
+        if (s ~ /^[0-9]{3,}$/)                          { hit = 1 }  # numeric id
+        else if (s ~ /^[0-9a-fA-F]{8,}$/)               { hit = 1 }  # hex token/id
+        else if (s ~ /^v[0-9]+$/)                       { hit = 1 }  # version segment (/v3/)
+        if (!hit && s ~ /^(resource)$/i)                 { hit = 1 }  # RPC marker
+    }
+    # well-known RPC/API shapes regardless of segment rules
+    if (!hit && path ~ /\/(api\/v[0-9]+|resource)\//)  { hit = 1 }
+    # dedicated API hosts (api.example.com) are API surface by definition
+    if (!hit && host ~ /^api\./)                        { hit = 1 }
+    if (hit) print url
+}' "$CRAWLED" | sort -u > "$OUT_DIR/api-routes.txt"
+NAPI=$(wc -l < "$OUT_DIR/api-routes.txt" | tr -d ' ')
+log_ok "api-routes.txt: $NAPI path-parameterized/API routes"
 
 if ! command -v gf &>/dev/null; then
   log_warn "gf not found — skipping gf-pattern filtering"
@@ -106,6 +145,7 @@ done
 # ── Step 5: Summary ─────────────────────────────────────────────────
 log_ok "Done. Results in $OUT_DIR/"
 log_ok "  param-urls.txt     — $NPARAM URLs with params"
+log_ok "  api-routes.txt     — $NAPI path-parameterized/API routes"
 log_ok "  gf-*.txt          — $TOTAL total candidates across ${#CLASSES[@]} patterns"
 echo ""
 for cls in "${CLASSES[@]}"; do

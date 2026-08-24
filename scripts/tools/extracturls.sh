@@ -32,8 +32,23 @@ log_info "Extracting scoped URLs from $FOLDER for domain: $DOMAIN"
 
 find "$FOLDER" -type f -exec cat {} + | \
 grep -Eo 'https?://[^ ]+' | \
-grep -i "$DOMAIN" | \
 grep -viE "$EXCLUDE_EXT" | \
+awk -v d="$(printf '%s' "$DOMAIN" | tr '[:upper:]' '[:lower:]')" '
+{
+    url = $0
+    if (match(url, /^https?:\/\/[^\/?#]+/)) {
+        host = substr(url, RSTART, RLENGTH)
+        sub(/^https?:\/\//, "", host)
+        sub(/:[0-9]+$/, "", host)
+        host = tolower(host)
+        ed = d; gsub(/\./, "\\.", ed)
+        if (host == d || host ~ ("\\." ed "$")) {
+            # reject crawler-concatenation junk (sub.example.comexample.com)
+            n = gsub(ed, "\\&", host)
+            if (n <= 1) print url
+        }
+    }
+}' | \
 sed -e 's/[[:space:]]*$//' -e 's:/*$::' | \
 sort -u > "$ALL_URLS_FILE"
 
