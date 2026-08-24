@@ -409,13 +409,17 @@ def parse_scope_table(text: str) -> list[dict]:
         return []
 
     # Detect header row
-    # Look for the row that best matches column headers
+    # A row is the header if it contains an asset-column keyword (e.g.
+    # "Name", "Asset", "Target") in the first few rows. Bugcrowd-style tables
+    # often have ONLY that column plus tags/notes — requiring 2+ keyword
+    # matches missed them entirely and parsed the header as data.
     header_idx = None
     for i, row in enumerate(rows):
         joined = ' '.join(row).lower()
-        matches = sum(1 for n in ASSET_COL_NAMES | SEVERITY_COL_NAMES | TYPE_COL_NAMES
-                      if n in joined)
-        if matches >= 2 and i <= 3:
+        has_asset_col = any(n in joined for n in ASSET_COL_NAMES)
+        other_cols = sum(1 for n in SEVERITY_COL_NAMES | TYPE_COL_NAMES
+                         if n in joined)
+        if has_asset_col and (other_cols >= 1 or len(row) >= 1) and i <= 3:
             header_idx = i
             break
 
@@ -457,7 +461,11 @@ def parse_scope_table(text: str) -> list[dict]:
         if 'type' in cols and cols['type'] < len(row):
             type_hint = row[cols['type']]
 
-        severity = 'None'
+        # Default severity to '' (unknown). Bugcrowd-style tables usually have
+        # no severity/bounty column at all — defaulting to 'None' mapped every
+        # asset to 'ineligible', which is wrong: in-scope assets are
+        # rewardable by definition.
+        severity = ''
         if 'severity' in cols and cols['severity'] < len(row):
             severity = row[cols['severity']]
         elif 'eligible' in cols and cols['eligible'] < len(row):

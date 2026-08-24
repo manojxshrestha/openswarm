@@ -22,12 +22,25 @@ mkdir -p "$AUTH_DIR"
 # ── 1. WAF detection ───────────────────────────────────────────────────────
 log_info "Detecting WAF..."
 if command -v curl &>/dev/null; then
+  # Probe with redirect-following so we capture the LIVE app edge, not just an
+  # apex->www 308. Also probe www.<target> when target is a bare domain.
+  PROBE_URLS=("https://$TARGET")
+  if [[ "$TARGET" != www.* ]]; then
+    PROBE_URLS+=("https://www.$TARGET")
+  fi
   {
     echo "=== WAF Detection ==="
-    curl -sI "https://$TARGET" 2>&1 | grep -iE "server:|cf-ray|x-sucuri|x-iinfo|x-mod-security|x-waf|cloudflare|akamai|fastly" || true
-    echo ""
-    echo "=== Response Headers ==="
-    curl -sI "https://$TARGET" 2>&1
+    echo "# Each block below is one probe; the LAST response in a chain (-L) is the live edge."
+    for u in "${PROBE_URLS[@]}"; do
+      echo "--- $u ---"
+      curl -sIL --max-redirs 3 --connect-timeout 10 "$u" 2>&1
+      echo ""
+    done
+    echo "=== Signature scan (all hops) ==="
+    for u in "${PROBE_URLS[@]}"; do
+      curl -sIL --max-redirs 3 --connect-timeout 10 "$u" 2>&1 \
+        | grep -iE "^server:|cf-ray|x-sucuri|x-iinfo|x-mod-security|x-waf|cloudflare|akamai|fastly|x-envoy|x-amz-cf-id|^via:|incapsula|sucuri" || true
+    done
   } > "$AUTH_DIR/waf_detection.txt"
   log_ok "WAF headers saved to $AUTH_DIR/waf_detection.txt"
 fi
@@ -48,7 +61,7 @@ else
     else
       nohup bash -c "python3 '$AUTO_AUTH_SCRIPT' '$TARGET' --output-dir '$OUT_DIR'" \
         > "$AUTH_DIR/auto-auth.log" 2>&1 &
-      local _aa_pid=$!
+      _aa_pid=$!
       log_info "Auto-auth running in background (PID: $_aa_pid)"
       log_info "  Log: $AUTH_DIR/auto-auth.log"
       log_info "  Check later: cat $AUTH_DIR/auto-auth.log"
@@ -60,7 +73,9 @@ fi
 
 log_ok "Phase 2 (auth) complete"
 log_info "WAF: $(head -1 "$AUTH_DIR/waf_detection.txt" 2>/dev/null || echo 'unknown')"
-if [ -f "$AUTH_DIR/session.json" ]; then
+if [ -n "${BBHUNT_AUTH_HEADERS:-}" ] || [ -n "${BBHUNT_COOKIE:-}" ] || [ -n "${BBHUNT_BEARER:-}" ]; then
+  log_info "Session: managed externally (credentials supplied via env)"
+elif [ -f "$AUTH_DIR/session.json" ]; then
   log_info "Session: $(python3 -c "import json; d=json.load(open('$AUTH_DIR/session.json')); print(f'{len(d.get(\"cookies\",[]))} cookies captured at {d.get(\"captured_at\",\"?\")}')" 2>/dev/null || echo 'unknown')"
 else
   log_info "Session: pending (auto-auth running in background)"

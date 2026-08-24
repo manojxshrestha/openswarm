@@ -2120,9 +2120,26 @@ def parse_scope_table(engagement_id: str, table_text: str) -> str:
         table_text: The raw pasted scope table text from the program page
     """
     try:
-        from scripts.tools.scope_table_parser import parse_scope_table as _do_parse
+        # scripts/ is not a package (no __init__.py), so a plain
+        # "from scripts.tools..." import only works if CWD happens to be the
+        # repo root. Load the parser module by absolute file path instead —
+        # robust regardless of where the MCP server process was started.
+        import importlib.util as _importlib_util
 
-        entries = _do_parse(table_text)
+        _parser_path = (
+            Path(__file__).resolve().parent.parent
+            / "scripts"
+            / "tools"
+            / "scope_table_parser.py"
+        )
+        if not _parser_path.exists():
+            return f"Error parsing scope table: parser module not found at {_parser_path}"
+        _spec = _importlib_util.spec_from_file_location("scope_table_parser", str(_parser_path))
+        if _spec is None or _spec.loader is None:
+            return "Error parsing scope table: could not create module spec for parser"
+        _mod = _importlib_util.module_from_spec(_spec)
+        _spec.loader.exec_module(_mod)
+        entries = _mod.parse_scope_table(table_text)
     except Exception as e:
         return f"Error parsing scope table: {e}"
 
@@ -2196,15 +2213,92 @@ def load_engagement_config(
                 return f"Invalid success_condition.type '{cond_type}'. " f"Must be one of: {', '.join(sorted(VALID_SUCCESS_CONDITION_TYPES))}"
 
     # Validate rules section
-    rules = config.get("rules", {})
+    raw_rules = config.get("rules", {})
     warnings = []
+    if raw_rules is None:
+        raw_rules = {}
+    elif not isinstance(raw_rules, dict):
+        return (
+            f"Invalid 'rules' section: expected a mapping with optional 'avoid'/'focus' keys, "
+            f"got {type(raw_rules).__name__}. Expected schema:\n"
+            "rules:\n"
+            "  avoid:\n"
+            "    - description: \"...\"\n"
+            "      type: path|endpoint|feature|parameter   # optional\n"
+            "  focus:\n"
+            "    - description: \"...\"\n"
+        )
+
+    # Canonical rule shape is a list of mappings with a 'description' key.
+    # Older/alternate shapes used to either crash (rules-as-list ->
+    # "'list' object has no attribute 'get'") or be SILENTLY DROPPED
+    # (top-level focus:/avoid:, dict-shaped groups). Normalize all of them.
+    def _normalize_rule_group(value, group_name):
+        normalized = []
+        if value is None:
+            return normalized
+        if isinstance(value, list):
+            for item in value:
+                if isinstance(item, dict):
+                    normalized.append(item)
+                elif isinstance(item, str):
+                    normalized.append({"description": item})
+                    warnings.append(
+                        f"rules.{group_name}: plain string wrapped as {{'description': ...}}"
+                    )
+                else:
+                    raise TypeError(
+                        f"rules.{group_name} entries must be mappings or strings, got {type(item).__name__}"
+                    )
+        elif isinstance(value, dict):
+            for k, v in value.items():
+                desc = v if isinstance(v, str) else json.dumps(v)
+                normalized.append({"description": f"{k}: {desc}"})
+            warnings.append(
+                f"rules.{group_name}: dict form normalized to list of descriptions; "
+                "prefer list of {'description': ..., 'type': ...}"
+            )
+        else:
+            raise TypeError(
+                f"rules.{group_name} must be a list or dict, got {type(value).__name__}"
+            )
+        return normalized
+
+    try:
+        avoid_rules = _normalize_rule_group(raw_rules.get("avoid"), "avoid")
+        focus_rules = _normalize_rule_group(raw_rules.get("focus"), "focus")
+        # Arbitrary extra keys under rules: (e.g. rules: {no_ddos: "..."})
+        # used to vanish silently — treat them as avoid-style policy rules.
+        KNOWN_RULE_KEYS = {"avoid", "focus"}
+        for k, v in raw_rules.items():
+            if k not in KNOWN_RULE_KEYS:
+                extra = _normalize_rule_group([v] if isinstance(v, str) else v, f"{k}")
+                if isinstance(v, list) or isinstance(v, dict):
+                    for r_ in extra:
+                        if not isinstance(r_, dict) or "description" not in r_:
+                            r_["description"] = f"{k}: {json.dumps(r_) if not isinstance(r_, str) else r_}"
+                avoid_rules.extend(extra)
+                warnings.append(
+                    f"rules.{k}: unrecognized key treated as avoid rule(s); "
+                    "prefer explicit rules.avoid / rules.focus"
+                )
+        # Accept legacy top-level focus:/avoid: sections too (used to vanish silently)
+        avoid_rules += _normalize_rule_group(config.pop("avoid", None), "avoid(top-level)")
+        focus_rules += _normalize_rule_group(config.pop("focus", None), "focus(top-level)")
+    except TypeError as e:
+        return (
+            f"Invalid rules section: {e}. Expected schema:\n"
+            "rules:\n"
+            "  avoid:\n"
+            "    - description: \"...\"\n"
+            "      type: path|endpoint|feature|parameter   # optional\n"
+            "  focus:\n"
+            "    - description: \"...\"\n"
+        )
+    rules = {"avoid": avoid_rules, "focus": focus_rules}
+
     for rule_group in ("avoid", "focus"):
-        rule_list = rules.get(rule_group, [])
-        if not isinstance(rule_list, list):
-            return f"rules.{rule_group} must be a list."
-        for i, rule in enumerate(rule_list):
-            if not isinstance(rule, dict):
-                return f"rules.{rule_group}[{i}] must be a mapping."
+        for i, rule in enumerate(rules[rule_group]):
             if not rule.get("description"):
                 warnings.append(f"rules.{rule_group}[{i}] missing 'description'")
             rule_type = rule.get("type", "")
