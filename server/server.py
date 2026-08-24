@@ -6637,6 +6637,92 @@ def _generate_poc_token(engagement_id: str, command: str, response_body: str, ti
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
+def _write_curated_poc_report(
+    engagement_id: str,
+    vuln: dict,
+    command: str,
+    response_body: str,
+    http_status: str | None,
+    poc_token: str,
+) -> Path | None:
+    """Write the operator-facing PoC report into engagements/poc-reports/.
+
+    Follows prompts/templates/poc-report-template.md sections, written in
+    plain hunter voice. Full fidelity — no redaction/truncation (operator
+    redacts at submission time). Never overwrites an existing file."""
+    try:
+        base = ENGAGEMENTS_DIR / "poc-reports"
+        base.mkdir(parents=True, exist_ok=True)
+
+        title = (vuln.get("title") or f"finding-{vuln.get('id','x')}").strip()
+        fname_base = re.sub(r"[^A-Za-z0-9._ -]", "", title).strip().replace(" ", " ")
+        fname = f"{fname_base}.md"
+        out = base / fname
+        n = 2
+        while out.exists():
+            out = base / f"{fname_base} ({n}).md"
+            n += 1
+
+        raw_req = _curl_to_raw_request(command)
+        severity = vuln.get("severity", "")
+        ref = vuln.get("finding_ref", "")
+        desc = (vuln.get("description") or "").strip()
+
+        lines = [
+            f"# {title}",
+            "",
+            f"**Severity:** {severity}  |  **Ref:** {ref}  |  **PoC Token:** `{poc_token}`",
+            "",
+            "## Summary:",
+            desc if desc else title,
+            "",
+            "## Targets Used to Test:",
+            "* Local reproduction instance executing the verbatim vulnerable code",
+            "  from the in-scope repository (no production endpoints contacted).",
+            "",
+            "## Relevant Request IDs:",
+            "* N/A" ,
+            "",
+            "## Steps To Reproduce:",
+            "",
+            "1. Run:",
+            "",
+            "```bash",
+            command,
+            "```",
+            "",
+        ]
+        if raw_req:
+            lines.extend([
+                "2. Equivalent wire-format request (paste into Burp Repeater):",
+                "",
+                "```http",
+                raw_req,
+                "```",
+                "",
+            ])
+        lines.extend([
+            "3. Expected result:",
+            "",
+            "```",
+            f"HTTP {http_status or '200'} — see full response below",
+            "```",
+            "",
+            "## Supporting Material:",
+            f"* Full response body ({len(response_body)} bytes, untruncated):",
+            "",
+            "```",
+            response_body,
+            "```",
+            f"* Engagement: {engagement_id}",
+        ])
+        out.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        return out
+    except Exception as e:
+        logger.debug(f"curated poc-report write failed (non-critical): {e}")
+        return None
+
+
 def _curl_to_raw_request(command: str) -> str:
     """Best-effort conversion of a curl command into a raw HTTP/1.1 request.
     Supports: URL, -X, -H, -b, -d/--data*/--data-raw, -u. Ignores output/
@@ -6740,7 +6826,9 @@ def _save_poc_evidence(
     json_file = ev_dir / f"{stem}.json"
     json_file.write_text(json.dumps(evidence, indent=2), encoding="utf-8")
 
-    # Human-readable PoC report using poc-report-template.md schema
+    # Machine evidence copy. The operator-facing PoC report is written
+    # separately to engagements/poc-reports/ by _write_curated_poc_report()
+    # (see validate_poc PASS path) following prompts/templates/poc-report-template.md.
     md_file = ev_dir / f"{stem}.md"
     lines = [
         f"## PoC Report: {label or 'Unlabeled'}",
@@ -7590,6 +7678,22 @@ def validate_poc(
                 )
                 _fdb._get_conn().commit()
                 lines.append(f"**Auto-updated** finding #{finding_id} with PoC token ✅\n")
+                try:
+                    _vrow = _fdb._fetchone(
+                        "SELECT * FROM vulns WHERE id = ? AND engagement_id = ?",
+                        (finding_id, engagement_id),
+                    )
+                    if _vrow:
+                        _vrow_dict = _vrow if isinstance(_vrow, dict) else {}
+                        _curated = _write_curated_poc_report(
+                            engagement_id, _vrow_dict, command,
+                            stdout, http_status, poc_token,
+                        )
+                        if _curated:
+                            lines.append(
+                                f"**Curated PoC report**: {_curated} ✅\n")
+                except Exception as _ce:
+                    lines.append(f"**Warning**: curated PoC report failed: {_ce}\n")
             except Exception as e:
                 lines.append(f"**Warning**: Failed to update finding #{finding_id}: {e}\n")
 
