@@ -13,6 +13,11 @@ don't skip ahead. Your goal:
 - `$TGT/hunt/hunt_plan.md` — DISPATCH top-3 / BENCH / SKIP-with-reasons
 - `$TGT/hunt/dispatch_list.json` — per-agent `evidence_verdict` + `evidence_reason`
 
+Also read `$TGT/directories/` outputs (dirbrute runs between surface analysis and
+hunting; `interesting_surface.txt`, `critical_exposure.txt`) if present — newly
+discovered paths are additional evidence and may justify adding ONE hypothesis to
+an existing top-3 mission rather than dispatching extra agents.
+
 Read both BEFORE your own analysis. That is the mechanical baseline; your job is the
 judgment layer on top:
 - Verify classifications — catch false-positive pools the script CANNOT see

@@ -51,6 +51,18 @@ formatted exactly like this:
   Please reply PERMISSION TO CONTINUE to start Phase 6 (hunt),
   or tell me what to adjust.
 
-I will review the ranked map and reply "PERMISSION TO CONTINUE" to authorize
-Phase 6. Until I give that explicit permission, you MUST stay idle after the
-ACTION REQUEST and make no further tool calls.
+Pipeline order at this gate: surface analysis identified thin/uncovered hosts,
+so directory bruteforcing runs BEFORE hunting — its output enriches the endpoint
+map that hunt agents consume.
+
+I will reply with ONE of:
+- "PERMISSION DIRBRUTE"  -> run the dirbrute agent ONCE over the suggested thin
+  hosts (~25-30K throttled requests, probe-first, PII stop-rule). Merge its
+  notable paths into $TGT/directories/ and append a summary section to the
+  ranked map, then present a short delta summary and WAIT again for
+  "PERMISSION TO CONTINUE" before any hunt dispatches.
+- "PERMISSION TO CONTINUE" -> skip dirbrute, start Phase 6 hunting directly.
+
+Until one of those arrives, you MUST stay idle after the ACTION REQUEST and
+make no further tool calls. Never re-dispatch dirbrute in a loop — if it aborts
+on initialization/integrity grounds, report the error to me and wait.
