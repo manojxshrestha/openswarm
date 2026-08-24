@@ -2125,12 +2125,7 @@ def parse_scope_table(engagement_id: str, table_text: str) -> str:
         # robust regardless of where the MCP server process was started.
         import importlib.util as _importlib_util
 
-        _parser_path = (
-            Path(__file__).resolve().parent.parent
-            / "scripts"
-            / "tools"
-            / "scope_table_parser.py"
-        )
+        _parser_path = Path(__file__).resolve().parent.parent / "scripts" / "tools" / "scope_table_parser.py"
         if not _parser_path.exists():
             return f"Error parsing scope table: parser module not found at {_parser_path}"
         _spec = _importlib_util.spec_from_file_location("scope_table_parser", str(_parser_path))
@@ -2222,10 +2217,10 @@ def load_engagement_config(
             f"got {type(raw_rules).__name__}. Expected schema:\n"
             "rules:\n"
             "  avoid:\n"
-            "    - description: \"...\"\n"
+            '    - description: "..."\n'
             "      type: path|endpoint|feature|parameter   # optional\n"
             "  focus:\n"
-            "    - description: \"...\"\n"
+            '    - description: "..."\n'
         )
 
     # Canonical rule shape is a list of mappings with a 'description' key.
@@ -2242,25 +2237,16 @@ def load_engagement_config(
                     normalized.append(item)
                 elif isinstance(item, str):
                     normalized.append({"description": item})
-                    warnings.append(
-                        f"rules.{group_name}: plain string wrapped as {{'description': ...}}"
-                    )
+                    warnings.append(f"rules.{group_name}: plain string wrapped as {{'description': ...}}")
                 else:
-                    raise TypeError(
-                        f"rules.{group_name} entries must be mappings or strings, got {type(item).__name__}"
-                    )
+                    raise TypeError(f"rules.{group_name} entries must be mappings or strings, got {type(item).__name__}")
         elif isinstance(value, dict):
             for k, v in value.items():
                 desc = v if isinstance(v, str) else json.dumps(v)
                 normalized.append({"description": f"{k}: {desc}"})
-            warnings.append(
-                f"rules.{group_name}: dict form normalized to list of descriptions; "
-                "prefer list of {'description': ..., 'type': ...}"
-            )
+            warnings.append(f"rules.{group_name}: dict form normalized to list of descriptions; " "prefer list of {'description': ..., 'type': ...}")
         else:
-            raise TypeError(
-                f"rules.{group_name} must be a list or dict, got {type(value).__name__}"
-            )
+            raise TypeError(f"rules.{group_name} must be a list or dict, got {type(value).__name__}")
         return normalized
 
     try:
@@ -2268,19 +2254,16 @@ def load_engagement_config(
         focus_rules = _normalize_rule_group(raw_rules.get("focus"), "focus")
         # Arbitrary extra keys under rules: (e.g. rules: {no_ddos: "..."})
         # used to vanish silently — treat them as avoid-style policy rules.
-        KNOWN_RULE_KEYS = {"avoid", "focus"}
+        known_rule_keys = {"avoid", "focus"}
         for k, v in raw_rules.items():
-            if k not in KNOWN_RULE_KEYS:
+            if k not in known_rule_keys:
                 extra = _normalize_rule_group([v] if isinstance(v, str) else v, f"{k}")
                 if isinstance(v, list) or isinstance(v, dict):
                     for r_ in extra:
                         if not isinstance(r_, dict) or "description" not in r_:
                             r_["description"] = f"{k}: {json.dumps(r_) if not isinstance(r_, str) else r_}"
                 avoid_rules.extend(extra)
-                warnings.append(
-                    f"rules.{k}: unrecognized key treated as avoid rule(s); "
-                    "prefer explicit rules.avoid / rules.focus"
-                )
+                warnings.append(f"rules.{k}: unrecognized key treated as avoid rule(s); " "prefer explicit rules.avoid / rules.focus")
         # Accept legacy top-level focus:/avoid: sections too (used to vanish silently)
         avoid_rules += _normalize_rule_group(config.pop("avoid", None), "avoid(top-level)")
         focus_rules += _normalize_rule_group(config.pop("focus", None), "focus(top-level)")
@@ -2289,10 +2272,10 @@ def load_engagement_config(
             f"Invalid rules section: {e}. Expected schema:\n"
             "rules:\n"
             "  avoid:\n"
-            "    - description: \"...\"\n"
+            '    - description: "..."\n'
             "      type: path|endpoint|feature|parameter   # optional\n"
             "  focus:\n"
-            "    - description: \"...\"\n"
+            '    - description: "..."\n'
         )
     rules = {"avoid": avoid_rules, "focus": focus_rules}
 
@@ -6681,7 +6664,7 @@ def _write_curated_poc_report(
             "  from the in-scope repository (no production endpoints contacted).",
             "",
             "## Relevant Request IDs:",
-            "* N/A" ,
+            "* N/A",
             "",
             "## Steps To Reproduce:",
             "",
@@ -6693,29 +6676,33 @@ def _write_curated_poc_report(
             "",
         ]
         if raw_req:
-            lines.extend([
-                "2. Equivalent wire-format request (paste into Burp Repeater):",
+            lines.extend(
+                [
+                    "2. Equivalent wire-format request (paste into Burp Repeater):",
+                    "",
+                    "```http",
+                    raw_req,
+                    "```",
+                    "",
+                ]
+            )
+        lines.extend(
+            [
+                "3. Expected result:",
                 "",
-                "```http",
-                raw_req,
+                "```",
+                f"HTTP {http_status or '200'} — see full response below",
                 "```",
                 "",
-            ])
-        lines.extend([
-            "3. Expected result:",
-            "",
-            "```",
-            f"HTTP {http_status or '200'} — see full response below",
-            "```",
-            "",
-            "## Supporting Material:",
-            f"* Full response body ({len(response_body)} bytes, untruncated):",
-            "",
-            "```",
-            response_body,
-            "```",
-            f"* Engagement: {engagement_id}",
-        ])
+                "## Supporting Material:",
+                f"* Full response body ({len(response_body)} bytes, untruncated):",
+                "",
+                "```",
+                response_body,
+                "```",
+                f"* Engagement: {engagement_id}",
+            ]
+        )
         out.write_text("\n".join(lines) + "\n", encoding="utf-8")
         return out
     except Exception as e:
@@ -6738,29 +6725,34 @@ def _curl_to_raw_request(command: str) -> str:
         return ""
     method, headers, body, url = None, [], None, ""
     i = 1
-    SKIP_PREFIXES = ("-o", "-w", "-v", "-s", "-S", "-k", "--compressed",
-                     "--silent", "-L", "--max-redirs", "-i", "-A")
     while i < len(tokens):
         t = tokens[i]
         if t == "-X":
-            method = tokens[i + 1]; i += 2; continue
-        if t in ("-H", "--header"):
-            headers.append(tokens[i + 1]); i += 2; continue
-        if t == "-b":
-            headers.append("Cookie: " + tokens[i + 1]); i += 2; continue
-        if t in ("-d", "--data", "--data-raw", "--data-binary"):
-            body = tokens[i + 1]; i += 2; continue
-        if t == "-u":
+            method = tokens[i + 1]
+            i += 2
+        elif t in ("-H", "--header"):
+            headers.append(tokens[i + 1])
+            i += 2
+        elif t == "-b":
+            headers.append("Cookie: " + tokens[i + 1])
+            i += 2
+        elif t in ("-d", "--data", "--data-raw", "--data-binary"):
+            body = tokens[i + 1]
+            i += 2
+        elif t == "-u":
             import base64 as _b64
-            headers.append("Authorization: Basic " +
-                           _b64.b64encode(tokens[i + 1].encode()).decode()); i += 2; continue
-        if t in ("--max-redirs", "-w", "-o"):
-            i += 2; continue
-        if t.startswith("-") and t not in ("-I",):
-            i += 1; continue
-        if t.startswith("http"):
-            url = t; i += 1; continue
-        i += 1
+
+            headers.append("Authorization: Basic " + _b64.b64encode(tokens[i + 1].encode()).decode())
+            i += 2
+        elif t in ("--max-redirs", "-w", "-o"):
+            i += 2
+        elif t.startswith("-") and t != "-I":
+            i += 1
+        elif t.startswith("http"):
+            url = t
+            i += 1
+        else:
+            i += 1
     if not url:
         return ""
     pu = _urlparse(url)
@@ -6771,8 +6763,7 @@ def _curl_to_raw_request(command: str) -> str:
         if ":" in h:
             k, v = h.split(":", 1)
             hdr_map[k.strip()] = v.strip()
-    lines = [f"{method or ('POST' if body is not None else 'GET')} {path} HTTP/1.1",
-             f"Host: {host}"]
+    lines = [f"{method or ('POST' if body is not None else 'GET')} {path} HTTP/1.1", f"Host: {host}"]
     for k, v in hdr_map.items():
         if k.lower() != "host":
             lines.append(f"{k}: {v}")
@@ -6859,14 +6850,17 @@ def _save_poc_evidence(
     )
     raw_req = evidence.get("raw_http_request", "")
     if raw_req:
-        lines.extend([
-            "### Raw HTTP Request (paste into Burp Repeater)",
-            "```http",
-            raw_req,
-            "```",
-            "",
-        ])
-    lines.extend([
+        lines.extend(
+            [
+                "### Raw HTTP Request (paste into Burp Repeater)",
+                "```http",
+                raw_req,
+                "```",
+                "",
+            ]
+        )
+    lines.extend(
+        [
             "## Supporting Material",
             "",
             "### Response Body (FULL)",
@@ -7686,12 +7680,15 @@ def validate_poc(
                     if _vrow:
                         _vrow_dict = _vrow if isinstance(_vrow, dict) else {}
                         _curated = _write_curated_poc_report(
-                            engagement_id, _vrow_dict, command,
-                            stdout, http_status, poc_token,
+                            engagement_id,
+                            _vrow_dict,
+                            command,
+                            stdout,
+                            http_status,
+                            poc_token,
                         )
                         if _curated:
-                            lines.append(
-                                f"**Curated PoC report**: {_curated} ✅\n")
+                            lines.append(f"**Curated PoC report**: {_curated} ✅\n")
                 except Exception as _ce:
                     lines.append(f"**Warning**: curated PoC report failed: {_ce}\n")
             except Exception as e:
