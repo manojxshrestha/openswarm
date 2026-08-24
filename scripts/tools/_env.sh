@@ -78,6 +78,9 @@ _scope_filter_urls() {
     : > "$out_file"
     [ -f "$in_file" ] && [ -s "$in_file" ] || return 0
     local scope_file="${RECON_BASE}/${engagement}/scope/scope.txt"
+    if [ -n "$engagement" ] && [ ! -s "$scope_file" ]; then
+        _scope_sync_from_mcp "$engagement"
+    fi
     local checker="$(dirname "${BASH_SOURCE[0]}")/scope-checker.py"
     local py=""
     _have python3 && py="python3"
@@ -94,10 +97,63 @@ _scope_filter_urls() {
     done < "$in_file"
 }
 
+# ── Scope sync from MCP store (self-heal) ────────────────────────────
+# MCP register_scope()/register_scope_batch() write per-engagement JSON to
+# server/data/scope/<engagement_id>.json, but bash phase scripts enforce scope
+# via $RECON_BASE/<target>/scope/scope.txt — two stores that never talked.
+# This synthesizes the bash-side file from ALL MCP registrations whose domains
+# relate to <target> (same host or subdomain relationship). Never copies other
+# programs' assets (e.g. an OpenAI entry must not become "in scope" during a
+# Pinterest engagement).
+_scope_sync_from_mcp() {
+    local target="$1"
+    [ -z "$target" ] && return 0
+    local mcp_store="${OPENSWARM_ROOT}/server/data/scope"
+    [ -d "$mcp_store" ] || return 0
+    local py; py="$(command -v python3 || command -v python)"
+    [ -n "$py" ] || return 0
+    mkdir -p "${RECON_BASE}/${target}/scope"
+    "$py" - "$mcp_store" "$target" "${RECON_BASE}/${target}/scope/scope.txt" <<'PYEOF' >/dev/null 2>&1 || return 0
+import json, sys
+from pathlib import Path
+
+store, target, out = Path(sys.argv[1]), sys.argv[2].strip().lower(), Path(sys.argv[3])
+domains = set()
+for f in sorted(store.glob("*.json")):
+    try:
+        data = json.loads(f.read_text())
+    except Exception:
+        continue
+    if not isinstance(data, list):
+        continue
+    for e in data:
+        if not (isinstance(e, dict) and e.get("domain")):
+            continue
+        d = str(e["domain"]).strip().lower()
+        base = d[2:] if d.startswith("*.") else d          # strip wildcard
+        base = base.rstrip("/")                             # strip path (github.com/pinterest/)
+        if "/" in base:
+            base = base.split("/", 1)[0]
+        if not base:
+            continue
+        # relate only if same host or one is subdomain of the other
+        if base == target or base.endswith("." + target) or target.endswith("." + base):
+            domains.add(d)
+if domains:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out.with_suffix(".txt.tmp")
+    tmp.write_text("\n".join(sorted(domains)) + "\n")
+    tmp.replace(out)
+PYEOF
+}
+
 _scope_guard() {
     local target="$1"
     [ -z "$target" ] && return 0
     local scope_file="${RECON_BASE}/${target}/scope/scope.txt"
+    if [ ! -s "$scope_file" ]; then
+        _scope_sync_from_mcp "$target"
+    fi
     local checker="$(dirname "${BASH_SOURCE[0]}")/scope-checker.py"
     if [ ! -s "$scope_file" ]; then
         if [ "${STRICT_SCOPE:-}" = "1" ]; then

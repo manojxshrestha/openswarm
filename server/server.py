@@ -3841,6 +3841,26 @@ def phase_gate_check(
             lines.append(f"{i}. {b}")
         lines.append("")
 
+        # Cross-pipeline guidance: PHASE_TOOL_REQUIREMENTS maps recon tools
+        # (subfinder/httpx/katana/gau) to phase 1, but outer pipelines (consult,
+        # autopilot variants) may run recon at a different stage — sometimes a
+        # user-managed one. A raw blocker list is then misleading. Explain the
+        # resolution paths instead of leaving agents to guess.
+        if any("mandatory tool" in b for b in blockers):
+            lines.append("## PIPELINE NOTE\n")
+            lines.append(
+                "Mandatory-tool blockers follow THIS server's phase map "
+                "(phase 1 = recon: subfinder/httpx/katana/gau). If your outer "
+                "pipeline performs recon at a different stage (e.g. user-managed "
+                "recon), resolve via either:\n"
+                "1. Call this gate AFTER that stage runs; or\n"
+                "2. track_tool(status='skipped', notes='DEFERRED to <stage>: "
+                "<reason>') per tool — notes under 10 chars are flagged; or\n"
+                "3. force=True with written justification when it is purely a "
+                "phase-numbering mismatch."
+            )
+            lines.append("")
+
     if warnings:
         lines.append(f"## WARNINGS ({len(warnings)} items)\n")
         for i, w in enumerate(warnings, 1):
