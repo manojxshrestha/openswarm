@@ -497,3 +497,22 @@ cp merged-crawl.txt crawledurls.txt
 ```
 
 This runs `param-extract.sh`, `phase-hunt.sh`, and `phase-surface.sh` depend on `crawledurls.txt`.
+
+
+---
+
+## Session Fixes (2026-08-24, pinterest-bc engagement)
+
+| Fix | File(s) | Commit |
+|-----|---------|--------|
+| Scope parser: Bugcrowd-style headers + eligible default | `scope_table_parser.py` | `175e531` |
+| Config normalization: no silent drops on legacy shapes | `server/server.py` | `175e531` |
+| WAF probe follows redirects + probes www variant | `phase-auth.sh` | `175e531` |
+| Scope-guard self-heal from MCP registrations | `_env.sh` | `4031205` |
+| api-routes.txt: path-parameterized route extraction | `param-extract.sh` | `e0a559b` |
+| Host-boundary scope filter in extracturls.sh | `extracturls.sh` | `e0a559b` |
+| Evidence-first dispatch with FP-kill + ROI top-3 | `dispatch-hunt.sh` | `2810bd8`+ |
+| Dirbrute FP-kill: SPA shell dedup + WAF page clustering | `dir-bruteforce.sh` | `4487cc3`+`9cc110b` |
+| Zero-redaction validate_poc + raw HTTP rendering | `server/server.py` | `7ad8401` |
+| Curated PoC reports → engagements/poc-reports/ | `server/server.py` | `f9735f6` |
+| Pre-push CI hook (local-ci.sh) | `.git/hooks/pre-push` | `8169489` |

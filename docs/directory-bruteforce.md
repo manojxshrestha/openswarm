@@ -150,3 +150,19 @@ If a scan is interrupted before finishing, per-status `entries.json` files may b
 - **No scan every subdomain** — pick hosts with attack surface
 - **No parallel scanning** — one host at a time
 - **No auto-invocation** — AI decides explicitly
+
+
+## False Positive Elimination
+
+Two false-positive mechanisms produce bogus "critical exposure" entries on SPA and WAF-protected hosts:
+
+| Mechanism | What happens | How FP-kill handles it |
+|-----------|-------------|----------------------|
+| **SPA soft-shell** | App serves identical HTML for ANY path (incl `.git/*`) | Random-path control probe per host; hits matching control status+length within ±2% are dropped |
+| **WAF block page** | Uniform 403 page repeated across flagged paths | Identical-signature clustering: ≥5 paths sharing exact status+words+lines+length are treated as shell/blockpage |
+
+Additional hardening:
+- Quantized length buckets (`length // 100000` for responses >50KB) prevent nonce-variance from breaking clustering
+- `--fresh-aggregate` flag truncates target aggregate files once per batch (prevents stale accumulation)
+- Evidence-first mode fails closed when no target data exists (no silent empty dispatches)
+

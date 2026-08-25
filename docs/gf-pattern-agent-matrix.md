@@ -1,5 +1,10 @@
 # Hunt Agent → GF Pattern Matrix
 
+> **⚠ Evidence-First Dispatch (default):** `dispatch-hunt.sh` now reads these gf files,
+> classifies evidence strength (STRONG / WEAK / INSUFFICIENT <3 hits / ZERO-DISCRIMINATION),
+> and auto-selects the ROI top-3 for dispatch. Remaining agents are BENCHed or SKIPped with reasons.
+> Use `--full` to restore legacy dispatch-everything. See `hunt/hunt_plan.md` for per-target results.
+
 Maps each of the **75 hunt agents** to the **gf pattern classes** whose candidate
 files (`params/gf-<class>.txt`) the agent should consume as input during hunting.
 

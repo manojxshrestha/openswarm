@@ -34,6 +34,18 @@
 
 ---
 
+## Recent Updates (v2026-08)
+
+- **Evidence-first dispatch**: `dispatch-hunt.sh` auto-selects ROI top-3 hunt agents from gf pattern evidence. No more spray-and-pray.
+- **FP-kill layer in dir-bruteforce.sh**: SPA soft-shell and WAF block-page false positives auto-eliminated via control probes and signature clustering.
+- **`poc-from-request.py`**: Replay raw captured HTTP requests with payload injection at any position (query, header, nested JSON body).
+- **`capture-request.py`**: Self-capture live requests from CDP browser session — no manual pasting.
+- **api-routes.txt**: param-extract now extracts path-parameterized API routes (numeric IDs, hex tokens, version segments).
+- **Scope-guard self-heal**: `_env.sh` auto-syncs scope from MCP registrations; `STRICT_SCOPE=1` works out of the box.
+- **Zero-redaction validate_poc**: Full request/response capture with wire-format HTTP rendering for Burp Repeater.
+- **Pre-push CI hook**: `scripts/local-ci.sh` runs regression suite before every push (`SKIP_LOCAL_CI=1` to bypass).
+
+
 ## What is this?
 
 OpenSwarm is an OpenCode agent bundle + MCP server for offensive security testing, built from real-world bug bounty and red-team experience. It provides the complete OWASP Web Security Testing Guide methodology + OWASP Top 10 · OWASP API Security Top 10 · OWASP ASI · WAF/CRS bypass · CWE · MITRE ATT&CK · CVSS as an MCP server — 109 WSTG test cases across 12 categories, payload libraries, and the full pentest lifecycle. It pairs with Burp Suite's MCP server for request execution, or runs standalone as a reference knowledge base.

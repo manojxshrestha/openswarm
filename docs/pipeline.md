@@ -92,7 +92,9 @@ flowchart LR
     classDef gate fill:#e0f2f1,stroke:#333,stroke-width:2px,color:#000
     classDef tracking fill:#e6ccff,stroke:#333,stroke-width:2px,color:#000
 
-    SCOPE:::phase --> AUTH:::phase --> INTEL:::phase --> RECON:::phase --> SURFACE:::phase --> HUNT:::phase --> DEEPTHINK:::conditional --> EXPLOIT:::phase --> SEARCH:::conditional --> CAPTURE:::phase --> VALIDATE:::phase --> REPORT:::phase
+    SCOPE:::phase --> AUTH:::phase --> INTEL:::phase --> RECON:::phase --> SURFACE:::phase --> EVIDENCE_GATE:::gate
+    EVIDENCE_GATE["`**dispatch-hunt.sh** (evidence-first)`\ngf evidence → top-3 agents\nBENCH/SKIP with reasons`"]:::gate
+    EVIDENCE_GATE --> HUNT:::phase --> DEEPTHINK:::conditional --> EXPLOIT:::phase --> SEARCH:::conditional --> CAPTURE:::phase --> VALIDATE:::phase --> REPORT:::phase
     HUNT -->|"Ralph Wiggum: untested endpoints?"| HUNT
     EXPLOIT -->|"Exhaustive gate: un-exploited findings?"| EXPLOIT
     HUNT -.->|"zero findings"| DEEPTHINK

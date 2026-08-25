@@ -97,3 +97,27 @@ even if it skips fetching.
 | `prompts/hunt-dispatch-v2.md` | standalone dispatch template = preamble + pre-resolved resources + target context |
 | `server/server.py` | `AGENT_TO_WSTG`, `AGENT_TO_SINK`, `AGENT_TO_PAYLOAD_SLUG` mappings backing the `wstg://`/`sink://`/`payloads://` resources |
 | `docs/hunt-agent-activation.md` | the underlying activation + integrity-check rationale |
+
+## Evidence-First Dispatch Mode (Default)
+
+`dispatch-hunt.sh` runs in evidence-first mode by default. It reads `params/gf-*.txt`
+hit counts, classifies each pattern (STRONG / WEAK / INSUFFICIENT / ZERO-DISCRIMINATION),
+and auto-selects the ROI top-3 hunt agents for dispatch. Remaining agents are BENCHed
+or SKIPped with recorded reasons.
+
+### Output files
+| File | Content |
+|------|---------|
+| `hunt/dispatch_list.json` | Per-agent evidence verdict + reason |
+| `hunt/hunt_plan.md` | Human-readable DISPATCH/BENCH/SKIP table |
+| `hunt/coverage-matrix.csv` | Initial statuses: dispatch/bench/skip |
+
+### Flags
+| Flag | Effect |
+|------|--------|
+| *(default)* | Evidence-first: top-3 selected from gf patterns |
+| `--full` | Legacy: dispatch ALL registered agents |
+
+### Fail-closed behavior
+When no gf evidence exists, the script exits with a clear message instead of
+producing empty results. Run `param-extract.sh <target>` first to generate evidence.
