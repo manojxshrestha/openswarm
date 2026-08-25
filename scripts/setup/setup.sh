@@ -147,7 +147,18 @@ _MISSING_LIBS=$(ldd "$HOME/.cache/ms-playwright/"*"/chrome-"*"/chrome" 2>/dev/nu
 if [ -n "$_MISSING_LIBS" ]; then
   info "Resolving missing Chromium libraries..."
   _TMPDIR=$(mktemp -d)
-  for _lib in libnspr4 libnss3 libnssutil3 libatk1.0-0t64 libatk-bridge2.0-0t64 libasound2t64 libatspi2.0-0t64 libcups2t64 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxres1; do
+  # Try both naming conventions (Ubuntu 24.04+ uses t64 suffix, Kali/Debian does not)
+  for _base in libnspr4 libnss3 libnssutil3 \
+      libatk1.0-0 libatk-bridge2.0-0 \
+      libasound2 \
+      libatspi2.0-0 \
+      libcups2 \
+      libcairo2 libpango-1.0-0 \
+      libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxres1; do
+    for _lib in "$_base" "${_base}t64"; do
+      apt-get download "$_lib" 2>/dev/null && dpkg-deb -x "${_lib}"*.deb "$_TMPDIR" 2>/dev/null && rm -f "${_lib}"*.deb
+    done
+  done
     apt-get download "$_lib" 2>/dev/null && dpkg-deb -x "${_lib}"*.deb "$_TMPDIR" 2>/dev/null && rm -f "${_lib}"*.deb
   done
   find "$_TMPDIR" -name "*.so*" -type f -exec cp {} "$_CHROMIUM_LIBS/" \; 2>/dev/null
