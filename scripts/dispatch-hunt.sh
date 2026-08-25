@@ -68,6 +68,10 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+if [ "$HUNT_MODE" != "full" ] && [ ! -d "${RECON_BASE}" ]; then
+  log_err "engagements/recon/ does not exist - no target data. Run phase-scope.sh first."
+  exit 1
+fi
 # -- Paths --
 REGISTRY="$OPENSWARM_ROOT/agents/registry.yaml"
 OUT_DIR="${RECON_BASE}/${TARGET}"
@@ -247,25 +251,75 @@ if hunt_mode == "evidence":
             else:
                 verdicts[aid] = ("SKIP", "no supporting gf evidence", 0)
 
+    # ── Agent File Verification ──────────────────────────────────────
+    # Reads each agent .md file before dispatch to verify integrity:
+    # checks END-OF-SKILL marker presence, extracts section list, computes
+    # SHA256 hash. This metadata goes into dispatch_list.json so the
+    # orchestrator can cross-check against subagent self-reports.
+    import hashlib as _hl
+
+    agents_dir = os.path.join(
+        os.environ.get("OPENSWARM_ROOT", ""),
+        ".opencode", "agents"
+    )
+    agent_verification = {}
+    for a in filtered_agents:
+        aid = a["id"]
+        af = os.path.join(agents_dir, f"{aid}.md")
+        if not os.path.isfile(af):
+            agent_verification[aid] = {
+                "file_exists": False,
+                "marker_present": False,
+                "sha256": None,
+                "sections": [],
+                "lines": 0,
+            }
+            continue
+        try:
+            content = open(af, encoding="utf-8", errors="replace").read()
+            lines_list = content.split("\n")
+            sections = [l.lstrip("# ").strip() for l in lines_list if l.startswith("## ")]
+            marker_ok = any("END-OF-SKILL" in l for l in lines_list[-5:])
+            sha = _hl.sha256(content.encode()).hexdigest()
+            agent_verification[aid] = {
+                "file_exists": True,
+                "marker_present": marker_ok,
+                "sha256": sha[:16] + "...",
+                "sections": sections[:20],
+                "lines": len(lines_list),
+            }
+        except Exception:
+            agent_verification[aid] = {
+                "file_exists": False,
+                "marker_present": False,
+                "sha256": None,
+                "sections": [],
+                "lines": 0,
+            }
+
 dispatch = {
     "domain": target,
-    "generated_at": datetime.now(timezone.utc).isoformat(),
-    "tech_stack_filter": tech_filter if tech_filter else ["all"],
-    "summary": {
-        "mandatory": len(mandatory),
-        "tech_stack_match": len(tech_match),
-        "recommended": len(recommended),
-        "total": len(filtered_agents),
-        "tech_filter_applied": bool(tech_filter),
-        "tech_filter_values": tech_filter or [],
-        "hunt_mode": hunt_mode,
-        "top3_dispatch": top_ids,
-    },
-    "agents": [
-        dict(a, **({"evidence_verdict": verdicts[a["id"]][0],
-                    "evidence_reason": verdicts[a["id"]][1]} if verdicts else {}))
-        for a in filtered_agents
-    ]
+"generated_at": datetime.now(timezone.utc).isoformat(),
+"tech_stack_filter": tech_filter if tech_filter else ["all"],
+"summary": {
+    "mandatory": len(mandatory),
+    "tech_stack_match": len(tech_match),
+    "recommended": len(recommended),
+    "total": len(filtered_agents),
+    "tech_filter_applied": bool(tech_filter),
+    "tech_filter_values": tech_filter or [],
+    "hunt_mode": hunt_mode,
+    "top3_dispatch": top_ids,
+    "agent_file_verification": {
+        aid: agent_verification.get(aid, {"verified": False})
+        for aid in top_ids
+    } if verdicts else {},
+},
+"agents": [
+    dict(a, **({"evidence_verdict": verdicts[a["id"]][0],
+                "evidence_reason": verdicts[a["id"]][1]} if verdicts else {}))
+    for a in filtered_agents
+]
 }
 
 with open(dispatch_file, "w") as f:

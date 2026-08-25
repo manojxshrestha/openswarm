@@ -88,7 +88,6 @@ n=$(wc -l < engagements/recon/vpe-test.local/params/api-routes.txt 2>/dev/null |
 rm -rf engagements/recon/vpe-test.local /tmp/opencode/vpe
 
 if [ "$FAST" = "0" ]; then
-if [ "$FAST" = "0" ]; then
 P ""
 P "══ SECTION 8: EXTRACTURLS HOST-BOUNDARY ════"
 mkdir -p /tmp/opencode/vex/out && printf '%s\n' \
@@ -136,7 +135,6 @@ missing = [n for n, t in zip(["method/path","Host","Cookie","Accept","Content-Le
 print("  ✓ raw renderer complete (POST/headers/body)" if not missing else f"  ✗ FAIL missing {missing}")
 PYV
 
-if [ "$FAST" = "0" ]; then
 if [ "$FAST" = "0" ]; then
 P ""
 P "══ SECTION 11: PHASE-AUTH LIVE (benign external HEAD) ══"
