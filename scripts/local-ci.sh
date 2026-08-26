@@ -108,6 +108,13 @@ PYV
 mark "SECTION 4: CONFIG NORMALIZATION MARKERS PRESENT"
 grep -q "_normalize_rule_group" server/server.py && ok "normalization fn present" || fail "normalization missing"
 grep -q "plain string wrapped" server/server.py && ok "string-wrap warning present" || fail "wrap warning missing"
+# Auto-auth must stay opt-in: every bot launch gated behind AUTO_AUTH env
+if grep -q 'nohup' scripts/tools/phase-auth.sh; then
+  grep -q '"${AUTO_AUTH:-0}" != "1"' scripts/tools/phase-auth.sh \
+    && ok "auto-auth opt-in gate present" || fail "UNGUATED autonomous signup in phase-auth.sh!"
+else
+  ok "no auto-auth launcher present"
+fi
 
 mark "SECTION 5: DISPATCH-HUNT EVIDENCE MODE"
 out=$(bash scripts/dispatch-hunt.sh pinterest.com --tech reactjs,flask 2>&1)

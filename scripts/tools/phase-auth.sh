@@ -8,6 +8,14 @@
 #
 # Usage: ./tools/phase-auth.sh <domain> [output_dir]
 #   BBHUNT_AUTH_HEADERS=... ./tools/phase-auth.sh <domain>   # skip auto-auth
+#
+# AUTONOMOUS SIGNUP POLICY (2026-08): auto-auth NEVER launches by default.
+# Many bounty programs mandate specific test-account emails (e.g.
+# @bugcrowdninja.com) — silent Guerrilla-Mail signups violate them and can
+# get testers banned. To explicitly allow the signup bot on a target:
+#     AUTO_AUTH=1 ./tools/phase-auth.sh <domain>
+# Otherwise Phase 2 stops at WAF detection and waits for an
+# operator-provided session (BBHUNT_* env or browser-captured cookies).
 # =============================================================================
 set -euo pipefail
 source "$(dirname "$0")/_env.sh"
@@ -51,9 +59,15 @@ if [ -n "${BBHUNT_AUTH_HEADERS:-}" ] || [ -n "${BBHUNT_COOKIE:-}" ] || [ -n "${B
   log_info "Auth credentials already set via env — skipping browser auto-auth"
 elif [ -f "$AUTH_DIR/session.json" ] && [ -s "$AUTH_DIR/session.json" ]; then
   log_info "Found existing session at $AUTH_DIR/session.json — skipping browser auto-auth"
+elif [ "${AUTO_AUTH:-0}" != "1" ]; then
+  # DEFAULT: never sign up autonomously. Operator decides (program email
+  # policies like @bugcrowdninja-only make silent bot signups a ban risk).
+  log_info "No operator session provided — autonomous signup NOT attempted."
+  log_info "  Options: (a) export BBHUNT_AUTH_HEADERS/BBHUNT_COOKIE/BBHUNT_BEARER"
+  log_info "           (b) capture session via browser -> $AUTH_DIR/session.json"
+  log_info "           (c) explicitly allow signup bot: AUTO_AUTH=1 $0 $TARGET"
 else
-  log_info "No credentials found — launching autonomous browser auth in background..."
-
+  log_info "AUTO_AUTH=1 — launching autonomous browser auth in background..."
   AUTO_AUTH_SCRIPT="$(dirname "$0")/auto-auth.py"
   if [ -f "$AUTO_AUTH_SCRIPT" ]; then
     if _skip_check "auto-auth"; then
@@ -78,7 +92,7 @@ if [ -n "${BBHUNT_AUTH_HEADERS:-}" ] || [ -n "${BBHUNT_COOKIE:-}" ] || [ -n "${B
 elif [ -f "$AUTH_DIR/session.json" ]; then
   log_info "Session: $(python3 -c "import json; d=json.load(open('$AUTH_DIR/session.json')); print(f'{len(d.get(\"cookies\",[]))} cookies captured at {d.get(\"captured_at\",\"?\")}')" 2>/dev/null || echo 'unknown')"
 else
-  log_info "Session: pending (auto-auth running in background)"
+  log_info "Session: pending — awaiting operator-provided session (see options above)"
 fi
 log_info "Next: Run Phase 3 (intel) to gather passive intelligence"
 log_info "Tip: Re-run Phase 2 later to pick up session once auto-auth completes"
