@@ -32,20 +32,36 @@ done
 
 [ -z "$TARGET" ] && { echo "Usage: $0 <domain> [--crawled <file>]" >&2; exit 1; }
 _scope_guard "$TARGET"
-[ -z "$CRAWLED" ] && CRAWLED="${RECON_BASE}/$TARGET/crawl/crawledurls.txt"
-
 OUT_DIR="${RECON_BASE}/$TARGET/params"
 mkdir -p "$OUT_DIR"
 
+# ── Curation-respecting corpus selection ────────────────────────────
+# Operator-curated artifacts (e.g. from a manual filter pipeline) are
+# AUTHORITATIVE. Without an explicit --crawled we never regenerate them;
+# we consume the existing param-urls.txt as the gf corpus and keep any
+# curated api-routes.txt untouched (generated copy goes to .generated).
+CURATED_PARAMS=0
+if [ -z "$CRAWLED" ] && [ -s "$OUT_DIR/param-urls.txt" ]; then
+  CURATED_PARAMS=1
+  log_ok "Using existing params/param-urls.txt ($([ -n "$(wc -l < "$OUT_DIR/param-urls.txt")" ] && wc -l < "$OUT_DIR/param-urls.txt" | tr -d ' ') urls) — curated file respected, no regeneration"
+fi
+[ -z "$CRAWLED" ] && [ $CURATED_PARAMS = 0 ] && CRAWLED="${RECON_BASE}/$TARGET/crawl/crawledurls.txt"
+
 export PATH="$HOME/go/bin:/usr/local/bin:$PATH"
 
-if [ ! -f "$CRAWLED" ] || [ ! -s "$CRAWLED" ]; then
+if [ $CURATED_PARAMS = 1 ]; then
+  NPARAM=$(wc -l < "$OUT_DIR/param-urls.txt" | tr -d ' ')
+  log_ok "param-urls.txt: $NPARAM URLs with parameters (curated)"
+elif [ ! -f "$CRAWLED" ] || [ ! -s "$CRAWLED" ]; then
   log_warn "crawledurls.txt not found: $CRAWLED"
   log_info "No crawled URLs available — creating fallback with root domain"
   echo "https://$TARGET/" > "$CRAWLED"
 fi
 
 # ── Step 1: Extract param URLs ──────────────────────────────────────
+if [ $CURATED_PARAMS = 1 ]; then
+  log_info "Step 1 skipped — curated param-urls.txt is the corpus"
+else
 log_info "Extracting URLs with parameters ..."
 # Strip URL fragments (not sent to server), require key=value params,
 # strip tracking params but keep the URL. awk reads binary-safe text.
@@ -70,6 +86,7 @@ awk -v track="$TRACKING_NOISE" '
 }' "$CRAWLED" | sort -u > "$OUT_DIR/param-urls.txt"
 NPARAM=$(wc -l < "$OUT_DIR/param-urls.txt" | tr -d ' ')
 log_ok "param-urls.txt: $NPARAM URLs with parameters"
+fi  # end curated-skip for Step 1
 
 # ── Step 1b: Extract PATH-parameterized routes ───────────────────────
 # Query-param extraction above structurally misses REST/RPC-style routes
@@ -77,6 +94,13 @@ log_ok "param-urls.txt: $NPARAM URLs with parameters"
 # /api/v3/pidgets/boards/{u}/{b}/pins, /url_shortener/{token}/redirect,
 # /users/12345/profile). These are prime IDOR/authz targets. Emit them
 # separately so hunting phases see both URL species.
+if [ $CURATED_PARAMS = 1 ] && [ -s "$OUT_DIR/api-routes.txt" ]; then
+  NAPI=$(wc -l < "$OUT_DIR/api-routes.txt" | tr -d ' ')
+  log_ok "api-routes.txt: $NAPI curated routes respected — no regeneration"
+elif [ $CURATED_PARAMS = 1 ]; then
+  NAPI=0
+  log_warn "curated mode without --crawled corpus: cannot derive api routes — skipped"
+else
 log_info "Extracting path-parameterized API routes ..."
 awk '
 {
@@ -109,6 +133,7 @@ awk '
 }' "$CRAWLED" | sort -u > "$OUT_DIR/api-routes.txt"
 NAPI=$(wc -l < "$OUT_DIR/api-routes.txt" | tr -d ' ')
 log_ok "api-routes.txt: $NAPI path-parameterized/API routes"
+fi  # end curated-skip for Step 1b
 
 if ! command -v gf &>/dev/null; then
   log_warn "gf not found — skipping gf-pattern filtering"

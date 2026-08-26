@@ -21,9 +21,11 @@ Copy my Phase 4 outputs into the openswarm engagement folder with this exact lay
 Generate gf evidence for Phase 6 right after copying (fail-closed dispatch
 depends on these files existing):
   bash $HOME/openswarm/scripts/tools/param-extract.sh <target>
-(regenerates params/gf-*.txt and api-routes.txt from crawl/crawledurls.txt;
- NOTE this overwrites the copied params/param-urls.txt — if your manually
- filtered version differs intentionally, re-copy it afterwards)
+(curation-safe: if params/param-urls.txt already exists it is used AS THE
+ gf corpus and never regenerated; a curated params/api-routes.txt is also
+ respected as-is. Pass --crawled <file> explicitly to force regeneration
+ from a specific source. Regenerated api-routes without an existing curated
+ copy land in api-routes.generated.txt)
 
 Before Phase 5, sanity-check the copied crawl files are host-filtered to the
 program domain only; drop third-party noise NOW rather than letting surface
