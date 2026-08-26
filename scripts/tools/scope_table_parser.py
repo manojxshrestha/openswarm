@@ -242,63 +242,49 @@ def split_rows(text: str) -> list[list[str]]:
     return rows
 
 
-def merge_multi_line_entries(rows: list[list[str]]) -> list[list[str]]:
+def merge_multi_line_entries(rows):
     """Merge continuation lines into their parent entry.
-
-    A continuation is a row whose first token does NOT look like
-    a new asset (domain, URL, package name).
-
-    For a continuation row with structured data (tabs):
-      - The first token is description text.
-      - The remaining tokens (starting from index 1) are the actual
-        structured columns matching the header.
-
-    The merge prepends the description to the previous row's first
-    column (separated by ' ‖ ') so the main parser can extract both.
+    
+    A row is a continuation if it has FEWER columns than the dominant
+    column count. Rows matching the dominant column count are independent
+    entries even if their first column doesn't match a known asset pattern.
     """
+    if not rows:
+        return []
+    
+    # Find dominant column count
+    col_counts = {}
+    for row in rows:
+        cc = len([c for c in row if c.strip()])
+        col_counts[cc] = col_counts.get(cc, 0) + 1
+    
+    dominant_cc = max(col_counts, key=col_counts.get) if col_counts else 1
+    
     merged = []
     for row in rows:
         first = row[0].strip() if row else ''
-
+        n_cols = len([c for c in row if c.strip()])
+        
         if not merged:
             merged.append(row)
             continue
-
-        if looks_like_asset(first):
-            merged.append(row)
+        
+        if n_cols < dominant_cc:
+            # Continuation — append to last entry's first column
+            prev = merged[-1]
+            prev[0] = prev[0] + ' ‖ ' + first if prev else first
             continue
-
-        # Continuation line
-        prev = merged[-1]
-
-        if len(row) >= 2:
-            # Has structured columns — first token is description,
-            # rest are the actual column values matching the header
-            # Prepend description to prev[0] and add columns
-            if len(prev) == 1:
-                # Previous was just the asset name — description goes in
-                # prev[0] as "asset ‖ description", columns from row[1:]
-                prev[0] = prev[0] + ' ‖ ' + first
-                for col_val in row[1:]:
-                    prev.append(col_val)
-            else:
-                # Previous already has columns — description goes in
-                # prev[0] as "asset ‖ description", extra columns fill gaps
-                prev[0] = prev[0] + ' ‖ ' + first
-                for j in range(1, len(row)):
-                    if j < len(prev):
-                        if (not prev[j].strip() or prev[j] == '') and row[j].strip():
-                            prev[j] = row[j]
-                    else:
-                        prev.append(row[j])
+        
+        # Check if first column looks like an asset OR has enough columns
+        # to be an independent entry
+        if looks_like_asset(first) or n_cols >= dominant_cc:
+            merged.append(row)
         else:
-            # Bare text continuation — append with separator
+            # Continuation — merge into previous
+            prev = merged[-1]
             prev[0] = prev[0] + ' ‖ ' + first
-
+    
     return merged
-
-
-# ── Output normalization ──────────────────────────────────────────────────────
 
 def parse_bounty_range(val: str) -> tuple[float | None, float | None]:
     """Parse a bounty range like '$100 – $250' or '$300'."""
@@ -395,6 +381,36 @@ def extract_asset_name(raw: str) -> tuple[str, str]:
 
 # ── Main parser ───────────────────────────────────────────────────────────────
 
+def _normalize_table_text(text: str) -> str:
+    """Normalize common scope-brief formats into tab-separated rows.
+
+    Handles: pipe-delimited, bullet lists, key-value blocks,
+    markdown table separators, group headers.
+    """
+    lines = text.strip().split("\n")
+    out = []
+    for line in lines:
+        stripped = line.strip()
+        if not stripped:
+            continue
+        if re.match(r"^[|\s\-=]+$", stripped) and "|" in stripped:
+            continue
+        if "|" in stripped:
+            parts = [p.strip() for p in stripped.strip("|").split("|") if p.strip()]
+            out.append("\t".join(parts))
+            continue
+        if stripped.startswith(("- ", "* ")):
+            out.append(stripped.lstrip("- * ").strip())
+            continue
+        if stripped.startswith("#"):
+            cleaned = stripped.lstrip("# ").strip()
+            if cleaned and not cleaned.startswith("--"):
+                out.append(cleaned)
+            continue
+        out.append(stripped)
+    return "\n".join(out)
+
+
 def parse_scope_table(text: str) -> list[dict]:
     """Parse a pasted scope table into structured scope entries.
 
@@ -404,7 +420,8 @@ def parse_scope_table(text: str) -> list[dict]:
     Returns:
         List of dicts with keys: domain, domain_type, eligibility, notes, app_id
     """
-    rows = split_rows(text)
+    normalized_text = _normalize_table_text(text)
+    rows = split_rows(normalized_text)
     if not rows:
         return []
 

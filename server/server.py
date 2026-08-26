@@ -2135,7 +2135,15 @@ def parse_scope_table(engagement_id: str, table_text: str) -> str:
         _spec.loader.exec_module(_mod)
         entries = _mod.parse_scope_table(table_text)
     except Exception as e:
-        return f"Error parsing scope table: {e}"
+        help_msg = (
+            "\n\nExpected input formats (any of these work):\n"
+            "  1. Tab-separated table: Name\\tURL\\tTags\\n"
+            "  2. Pipe-delimited:      Name | URL | Tags\n"
+            "  3. Key-value blocks:    Name/Location: value  +  Tags: value\n"
+            "  4. Bullet lists:        - domain.com (description)\n"
+            "Paste the raw text from your Bugcrowd/HackerOne targets page."
+        )
+        return f"Error parsing scope table: {e}{help_msg}"
 
     if not entries:
         return "No scope entries could be parsed from the provided text. Check the format."
@@ -2177,18 +2185,28 @@ def load_engagement_config(
     except yaml.YAMLError as e:
         return f"Invalid YAML: {e}"
 
+    # Normalize date/datetime objects that PyYAML auto-parses from unquoted
+    # YYYY-MM-DD scalars in the YAML — these crash json.dumps downstream.
+    def _dates_to_str(obj):
+        if isinstance(obj, dict): return {k: _dates_to_str(v) for k, v in obj.items()}
+        if isinstance(obj, list): return [_dates_to_str(v) for v in obj]
+        if hasattr(obj, 'isoformat'): return obj.isoformat()
+        return obj
+    config = _dates_to_str(config)
+
     if not isinstance(config, dict):
         return "Config must be a YAML mapping (dict), not a scalar or list."
 
     # Validate target section
+    validation_errors = []
     target = config.get("target")
     if not target or not isinstance(target, dict):
-        return "Missing required 'target' section with 'url' field."
+        validation_errors.append("Missing or invalid 'target' section (expected mapping with 'url' field).")
     target_url = target.get("url", "")
     if not target_url or not isinstance(target_url, str):
-        return "Missing required 'target.url' field."
-    if not target_url.startswith(("http://", "https://")):
-        return f"target.url must start with http:// or https://, got: {target_url}"
+        validation_errors.append("Missing required 'target.url' field.")
+    elif not target_url.startswith(("http://", "https://")):
+        validation_errors.append(f"target.url must start with http:// or https://, got: {target_url}")
 
     # Validate authentication section
     auth = config.get("authentication", {})
