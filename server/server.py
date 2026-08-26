@@ -2202,6 +2202,7 @@ def load_engagement_config(
     target = config.get("target")
     if not target or not isinstance(target, dict):
         validation_errors.append("Missing or invalid 'target' section (expected mapping with 'url' field).")
+        target = {}  # guard: never call .get() on a non-dict below
     target_url = target.get("url", "")
     if not target_url or not isinstance(target_url, str):
         validation_errors.append("Missing required 'target.url' field.")
@@ -2213,16 +2214,25 @@ def load_engagement_config(
     if auth:
         login_type = auth.get("login_type", "none")
         if login_type not in VALID_LOGIN_TYPES:
-            return f"Invalid authentication.login_type '{login_type}'. " f"Must be one of: {', '.join(sorted(VALID_LOGIN_TYPES))}"
-        if login_type in ("form", "sso", "api"):
+            validation_errors.append(
+                f"authentication.login_type '{login_type}' is invalid. Must be one of: "
+                f"{', '.join(sorted(VALID_LOGIN_TYPES))}"
+            )
+        elif login_type in ("form", "sso", "api"):
             creds = auth.get("credentials", {})
             if not creds.get("username") or not creds.get("password"):
-                return f"login_type '{login_type}' requires credentials.username and credentials.password."
+                validation_errors.append(
+                    f"login_type '{login_type}' requires authentication.credentials.username "
+                    "and authentication.credentials.password."
+                )
         success_cond = auth.get("success_condition", {})
         if success_cond:
             cond_type = success_cond.get("type", "")
             if cond_type and cond_type not in VALID_SUCCESS_CONDITION_TYPES:
-                return f"Invalid success_condition.type '{cond_type}'. " f"Must be one of: {', '.join(sorted(VALID_SUCCESS_CONDITION_TYPES))}"
+                validation_errors.append(
+                    f"authentication.success_condition.type '{cond_type}' is invalid. Must be one of: "
+                    f"{', '.join(sorted(VALID_SUCCESS_CONDITION_TYPES))}"
+                )
 
     # Validate rules section
     raw_rules = config.get("rules", {})
@@ -2230,8 +2240,8 @@ def load_engagement_config(
     if raw_rules is None:
         raw_rules = {}
     elif not isinstance(raw_rules, dict):
-        return (
-            f"Invalid 'rules' section: expected a mapping with optional 'avoid'/'focus' keys, "
+        validation_errors.append(
+            f"'rules' section: expected a mapping with optional 'avoid'/'focus' keys, "
             f"got {type(raw_rules).__name__}. Expected schema:\n"
             "rules:\n"
             "  avoid:\n"
@@ -2240,6 +2250,7 @@ def load_engagement_config(
             "  focus:\n"
             '    - description: "..."\n'
         )
+        raw_rules = {}  # continue collecting other violations with empty rules
 
     # Canonical rule shape is a list of mappings with a 'description' key.
     # Older/alternate shapes used to either crash (rules-as-list ->
@@ -2267,6 +2278,8 @@ def load_engagement_config(
             raise TypeError(f"rules.{group_name} must be a list or dict, got {type(value).__name__}")
         return normalized
 
+    avoid_rules: list = []
+    focus_rules: list = []
     try:
         avoid_rules = _normalize_rule_group(raw_rules.get("avoid"), "avoid")
         focus_rules = _normalize_rule_group(raw_rules.get("focus"), "focus")
@@ -2286,7 +2299,7 @@ def load_engagement_config(
         avoid_rules += _normalize_rule_group(config.pop("avoid", None), "avoid(top-level)")
         focus_rules += _normalize_rule_group(config.pop("focus", None), "focus(top-level)")
     except TypeError as e:
-        return (
+        validation_errors.append(
             f"Invalid rules section: {e}. Expected schema:\n"
             "rules:\n"
             "  avoid:\n"
@@ -2295,6 +2308,7 @@ def load_engagement_config(
             "  focus:\n"
             '    - description: "..."\n'
         )
+        avoid_rules, focus_rules = [], []
     rules = {"avoid": avoid_rules, "focus": focus_rules}
 
     for rule_group in ("avoid", "focus"):
@@ -2304,6 +2318,27 @@ def load_engagement_config(
             rule_type = rule.get("type", "")
             if rule_type and rule_type not in VALID_RULE_TYPES:
                 warnings.append(f"rules.{rule_group}[{i}]: unknown type '{rule_type}', " f"expected one of: {', '.join(sorted(VALID_RULE_TYPES))}")
+
+    # Single-point emission: report every violation together, save nothing.
+    if validation_errors:
+        msg = f"Config validation failed — {len(validation_errors)} violation(s), nothing was saved:"
+        for i, err in enumerate(validation_errors, 1):
+            msg += f"\n\n{i}. {err}"
+        msg += (
+            "\n\nExpected top-level schema:\n"
+            "engagement_id: <id>\n"
+            "target:\n"
+            "  url: https://app.example.com   # required, http(s)\n"
+            "  name: Optional human label\n"
+            "authentication:                   # optional\n"
+            "  login_type: form|sso|api|manual|none\n"
+            "rules:                            # optional\n"
+            "  avoid:\n"
+            '    - description: "..."\n'
+            "  focus:\n"
+            '    - description: "..."\n'
+        )
+        return msg
 
     # Auto-register scope domains
     scope_domains = target.get("scope", [])

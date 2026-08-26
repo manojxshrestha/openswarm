@@ -37,6 +37,45 @@ KNOWN_TLDS = {
     'ng', 'ke', 'ma', 'tz', 'ug',
 }
 
+# Row-label prefixes seen in pasted briefs ("Name/Location: foo.com | URL: ...").
+# Stripped before asset extraction so the asset token is at string start.
+LABEL_PREFIXES = [
+    'name/location:', 'name / location:', 'name:', 'location:', 'asset:',
+    'target:', 'hostname:', 'host:', 'domain:', 'scope:', 'site:', 'endpoint:',
+]
+
+# Line prefixes that mark METADATA, never an asset (checked AFTER label-strip
+# fails to yield an asset token).
+METADATA_KEYS = {
+    'focus', 'focus areas', 'note', 'notes', 'tags', 'description',
+    'instructions', 'constraint', 'constraints', 'rewards', 'reward',
+    'out of scope', 'example', 'examples', 'caution', 'important',
+}
+
+GROUP_PREFIX_RE = re.compile(r'^(group|target group|category)\s*[:\-]\s*', re.IGNORECASE)
+REWARD_TIER_RE = re.compile(r'\(([^()]*P[1-5][^()]*)\)')
+
+
+def strip_label_prefix(token: str) -> str:
+    """Remove a leading row label like 'Name/Location:' from a cell value."""
+    low = token.strip().lower()
+    for pref in LABEL_PREFIXES:
+        if low.startswith(pref):
+            return token.strip()[len(pref):].strip()
+    return token.strip()
+
+
+def sentence_like(token: str) -> bool:
+    """Heuristic: prose paragraph vs. short asset label."""
+    if len(token) > 120:
+        return True
+    words = token.split()
+    if len(words) > 12:
+        return True
+    if re.search(r'[.;]\s+[a-z]', token):  # multiple sentences
+        return True
+    return False
+
 
 def detect_domain_type(raw: str, type_hint: str = "", notes: str = "") -> str:
     """Detect the domain_type for a scope entry.
@@ -112,6 +151,14 @@ def detect_domain_type(raw: str, type_hint: str = "", notes: str = "") -> str:
     if is_ios_id:
         return 'ios_app'
 
+    # Parenthetical platform hints from named assets: "Canva (iOS)",
+    # "Canva (Android)"
+    low_raw = raw.lower()
+    if re.search(r'\(ios\)|\(ipad\)|\(iphone\)', low_raw):
+        return 'ios_app'
+    if re.search(r'\(android\)', low_raw):
+        return 'android_app'
+
     # Fallback
     return 'app'
 
@@ -160,7 +207,8 @@ SEVERITY_COL_NAMES = {'max. severity', 'max severity', 'severity', 'maximum seve
 BOUNTY_COL_NAMES = {'bounty', 'reward', 'bounty range', 'avg. bounty', 'payout', 'min bounty', 'max bounty'}
 ELIGIBILITY_COL_NAMES = {'eligible', 'bounty eligible', 'eligibility', 'bounty'}
 NOTES_COL_NAMES = {'notes', 'description', 'details', 'info', 'additional info',
-                   'instructions', 'policy'}
+                   'instructions', 'policy', 'tags', 'tag', 'known issues',
+                   'known issue'}
 
 
 def detect_columns(header_tokens: list[str]) -> dict:
@@ -376,7 +424,9 @@ def extract_asset_name(raw: str) -> tuple[str, str]:
     if id_match:
         return id_match.group(1), raw[id_match.end():].strip()
 
-    return raw, ''
+    # FAIL CLOSED: unrecognized text is NOT an asset. Callers decide whether
+    # it is metadata or garbage — it must never become a scope entry.
+    return '', raw
 
 
 # ── Main parser ───────────────────────────────────────────────────────────────
@@ -405,7 +455,7 @@ def _normalize_table_text(text: str) -> str:
         if stripped.startswith("#"):
             cleaned = stripped.lstrip("# ").strip()
             if cleaned and not cleaned.startswith("--"):
-                out.append(cleaned)
+                out.append("GROUP: " + cleaned)
             continue
         out.append(stripped)
     return "\n".join(out)
@@ -434,9 +484,35 @@ def parse_scope_table(text: str) -> list[dict]:
     for i, row in enumerate(rows):
         joined = ' '.join(row).lower()
         has_asset_col = any(n in joined for n in ASSET_COL_NAMES)
-        other_cols = sum(1 for n in SEVERITY_COL_NAMES | TYPE_COL_NAMES
-                         if n in joined)
-        if has_asset_col and (other_cols >= 1 or len(row) >= 1) and i <= 3:
+        # Require a SECOND distinct column keyword (type/severity/bounty/
+        # eligibility/notes) — otherwise a data row like
+        # "Name/Location: foo.com | URL: ... | Tags: ..." reads as a header
+        # and its asset is silently swallowed.
+        other_cols = sum(1 for n in (SEVERITY_COL_NAMES | TYPE_COL_NAMES
+                                     | BOUNTY_COL_NAMES | ELIGIBILITY_COL_NAMES
+                                     | NOTES_COL_NAMES) if n in joined)
+        # A real header row lists column LABELS only — it never contains an
+        # asset token ANYWHERE in the row (unanchored search: the token may
+        # sit behind a label like "URL: https://foo.com"). Labeled DATA rows
+        # like "Name/Location: foo.com | URL: ... | Tags: ..." hit both
+        # keyword sets, so this is the decisive discriminator.
+        def _row_has_asset_token(cells) -> bool:
+            for c in cells:
+                s = str(c or '')
+                if not s.strip():
+                    continue
+                if URL_RE.search(s):
+                    return True
+                if re.search(r'\*[.\-][a-zA-Z0-9.-]+\.[a-zA-Z]{2,}', s):
+                    return True
+                if re.search(r'(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}\s*\|', s):
+                    return True
+                m = re.match(r'^\s*(?:[\w/ ()]+:\s*)?((?:[a-zA-Z0-9-]+\.)+(?:com|org|net|io|gov|edu|co|uk|au|de|cn|tech|apps|app|dev|me|tv|fm|gg|so|to|ai))\b', s, re.IGNORECASE)
+                if m:
+                    return True
+            return False
+
+        if has_asset_col and other_cols >= 1 and not _row_has_asset_token(row) and i <= 3:
             header_idx = i
             break
 
@@ -455,89 +531,166 @@ def parse_scope_table(text: str) -> list[dict]:
     data_rows = rows[data_start:]
     data_rows = merge_multi_line_entries(data_rows)
 
-    entries = []
+    # ── PASS 1: segment rows into ordered groups, collecting per-group ────
+    # metadata (Focus/NOTE lines may precede OR follow a group's assets).
+    ignored_lines = 0
+    pending_metadata: list[str] = []      # seen before any GROUP header
+    groups: list[dict] = []               # [{'name','tier','meta','asset_rows'}]
+    cur = None
+
+    def _current_group() -> dict:
+        return cur if cur is not None else None
+
+    def _target_meta_list() -> tuple[list[str], object]:
+        """Metadata goes to current group if one is open, else the prelude."""
+        if cur is not None:
+            return cur['meta'], None
+        return pending_metadata, None
+
     for row in data_rows:
         if not row:
             continue
-
-        raw_asset = row[0] if row else ''
-        if not raw_asset.strip():
+        raw_cell0 = str(row[0]).strip() if row[0] else ''
+        if not raw_cell0:
+            continue
+        low_raw = raw_cell0.lower()
+        if any(kw in low_raw for kw in (
+                'rewards summary', 'total', 'subtotal', 'page',
+                'showing', 'last updated')):
             continue
 
-        # Skip summary/pagination lines at the bottom
-        if any(kw in raw_asset.lower() for kw in
-               ('rewards summary', 'total', 'subtotal', 'page', 'showing',
-                'out of scope', 'scope exclusions', 'last updated')):
+        group_m = GROUP_PREFIX_RE.match(raw_cell0)
+        if group_m:
+            gname = raw_cell0[group_m.end():].strip()
+            tier_m = REWARD_TIER_RE.search(gname)
+            gtier = ''
+            if tier_m:
+                gtier = tier_m.group(1)
+                gname = (gname[:tier_m.start()] + gname[tier_m.end():]).replace('()', '').strip()
+            cur = {'name': gname, 'tier': gtier, 'meta': [], 'asset_rows': []}
+            groups.append(cur)
+            pending_metadata = []
             continue
 
-        # Clean domain from any merged description text
-        asset, extracted_desc = extract_asset_name(raw_asset)
+        cell0 = strip_label_prefix(raw_cell0)
+        had_label = cell0 != raw_cell0.strip()
 
-        # Extract values by detected columns
-        type_hint = ''
-        if 'type' in cols and cols['type'] < len(row):
-            type_hint = row[cols['type']]
+        low0 = cell0.lower()
+        if any(kw in low0 for kw in ('out of scope', 'scope exclusions')):
+            continue
 
-        # Default severity to '' (unknown). Bugcrowd-style tables usually have
-        # no severity/bounty column at all — defaulting to 'None' mapped every
-        # asset to 'ineligible', which is wrong: in-scope assets are
-        # rewardable by definition.
-        severity = ''
-        if 'severity' in cols and cols['severity'] < len(row):
-            severity = row[cols['severity']]
-        elif 'eligible' in cols and cols['eligible'] < len(row):
-            # Use eligibility column as severity proxy
-            severity = row[cols['eligible']]
-        elif 'bounty' in cols and cols['bounty'] < len(row):
-            bounty_raw = row[cols['bounty']]
-            if bounty_raw.strip().lower() in ('ineligible', 'none', 'n/a'):
-                severity = 'None'
+        is_entry = False
+        if cell0 and looks_like_asset(cell0):
+            is_entry = True
+        elif had_label:
+            candidate = extract_asset_name(cell0)[0] or cell0
+            if not sentence_like(candidate):
+                is_entry = True
+        elif len([c for c in row if c.strip()]) >= 2 and not sentence_like(cell0):
+            is_entry = True
+        else:
+            label_word = low0.split(':', 1)[0].strip()
+            if ':' in low0 and label_word.replace(' ', '_') in {m.replace(' ', '_') for m in METADATA_KEYS}:
+                meta_list, _ = _target_meta_list()
+                meta_list.append(cell0)
             else:
-                severity = 'Eligible'
+                ignored_lines += 1
+            continue
 
-        eligibility = map_eligibility(severity)
+        if is_entry:
+            if cur is not None:
+                cur['asset_rows'].append((row, had_label))
+            else:
+                # Assets before any group header — synthesize a prelude group
+                cur = {'name': '', 'tier': '', 'meta': list(pending_metadata), 'asset_rows': []}
+                groups.append(cur)
+                cur['asset_rows'].append((row, had_label))
+                pending_metadata = []
 
-        # Build notes from available columns
-        notes_parts = []
-        if extracted_desc:
-            notes_parts.append(extracted_desc)
-        if type_hint and type_hint not in ('Domain', 'Wildcard', 'API', 'URL',
-                                            'Android: .apk', 'iOS: .ipa'):
-            notes_parts.append(type_hint)
+    # ── PASS 2: emit entries with their group's FULL metadata set ─────────
+    entries = []
+    for grp in groups:
+        for row, had_label in grp['asset_rows']:
+            raw_cell0 = str(row[0]).strip()
+            cell0 = strip_label_prefix(raw_cell0)
 
-        # Extracted notes column
-        if 'notes' in cols and cols['notes'] < len(row):
-            notes_parts.append(row[cols['notes']])
+            if looks_like_asset(cell0):
+                asset, extracted_desc = extract_asset_name(cell0)
+                if not asset:
+                    ignored_lines += 1
+                    continue
+            else:
+                asset = extract_asset_name(cell0)[0] or cell0
+                extracted_desc = ''
 
-        # Any extra tokens beyond detected columns get appended to notes
-        if 'severity' in cols and len(row) > max(cols.values()) + 1:
-            extra = ' '.join(str(row[i]) for i in range(max(cols.values()) + 1, len(row)) if row[i].strip())
-            if extra:
-                notes_parts.append(extra)
+            type_hint = ''
+            if 'type' in cols and cols['type'] < len(row):
+                type_hint = row[cols['type']]
 
-        notes = '. '.join(p for p in notes_parts if p.strip())
+            severity = ''
+            if 'severity' in cols and cols['severity'] < len(row):
+                severity = row[cols['severity']]
+            elif 'eligible' in cols and cols['eligible'] < len(row):
+                severity = row[cols['eligible']]
+            elif 'bounty' in cols and cols['bounty'] < len(row):
+                bounty_raw = row[cols['bounty']]
+                if bounty_raw.strip().lower() in ('ineligible', 'none', 'n/a'):
+                    severity = 'None'
+                else:
+                    severity = 'Eligible'
 
-        # Detect bounty range if available
-        bounty_min, bounty_max = None, None
-        if 'bounty' in cols and cols['bounty'] < len(row):
-            bounty_min, bounty_max = parse_bounty_range(row[cols['bounty']])
+            eligibility = map_eligibility(severity)
 
-        domain_type = detect_domain_type(asset, type_hint, notes)
-        app_id = extract_app_id(asset, domain_type)
+            notes_parts = []
+            if grp['name']:
+                notes_parts.append(f"[{grp['name']}]")
+            if grp['tier']:
+                notes_parts.append(f"Rewards: {grp['tier']}")
+            notes_parts.extend(grp['meta'])
+            if extracted_desc:
+                notes_parts.append(extracted_desc)
+            if type_hint and type_hint not in ('Domain', 'Wildcard', 'API', 'URL',
+                                                'Android: .apk', 'iOS: .ipa'):
+                notes_parts.append(type_hint)
+            if 'notes' in cols and cols['notes'] < len(row):
+                notes_parts.append(row[cols['notes']])
+            if 'severity' in cols and len(row) > max(cols.values()) + 1:
+                extra = ' '.join(str(row[i]) for i in range(max(cols.values()) + 1, len(row)) if str(row[i]).strip())
+                if extra:
+                    notes_parts.append(extra)
 
-        entry = {
-            'domain': asset,
-            'domain_type': domain_type,
-            'eligibility': eligibility,
-            'notes': notes,
-        }
-        if app_id:
-            entry['app_id'] = app_id
-        if bounty_min is not None:
-            entry['bounty_min'] = bounty_min
-            entry['bounty_max'] = bounty_max
+            notes = '. '.join(str(x) for x in notes_parts if str(x).strip())
 
-        entries.append(entry)
+            bounty_min, bounty_max = None, None
+            if 'bounty' in cols and cols['bounty'] < len(row):
+                bounty_min, bounty_max = parse_bounty_range(row[cols['bounty']])
+
+            domain_type = detect_domain_type(asset, type_hint, notes)
+            app_id = extract_app_id(asset, domain_type)
+
+            entry = {
+                'domain': asset,
+                'domain_type': domain_type,
+                'eligibility': eligibility,
+                'notes': notes,
+            }
+            if app_id:
+                entry['app_id'] = app_id
+            if bounty_min is not None:
+                entry['bounty_min'] = bounty_min
+                entry['bounty_max'] = bounty_max
+
+            entries.append(entry)
+
+    if not entries:
+        raise ValueError(
+            f"No valid scope assets found "
+            f"({ignored_lines} non-asset line(s) skipped). "
+            "Every scope entry must contain a recognizable asset: a domain "
+            "(foo.com), wildcard (*.foo.com), URL (https://foo.com/x), "
+            "Android package (com.foo.app), iOS numeric ID, or a labeled/"
+            "multi-column row naming an asset."
+        )
 
     return entries
 
