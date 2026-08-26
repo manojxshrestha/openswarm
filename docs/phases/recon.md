@@ -116,9 +116,9 @@ bash "$HOME/openswarm/scripts/tools/cariddi-scan.sh" <target>
 | `deep` | 150K | Critical host. Enables `--ext-profile` (extension fuzzing) |
 
 **Output:** `directories/` directory:
-- `critical_exposure.txt` — HIGH priority paths (.git, .env, config leaks)
-- `interesting_surface.txt` — Notable paths (admin, graphql, swagger, etc.)
-- `results_summary.md` — Overview with hit counts
+- `critical-exposure.txt` — HIGH priority paths (.git, .env, config leaks)
+- `interesting-surface.txt` — Notable paths (admin, graphql, swagger, etc.)
+- `results-summary.md` — Overview with hit counts
 - `evidence/<host>/scan_meta.json` — Run metadata (stopped reason, WAF)
 
 ### Step 5: 403 Bypass + Vhost Fuzzing
@@ -203,9 +203,9 @@ $RECON_BASE/<target>/
 ├── cariddi/
 │   └── cariddi.txt                # secrets + interesting paths
 ├── directories/
-│   ├── critical_exposure.txt      # high-priority findings (.git, .env, config leaks)
-│   ├── interesting_surface.txt    # notable paths (admin, swagger, graphql)
-│   ├── results_summary.md         # overview with hit counts
+│   ├── critical-exposure.txt     # high-priority findings (.git, .env, config leaks)
+│   ├── interesting-surface.txt   # notable paths (admin, swagger, graphql)
+│   ├── results-summary.md         # overview with hit counts
 │   └── evidence/<host>/
 │       ├── scan_meta.json         # run metadata (stopped reason, WAF, request count)
 │       ├── results.json           # all ffuf results

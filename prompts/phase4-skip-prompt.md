@@ -35,7 +35,7 @@ Then run Phase 5:
   bash $HOME/openswarm/scripts/tools/phase-surface.sh <target>
 
 (No second arg — it reads the engagement folder by default. If I have manual
-ffuf results, copy them to "$TGT/directories/interesting_surface.txt" too.)
+ffuf results, copy them to "$TGT/directories/interesting-surface.txt" too.)
 
 Then do the real surface analysis with task() (subagent_type="surface") on the
 param URLs AND api-routes — ranked P1/P2/P3 by attack surface.

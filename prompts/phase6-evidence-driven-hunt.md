@@ -14,7 +14,7 @@ don't skip ahead. Your goal:
 - `$TGT/hunt/dispatch_list.json` — per-agent `evidence_verdict` + `evidence_reason`
 
 Also read `$TGT/directories/` outputs (dirbrute runs between surface analysis and
-hunting; `interesting_surface.txt`, `critical_exposure.txt`) if present — newly
+hunting; `interesting-surface.txt`, `critical-exposure.txt`) if present — newly
 discovered paths are additional evidence and may justify adding ONE hypothesis to
 an existing top-3 mission rather than dispatching extra agents.
 

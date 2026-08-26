@@ -47,8 +47,8 @@ If no deliverable exists, fall back to raw files at `engagements/recon/<domain>/
 - `crawl/merged-crawl.txt`
 - `params/paramurls.txt` + `gf_*.txt`
 - `cariddi/cariddi.txt`
-- `directories/interesting_surface.txt`
-- `directories/critical_exposure.txt`
+- `directories/interesting-surface.txt`
+- `directories/critical-exposure.txt`
 
 ---
 

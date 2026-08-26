@@ -39,9 +39,9 @@ You are a directory bruteforcing specialist. You know when to scan, which intent
 2. **Decision** — For each host: need dirbusting? Which intent? Which profile?
 3. **Plan** — Write `/tmp/scan_plan.json`
 4. **Execute** — Main agent runs `bash "$HOME/openswarm/scripts/tools/dir-bruteforce.sh" --plan <file>`
-5. **Analyze** — Read `critical_exposure.txt`, `interesting_surface.txt`, `results_summary.md`
+5. **Analyze** — Read `critical-exposure.txt`, `interesting-surface.txt`, `results-summary.md`
 6. **Feed** — Add discovered paths to endpoint map
-7. **Log** — If critical_exposure.txt has hits, log as findings via `findings_add_vuln()`
+7. **Log** — If critical-exposure.txt has hits, log as findings via `findings_add_vuln()`
 
 **You do NOT run the script directly** (bash: deny). You produce the scan plan and tell the main agent what to execute.
 
@@ -115,9 +115,9 @@ track_tool("dir-bruteforce", status="run", target="http://target.com", findings_
 ## Reading Results
 
 Output under `${RECON_BASE}/<domain>/directories/`:
-- `critical_exposure.txt` — HIGH priority, log as finding
-- `interesting_surface.txt` — Notable paths, add to endpoint map
-- `results_summary.md` — Overview with hit counts
+- `critical-exposure.txt` — HIGH priority, log as finding
+- `interesting-surface.txt` — Notable paths, add to endpoint map
+- `results-summary.md` — Overview with hit counts
 - `evidence/<domain>/scan_meta.json` — `stopped_reason`, `waf_suspected`
 
 ## Anti-Patterns
@@ -157,7 +157,7 @@ After initial recon, if a host scores highly in the attack surface ranking but t
 **When to use in Phase 5:**
 - Host has high priority score but <10 endpoints known
 - Need extension probing for specific tech (e.g., .aspx for IIS, .jsp for Java)
-- `critical_exposure.txt` from Phase 4 scan had hits that need follow-up
+- `critical-exposure.txt` from Phase 4 scan had hits that need follow-up
 
 ### Phase 6 — Hunt (Tertiary)
 
@@ -203,7 +203,7 @@ Phase 4 Recon:
      d. Write scan_plan.json with decision rationale
      e. Dry-run to confirm budget and wordlists
      f. Execute scan
-     g. Read critical_exposure.txt + interesting_surface.txt
+     g. Read critical-exposure.txt + interesting-surface.txt
      h. Add discovered paths to endpoint map
      i. If critical finds → escalate priority, consider deep scan
 
@@ -343,9 +343,9 @@ Output layout under `${RECON_BASE}/<domain>/directories/`:
 
 ```
 directories/
-├── critical_exposure.txt         ← HIGH priority — read first
-├── interesting_surface.txt       ← Notable paths — read second
-├── results_summary.md            ← Overview with hit counts
+├── critical-exposure.txt         ← HIGH priority — read first
+├── interesting-surface.txt       ← Notable paths — read second
+├── results-summary.md            ← Overview with hit counts
 └── evidence/<domain>/
     ├── scan_meta.json            ← Run metadata (intent, profile, req count, stop reason)
     ├── robots.txt                ← robots.txt + sitemap.xml content
@@ -387,10 +387,10 @@ Results from dirbrute feed into the rest of the pipeline:
 ```
 dirbrute scan
      │
-     ├── critical_exposure.txt    → Security finding (config leak, source exposure)
+     ├── critical-exposure.txt    → Security finding (config leak, source exposure)
      │                              Log via log_finding() or findings_add_vuln()
      │
-     ├── interesting_surface.txt  → Endpoint map enrichment
+     ├── interesting-surface.txt  → Endpoint map enrichment
      │                              Add paths to endpoint list for Phase 6 hunters
      │                              e.g., /admin → auth bypass testing
      │                              e.g., /api/  → API misconfig testing
@@ -405,7 +405,7 @@ dirbrute scan
 
 ### What to Do With Critical Findings
 
-If `critical_exposure.txt` contains entries, those are **immediate findings** that should be:
+If `critical-exposure.txt` contains entries, those are **immediate findings** that should be:
 1. Validated manually (curl the URL, confirm content)
 2. Logged as a finding via `findings_add_vuln()` or `log_finding()`
 3. Explored for data extraction (e.g., download .git/HEAD, check .env contents)
@@ -446,8 +446,8 @@ If `critical_exposure.txt` contains entries, those are **immediate findings** th
 5. AI executes → 5,000 requests, 17 hits, budget_exhausted
 6. AI reads results:
    - Found: /cgi-bin/, /Trace.axd, /aspnet_client, /images, /robots.txt
-   - critical_exposure.txt: clean
-   - interesting_surface.txt: /cgi-bin/, /Trace.axd
+   - critical-exposure.txt: clean
+   - interesting-surface.txt: /cgi-bin/, /Trace.axd
 7. AI adds these paths to endpoint map
 8. AI decides: /Trace.axd is interesting → hunt-aspnet can test ViewState/request validation
 9. AI does NOT do deep scan (light was sufficient for Phase 4)

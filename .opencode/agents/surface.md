@@ -62,8 +62,8 @@ If no deliverable exists, read the raw recon files from `$HOME/openswarm/engagem
 - `crawl/merged-crawl.txt`
 - `params/param-urls.txt` + `gf-*.txt`
 - `cariddi/cariddi.txt`
-- `directories/interesting_surface.txt`
-- `directories/critical_exposure.txt`
+- `directories/interesting-surface.txt`
+- `directories/critical-exposure.txt`
 
 ### Step 3: Classify by Tier
 
@@ -157,7 +157,7 @@ After `prioritize_endpoints()`, check every **P1/P2** host against the dirbrute 
    # show the dry-run budget to the user, confirm, then:
    bash "$HOME/openswarm/scripts/tools/dir-bruteforce.sh" --plan /tmp/scan_plan.json
    ```
-4. **Feed results back** — append `directories/interesting_surface.txt` hits to the endpoint map and log any `directories/critical_exposure.txt` entries as findings via `findings_add_vuln()`.
+4. **Feed results back** — append `directories/interesting-surface.txt` hits to the endpoint map and log any `directories/critical-exposure.txt` entries as findings via `findings_add_vuln()`.
 
 **If no host qualifies, skip this step entirely** (no dirbrute, no approval prompt needed).
 
