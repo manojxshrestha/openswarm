@@ -118,6 +118,10 @@ For EVERY hunt dispatch via task(), you MUST:
 5. Restate the engagement's target-specific avoid-rules (PII stop-rule, OOS classes,
    rate-limit constraints etc. from the config) VERBATIM inside every dispatch
    prompt — subagents do not read the engagement config themselves.
+6. For authenticated endpoints, include the session required-header fingerprint
+   from `$TGT/auth/session.json` in every replayed request (cookies AND the
+   full captured header set incl. X-Canva-Analytics / Sec-Fetch-* where the
+   capture shows them) — minimal replays receive HTTP 418 even with valid cookies.
 
 The agent file (.opencode/agents/hunt-<id>.md) is the subagent's authoritative brain.
 Your target-specific instructions add context only — they never override it.
