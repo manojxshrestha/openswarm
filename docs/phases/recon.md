@@ -74,7 +74,7 @@ bash "$HOME/openswarm/scripts/tools/extracturls.sh" -f "$RECON_BASE/<target>/cra
 - `crawl/allsubsurls.txt` — deduplicated, scoped URLs with static assets filtered out
 - `crawl/alivesubsurls.txt` — httpx-verified subset of `allsubsurls.txt` (only when httpx available)
 
-**Note:** Run automatically by `phase-recon.sh` after all 3 crawlers finish. Also sets `EXTRACT_URLS_RAN=true` for downstream phases. Phase 5 (surface) prefers these filtered files over raw crawl output when available.
+**Note:** Run manually per step 4c of `prompts/phase4-ai-playbook.md`. Also sets `EXTRACT_URLS_RAN=true` for downstream phases. Phase 5 (surface) prefers these filtered files over raw crawl output when available.
 
 ### Step 4: Secrets Scan + Directory Bruteforce
 
@@ -246,7 +246,9 @@ Gate passes when:
 
 ```bash
 # Full pipeline (sequential — prefer running individual scripts per step above)
-bash "$HOME/openswarm/scripts/tools/phase-recon.sh" <target>
+# phase-recon.sh is DISABLED — execute the playbook steps instead:
+# see prompts/phase4-ai-playbook.md (subdomain-enum → crawlers → merge → filter → param-extract)
+bash scripts/tools/subdomain-enum.sh <target>   # then continue playbook steps 4a5..4f
 ```
 
 **CRITICAL:** All tools are pre-installed. Never invoke tool binaries directly. Never run `go install`, `pip install`, or `apt install`.

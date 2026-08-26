@@ -50,7 +50,7 @@ if [ -n "$DOMAIN" ]; then
     LIST="$CRAWL_FILE"
     log "domain mode: using $CRAWL_FILE ($(wc -l < "$CRAWL_FILE" | tr -d ' ') URLs)"
   else
-    err "no crawl output for '$DOMAIN' at $CRAWL_FILE — run phase-recon.sh first"
+    err "no crawl output for '$DOMAIN' at $CRAWL_FILE — provide crawl/crawledurls.txt first (manual or AI recon — see prompts/phase4-ai-playbook.md)"
     exit 2
   fi
 fi

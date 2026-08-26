@@ -1,0 +1,59 @@
+# Phase 4 RECON — AI EXECUTION PLAYBOOK
+
+Automation (`phase-recon.sh`) is DISABLED by design: full-pipeline runs take ~1h and block agent sessions.
+Instead, the AGENT executes these steps individually — each finishes fast and is verified before continuing.
+This mirrors the disabled script's internal sequence using the current hyphenated module names.
+
+Setup:
+  TGT="$HOME/openswarm/engagements/recon/<target>"
+  cd "$HOME/openswarm"
+  mkdir -p "$TGT"/{subdomains,crawl,params,directories,vhost,evidence}
+
+RULES for the agent:
+  - One step at a time; check outputs exist before proceeding.
+  - Per-command timeout ~300s; never launch the whole chain unattended.
+  - Scope guard (_scope_guard) aborts automatically if target unregistered.
+  - Curated artifacts are authoritative: if params/param-urls.txt or
+    api-routes.txt already exist (operator pipeline), SKIP regeneration.
+  - Throttle: no parallel crawler storms unless operator approves.
+
+## STEP 4a — Subdomain enumeration
+  bash scripts/tools/subdomain-enum.sh <target>
+  → expect: subdomains/{live_urls.txt, all_subdomains.txt, alive-domains.txt}
+  Verify: wc -l "$TGT"/subdomains/*.txt   (live_urls empty? seed: echo https://<target> > live_urls.txt)
+
+## STEP 4a5 — DNS bruteforce
+  bash scripts/tools/dns-bruteforce.sh <target>
+  → appends discoveries to subdomains/; merge new hosts into live_urls via httpx probe if run.
+
+## STEP 4b — Crawlers (pick one OR run sequentially; waymore is slowest)
+  bash scripts/tools/web-gospider.sh <target>
+  bash scripts/tools/web-katana.sh <target>
+  bash scripts/tools/web-waymore.sh <target>     # historical URLs; can exceed 10min — warn operator first
+  Merge:
+  { find "$TGT/crawl/gooutput" -type f -exec cat {} + ;
+    find "$TGT/crawl" -maxdepth 2 \( -name '*.txt' -o -name '*.json' \) -type f -exec cat {} + ; } \
+    | grep -hoE 'https?://[^"<> ]+' | sort -u > "$TGT/crawl/merged-crawl.txt"
+  cp "$TGT/crawl/merged-crawl.txt" "$TGT/crawl/crawledurls.txt"
+
+## STEP 4c — Host filter (MANDATORY gate)
+  bash scripts/tools/extracturls.sh -f "$TGT/crawl" -d <target>
+  Then re-verify: every URL host endswith an in-scope suffix. Drop strays now.
+
+## STEP 4d — Recon modules (each standalone)
+  bash scripts/tools/cariddi-scan.sh <target>
+  bash scripts/tools/vhost-fuzz.sh <target>
+  bash scripts/tools/zone-transfer.sh <target>
+  bash scripts/tools/github-dork.sh <target>
+  bash scripts/tools/s3-buckets.sh <target>
+
+## STEP 4e — Params + gf evidence
+  bash scripts/tools/param-extract.sh <target>
+  → params/param-urls.txt (+ gf-*.txt). If operator-curated files already exist,
+    this runs in curation-respect mode (see header notice in the script).
+
+## STEP 4f — Done criteria (all must hold)
+  [ ] crawl/crawledurls.txt non-trivial (>100 urls for active programs)
+  [ ] params/gf-idor.txt OR gf-authz-keywords.txt exists (else hunt dispatch fail-closes)
+  [ ] host filter re-run clean
+Hand off to Phase 5 (surface) afterwards.

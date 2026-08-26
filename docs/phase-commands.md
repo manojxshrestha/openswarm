@@ -256,7 +256,10 @@ Runs theHarvester with two source sets:
 
 ## Phase 4: Recon
 
-**Script:** `$OPENSWARM_HOME/scripts/tools/phase-recon.sh`
+**Script:** none (automation disabled) — follow `prompts/phase4-ai-playbook.md`
+(uses subdomain-enum.sh, dns-bruteforce.sh, web-{gospider,katana,waymore}.sh,
+extracturls.sh, cariddi-scan.sh, vhost-fuzz.sh, zone-transfer.sh,
+github-dork.sh, s3-buckets.sh, param-extract.sh individually)
 **Agent:** `@recon` — `$OPENSWARM_HOME/.opencode/agents/recon.md`
 **Doc:** `$OPENSWARM_HOME/docs/phases/recon.md`
 
@@ -305,7 +308,8 @@ Runs theHarvester with two source sets:
 ### Command
 ```bash
 # Full recon (all sub-tools in parallel)
-bash $OPENSWARM_HOME/scripts/tools/phase-recon.sh <domain> [output_dir]
+# disabled — run playbook steps instead:
+bash $OPENSWARM_HOME/scripts/tools/subdomain-enum.sh <domain>
 
 # Root-only mode (skip subdomain enumeration)
 bash $OPENSWARM_HOME/scripts/tools/phase-recon.sh <domain> --root-only

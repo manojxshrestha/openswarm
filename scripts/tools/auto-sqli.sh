@@ -67,7 +67,7 @@ elif [ -f "$ENDPOINTS_FILE" ] && [ -s "$ENDPOINTS_FILE" ]; then
         log_ok "sqlmap scan complete — results: $OUT_DIR/sqlmap_output"
     fi
 else
-    log_warn "No param or endpoint files found — run phase-recon.sh first"
+    log_warn "No param or endpoint files found — provide crawl/crawledurls.txt first (manual or AI recon — see prompts/phase4-ai-playbook.md)"
 fi
 
 log_ok "SQLi Hunting complete for $TARGET"
