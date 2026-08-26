@@ -1,13 +1,13 @@
-# Phase 11: VALIDATE (PoC Re-validation & 10-Question Gate)
+# Phase 11: VALIDATE (PoC Re-validation & 7-Question Gate)
 
-Re-runs each finding's PoC, then filters through the 10-Question Gate before reporting. Runs after CAPTURE (Phase 10), gates to REPORT (Phase 12).
+Re-runs each finding's PoC, then filters through the 7-Question Gate before reporting. Runs after CAPTURE (Phase 10), gates to REPORT (Phase 12).
 
 ---
 
 ## Objectives
 
 - Re-run every finding's PoC to confirm reproducibility
-- Apply the 10-Question Gate to each finding
+- Apply the 7-Question Gate to each finding
 - Classify: PASS / DOWNGRADE / CHAIN REQUIRED / KILL / RE-TEST / SCOPE VIOLATION
 - Update finding records with verdicts
 - Regenerate PoC reports with validated evidence
@@ -31,7 +31,7 @@ get_findings(engagement_id=<eid>)
 - Confirm the finding is still reproducible
 - If FAIL, log and skip (may be patched or intermittent)
 
-### Step 2: 10-Question Gate
+### Step 2: 7-Question Gate
 
 #### Original 7 (battle-tested)
 

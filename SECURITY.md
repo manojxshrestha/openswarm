@@ -14,7 +14,8 @@ The framework is intended for use against assets you **own** or have **written a
 
 The system includes structured validation workflows:
 
-- Triage agents enforce a 7-Question Gate — scope, impact, and authorization checks
+- Triage agents enforce an 11-Question Gate at finding triage — real request, accepted impact, scope, privilege level, concreteness, never-submit list, chaining potential
+- A separate 7-Question Gate re-validates every PoC before reporting (Phase 11)
 - Evidence-hygiene procedures cover cookie/PII redaction
 - WSTG-aligned test tracking ensures methodology traceability
 
