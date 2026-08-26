@@ -7,7 +7,7 @@
 #   dir-bruteforce.sh --url <url> [options]            Single host scan
 #
 # Options (with --url):
-   --intent <name>       default, api, auth, wordpress, java, oauth, iis, full or custom
+#   --intent <name>       default, api, auth, wordpress, java, oauth, iis, full or custom
 #   --profile <name>      light|standard|deep (default: light)
 #   --ext-profile <name>  php|java|dotnet|generic (deep only)
 #   --wordlist <name>     Advanced: force specific wordlist (repeatable)
