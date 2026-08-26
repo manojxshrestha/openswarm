@@ -1,4 +1,14 @@
 #!/usr/bin/env bash
+# ════════════════════════════════════════════════════════════════
+# ⛔ DO NOT EXECUTE THIS FILE — AUTOMATION DISABLED
+#
+#   Why     : monolithic runs (~1h) block AI agent sessions.
+#   Use     : prompts/phase4-ai-playbook.md  (same steps as individual
+#             fast commands an agent runs + verifies one at a time).
+#   Broken  : module calls below use UNDERSCORE names (cariddi_scan.sh)
+#             while real files are HYPHENATED (cariddi-scan.sh) — every
+#             module stage here would "not found". Kept for history only.
+# ════════════════════════════════════════════════════════════════
 # =============================================================================
 # Phase 4: RECON — Subdomains, crawling, parameter extraction, secrets
 #
