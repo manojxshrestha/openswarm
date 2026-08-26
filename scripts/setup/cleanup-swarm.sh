@@ -126,7 +126,7 @@ fi
 
 # ══ STEP 0 ════════════════════════════════════════════════════════════════════
 echo ""
-printf "${Y}  Show me hunted files & tables first? (s):${N} "
+printf "${Y}  Show me hunted files & tables?${N} ${D}(Enter = show / q = quit):${N} "
 if [ $ASKING = 1 ]; then read -r showans </dev/tty 2>/dev/null || showans="s"; else showans="s"; fi
 case "${showans:-s}" in q|Q|n|N) echo -e "${G}✋ Bye — nothing touched.${N}"; exit 0 ;; esac
 
