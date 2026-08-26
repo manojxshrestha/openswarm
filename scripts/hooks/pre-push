@@ -1,0 +1,20 @@
+#!/bin/bash
+# Zero-cost CI gate — runs openswarm FAST regression suite before every push.
+# Escape hatch: SKIP_LOCAL_CI=1 git push
+# NOTE: stdin detached — git pipes ref-lines to pre-push and children
+# (e.g. param-extract's toolchain) may block reading them otherwise.
+echo "[local-ci] running verification suite (SKIP_LOCAL_CI=1 to bypass)…"
+if [ "${SKIP_LOCAL_CI:-0}" = "1" ]; then
+  echo "[local-ci] skipped by operator"
+  exit 0
+fi
+LOCAL_CI_FAST=1 bash "$(git rev-parse --show-toplevel)/scripts/local-ci.sh" </dev/null
+RC=$?
+if [ $RC -ne 0 ]; then
+  echo ""
+  echo "[local-ci] ❌ VERIFICATION FAILED — push blocked."
+  echo "[local-ci] fix issues, or force with: SKIP_LOCAL_CI=1 git push"
+  exit 1
+fi
+echo "[local-ci] ✅ all checks passed — pushing"
+exit 0

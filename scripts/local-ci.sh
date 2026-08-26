@@ -27,7 +27,7 @@ P "OPENSWARM REGRESSION — tier: $([ "$FAST" = "1" ] && echo FAST || echo FULL)
 
 mark "SECTION 1: SYNTAX / COMPILE"
 for s in scripts/tools/phase-auth.sh scripts/tools/_env.sh scripts/tools/param-extract.sh \
-         scripts/tools/extracturls.sh scripts/tools/dir-bruteforce.sh scripts/tools/dispatch-hunt.sh \
+         scripts/tools/extracturls.sh scripts/tools/dir-bruteforce.sh scripts/dispatch-hunt.sh \
          scripts/tools/capture-request.py scripts/tools/poc-from-request.py scripts/tools/scope_table_parser.py; do
   case "$s" in
     *.sh) bash -n "$s" 2>/dev/null && ok "syntax $s" || fail "syntax $s";;
@@ -35,7 +35,7 @@ for s in scripts/tools/phase-auth.sh scripts/tools/_env.sh scripts/tools/param-e
   esac
 done
 python3 -m py_compile server/server.py 2>/dev/null && ok "compile server.py" || fail "server.py"
-for script in scripts/tools/dispatch-hunt.sh scripts/tools/dir-bruteforce.sh; do
+for script in scripts/dispatch-hunt.sh scripts/tools/dir-bruteforce.sh; do
   awk '/python3 << ?.{0,3}PYEOF/{flag=1;next}/^PYEOF$/{flag=0}flag' "$script" > /tmp/opencode/_emb.py 2>/dev/null
   if [ -s /tmp/opencode/_emb.py ]; then
     python3 -m py_compile /tmp/opencode/_emb.py 2>/dev/null && ok "embedded python $script" || fail "embedded python $script"
