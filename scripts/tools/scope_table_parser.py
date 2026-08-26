@@ -317,15 +317,16 @@ def merge_multi_line_entries(rows):
             merged.append(row)
             continue
         
-        if n_cols < dominant_cc:
+        # An asset-shaped token ALWAYS starts a new entry — even in a short
+        # row. (Continuation check used to run first, welding single-cell
+        # assets like "*.y.org" onto the previous row.)
+        if looks_like_asset(first):
+            merged.append(row)
+        elif n_cols < dominant_cc:
             # Continuation — append to last entry's first column
             prev = merged[-1]
             prev[0] = prev[0] + ' ‖ ' + first if prev else first
-            continue
-        
-        # Check if first column looks like an asset OR has enough columns
-        # to be an independent entry
-        if looks_like_asset(first) or n_cols >= dominant_cc:
+        elif n_cols >= dominant_cc:
             merged.append(row)
         else:
             # Continuation — merge into previous

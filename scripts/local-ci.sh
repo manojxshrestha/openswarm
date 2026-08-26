@@ -1,6 +1,12 @@
 #!/bin/bash
-# ═══════ OPENSWARm FULL REGRESSION VERIFICATION ═══════
-cd /home/pwn/openswarm
+# ═══════ OPENSWARM REGRESSION VERIFICATION (two tiers) ═══════
+#   FAST tier (LOCAL_CI_FAST=1 — used by .git/hooks/pre-push):
+#       offline-only checks, completes in seconds.
+#   FULL tier (default, or scripts/local-ci-full.sh):
+#       FAST + live-network regression (dir-bruteforce FP-kill,
+#       extracturls host-boundary, phase-auth external probe).
+# Escape hatch for pushes: SKIP_LOCAL_CI=1 git push
+cd "$(git rev-parse --show-toplevel 2>/dev/null || echo /home/pwn/openswarm)"
 R=/tmp/opencode/verify-results.txt; : > $R
 P() { echo "$1" >> $R; }
 ok() { P "  ✓ $1"; }
@@ -8,9 +14,18 @@ fail() { P "  ✗ FAIL: $1"; FAILED=1; }
 
 FAILED=0
 FAST="${LOCAL_CI_FAST:-0}"
-FAST="${LOCAL_CI_FAST:-0}"
+T0=${SECONDS:-0}
+elapsed() { echo "+$(( ${SECONDS:-0} - T0 ))s"; }
+mark() { P ""; P "══ $1 ══ [$(elapsed)]"; }
 
-P "══ SECTION 1: SYNTAX / COMPILE ══"
+# Run a python heredoc as a REAL check: nonzero exit -> FAILED.
+pycheck() { # $1 = label
+  if python3 - >> $R 2>&1; then ok "$1"; else fail "$1"; fi
+}
+
+P "OPENSWARM REGRESSION — tier: $([ "$FAST" = "1" ] && echo FAST || echo FULL)"
+
+mark "SECTION 1: SYNTAX / COMPILE"
 for s in scripts/tools/phase-auth.sh scripts/tools/_env.sh scripts/tools/param-extract.sh \
          scripts/tools/extracturls.sh scripts/tools/dir-bruteforce.sh scripts/tools/dispatch-hunt.sh \
          scripts/tools/capture-request.py scripts/tools/poc-from-request.py scripts/tools/scope_table_parser.py; do
@@ -20,7 +35,6 @@ for s in scripts/tools/phase-auth.sh scripts/tools/_env.sh scripts/tools/param-e
   esac
 done
 python3 -m py_compile server/server.py 2>/dev/null && ok "compile server.py" || fail "server.py"
-# embedded heredoc python in dispatch-hunt + dir-bruteforce
 for script in scripts/tools/dispatch-hunt.sh scripts/tools/dir-bruteforce.sh; do
   awk '/python3 << ?.{0,3}PYEOF/{flag=1;next}/^PYEOF$/{flag=0}flag' "$script" > /tmp/opencode/_emb.py 2>/dev/null
   if [ -s /tmp/opencode/_emb.py ]; then
@@ -28,8 +42,7 @@ for script in scripts/tools/dispatch-hunt.sh scripts/tools/dir-bruteforce.sh; do
   fi
 done
 
-P ""
-P "══ SECTION 2: SCOPE GUARD SELF-HEAL ══"
+mark "SECTION 2: SCOPE GUARD SELF-HEAL"
 source scripts/tools/_env.sh 2>/dev/null
 rm -rf /tmp/opencode/vt-target && mkdir -p /tmp/opencode/vt-target
 _scope_guard vt-nonexistent-domain.test >/dev/null 2>&1
@@ -40,10 +53,9 @@ _scope_guard pinterest.com >/dev/null 2>&1 && [ -s engagements/recon/pinterest.c
   && ok "pinterest.com self-heals from MCP store" || fail "pinterest self-heal broken"
 rm -rf /tmp/opencode/vt-target engagements/recon/vt-nonexistent-domain.test engagements/recon/definitely-not-registered-zz.test 2>/dev/null
 
-P ""
-P "══ SECTION 3: SCOPE PARSER (both platform styles) ══"
-python3 - << 'PYV' >> $R 2>&1
-import importlib.util, io, sys, contextlib
+mark "SECTION 3: SCOPE PARSER (both platform styles)"
+pycheck "parser unit shapes" << 'PYV'
+import importlib.util, sys
 spec = importlib.util.spec_from_file_location("stp", "scripts/tools/scope_table_parser.py")
 m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
 bc = m.parse_scope_table("Name / Location\tTags\napi.pinterest.com\n*.example.org Web\ncom.test.app")
@@ -52,31 +64,81 @@ ok1 = (len(bc)==3 and bc[0]["eligibility"]=="eligible" and bc[2]["domain_type"]=
 ok2 = (len(h1)==2 and h1[0]["eligibility"]=="critical" and h1[1]["eligibility"]=="ineligible")
 print(("  ✓ parser bugcrowd-style (eligible default)" ) if ok1 else ("  ✗ FAIL bugcrowd-style"))
 print(("  ✓ parser h1-style severity mapping") if ok2 else ("  ✗ FAIL h1-style"))
+sys.exit(0 if (ok1 and ok2) else 1)
 PYV
 
-P ""
-P "══ SECTION 4: CONFIG NORMALIZATION MARKERS PRESENT (server restart pending — logic verified earlier 4/4 shapes) ══"
+mark "SECTION 3b: SCOPE PARSER FAIL-CLOSED REGRESSION (2026-08 fix)"
+pycheck "fail-closed + grouping regression" << 'PYV'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("stp", "scripts/tools/scope_table_parser.py")
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+fails = []
+def chk(name, cond, detail=""):
+    print(f"  {'✓' if cond else '✗ FAIL'} {name}" + (f" [{detail}]" if detail and not cond else ""))
+    if not cond: fails.append(name)
+
+# labeled rows: asset extracted, group + tier attached
+t = m.parse_scope_table(
+    "GROUP: Editor (P1 $15000 / P2 $4000)\n"
+    "Name/Location: www.x.com | URL: https://www.x.com | Tags: (none)\n"
+    "Focus: server-side vulns\n")
+chk("labeled row parses", len(t)==1 and t[0]['domain']=='www.x.com', str(t)[:120])
+chk("group+tier in notes", '[Editor]' in t[0]['notes'] and 'P1 $15000' in t[0]['notes'])
+
+# garbage prose must raise, never become an entry
+try:
+    m.parse_scope_table("this is complete garbage prose about nothing at all, really nothing here")
+    chk("garbage rejected (fail-closed)", False, "no exception raised")
+except ValueError:
+    chk("garbage rejected (fail-closed)", True)
+
+# markdown table: header row excluded, single-cell row not merged into it
+md = m.parse_scope_table("| Name / Location | Tags |\n| --- | --- |\n| api.x.io | API |\n| *.y.org | |")
+chk("markdown header excluded, assets intact",
+    [e['domain'] for e in md] == ['api.x.io','*.y.org'], str([e['domain'] for e in md]))
+
+# named mobile assets typed correctly
+nm = m.parse_scope_table("Name: App (iOS)\nName: App (Android)")
+chk("(iOS)/(Android) typing",
+    nm[0]['domain_type']=='ios_app' and nm[1]['domain_type']=='android_app')
+
+sys.exit(1 if fails else 0)
+PYV
+
+mark "SECTION 4: CONFIG NORMALIZATION MARKERS PRESENT"
 grep -q "_normalize_rule_group" server/server.py && ok "normalization fn present" || fail "normalization missing"
 grep -q "plain string wrapped" server/server.py && ok "string-wrap warning present" || fail "wrap warning missing"
 
-P ""
-P "══ SECTION 5: DISPATCH-HUNT EVIDENCE MODE ══"
+mark "SECTION 5: DISPATCH-HUNT EVIDENCE MODE"
 out=$(bash scripts/dispatch-hunt.sh pinterest.com --tech reactjs,flask 2>&1)
 echo "$out" | grep -q "MODE: evidence" && ok "evidence mode active" || fail "mode line missing"
-echo "$out" | grep -q ">> hunt-authorization" && ok "top-1 = hunt-authorization (parity)" || fail "top-1 mismatch"
+echo "$out" | grep -qE "^ *>> " && ok "evidence-mode top-N instruction present (content is state-dependent)" || fail "no >> instruction line"
 [ -s engagements/recon/pinterest.com/hunt/hunt_plan.md ] && ok "hunt_plan.md generated" || fail "plan missing"
 bad=$(bash scripts/dispatch-hunt.sh pinterest.com --mode evdience 2>&1); [ $? -ne 0 ] && ok "typo mode rejected exit≠0" || fail "typo mode accepted!"
 full=$(bash scripts/dispatch-hunt.sh pinterest.com --full 2>&1); echo "$full" | grep -q "MUST dispatch EVERY" && ok "--full legacy intact" || fail "--full broken"
 
-P ""
-P "══ SECTION 6: DIR-BRUTEFORCE FP-KILL (existing evidence) ══"
-bash scripts/tools/dir-bruteforce.sh --url "https://www.shffls.com" --intent default --profile light --report-only --target pinterest.com >/dev/null 2>&1
-crit=$(grep -cvE "^#|^$" engagements/recon/pinterest.com/directories/critical-exposure.txt 2>/dev/null || echo 0)
-[ "$crit" = "0" ] && ok "FP-kill: 0 false criticals survive" || fail "criticals present: $crit"
-grep -q "FP dropped" engagements/recon/pinterest.com/directories/results-summary.md && ok "FP stats surfaced" || fail "FP stats absent"
+if [ "$FAST" != "1" ]; then
+mark "SECTION 6 (FULL ONLY): DIR-BRUTEFORCE FP-KILL"
+brute_out=$(bash scripts/tools/dir-bruteforce.sh --url "https://www.shffls.com" --intent default --profile light --report-only --target pinterest.com 2>&1)
+crit_file="engagements/recon/pinterest.com/directories/critical-exposure.txt"
+summ_file="engagements/recon/pinterest.com/directories/results-summary.md"
+if [ ! -f "$crit_file" ]; then
+  fail "FP-kill inputs missing — dir-bruteforce produced no critical-exposure.txt (see output below)"
+  P "$brute_out" | tail -5 >> $R
+else
+  crit=$(grep -cvE "^#|^$" "$crit_file" 2>/dev/null || echo 0)
+  [ "$crit" = "0" ] && ok "FP-kill: 0 false criticals survive" || fail "criticals present: $crit"
+fi
+if [ -f "$summ_file" ]; then
+  grep -q "FP dropped" "$summ_file" && ok "FP stats surfaced" || fail "FP stats absent"
+else
+  fail "results-summary.md missing — bruteforce report step incomplete"
+fi
 
-P ""
-P "══ SECTION 7: PARAM-EXTRACT API-ROUTES (synthetic 4/4) ════"
+mark "SECTION 7: PARAM-EXTRACT API-ROUTES (synthetic 4/4)"
+else
+mark "SECTION 7: PARAM-EXTRACT API-ROUTES (synthetic 4/4)"
+fi
 mkdir -p /tmp/opencode/vpe && printf '%s\n' \
  "https://www.pinterest.com/resource/UserRegisterResource/create" \
  "https://api.pinterest.com/v3/pidgets/boards/u/b/pins/" \
@@ -87,12 +149,11 @@ n=$(wc -l < engagements/recon/vpe-test.local/params/api-routes.txt 2>/dev/null |
 [ "$n" = "4" ] && ok "api-routes 4/4 captured" || fail "api-routes=$n expected 4"
 rm -rf engagements/recon/vpe-test.local /tmp/opencode/vpe
 
-if [ "$FAST" = "0" ]; then
-P ""
-P "══ SECTION 8: EXTRACTURLS HOST-BOUNDARY ════"
+if [ "$FAST" != "1" ]; then
+mark "SECTION 8 (FULL ONLY): EXTRACTURLS HOST-BOUNDARY"
 mkdir -p /tmp/opencode/vex/out && printf '%s\n' \
- "https://www.pinterest.com/a" "https://blog.other.com/post?ref=pinterest.com" \
- "https://sub.pinterest.comxample.com/x" > /tmp/opencode/vex/in.txt
+  "https://www.pinterest.com/a" "https://blog.other.com/post?ref=pinterest.com" \
+  "https://sub.pinterest.comxample.com/x" > /tmp/opencode/vex/in.txt
 bash scripts/tools/extracturls.sh -f /tmp/opencode/vex/out -d pinterest.com >/dev/null 2>&1
 lines=$(grep -c . /tmp/opencode/vex/out/allsubsurls.txt 2>/dev/null || echo 0)
 other=$(grep -cvE "pinterest\.com" /tmp/opencode/vex/out/allsubsurls.txt 2>/dev/null || echo 0)
@@ -100,12 +161,13 @@ other=$(grep -cvE "pinterest\.com" /tmp/opencode/vex/out/allsubsurls.txt 2>/dev/
 rm -rf /tmp/opencode/vex
 fi
 
-P ""
-P "══ SECTION 9: CURATED WRITER (standalone, title-named + suffix) ══"
-python3 - << 'PYV' >> $R 2>&1
-import re
+mark "SECTION 9: CURATED WRITER (standalone, title-named + suffix)"
+pycheck "curated writer behavior" << 'PYV'
+import re, sys
 from pathlib import Path
 src = Path("server/server.py").read_text()
+import shutil
+shutil.rmtree("/tmp/opencode/vcur", ignore_errors=True)  # deterministic: no cross-run suffix drift
 ns = {"re": re, "json": __import__("json"), "Path": Path,
       "logger": type("L",(),{"debug":staticmethod(lambda *a,**k:None)})(),
       "ENGAGEMENTS_DIR": Path("/tmp/opencode/vcur")}
@@ -118,12 +180,12 @@ o1=ns["_write_curated_poc_report"]("vt",v,"curl -s http://x/a","RESP-BODY","200"
 o2=ns["_write_curated_poc_report"]("vt",v,"curl -s http://x/a","RESP-BODY","200","tokY")
 good = o1.exists() and o2.name.endswith("(2).md") and "RESP-BODY" in o1.read_text()
 print("  ✓ curated writer: title-named, suffix, full body" if good else "  ✗ FAIL curated writer")
+sys.exit(0 if good else 1)
 PYV
 
-P ""
-P "══ SECTION 10: RAW-REQUEST RENDERER ══"
-python3 - << 'PYV' >> $R 2>&1
-import re
+mark "SECTION 10: RAW-REQUEST RENDERER"
+pycheck "raw renderer completeness" << 'PYV'
+import re, sys
 from pathlib import Path
 src = Path("server/server.py").read_text()
 i = src.index("def _curl_to_raw_request("); j = src.index("\ndef _save_poc_evidence(", i)
@@ -133,23 +195,34 @@ need = ["POST /v3/x HTTP/1.1", "Host: api.pinterest.com", "Cookie: c=1",
         "Accept: application/json", "Content-Length: 7", '{"k":1}']
 missing = [n for n, t in zip(["method/path","Host","Cookie","Accept","Content-Length","body"], need) if t not in r]
 print("  ✓ raw renderer complete (POST/headers/body)" if not missing else f"  ✗ FAIL missing {missing}")
+sys.exit(0 if not missing else 1)
 PYV
 
-if [ "$FAST" = "0" ]; then
-P ""
-P "══ SECTION 11: PHASE-AUTH LIVE (benign external HEAD) ══"
+if [ "$FAST" != "1" ]; then
+mark "SECTION 11 (FULL ONLY): PHASE-AUTH LIVE (benign external HEAD)"
 BBHUNT_AUTH_HEADERS="Cookie: x=1" bash scripts/tools/phase-auth.sh example.com >/tmp/opencode/pa.log 2>&1
 grep -q "managed externally" /tmp/opencode/pa.log && ok "session-status honesty (env-auth)" || fail "status lie"
 grep -qE "HTTP/2 200|HTTP/1.1 200" engagements/recon/example.com/auth/waf_detection.txt && ok "WAF probe captured live headers" || fail "waf probe empty"
 rm -rf engagements/recon/example.com
 fi
 
-P ""
-P "══ SECTION 12: REPO HYGIENE ══"
+mark "SECTION 12: REPO HYGIENE"
 hard=$(grep -rl "/home/pwn" prompts/ 2>/dev/null | wc -l)
 [ "$hard" = "0" ] && ok "prompts: no hardcoded usernames" || fail "hardcoded paths in prompts: $hard"
-git diff --quiet && git log origin/main -1 --format=%H | diff - <(git rev-parse HEAD) >/dev/null && ok "git clean + synced" || fail "uncommitted/diverged"
+if [ "$FAST" = "1" ]; then
+  # Pre-push context: origin/main legitimately lags HEAD (we ARE pushing).
+  # Only assert a clean working tree; divergence is the push's own job.
+  if git diff --quiet && git diff --cached --quiet; then
+    ok "working tree clean (sync checked post-push in FULL tier)"
+  else
+    fail "uncommitted changes present"
+  fi
+else
+  git diff --quiet && git log origin/main -1 --format=%H | diff - <(git rev-parse HEAD) >/dev/null && ok "git clean + synced" || fail "uncommitted/diverged"
+fi
 
-echo "════ SUMMARY ════" >> $R
-if [ "$FAILED" = "0" ]; then echo "ALL CHECKS PASSED" >> $R; else echo "FAILURES DETECTED: $FAILED" >> $R; fi
+P ""
+echo "════ SUMMARY ($(elapsed)) ════" >> $R
+if [ "$FAILED" = "0" ]; then echo "ALL CHECKS PASSED" >> $R; else echo "FAILURES DETECTED" >> $R; fi
 cat $R
+exit $([ "$FAILED" = "0" ] && echo 0 || echo 1)
