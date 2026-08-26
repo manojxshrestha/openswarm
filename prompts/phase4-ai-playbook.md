@@ -28,6 +28,19 @@ Long-running / high-volume scans (dirbrute, crawlers, fuzzers — anything
 Quick checks (<30s, tiny output): agent may just run them directly.
 Rationale: keeps multi-MB scan chatter out of the conversation entirely.
 
+## MODE VARIANTS
+CONSULT (interactive): use the protocol above verbatim — operator is
+present at every gate and runs heavy blocks personally.
+
+AUTOPILOT (unattended): no operator exists — the AGENT executes EVERY
+step itself, sequentially, with these adjustments:
+  - per-command timeout ~300s (fits agent command windows)
+  - stream only `tail` summaries into context; full output goes to files
+  - permission gates collapse into logged internal decisions
+    (still scope-guarded, still throttled, still fail-closed on evidence)
+Never launch the whole chain as one background job — that is exactly the
+monolith pattern phase-recon.sh was disabled for.
+
 ## STEP 4a — Subdomain enumeration
   bash "$SW/scripts/tools/"subdomain-enum.sh <target>
   → expect: subdomains/{live_urls.txt, all_subdomains.txt, alive-domains.txt}
