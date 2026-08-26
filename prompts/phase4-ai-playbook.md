@@ -5,8 +5,9 @@ Instead, the AGENT executes these steps individually — each finishes fast and 
 This mirrors the disabled script's internal sequence using the current hyphenated module names.
 
 Setup:
-  TGT="$HOME/openswarm/engagements/recon/<target>"
-  cd "$HOME/openswarm"
+  SW="${OPENSWARM_HOME:-$HOME/openswarm}"        # never hardcode a username
+  TGT="$SW/engagements/recon/<target>"
+  cd "$SW"
   mkdir -p "$TGT"/{subdomains,crawl,params,directories,vhost,evidence}
 
 RULES for the agent:
@@ -18,18 +19,18 @@ RULES for the agent:
   - Throttle: no parallel crawler storms unless operator approves.
 
 ## STEP 4a — Subdomain enumeration
-  bash scripts/tools/subdomain-enum.sh <target>
+  bash "$SW/scripts/tools/"subdomain-enum.sh <target>
   → expect: subdomains/{live_urls.txt, all_subdomains.txt, alive-domains.txt}
   Verify: wc -l "$TGT"/subdomains/*.txt   (live_urls empty? seed: echo https://<target> > live_urls.txt)
 
 ## STEP 4a5 — DNS bruteforce
-  bash scripts/tools/dns-bruteforce.sh <target>
+  bash "$SW/scripts/tools/"dns-bruteforce.sh <target>
   → appends discoveries to subdomains/; merge new hosts into live_urls via httpx probe if run.
 
 ## STEP 4b — Crawlers (pick one OR run sequentially; waymore is slowest)
-  bash scripts/tools/web-gospider.sh <target>
-  bash scripts/tools/web-katana.sh <target>
-  bash scripts/tools/web-waymore.sh <target>     # historical URLs; can exceed 10min — warn operator first
+  bash "$SW/scripts/tools/"web-gospider.sh <target>
+  bash "$SW/scripts/tools/"web-katana.sh <target>
+  bash "$SW/scripts/tools/"web-waymore.sh <target>     # historical URLs; can exceed 10min — warn operator first
   Merge:
   { find "$TGT/crawl/gooutput" -type f -exec cat {} + ;
     find "$TGT/crawl" -maxdepth 2 \( -name '*.txt' -o -name '*.json' \) -type f -exec cat {} + ; } \
@@ -37,18 +38,18 @@ RULES for the agent:
   cp "$TGT/crawl/merged-crawl.txt" "$TGT/crawl/crawledurls.txt"
 
 ## STEP 4c — Host filter (MANDATORY gate)
-  bash scripts/tools/extracturls.sh -f "$TGT/crawl" -d <target>
+  bash "$SW/scripts/tools/"extracturls.sh -f "$TGT/crawl" -d <target>
   Then re-verify: every URL host endswith an in-scope suffix. Drop strays now.
 
 ## STEP 4d — Recon modules (each standalone)
-  bash scripts/tools/cariddi-scan.sh <target>
-  bash scripts/tools/vhost-fuzz.sh <target>
-  bash scripts/tools/zone-transfer.sh <target>
-  bash scripts/tools/github-dork.sh <target>
-  bash scripts/tools/s3-buckets.sh <target>
+  bash "$SW/scripts/tools/"cariddi-scan.sh <target>
+  bash "$SW/scripts/tools/"vhost-fuzz.sh <target>
+  bash "$SW/scripts/tools/"zone-transfer.sh <target>
+  bash "$SW/scripts/tools/"github-dork.sh <target>
+  bash "$SW/scripts/tools/"s3-buckets.sh <target>
 
 ## STEP 4e — Params + gf evidence
-  bash scripts/tools/param-extract.sh <target>
+  bash "$SW/scripts/tools/"param-extract.sh <target>
   → params/param-urls.txt (+ gf-*.txt). If operator-curated files already exist,
     this runs in curation-respect mode (see header notice in the script).
 
