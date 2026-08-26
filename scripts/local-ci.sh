@@ -49,9 +49,14 @@ _scope_guard vt-nonexistent-domain.test >/dev/null 2>&1
 [ ! -s "engagements/recon/vt-nonexistent-domain.test/scope/scope.txt" ] && ok "unrelated target: no scope leak" || fail "scope leaked to unrelated host"
 STRICT_SCOPE=1 bash -c 'source scripts/tools/_env.sh; _scope_guard definitely-not-registered-zz.test' >/dev/null 2>&1
 [ $? -eq 1 ] && ok "strict mode blocks unregistered host (exit 1)" || fail "strict mode did not block"
+# Hermetic fixture: seed a temp store entry so this check never depends on
+# live engagement data surviving real cleanup-swarm purges.
+SEED="server/data/scope/ci-seed-selfheal.json"
+printf '%s\n' '[{"domain":"pinterest.com","domain_type":"app","eligibility":"eligible","notes":"CI fixture","timestamp":"2026-01-01T00:00:00Z"}]' > "$SEED"
 _scope_guard pinterest.com >/dev/null 2>&1 && [ -s engagements/recon/pinterest.com/scope/scope.txt ] \
-  && ok "pinterest.com self-heals from MCP store" || fail "pinterest self-heal broken"
-rm -rf /tmp/opencode/vt-target engagements/recon/vt-nonexistent-domain.test engagements/recon/definitely-not-registered-zz.test 2>/dev/null
+  && ok "scope self-heals from MCP store (seeded)" || fail "scope self-heal broken"
+rm -f "$SEED"
+rm -rf /tmp/opencode/vt-target engagements/recon/vt-nonexistent-domain.test engagements/recon/definitely-not-registered-zz.test engagements/recon/pinterest.com 2>/dev/null
 
 mark "SECTION 3: SCOPE PARSER (both platform styles)"
 pycheck "parser unit shapes" << 'PYV'
