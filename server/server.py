@@ -2369,6 +2369,26 @@ def load_engagement_config(
         warnings.append(f"Unknown mode '{mode}', defaulting to 'full'. Valid: {', '.join(sorted(valid_modes))}")
         mode = "full"
 
+    # Platform identity policy (researcher email alias per program platform)
+    PLATFORM_ALIAS_DOMAINS = {
+        "bugcrowd": "bugcrowdninja.com",
+        "intigriti": "intigriti.me",
+        "hackerone": "wearehackerone.com",
+    }
+    platform = str(config.get("platform", "") or "").strip().lower()
+    tester_alias = str(config.get("tester_email_alias", "") or "").strip()
+    if platform and platform not in PLATFORM_ALIAS_DOMAINS:
+        warnings.append(
+            f"Unknown platform '{platform}' (known: {', '.join(sorted(PLATFORM_ALIAS_DOMAINS))}) — "
+            "storing anyway; alias enforcement skipped"
+        )
+    expected_domain = PLATFORM_ALIAS_DOMAINS.get(platform, "")
+    if tester_alias and expected_domain and not tester_alias.lower().endswith("@" + expected_domain):
+        warnings.append(
+            f"tester_email_alias '{tester_alias}' does not match {platform}'s mandated domain "
+            f"'@{expected_domain}' — programs may reject/ban on wrong test-account identity"
+        )
+
     # Store config
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
     config_data = {
@@ -2376,6 +2396,8 @@ def load_engagement_config(
         "target": target,
         "authentication": auth or {"login_type": "none"},
         "mode": mode,
+        "platform": platform,
+        "tester_email_alias": tester_alias,
         "rules": {
             "avoid": rules.get("avoid", []),
             "focus": rules.get("focus", []),
@@ -2417,6 +2439,7 @@ def load_engagement_config(
     lines = [
         f"Config loaded for engagement: {engagement_id}",
         f"- Target: {target_url}",
+        f"- Platform: {platform or 'unspecified'}" + (f" (alias: {tester_alias})" if tester_alias else ""),
         f"- Mode: {mode}",
         f"- Login type: {login_type}",
         f"- Scope domains: {len(scope_domains)} ({scope_registered} newly registered)",

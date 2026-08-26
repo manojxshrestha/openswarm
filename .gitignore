@@ -6,6 +6,7 @@ dist/
 configs/*.yaml
 !configs/example-config.yaml
 !configs/config.yaml
+!configs/platforms.yaml
 .env
 .env.*
 

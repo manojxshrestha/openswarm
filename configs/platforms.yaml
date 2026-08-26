@@ -1,0 +1,15 @@
+# Researcher email alias policy per bug bounty platform.
+# Engagements declare `platform:` in their config; the alias domain below
+# is the mandated test-account identity for that platform's programs.
+# Mismatch => warning at config load (programs can ban for wrong identities).
+platforms:
+  bugcrowd:
+    alias_domain: "@bugcrowdninja.com"
+  intigriti:
+    alias_domain: "@intigriti.me"
+  hackerone:
+    alias_domain: "@wearehackerone.com"
+  yeswehack:
+    alias_domain: ""   # no universal alias mandate
+  openbugbounty:
+    alias_domain: ""
