@@ -600,6 +600,7 @@ for e in entries:
 
 fp_dropped_control = 0
 fp_dropped_shell = 0
+fp_dropped_waf_block = 0
 critical = []
 interesting = []
 all_lines = []
@@ -625,7 +626,13 @@ for e in entries:
     qlen = ("big" + str(length // 100000)) if length >= 50000 else str(length)
     sig = (status, words, lines, qlen)
     if shell_counts.get(hkey, {}).get(sig, 0) >= 5:
-        fp_dropped_shell += 1
+        # Distinguish WAF/block-page clusters (sensitive paths served an
+        # identical big response) from generic SPA soft-shells.
+        if re.search(r'\.(git|env|svn|hg|aws)|bash_history|web\.config|id_rsa', path, re.I) \
+           or (status == 403 and length >= 50000):
+            fp_dropped_waf_block += 1
+        else:
+            fp_dropped_shell += 1
         continue
 
     line = f"{url} [{status}] words:{words} lines:{lines} bytes:{length}"
@@ -658,7 +665,10 @@ with open("$summary_file", "w") as f:
     f.write(f"- Critical exposures: {len(critical)}\n")
     f.write(f"- Interesting surface: {len(interesting)}\n")
     f.write(f"- FP dropped (control-match): {fp_dropped_control}\n")
+    f.write(f"- FP dropped (waf-block-page): {fp_dropped_waf_block}\n")
     f.write(f"- FP dropped (shell-signature): {fp_dropped_shell}\n")
+    f.write("\n# Evidence format: entries.json files are JSONL — ONE JSON object per\n")
+    f.write("# line (not a single array). Parse line-by-line.\n")
 
     if critical:
         f.write(f"\n## Critical Exposures\n")

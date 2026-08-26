@@ -18,6 +18,16 @@ RULES for the agent:
     api-routes.txt already exist (operator pipeline), SKIP regeneration.
   - Throttle: no parallel crawler storms unless operator approves.
 
+## EXECUTION CONVENTION (token-saving protocol)
+Long-running / high-volume scans (dirbrute, crawlers, fuzzers — anything
+>~30s or >1k requests):
+  1. AGENT presents the exact copy-paste command block(s).
+  2. OPERATOR runs them (parallel terminals welcome).
+  3. AGENT verifies by READING RESULT FILES ON DISK — never by asking the
+     operator to paste raw scan output.
+Quick checks (<30s, tiny output): agent may just run them directly.
+Rationale: keeps multi-MB scan chatter out of the conversation entirely.
+
 ## STEP 4a — Subdomain enumeration
   bash "$SW/scripts/tools/"subdomain-enum.sh <target>
   → expect: subdomains/{live_urls.txt, all_subdomains.txt, alive-domains.txt}
