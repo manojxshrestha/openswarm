@@ -646,7 +646,7 @@ If none of the above match: tell the LLM *"I want to test for X"* (where X is th
 
 ## The 11-Question Gate
 
-Before drafting any report — `@triage-validation` or `@validate` runs every candidate finding through:
+Before drafting any report — @triage-validation or @validate runs every candidate finding through:
 
 1. Can an attacker use this RIGHT NOW with a real HTTP request?
 2. Is the impact on the program's accepted-impact list?
@@ -654,7 +654,7 @@ Before drafting any report — `@triage-validation` or `@validate` runs every ca
 4. Does it work without privileged access an attacker can't get?
 5. Is this not already known or documented behavior?
 6. Can impact be proved beyond "technically possible"?
-7. Is this not on the never-submit list?
+8. Is this not on the never-submit list?
 
 One NO = KILL. Move on. This single discipline separates productive researchers from N/A noise.
 
@@ -732,9 +732,9 @@ bash $HOME/openswarm/scripts/setup/setup.sh
 
 ### Burp Suite Setup
 
-openswarm uses the [Burp MCP Server (Unrestricted)](https://github.com/RamanMG/Burp-MCP-Unrestricted) fork — no approval dialogs, no 5K truncation, full Repeater loop:
+openswarm uses the [Burp MCP Server (Unrestricted)](https://github.com/manojxshrestha/Burp-MCP-Unrestricted) fork — no approval dialogs, no 5K truncation, full Repeater loop:
 
-1. Download the [latest release `.jar`](https://github.com/RamanMG/Burp-MCP-Unrestricted/releases/latest) from the Unrestricted fork
+1. Download the [latest release `.jar`](https://github.com/manojxshrestha/Burp-MCP-Unrestricted/releases/latest) from the Unrestricted fork
 2. Install in Burp: Extensions → Add → Java → select the downloaded `.jar`
 3. Look for the `MCP+` tab — connected via `scripts/burp-mcp-bridge.py`
 4. If the connection drops: `bash $HOME/openswarm/scripts/setup/connect-burp.sh`
@@ -1049,7 +1049,7 @@ OpenSwarm is a collection of bug hunting and GenAI security research workflows b
 
 
 **Tool inventory:**
-- [Burp MCP Server (Unrestricted) — fork with full agent-driven automation](https://github.com/RamanMG/Burp-MCP-Unrestricted)
+- [Burp MCP Server (Unrestricted) — fork with full agent-driven automation](https://github.com/manojxshrestha/Burp-MCP-Unrestricted)
 - [ProjectDiscovery](https://github.com/projectdiscovery) — subfinder · dnsx · httpx · katana
 - [Assetnote Wordlists](https://wordlists.assetnote.io/)
 
