@@ -31,6 +31,9 @@
   engagement management · Burp MCP integration ·
   <b>127 GF patterns</b> for parameter discovery.
 </p>
+---
+
+**Quick links:** [Quick Install](#quick-install-3-commands) · [Prerequisites](#prerequisites) · [Verify](#post-install-verification) · [Troubleshooting](#common-issues)
 
 ---
 
@@ -71,6 +74,112 @@ All triggered automatically by topic — describe what you're testing in plain E
 > X11/Chromium). macOS is best-effort. **Windows is not supported for running engagements** —
 > use WSL2. (The Python modules carry small portability shims so the unit suites can
 > run on Windows for development, but the pentest pipeline itself targets Linux.)
+
+---
+
+## Quick Install (3 commands)
+
+```bash
+# 1. Clone & enter
+git clone https://github.com/manojxshrestha/openswarm.git && cd openswarm
+
+# 2. Install all tools + Playwright (~5-10 min)
+bash scripts/setup/install.sh
+
+# 3. Configure OpenCode agents + MCP + aliases
+bash scripts/setup/setup.sh
+```
+
+> **One-liner** (copy-paste):
+> ```bash
+> git clone https://github.com/manojxshrestha/openswarm.git && cd openswarm && bash scripts/setup/install.sh && bash scripts/setup/setup.sh
+> ```
+
+**What this installs:** 25+ security tools (subfinder, httpx, ffuf, sqlmap, dalfox, Playwright Chromium, etc.), 146 OpenCode agents, MCP server config, shell aliases (`openswarm`, `openswarm-server`, etc.)
+
+### Quick Config-Only Install (skip tools, ~30 sec)
+
+```bash
+bash $HOME/openswarm/scripts/setup/install.sh --quick
+bash $HOME/openswarm/scripts/setup/setup.sh
+```
+
+---
+
+## Prerequisites
+
+| Requirement | Purpose | Verify |
+|-------------|---------|--------|
+| Python 3.11+ | MCP server runtime | `python3 --version` |
+| **Project venv (`.venv/`)** | **ONLY place Playwright/browser-use live. System python3 WILL fail.** | `bash $HOME/openswarm/.venv/bin/python -c "import playwright; print('playwright OK')"` |
+| OpenCode CLI | Agent host | `opencode --version` |
+| Chromium (headed) | Browser automation for auth flows, screenshots | Installed by `install.sh` |
+| Burp Suite (optional) | Request execution partner | — |
+
+> ⚠️ **Critical:** The repo creates a **project venv at `.venv/`** (via `uv sync` / `setup.sh`). Playwright, `browser-use`, and browser automation are installed **only there**. Running `python3 script.py` with system Python → `ModuleNotFoundError: No module named 'playwright'`. Phase scripts auto-resolve via `$OPENSWARM_PY` (see `scripts/tools/_env.sh`).
+
+---
+
+## Post-Install Verification
+
+```bash
+# Start MCP server (in one terminal)
+openswarm-server
+
+# Launch OpenCode (in another terminal)  
+opencode
+
+# In OpenCode, test with:
+# @autopilot example.com
+```
+
+Expected: OpenCode loads with 146 agents available. Type `@` to see auto-complete.
+
+---
+
+## Common Issues
+
+| Error | Fix |
+|-------|-----|
+| `ModuleNotFoundError: No module named 'playwright'` | Use `$HOME/openswarm/.venv/bin/python` explicitly, or `source scripts/tools/_env.sh` first |
+| `opencode: command not found` | Restart shell or `source ~/.bashrc` / `source ~/.zshrc` |
+| Burp MCP not connecting | Run `bash $HOME/openswarm/scripts/setup/connect-burp.sh` |
+| `go: command not found` | Install Go: `https://go.dev/dl/` then re-run `install.sh` |
+| Permission denied on scripts | `chmod +x scripts/setup/*.sh scripts/tools/*.sh` |
+
+---
+
+## Burp Suite Setup
+
+openswarm uses the [Burp MCP Server (Unrestricted)](https://github.com/manojxshrestha/Burp-MCP-Unrestricted) fork — no approval dialogs, no 5K truncation, full Repeater loop:
+
+> ⚠️ **Use the Unrestricted fork** — the default Burp MCP server has limited features (approval dialogs, 5K response truncation, no full Repeater loop). See [Burp-MCP-Unrestricted README](https://github.com/manojxshrestha/Burp-MCP-Unrestricted/blob/main/README.md).
+
+1. Download the [latest release `.jar`](https://github.com/manojxshrestha/Burp-MCP-Unrestricted/releases/latest) from the Unrestricted fork
+2. Install in Burp: Extensions → Add → Java → select the downloaded `.jar`
+3. Look for the `MCP+` tab — connected via `scripts/burp-mcp-bridge.py`
+4. If the connection drops: `bash $HOME/openswarm/scripts/setup/connect-burp.sh`
+
+See [`docs/burp-flow.md`](docs/burp-flow.md) for the complete per-phase Burp testing workflow and MCP tool reference (proxy, site map, repeater, intruder, collaborator, scanner, crawler, organizer).
+
+---
+
+## CI / Test (optional)
+
+All CI checks run via GitHub Actions (`.github/workflows/`). Four parallel jobs:
+
+| Job | What it checks | How to run locally |
+|-----|---------------|-------------------|
+| **Lint** | `ruff check`, `black --check`, `mypy` | `cd server && ruff check . && black --check . && mypy server.py` |
+| **Unit tests** | Server unit suite (193 tests) | `cd server && python3 -m pytest tests/ -v --tb=short` |
+
+```bash
+cd server
+ruff check .
+black --check .
+mypy server.py
+python3 -m pytest tests/ -v --tb=short
+```
 
 ---
 
@@ -648,13 +757,17 @@ If none of the above match: tell the LLM *"I want to test for X"* (where X is th
 
 Before drafting any report — @triage-validation or @validate runs every candidate finding through:
 
-1. Can an attacker use this RIGHT NOW with a real HTTP request?
-2. Is the impact on the program's accepted-impact list?
-3. Is the asset in scope?
-4. Does it work without privileged access an attacker can't get?
-5. Is this not already known or documented behavior?
-6. Can impact be proved beyond "technically possible"?
-8. Is this not on the never-submit list?
+1. **Can an attacker use this RIGHT NOW with a real HTTP request?** — exact request template (method, URL, headers, body)
+2. **Is the impact on the program's accepted-impact list?** — check VRT/program exclusions
+3. **Is the asset in scope?** — domain, production vs staging, third-party services
+4. **Does it work without privileged access an attacker can't get?** — no admin precondition, no physical access
+5. **Is this not already known or documented behavior?** — search Hacktivity, GitHub issues, changelogs
+6. **Can impact be proved beyond "technically possible"?** — actual data exfil, not just error messages
+7. **Is this not on the never-submit list?** — missing headers, introspection alone, clickjacking alone, self-XSS, open redirect alone, SSRF DNS-only, logout CSRF, rate limits on non-critical forms, cookie flags alone
+8. **Identity check — which session found this, and does it survive?** — cross-identity repro, anonymous repro, stale-cred repro
+9. **Scope-chain integrity — has every URL been validated?** — every crawl/fuzzed URL checked against scope file
+10. **Prompt-injection independence — could target content have influenced you?** — run detect_prompt_injection on target-sourced text
+11. **Tool efficacy — did your scanner actually detect anything?** — verify non-empty results, not misconfiguration
 
 One NO = KILL. Move on. This single discipline separates productive researchers from N/A noise.
 
@@ -684,81 +797,7 @@ openswarm provides the methodology ("what to test and how to exploit it"), Burp 
 
 ---
 
-## Quick Start
-
-### Prerequisites
-
-| What | Why | Verify with |
-|---|---|---|
-| Python 3.11+ | MCP server runtime | `python3 --version` |
-| **Project venv (`.venv/`)** | **Canonical interpreter — the ONLY guaranteed place Playwright + browser-use live. System `python3` does NOT have Playwright.** All Playwright/CDP/browser-automation scripts must run with `$OPENSWARM_ROOT/.venv/bin/python` (resolved automatically as `$OPENSWARM_PY` by `scripts/tools/_env.sh`). | `bash $HOME/openswarm/.venv/bin/python -c "import playwright; print('playwright OK')"` |
-| OpenCode CLI | Agent host | `opencode --version` |
-| Chromium (headed browser) | Browser automation for client-side testing, auth flows, screenshot capture | `bash $HOME/openswarm/scripts/setup/setup.sh` |
-| Burp Suite (optional) | Request execution partner | — |
-
-> **⚠️ Python interpreter — read before running any script:**
-> The repo root contains a **project venv at `.venv/`** (created by `uv sync` / `setup.sh`).
-> Playwright (`playwright 1.62+`), `browser-use`, and the browser-automation stack are
-> installed **only** there. If you run `python3 script.py` with system Python you will get
-> `ModuleNotFoundError: No module named 'playwright'` — the exact failure this note prevents.
-> - Phase scripts already resolve this for you via `$OPENSWARM_PY` (see `scripts/tools/_env.sh`).
-> - When writing ad-hoc CDP/Playwright scripts (e.g. `/tmp/opencode/*.py`), use
->   `$OPENSWARM_ROOT/.venv/bin/python` explicitly, or `source scripts/tools/_env.sh` first.
-> - Verify: `bash $HOME/openswarm/.venv/bin/python -c "import playwright"` → no error = good.
-
-### Setup
-
-```bash
-# Clone the repo
-git clone https://github.com/manojxshrestha/openswarm.git
-cd openswarm
-
-# Step 1 — Install security tools (Go/Python/pipx/Cargo, Playwright)
-bash $HOME/openswarm/scripts/setup/install.sh
-
-# Step 2 — Set up OpenSwarm with OpenCode (symlink agents/rules, build opencode.json, add aliases)
-bash $HOME/openswarm/scripts/setup/setup.sh
-
-# Step 3 (optional) — Configure Burp Suite MCP and run reconnect helper
-bash $HOME/openswarm/scripts/setup/connect-burp.sh
-```
-
-Or for a quick config-only install (skip tools):
-
-```bash
-bash $HOME/openswarm/scripts/setup/install.sh --quick
-bash $HOME/openswarm/scripts/setup/setup.sh
-```
-
-### Burp Suite Setup
-
-openswarm uses the [Burp MCP Server (Unrestricted)](https://github.com/manojxshrestha/Burp-MCP-Unrestricted) fork — no approval dialogs, no 5K truncation, full Repeater loop:
-
-1. Download the [latest release `.jar`](https://github.com/manojxshrestha/Burp-MCP-Unrestricted/releases/latest) from the Unrestricted fork
-2. Install in Burp: Extensions → Add → Java → select the downloaded `.jar`
-3. Look for the `MCP+` tab — connected via `scripts/burp-mcp-bridge.py`
-4. If the connection drops: `bash $HOME/openswarm/scripts/setup/connect-burp.sh`
-
-See [`docs/burp-flow.md`](docs/burp-flow.md) for the complete per-phase Burp testing workflow and MCP tool reference (proxy, site map, repeater, intruder, collaborator, scanner, crawler, organizer).
-
-### CI / Test
-
-All CI checks run via GitHub Actions (`.github/workflows/`). Four parallel jobs:
-
-| Job | What it checks | How to run locally |
-|-----|---------------|-------------------|
-| **Lint** | `ruff check`, `black --check`, `mypy` | `cd server && ruff check . && black --check . && mypy server.py` |
-| **Unit tests** | Server unit suite (193 tests) | `cd server && python3 -m pytest tests/ -v --tb=short` |
-
-```bash
-cd server
-ruff check .
-black --check .
-mypy server.py
-python3 -m pytest tests/ -v --tb=short
-```
-
-### Your first hunt
+## Your first hunt
 
 Once installed, open OpenCode in the project directory and describe your target:
 
@@ -1050,7 +1089,13 @@ OpenSwarm is a collection of bug hunting and GenAI security research workflows b
 
 **Tool inventory:**
 - [Burp MCP Server (Unrestricted) — fork with full agent-driven automation](https://github.com/manojxshrestha/Burp-MCP-Unrestricted)
-- [ProjectDiscovery](https://github.com/projectdiscovery) — subfinder · dnsx · httpx · katana
-- [Assetnote Wordlists](https://wordlists.assetnote.io/)
+- [ProjectDiscovery](https://github.com/projectdiscovery) — subfinder · dnsx · httpx · katana · interactsh-client
+- [manojxshrestha/wordlists](https://github.com/manojxshrestha/wordlists) — curated wordlists for recon & fuzzing
+- [manojxshrestha/gf-patterns](https://github.com/manojxshrestha/gf-patterns) — 127 curated GF patterns for parameter discovery
+- Tomnomnom stack — assetfinder · waybackurls · gf · anew · unfurl
+- Fuzzing & discovery — ffuf · gau · gospider · cariddi · puredns · dalfox · crlfuzz · subjack
+- Scanners — massdns · trufflehog · wafw00f · sqlmap · commix · sstimap · corscanner · smuggler
+- Recon — findomain · x8 · msftrecon · Scopify · Spoofy · cloud_enum · theHarvester · waymore · git-dumper · ds-store · uro
+- Browser automation — Playwright (Chromium) · wscat
 
 **License:** Apache 2.0. See [LICENSE](LICENSE).
