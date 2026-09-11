@@ -1,7 +1,7 @@
 Skip Phase 4 — I did it manually, do not run it. My recon output is in $HOME/<target>.
 
 (Placeholders: <target> = program domain AND your local recon folder name,
-e.g. pinterest.com → $HOME/pinterest.com/)
+e.g. <target>=example.com → $HOME/example.com/ — substitute your real target.)
 
 Copy my Phase 4 outputs into the openswarm engagement folder with this exact layout
 (destination root: $HOME/openswarm/engagements/recon/<target>/):
@@ -21,8 +21,38 @@ Copy my Phase 4 outputs into the openswarm engagement folder with this exact lay
   cp $HOME/<target>/check/api-param-candidates.txt   "$TGT/params/api-param-candidates.txt" 2>/dev/null || true
   cp $HOME/<target>/check/idor-param-candidates.txt  "$TGT/params/idor-param-candidates.txt" 2>/dev/null || true
 
+Runtime output map — TWO trees, do not mix them (verified in code + on disk):
+MANUAL/script mode (every phase-*.sh defaults to OUT_DIR=$RECON_BASE/<target>):
+  $TGT/scope/       — target.txt, scope.json/txt, avoid_rules.txt (Phase 1)
+  $TGT/auth/        — cookies.json, session.json (Phase 2b; hunt agents read the session HERE)
+  $TGT/intel/       — WHOIS/tenant/spoof/cloud-enum (Phase 3)
+  $TGT/crawl/       — merged-crawl, crawledurls, waygauurls, katana files (Phase 4)
+  $TGT/subdomains/  — live_urls.txt, allsubsurls.txt, alivesubdomains.txt (Phase 4)
+  $TGT/params/      — param-urls, api-routes, idor-*, gf-*.txt (Phase 4→6 evidence)
+  $TGT/surface/     — endpoint_map_ranked.txt, tier files (Phase 5)
+  $TGT/directories/ — ffuf-manual/, dirbrute merges (Phase 4→6)
+  $TGT/evidence/    — per-finding folders (Phase 10), screenshots/ alongside
+CONSULT/MCP mode (server.py _engagement_path + browser_tools._engagement_dir —
+proven: engagements/<eid>/logs.txt holds real prioritize_endpoints
+audit entries from a live run):
+  engagements/<eid>/logs.txt, findings.md, progress.log (audit trail)
+  engagements/<eid>/runtime/<eid>/cookies-<agent>.json, evidence/, screenshots/,
+    browser-profiles/, resume-prompt.md, code-analysis.md, report.md
+  (browser session artifacts live HERE in consult mode, NOT in $TGT/auth/ —
+  copy cookies-<agent>.json → $TGT/auth/cookies.json before Phase 6 if needed)
+SHARED (both modes): server/data/findings.db + events/ + priority-queues/
+
+Manual gf evidence (I run this right after filter.sh, before copying):
+  cd $HOME/<target> && ./gf-extract.sh
+  → check/gf/gf-*.txt (defaults: check/param-urls.txt corpus; hardened
+    against gf's recursive-cwd leak, per-pattern sanity caps)
+Copy it with the rest:
+  cp $HOME/<target>/check/gf/gf-*.txt "$TGT/params/" 2>/dev/null || true
+
 Generate gf evidence for Phase 6 right after copying (fail-closed dispatch
-depends on these files existing):
+depends on these files existing) — skip this if the manual gf-*.txt files
+above were copied; otherwise run it to regenerate (curation-safe, gf always
+regenerated):
   bash $HOME/openswarm/scripts/tools/param-extract.sh <target>
 (curation-safe: if params/param-urls.txt already exists it is used AS THE
  gf corpus and never regenerated; a curated params/api-routes.txt is also
