@@ -56,9 +56,10 @@ regenerated):
   bash $HOME/openswarm/scripts/tools/param-extract.sh <target>
 (curation-safe: if params/param-urls.txt already exists it is used AS THE
  gf corpus and never regenerated; a curated params/api-routes.txt is also
- respected as-is. Pass --crawled <file> explicitly to force regeneration
- from a specific source. Regenerated api-routes without an existing curated
- copy land in api-routes.generated.txt)
+ respected as-is — no regeneration happens when both are already copied above
+ (api-routes.txt IS check/api-candidates.txt under its pipeline name).
+ Pass --crawled <file> explicitly ONLY to force regeneration from a specific
+ source, which overwrites api-routes.txt in place.)
 
 Before Phase 5, sanity-check the copied crawl files are host-filtered to the
 program domain only; drop third-party noise NOW rather than letting surface
@@ -67,8 +68,19 @@ analysis rank thousands of irrelevant URLs.
 Then run Phase 5:
   bash $HOME/openswarm/scripts/tools/phase-surface.sh <target>
 
-(No second arg — it reads the engagement folder by default. If I have manual
-ffuf results, copy them to "$TGT/directories/interesting-surface.txt" too.)
+(No second arg — it reads the engagement folder by default. Manual ffuf results
+arrive as per-host files/directories, not a single file: copy the whole result
+dir to "$TGT/directories/ffuf-manual/" and merge only notable paths into
+"$TGT/directories/interesting-surface.txt".)
+
+Auth handoff — do this BEFORE Phase 5 (hunt agents read the session ONLY from
+"$TGT/auth/cookies.json"):
+  - Manual/Burp capture: save cookies to "$TGT/auth/cookies.json" as
+    {"captured_at": ..., "source": ..., "cookies": [{"name","value","domain"}]}.
+  - Consult-mode capture: copy engagements/<eid>/runtime/<eid>/cookies-<agent>.json
+    → "$TGT/auth/cookies.json".
+  Verify with one authenticated request showing account content; if stale, stop
+  and ask me to re-authenticate instead of hunting anonymous.
 
 Then do the real surface analysis with task() (subagent_type="surface") on the
 param URLs AND api-routes — ranked P1/P2/P3 by attack surface.
