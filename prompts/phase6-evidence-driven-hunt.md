@@ -34,7 +34,9 @@ Inspect Phase 5 artifacts + what's already tested using the WSTG MCP tools:
 - `get_findings()` — existing findings (nothing is "new" just because it's in this conversation)
 - `get_priority_queue()` / `get_task_tree()` / `get_coverage()` / `get_audit_log()` — tested surface
 - Phase 5 deliverables: ranked endpoint map, priority list, clean param-URL list,
-  api-routes, gf pattern outputs
+  api-routes, idor-candidates, api/idor-param-candidates, gf pattern outputs
+  (runtime locations for both manual and consult trees: see the runtime output
+  map in prompts/phase4-skip-prompt.md)
 
 Summarize the evidence back before hunting. No artifacts read = not ready.
 
@@ -59,6 +61,10 @@ Rules:
 - A gf class with zero hits does NOT justify its agent.
 - A gf hit is a lead, not a finding — never log it as one.
 - If a pattern you care about produced no file, say so instead of inventing evidence.
+- Poison check FIRST: any gf-*.txt with more lines than the corpus it was built
+  from (param-urls.txt) is recursive-cwd garbage, not evidence — discard it and
+  regenerate (this exact failure happened: a 99-line corpus produced a 549MB
+  gf-crypto.txt of repo source lines). Cap rule: hits > 2x corpus = poisoned.
 
 ### 4. Rank the top 3 hunt agents by expected ROI
 
@@ -119,7 +125,10 @@ For EVERY hunt dispatch via task(), you MUST:
    rate-limit constraints etc. from the config) VERBATIM inside every dispatch
    prompt — subagents do not read the engagement config themselves.
 6. For authenticated endpoints, replay requests with the FULL captured header
-   set from `$TGT/auth/session.json` (cookies AND every application-specific
+   set from the engagement session file (`$TGT/auth/session.json` or
+   `$TGT/auth/cookies.json` — consult-mode browser captures land under
+   `engagements/<eid>/runtime/<eid>/` and must be copied to `$TGT/auth/`
+   first; cookies AND every application-specific
    and security header the capture shows). Many applications fingerprint
    clients: cookie-only or minimal replays can receive misleading status
    codes (4xx) even with perfectly valid sessions. Verify against the
