@@ -1,0 +1,40 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "wstg": {
+      "type": "local",
+      "prompt": "You are the openswarm WSTG MCP server.",
+      "command": ["wsl.exe", "bash", "-c", "export PATH=\"$HOME/.local/bin:$HOME/.cargo/bin:$PATH\"; cd /home/pwn/openswarm/server && UV_PROJECT_ENVIRONMENT=venv exec uv run server.py"],
+      "enabled": true,
+      "timeout": 120000
+    },
+    "burp": {
+      "type": "local",
+      "command": ["wsl.exe", "bash", "-c", "export PATH=\"$HOME/.local/bin:$HOME/.cargo/bin:$PATH\"; cd /home/pwn/openswarm/server && UV_PROJECT_ENVIRONMENT=venv exec uv run ../scripts/burp-mcp-bridge.py"],
+      "enabled": true,
+      "timeout": 60000
+    }
+  },
+  "permission": {
+    "burp_send_http1_request": "allow",
+    "burp_send_http2_request": "allow",
+    "burp_repeater_read": "allow",
+    "burp_repeater_send": "allow",
+    "burp_get_proxy_http_history_latest": "allow",
+    "burp_get_proxy_http_history": "allow",
+    "burp_get_proxy_http_history_regex": "allow",
+    "burp_get_proxy_websocket_history": "allow",
+    "burp_get_proxy_websocket_history_regex": "allow",
+    "burp_get_site_map": "allow",
+    "burp_get_organizer_items": "allow",
+    "burp_get_organizer_items_regex": "allow",
+    "burp_get_scanner_issues": "allow",
+    "burp_get_collaborator_interactions": "allow",
+    "burp_generate_collaborator_payload": "allow",
+    "burp_generate_random_string": "allow",
+    "burp_base64_encode": "allow",
+    "burp_base64_decode": "allow",
+    "burp_url_encode": "allow",
+    "burp_url_decode": "allow"
+  }
+}
