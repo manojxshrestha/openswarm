@@ -11,12 +11,15 @@ Copy my Phase 4 outputs into the openswarm engagement folder with this exact lay
 
   cp $HOME/<target>/https-subs.txt              "$TGT/subdomains/live_urls.txt"
   cp $HOME/<target>/merged-crawl.txt            "$TGT/crawl/merged-crawl.txt"
-  cp $HOME/<target>/crawledurls.txt             "$TGT/crawl/crawledurls.txt"
+  cp $HOME/<target>/check/crawledurls.txt       "$TGT/crawl/crawledurls.txt"
   cp $HOME/<target>/cleansubskatanaurls.txt     "$TGT/crawl/cleansubskatanaurls.txt"
   cp $HOME/<target>/waygauurls.txt              "$TGT/crawl/waygauurls.txt"
   cp $HOME/<target>/alivesubsurls.txt           "$TGT/crawl/alivesubsurls.txt"
-  cp $HOME/<target>/param-urls.txt              "$TGT/params/param-urls.txt"
-  cp $HOME/<target>/api-routes.txt              "$TGT/params/api-routes.txt" 2>/dev/null || true
+  cp $HOME/<target>/check/param-urls.txt        "$TGT/params/param-urls.txt"
+  cp $HOME/<target>/check/api-candidates.txt   "$TGT/params/api-routes.txt" 2>/dev/null || true
+  cp $HOME/<target>/check/idor-candidates.txt  "$TGT/params/idor-candidates.txt" 2>/dev/null || true
+  cp $HOME/<target>/check/api-param-candidates.txt   "$TGT/params/api-param-candidates.txt" 2>/dev/null || true
+  cp $HOME/<target>/check/idor-param-candidates.txt  "$TGT/params/idor-param-candidates.txt" 2>/dev/null || true
 
 Generate gf evidence for Phase 6 right after copying (fail-closed dispatch
 depends on these files existing):
