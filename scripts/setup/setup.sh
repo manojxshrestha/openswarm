@@ -91,7 +91,7 @@ elif [ -x "$OPENCODE_BIN" ]; then
   ok "OpenCode — already installed ($(opencode --version 2>/dev/null || echo 'unknown'))"
 else
   info "OpenCode not found — installing..."
-  curl -fsSL https://opencode.ai/install | bash >/dev/null 2>&1
+  npm install -g opencode-ai >/dev/null 2>&1
   export PATH="$HOME/.opencode/bin:$PATH"
   ok "OpenCode installed"
 fi

@@ -114,7 +114,7 @@ elif [ -x "$OPENCODE_BIN" ]; then
   ok "OpenCode — already installed ($(opencode --version 2>/dev/null || echo 'unknown'))"
 else
   info "OpenCode not found — installing..."
-  curl -fsSL https://opencode.ai/install | bash >/dev/null 2>&1
+  npm install -g opencode-ai >/dev/null 2>&1
   case "$SHELL" in
     *zsh*)  source ~/.zshrc 2>/dev/null || true ;;
     *bash*) source ~/.bashrc 2>/dev/null || true ;;
@@ -124,6 +124,20 @@ else
 fi
 
 export PATH="$HOME/go/bin:$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
+
+# Install rustup/cargo if missing
+if ! command -v cargo &>/dev/null; then
+  info "cargo not found — installing rustup..."
+  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y >>"$LOG_FILE" 2>&1
+  . "$HOME/.cargo/env" 2>/dev/null
+  export PATH="$HOME/.cargo/bin:$PATH"
+  if command -v cargo &>/dev/null; then
+    HAS_CARGO=true
+    ok "cargo installed"
+  else
+    warn "cargo install failed — x8/findomain cargo install skipped"
+  fi
+fi
 
 # Add nvm Node.js to PATH for npm/npx resolution (Node installed via nvm)
 export NVM_DIR="$HOME/.nvm"
@@ -216,13 +230,16 @@ if ! $QUICK; then
     ok "massdns — already installed"
   else
     info "Installing massdns... (building from source)"
-    MASS_TMP=$(mktemp -d)
+    MASS_TMP=$(mktemp -d /tmp/massdns.XXXXXX)
+    trap 'rm -rf "$MASS_TMP"' EXIT
     git clone --depth 1 https://github.com/blechschmidt/massdns.git "$MASS_TMP" 2>/dev/null
     (cd "$MASS_TMP" && make 2>/dev/null)
-    sudo make install -C "$MASS_TMP" 2>/dev/null || {
-      cp "$MASS_TMP/bin/massdns" "$HOME/go/bin/massdns" 2>/dev/null || \
-      cp "$MASS_TMP/massdns" "$HOME/go/bin/massdns" 2>/dev/null || true
-    }
+    if $HAS_PASSWORDLESS_SUDO; then
+      (cd "$MASS_TMP" && sudo make install 2>/dev/null) || \
+        cp "$MASS_TMP/bin/massdns" "$HOME/go/bin/massdns" 2>/dev/null || true
+    else
+      cp "$MASS_TMP/bin/massdns" "$HOME/go/bin/massdns" 2>/dev/null || true
+    fi
     rm -rf "$MASS_TMP"
     if command -v massdns &>/dev/null; then ok "massdns installed"; else warn "massdns install failed — run manually: sudo apt install massdns or build from https://github.com/blechschmidt/massdns"; fi
   fi
