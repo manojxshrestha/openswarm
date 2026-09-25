@@ -28,6 +28,8 @@ while [ $# -gt 0 ]; do
   esac; shift
 done
 [ -d "$SW/engagements" ] || { echo -e "${R}[!] openswarm not at $SW${N}"; exit 1; }
+# resolve helper dir BEFORE cd (BASH_SOURCE may be relative)
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SW"
 DATA="server/data"
 hr(){ numfmt --to=iec "${1:-0}" 2>/dev/null || echo "${1:-0}B"; }
@@ -92,7 +94,6 @@ ASKING=0; { [ -t 0 ] || [ $FORCE_ASK = 1 ]; } && ASKING=1
 
 # ── inventory ─────────────────────────────────────────────────────────────────
 declare -A ROWS LAST
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [ -f "$SCRIPT_DIR/cleanup-scan.py" ]; then SCAN="$SCRIPT_DIR/cleanup-scan.py"
 elif [ -f "$HOME/.cleanup-scan.py" ]; then SCAN="$HOME/.cleanup-scan.py"
 else echo -e "${R}[!] required helper not found: cleanup-scan.py (keep beside script or at ~/.cleanup-scan.py)${N}"; exit 1
