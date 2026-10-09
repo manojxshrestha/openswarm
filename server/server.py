@@ -6679,6 +6679,30 @@ _POC_DESTRUCTIVE_BINS: set[str] = {
 }
 
 
+def _shell_injection_reason(command: str) -> str | None:
+    """Return why command is unsafe for shell=True, else None.
+
+    CR-21 fix: the shell path exists only for pipes and redirections
+    (|, >, <, >>, 2>&1, 1>&2, &>). Any construct that could execute a
+    second command or expand a substitution is rejected before exec:
+    ; ` $ newline && || & (outside redirects).
+    """
+    scrubbed = re.sub(r"2>&1|1>&2|2>&2|&>>|>>|&>|>&", "", command)
+    if ";" in scrubbed:
+        return "command separator (;)"
+    if "`" in scrubbed:
+        return "backtick substitution"
+    if "$" in scrubbed:
+        return "$ substitution"
+    if "\n" in scrubbed:
+        return "newline"
+    if "&&" in scrubbed or "||" in scrubbed:
+        return "logical chaining (&& / ||)"
+    if "&" in scrubbed:
+        return "background operator (&)"
+    return None
+
+
 def _generate_poc_token(engagement_id: str, command: str, response_body: str, timestamp: str) -> str:
     """Generate a verifiable PoC token for confirmed findings."""
     raw = f"{engagement_id}:{command}:{hashlib.sha256(response_body.encode()).hexdigest()}:{timestamp}:{POC_SECRET_KEY}"
@@ -7539,6 +7563,20 @@ def validate_poc(
             f"This safety check exists to prevent accidental destructive operations."
         )
 
+    # ── CR-21 fix: reject shell-injection metacharacters before any exec ──
+    _unsafe_reason = _shell_injection_reason(command)
+    if _unsafe_reason:
+        return (
+            f"## PoC Validation{label_str}: BLOCKED 🛑\n\n"
+            f"**Command**: `{command}`\n\n"
+            f"**Reason**: shell-injection metacharacter ({_unsafe_reason}). "
+            "validate_poc() allows shell mode only for pipes and redirections "
+            "(|, >, <, >>, 2>&1, 1>&2, &>).\n\n"
+            "Use a single command with argv-safe arguments, or split the PoC "
+            "into separate validate_poc() calls. Do not use ; && || $() "
+            "backticks, or newlines."
+        )
+
     _shell_meta = frozenset("|&;<>`$")
     use_shell = any(c in command for c in _shell_meta) or "2>&1" in command
     try:
@@ -7546,7 +7584,7 @@ def validate_poc(
         if use_shell:
             result = subprocess.run(
                 command,
-                shell=True,  # nosec B602 - shell path for redirection support by design; destructive-bin guard applied above; shell-bypass treatment tracked as CR-21
+                shell=True,  # nosec B602 - shell limited to pipes/redirects; injection metacharacters (; ` $ newline && || &) rejected by _shell_injection_reason() (CR-21 fix); destructive-bin guard applied above
                 capture_output=True,
                 text=True,
                 timeout=POC_VALIDATION_TIMEOUT,

@@ -111,6 +111,14 @@ update() {
     exit 1
   fi
 
+  # Schema guard (CR-37): update() rewrites fields by the 7-col layout
+  # (…,targets_tested,status). A legacy 6-col file would be corrupted.
+  if ! head -n1 "$COVERAGE_FILE" | grep -q "targets_tested"; then
+    log_err "coverage-matrix.csv has legacy 6-col schema — regenerate first:"
+    log_err "bash scripts/coverage-matrix.sh generate $TARGET"
+    exit 1
+  fi
+
   VALID_STATES="pending complete failed skipped"
   if ! echo "$VALID_STATES" | grep -qw "$NEW_STATE"; then
     log_err "Invalid state: $NEW_STATE (must be: $VALID_STATES)"

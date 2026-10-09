@@ -325,10 +325,10 @@ dispatch = {
 with open(dispatch_file, "w") as f:
     json.dump(dispatch, f, indent=2)
 
-csv_lines = ["agent,category,priority,dispatched,findings,status"]
+csv_lines = ["agent,category,priority,dispatched,findings,targets_tested,status"]
 for a in filtered_agents:
     v = verdicts.get(a["id"], ("pending", "", 0))[0] if verdicts else "pending"
-    csv_lines.append(f"{a['id']},{a['category']},{a['priority']},,,{v.lower()}")
+    csv_lines.append(f"{a['id']},{a['category']},{a['priority']},,,,{v.lower()}")
 with open(coverage_file, "w") as f:
     f.write("\n".join(csv_lines) + "\n")
 

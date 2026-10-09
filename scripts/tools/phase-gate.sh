@@ -63,11 +63,19 @@ pending = 0
 status_map = {'complete', 'done', 'finished', 'dispatched'}
 with open(sys.argv[1], newline='') as f:
     reader = csv.reader(f)
-    next(reader, None)  # skip header
+    # Header-aware: writers emit either 6-col (legacy dispatch-hunt) or
+    # 7-col (coverage-matrix.sh / current dispatch-hunt) schemas; locate
+    # the status column by name instead of hardcoding row[5] (CR-37).
+    header = next(reader, None) or []
+    idx = 5
+    for i, col in enumerate(header):
+        if col.strip().lower().strip('"') == 'status':
+            idx = i
+            break
     for row in reader:
-        if not row:
+        if not row or len(row) <= idx:
             continue
-        raw = row[5].strip().lower().strip(' "\r\n')
+        raw = row[idx].strip().lower().strip(' "\r\n')
         if raw in status_map:
             completed += 1
         elif raw in ('pending', 'skipped', ''):
