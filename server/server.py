@@ -2188,10 +2188,14 @@ def load_engagement_config(
     # Normalize date/datetime objects that PyYAML auto-parses from unquoted
     # YYYY-MM-DD scalars in the YAML — these crash json.dumps downstream.
     def _dates_to_str(obj):
-        if isinstance(obj, dict): return {k: _dates_to_str(v) for k, v in obj.items()}
-        if isinstance(obj, list): return [_dates_to_str(v) for v in obj]
-        if hasattr(obj, 'isoformat'): return obj.isoformat()
+        if isinstance(obj, dict):
+            return {k: _dates_to_str(v) for k, v in obj.items()}
+        if isinstance(obj, list):
+            return [_dates_to_str(v) for v in obj]
+        if hasattr(obj, "isoformat"):
+            return obj.isoformat()
         return obj
+
     config = _dates_to_str(config)
 
     if not isinstance(config, dict):
@@ -2214,25 +2218,16 @@ def load_engagement_config(
     if auth:
         login_type = auth.get("login_type", "none")
         if login_type not in VALID_LOGIN_TYPES:
-            validation_errors.append(
-                f"authentication.login_type '{login_type}' is invalid. Must be one of: "
-                f"{', '.join(sorted(VALID_LOGIN_TYPES))}"
-            )
+            validation_errors.append(f"authentication.login_type '{login_type}' is invalid. Must be one of: " f"{', '.join(sorted(VALID_LOGIN_TYPES))}")
         elif login_type in ("form", "sso", "api"):
             creds = auth.get("credentials", {})
             if not creds.get("username") or not creds.get("password"):
-                validation_errors.append(
-                    f"login_type '{login_type}' requires authentication.credentials.username "
-                    "and authentication.credentials.password."
-                )
+                validation_errors.append(f"login_type '{login_type}' requires authentication.credentials.username " "and authentication.credentials.password.")
         success_cond = auth.get("success_condition", {})
         if success_cond:
             cond_type = success_cond.get("type", "")
             if cond_type and cond_type not in VALID_SUCCESS_CONDITION_TYPES:
-                validation_errors.append(
-                    f"authentication.success_condition.type '{cond_type}' is invalid. Must be one of: "
-                    f"{', '.join(sorted(VALID_SUCCESS_CONDITION_TYPES))}"
-                )
+                validation_errors.append(f"authentication.success_condition.type '{cond_type}' is invalid. Must be one of: " f"{', '.join(sorted(VALID_SUCCESS_CONDITION_TYPES))}")
 
     # Validate rules section
     raw_rules = config.get("rules", {})
@@ -2370,24 +2365,18 @@ def load_engagement_config(
         mode = "full"
 
     # Platform identity policy (researcher email alias per program platform)
-    PLATFORM_ALIAS_DOMAINS = {
+    platform_alias_domains = {
         "bugcrowd": "bugcrowdninja.com",
         "intigriti": "intigriti.me",
         "hackerone": "wearehackerone.com",
     }
     platform = str(config.get("platform", "") or "").strip().lower()
     tester_alias = str(config.get("tester_email_alias", "") or "").strip()
-    if platform and platform not in PLATFORM_ALIAS_DOMAINS:
-        warnings.append(
-            f"Unknown platform '{platform}' (known: {', '.join(sorted(PLATFORM_ALIAS_DOMAINS))}) — "
-            "storing anyway; alias enforcement skipped"
-        )
-    expected_domain = PLATFORM_ALIAS_DOMAINS.get(platform, "")
+    if platform and platform not in platform_alias_domains:
+        warnings.append(f"Unknown platform '{platform}' (known: {', '.join(sorted(platform_alias_domains))}) — " "storing anyway; alias enforcement skipped")
+    expected_domain = platform_alias_domains.get(platform, "")
     if tester_alias and expected_domain and not tester_alias.lower().endswith("@" + expected_domain):
-        warnings.append(
-            f"tester_email_alias '{tester_alias}' does not match {platform}'s mandated domain "
-            f"'@{expected_domain}' — programs may reject/ban on wrong test-account identity"
-        )
+        warnings.append(f"tester_email_alias '{tester_alias}' does not match {platform}'s mandated domain " f"'@{expected_domain}' — programs may reject/ban on wrong test-account identity")
 
     # Store config
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
@@ -6930,7 +6919,7 @@ def _save_poc_evidence(
             [
                 "### Raw HTTP Request (paste into Burp Repeater)",
                 "```http",
-                raw_req,
+                str(raw_req),
                 "```",
                 "",
             ]
