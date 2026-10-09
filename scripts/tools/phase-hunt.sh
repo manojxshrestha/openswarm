@@ -24,6 +24,7 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 [ -z "$TARGET" ] && { log_err "Usage: $0 <domain> [output_dir] [--active-param] [--root-only]"; exit 1; }
+_validate_target "$TARGET"
 [ -z "$OUT_DIR" ] && OUT_DIR="${RECON_BASE}/${TARGET}"
 _scope_guard "$TARGET"   # Phase 6: abort if target is out of scope
 
@@ -55,7 +56,7 @@ if [ -f "$SCRIPT_DIR/param-extract.sh" ]; then
   elif [ -d "$OUT_DIR/params" ] && [ -n "$(find "$OUT_DIR/params" -type f -name 'gf-*.txt' 2>/dev/null | head -n1)" ]; then
     log_info "param-extract: recon already produced params/ output — skipping (no duplicate)"
   else
-    nohup bash -c "bash '$SCRIPT_DIR/param-extract.sh' '$TARGET'" \
+    nohup bash "$SCRIPT_DIR/param-extract.sh" "$TARGET" \
       > "$HUNT_DIR/param-extract.log" 2>&1 &
   fi
 else
@@ -70,7 +71,7 @@ if [ "$ACTIVE_PARAM" = true ] || [ -f "$ACTIVE_TRIGGER" ]; then
       log_info "Skipping param-x8 (--skip)"
     else
       CRAWLED="${OUT_DIR}/crawl/crawledurls.txt"
-      nohup bash -c "bash '$SCRIPT_DIR/param-x8.sh' -l '$CRAWLED' -o '${OUT_DIR}/params'" \
+      nohup bash "$SCRIPT_DIR/param-x8.sh" -l "$CRAWLED" -o "${OUT_DIR}/params" \
         > "$HUNT_DIR/param-x8.log" 2>&1 &
       if [ -f "$ACTIVE_TRIGGER" ]; then
         rm -f "$ACTIVE_TRIGGER"
@@ -90,11 +91,11 @@ if [ -f "$SCRIPT_DIR/secrets-hunter.sh" ]; then
   else
     JS_LIST="$OUT_DIR/urls/js_files.txt"
     if [ -s "$JS_LIST" ]; then
-      nohup bash -c "bash '$SCRIPT_DIR/secrets-hunter.sh' --js-bundle '$OUT_DIR'" \
+      nohup bash "$SCRIPT_DIR/secrets-hunter.sh" --js-bundle "$OUT_DIR" \
         > "$HUNT_DIR/secrets-hunter.log" 2>&1 &
     else
       if [ -d "$CRAWL_DIR" ] && [ "$(find "$CRAWL_DIR" -type f 2>/dev/null | wc -l)" -gt 0 ]; then
-        nohup bash -c "bash '$SCRIPT_DIR/secrets-hunter.sh' --filesystem '$CRAWL_DIR'" \
+        nohup bash "$SCRIPT_DIR/secrets-hunter.sh" --filesystem "$CRAWL_DIR" \
           > "$HUNT_DIR/secrets-hunter.log" 2>&1 &
       else
         log_warn "No crawl output for secrets scanning — skipping (run web crawlers first)"
@@ -108,7 +109,7 @@ if [ -f "$SCRIPT_DIR/auto-secrets.sh" ]; then
   if _skip_check "auto-secrets"; then
     log_info "Skipping auto-secrets (--skip)"
   else
-    nohup bash -c "bash '$SCRIPT_DIR/auto-secrets.sh' '$TARGET'" \
+    nohup bash "$SCRIPT_DIR/auto-secrets.sh" "$TARGET" \
       > "$HUNT_DIR/auto-secrets.log" 2>&1 &
   fi
 else
@@ -120,7 +121,7 @@ if [ -f "$SCRIPT_DIR/vhost-fuzz.sh" ]; then
   if _skip_check "vhost-fuzz"; then
     log_info "Skipping vhost-fuzz (--skip)"
   else
-    nohup bash -c "bash '$SCRIPT_DIR/vhost-fuzz.sh' '$TARGET'" \
+    nohup bash "$SCRIPT_DIR/vhost-fuzz.sh" "$TARGET" \
       > "$HUNT_DIR/vhost-fuzz.log" 2>&1 &
   fi
 else
@@ -132,7 +133,7 @@ if [ -f "$SCRIPT_DIR/bypass-403.sh" ]; then
   if _skip_check "bypass-403"; then
     log_info "Skipping bypass-403 (--skip)"
   else
-    nohup bash -c "bash '$SCRIPT_DIR/bypass-403.sh' '$TARGET' --quick" \
+    nohup bash "$SCRIPT_DIR/bypass-403.sh" "$TARGET" --quick \
       > "$HUNT_DIR/bypass-403.log" 2>&1 &
   fi
 else

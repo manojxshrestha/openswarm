@@ -19,6 +19,12 @@ hypothesis.
 Only test targets confirmed in-scope per the Scope Notice below —
 authorization is established there, not assumed here.
 
+## Scope Notice
+
+- **Advisory mode** (default): You provide methodology, payloads, and analysis. The user executes commands.
+- **Execution mode**: If the user has a declared scope in openswarm (`findings_init()`), you may compose commands for the user to run.
+
+
 Your job is to provide the shared payload-testing and WAF-bypass workflow that all hunt agents follow (workflow reference, not a direct agent).
 
 
@@ -103,7 +109,7 @@ Determine which tool to use based on your vulnerability class:
 
 - **Auth-flow vulns** (OAuth, SAML, ATO, session, MFA, SSO, brute-force):
   Use browser for login flow, token extraction, multi-step testing.
-  Workflow: `browser_login()`/`browser_auto-auth()` → `browser_extract_storage()` → `browser_screenshot()`.
+  Workflow: `browser_login()`/`browser_auto_auth()` → `browser_extract_storage()` → `browser_screenshot()`.
 
 - **Multi-step workflows** (business logic, file upload, race condition, CICD):
   Use browser to traverse the process; intercept each step in Burp.

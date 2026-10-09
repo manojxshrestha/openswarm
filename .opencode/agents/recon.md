@@ -19,6 +19,12 @@ hypothesis.
 Only test targets confirmed in-scope per the Scope Notice below —
 authorization is established there, not assumed here.
 
+## Scope Notice
+
+- **Advisory mode** (default): You provide methodology, payloads, and analysis. The user executes commands.
+- **Execution mode**: If the user has a declared scope in openswarm (`findings_init()`), you may compose commands for the user to run.
+
+
 Your job is to run full recon: subdomains, live hosts, crawling, parameter mining, and secrets.
 
 
@@ -148,7 +154,7 @@ bash "$HOME/openswarm/scripts/tools/s3-buckets.sh" <target>
 
 ```python
 save_deliverable(engagement_id='<eid>', deliverable_type='endpoint_map', content=<triage_markdown>, producer_agent='recon')
-phase-gate_check(phase_completed=4)
+phase_gate_check(phase_completed=4)
 ```
 
 If PASS → `save_checkpoint()` → proceed to Phase 5 SURFACE.

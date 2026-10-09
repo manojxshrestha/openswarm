@@ -1,8 +1,21 @@
 # Browser Authentication — openswarm Workflow
 
+## Access-mode routing (read first)
+Determine the engagement's access mode from the scope/config; never assume
+authenticated. Branch the checklist:
+- **RICH** (two or more usable accounts): run everything, including the
+  two-account cross-identity differential.
+- **PARTIAL** (one usable account): run single-identity checks; cross-account
+  rows become `PARTIAL — missing-auth prerequisite: second account` with reason.
+- **UNAUTH** (no account): only pre-auth surface — login, reset, verify,
+  activation endpoints and exposed auth APIs. Authenticated rows are
+  `not-applicable — missing auth` with reason, never silently skipped.
+Do not retry registration past a deterministic wall; record the wall and move on.
+
+
 ## MCP Tools
 - `browser_login(engagement_id, agent_id, url, username, password)` — Login form with auto-detected fields
-- `browser_auto-auth(engagement_id, url, email)` — Autonomous signup → verify → login
+- `browser_auto_auth(engagement_id, url, email)` — Autonomous signup → verify → login
 - `browser_analyze(engagement_id, url)` — Screenshot + text + elements for LLM-driven analysis
 - `browser_act(engagement_id, action, index, text, url, code)` — navigate, click, type, js, cookies, state
 - `browser_extract_storage(engagement_id, agent_id, url)` — Cookies + localStorage + sessionStorage
@@ -14,7 +27,7 @@
 |--------|------|
 | `browser_login` | Credentials known, standard login form |
 | `browser_analyze` + `browser_act` | SPA, CSP-blocked, custom UI, anti-bot pages |
-| `browser_auto-auth` | Need to create account automatically |
+| `browser_auto_auth` | Need to create account automatically |
 | Cookie injection | Tokens/cookies from other source |
 
 ## Flow

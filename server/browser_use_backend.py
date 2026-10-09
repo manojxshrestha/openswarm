@@ -103,7 +103,7 @@ def _ensure_chromium():
     if pid:
         try:
             os.kill(pid, 0)
-            urllib.request.urlopen(f"http://127.0.0.1:{CDP_PORT}/json/version", timeout=2)
+            urllib.request.urlopen(f"http://127.0.0.1:{CDP_PORT}/json/version", timeout=2)  # nosec B310 - loopback CDP endpoint only (http://127.0.0.1)
             return
         except Exception:
             pass
@@ -122,12 +122,12 @@ def _ensure_chromium():
         # Linux/X11-only sandbox + display flags (invalid on Windows).
         chrome_args[2:2] = ["--no-sandbox", "--disable-setuid-sandbox", "--disable-zygote"]
         env["DISPLAY"] = os.environ.get("DISPLAY", ":0")
-    proc = subprocess.Popen(chrome_args, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    proc = subprocess.Popen(chrome_args, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # nosec B603 - fixed chrome argv list, no shell
 
     for attempt in range(20):
         time.sleep(0.5)
         try:
-            resp = urllib.request.urlopen(f"http://127.0.0.1:{CDP_PORT}/json/version", timeout=2)
+            resp = urllib.request.urlopen(f"http://127.0.0.1:{CDP_PORT}/json/version", timeout=2)  # nosec B310 - loopback CDP endpoint only (http://127.0.0.1)
             info = json.loads(resp.read())
             ws_url = info.get("webSocketDebuggerUrl")
             if ws_url:
@@ -328,7 +328,7 @@ def capture_js_dialog(url: str, wait_sec: int = 5) -> bool:
         import websockets  # provided at runtime by the browser-use stack
 
         _ensure_chromium()
-        pages = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{CDP_PORT}/json", timeout=2).read())
+        pages = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{CDP_PORT}/json", timeout=2).read())  # nosec B310 - loopback CDP endpoint only (http://127.0.0.1)
         ws = next((p["webSocketDebuggerUrl"] for p in pages if p.get("type") == "page"), None)
         if not ws:
             return False

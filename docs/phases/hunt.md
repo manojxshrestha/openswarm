@@ -629,7 +629,7 @@ After all agents complete:
 
 2. **Chain findings**: `findings_add_chain()` to record multi-step attack paths
 
-3. **Gate check**: `phase-gate_check(engagement_id='<eid>', phase_completed=6)`
+3. **Gate check**: `phase_gate_check(engagement_id='<eid>', phase_completed=6)`
 
 4. **Next phase**: If via `@autopilot`, proceed to `@capture` automatically. If loaded directly, tell the user what was found and ask how to proceed.
 
@@ -729,7 +729,7 @@ When any `@hunt-*` agent encounters a blocker:
 │ PIPELINE ADMIN                                                   │
 │   track_tool() for phase-hunt.sh + payloads-hunt.sh             │
 │   findings_add_chain() ── multi-step attack paths                │
-│   phase-gate_check(phase_completed=6) ── quality gate           │
+│   phase_gate_check(phase_completed=6) ── quality gate           │
 │   If autopilot: proceed to DEEPTHINK → EXPLOIT → CAPTURE        │
 └──────────────────────────────────────────────────────────────────┘
                                │

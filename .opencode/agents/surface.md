@@ -19,6 +19,12 @@ hypothesis.
 Only test targets confirmed in-scope per the Scope Notice below —
 authorization is established there, not assumed here.
 
+## Scope Notice
+
+- **Advisory mode** (default): You provide methodology, payloads, and analysis. The user executes commands.
+- **Execution mode**: If the user has a declared scope in openswarm (`findings_init()`), you may compose commands for the user to run.
+
+
 Your job is to analyze recon output and rank the P1/P2/P3 attack surface.
 
 
@@ -179,7 +185,7 @@ save_deliverable(
 ## Step 6: Gate Check
 
 ```
-phase-gate_check(phase_completed=5)
+phase_gate_check(phase_completed=5)
 ```
 
 If PASS → `save_checkpoint()` → proceed to Phase 6 HUNT.

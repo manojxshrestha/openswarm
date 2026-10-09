@@ -17,10 +17,10 @@
 ## Burp Workflow
 ```bash
 # Check TLS via proxy
-burp_send_to_repeater("https://target.com/", headers)
+burp_send_request("https://target.com/", headers=headers)
 
 # Analyze JWT tokens
-burp_send_to_repeater(url, headers={"Authorization": "Bearer <jwt>"}, body)
+burp_send_request(url, method="POST", headers="Authorization: Bearer <jwt>", body=body)
 
 # The `jwt_tool` or manual analysis:
 # 1. Decode JWT payload
@@ -72,6 +72,15 @@ burp_send_to_repeater(url, headers={"Authorization": "Bearer <jwt>"}, body)
 | **Not checking for mixed content** | Page over HTTPS loading JS over HTTP = all security controls bypassed |
 
 ## Evidence Requirements
+- [ ] **Prerequisite ledger:** every claimed attacker-held value (cookie, session,
+      bearer token, victim ID, role) lists HOW an attacker obtains it —
+      proven acquisition path (leak, theft vuln, enumeration, prediction) or
+      UNPROVEN. "Attacker already has X" without proof of obtaining X = not a finding.
+- [ ] Harness-only actions (DevTools, researcher-controlled victim account,
+      copied IDs) separated from real attacker delivery.
+- [ ] **So What:** one line per logged finding answering "what does an attacker
+      ACTUALLY do with this?" — without it the finding stays a candidate, not
+      a finding.
 - [ ] TLS version and cipher suite (SSLabs or nmap output)
 - [ ] Certificate chain (valid dates, issuer, SANs)
 - [ ] HSTS header value
@@ -82,3 +91,9 @@ burp_send_to_repeater(url, headers={"Authorization": "Bearer <jwt>"}, body)
 ## Phase Gates
 - Phase 3 (INFO-GATHERING): TLS/certificate audit
 - Phase 6 (HUNT): Deep crypto analysis
+
+## What NOT to do
+- Do NOT report deprecated cipher suites or missing HSTS alone — weak config without a demonstrated break is noise.
+- Do NOT claim a padding oracle without a distinct ciphertext->plaintext differential observed.
+- Do NOT exfiltrate real ciphertexts/tokens of other users — use only your own captured tokens.
+- Do NOT brute-force keys, nonces, or salts past the attempt ceiling — record the stop signal instead.

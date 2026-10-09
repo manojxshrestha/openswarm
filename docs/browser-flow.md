@@ -7,7 +7,7 @@ openswarm uses **browser-use** (`Browser` class) for browser-based testing via `
 | Tool | Purpose |
 |------|---------|
 | `browser_login(engagement_id, agent_id, url, username, password)` | Login form automation with auto-detected fields + cookie persistence |
-| `browser_auto-auth(engagement_id, url, email, headless)` | Full autonomous signup → email verification → login. Uses auto-auth.py with Guerrilla Mail |
+| `browser_auto_auth(engagement_id, url, email, headless)` | Full autonomous signup → email verification → login. Uses auto-auth.py with Guerrilla Mail |
 | `browser_analyze(engagement_id, url)` | Capture screenshot + page text + interactive elements for LLM-driven analysis |
 | `browser_act(engagement_id, action, ...)` | Low-level browser control: navigate, click, type, js, state, cookies, html |
 | `browser_screenshot(engagement_id, agent_id, url, full_page)` | Evidence screenshot save to engagement evidence dir |
@@ -31,7 +31,7 @@ server/venv/bin/python server/browser_use_backend.py close
 
 The browser is shared across all commands — MCP tools reuse the same persistent browser process.
 
-## Auto-Auth (browser_auto-auth)
+## Auto-Auth (browser_auto_auth)
 
 Autonomous signup → email verification → login for any platform. Uses `scripts/tools/auto-auth.py` with:
 
@@ -42,7 +42,7 @@ Autonomous signup → email verification → login for any platform. Uses `scrip
 5. **Session**: Saves cookies + env vars to `engagements/<id>/runtime/<id>/session.json`
 
 ```python
-browser_auto-auth(
+browser_auto_auth(
     engagement_id="my-engagement",
     url="https://target.com",
     email="optional@override.com",  # omit for auto-generated
@@ -100,7 +100,7 @@ browser_login(
 
 Form fields are auto-detected. Cookies saved to `engagements/<id>/runtime/<id>/cookies-<agent_id>.json`.
 
-### Method 2: browser_auto-auth (autonomous signup + verify + login)
+### Method 2: browser_auto_auth (autonomous signup + verify + login)
 
 For fully automated account creation. See section above.
 

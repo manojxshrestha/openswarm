@@ -697,7 +697,7 @@ def collect_baseline(
                         cmd.extend(["-H", line])
             if body:
                 cmd.extend(["--data-raw", body])
-            result = _sp.run(cmd, capture_output=True, text=True, timeout=20)
+            result = _sp.run(cmd, capture_output=True, text=True, timeout=20)  # nosec B603 - fixed argv, no shell, engagement tooling
             elapsed = (time.time() - start) * 1000
             fp = ResponseFingerprint.from_curl_output(result.stdout, elapsed)
             bp.add_sample(fp)

@@ -31,13 +31,13 @@ crlfuzz -u "$URL" 2>&1 | tee /tmp/crlfuzz.log
 ## Burp Workflow
 ```bash
 # Capture response for DOM analysis
-burp_send_to_repeater(url, headers, body)
+burp_send_request(url, method="POST", headers=headers, body=body)
 
 # Test XSS vectors
-burp_send_to_repeater(url, headers, body)  # with XSS payload in params
+burp_send_request(url, method="POST", headers=headers, body=body)  # with XSS payload in params
 
 # Test CORS
-burp_send_to_repeater(url, headers={"Origin": "https://evil.com"}, body)
+burp_send_request(url, method="POST", headers="Origin: https://evil.com", body=body)
 ```
 
 ## WSTG Test Map
@@ -99,6 +99,15 @@ burp_send_to_repeater(url, headers={"Origin": "https://evil.com"}, body)
 | **Not checking localStorage after XSS** | If XSS succeeds but no cookies → check localStorage for tokens |
 
 ## Evidence Requirements
+- [ ] **Prerequisite ledger:** every claimed attacker-held value (cookie, session,
+      bearer token, victim ID, role) lists HOW an attacker obtains it —
+      proven acquisition path (leak, theft vuln, enumeration, prediction) or
+      UNPROVEN. "Attacker already has X" without proof of obtaining X = not a finding.
+- [ ] Harness-only actions (DevTools, researcher-controlled victim account,
+      copied IDs) separated from real attacker delivery.
+- [ ] **So What:** one line per logged finding answering "what does an attacker
+      ACTUALLY do with this?" — without it the finding stays a candidate, not
+      a finding.
 - [ ] Full URL with XSS payload (no base64/encoding obfuscation in PoC)
 - [ ] Browser alert() or DOM modification screenshot
 - [ ] CSP headers document
@@ -109,3 +118,9 @@ burp_send_to_repeater(url, headers={"Origin": "https://evil.com"}, body)
 - Phase 3 (INFO-GATHERING): Identify client-side attack surface
 - Phase 6 (HUNT): Test each client-side vector
 - Phase 8 (EXPLOIT): Demonstrate impact (cookie theft, phishing)
+
+## What NOT to do
+- Do NOT report self-XSS — the vector must be deliverable to another user.
+- Do NOT report clickjacking alone, missing CSP alone, or missing cookie flags alone (NEVER-SUBMIT class).
+- Do NOT use destructive payloads (exfiltrating real users' data, defacing pages).
+- Do NOT report a sink without the input->sink trace proving reachable attacker control.

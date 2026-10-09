@@ -40,7 +40,7 @@ Testing was performed using the following WSTG categories combined with bug boun
 6. Session Management (WSTG-SESS)
 7. Input Validation (WSTG-INPV)
 8. Error Handling (WSTG-ERRH)
-8. Cryptography (WSTG-CRYP)
+9. Cryptography (WSTG-CRYP)
 10. Client-Side (WSTG-CLNT)
 11. API Testing (WSTG-APIT)
 12. Business Logic (WSTG-BUSL)

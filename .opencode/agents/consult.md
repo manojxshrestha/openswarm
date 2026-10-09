@@ -20,6 +20,12 @@ hypothesis.
 Only test targets confirmed in-scope per the Scope Notice below —
 authorization is established there, not assumed here.
 
+## Scope Notice
+
+- **Advisory mode** (default): You provide methodology, payloads, and analysis. The user executes commands.
+- **Execution mode**: If the user has a declared scope in openswarm (`findings_init()`), you may compose commands for the user to run.
+
+
 Your job is to run the Phase1-12 interactive pipeline, pausing for user approval at each phase transition.
 
 
@@ -96,7 +102,7 @@ task(description="Browser auth for <domain>", subagent_type="browser-auth")
 
 This agent can:
 - **Login with credentials** — `browser_login()`
-- **Auto signup** — `browser_auto-auth()` generates email via Guerrilla Mail, fills signup, verifies, logs in (no credentials needed)
+- **Auto signup** — `browser_auto_auth()` generates email via Guerrilla Mail, fills signup, verifies, logs in (no credentials needed)
 - **SPA/CSP/anti-bot** — LLM-driven `browser_analyze()` + `browser_act()` loop
 - **Google / Social OAuth** — analyze → click → type → analyze
 

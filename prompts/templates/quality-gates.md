@@ -45,7 +45,7 @@ These are common mistakes that reduce pentest quality. Flag any you see:
 
 19. **Finding duplication**: The same underlying vulnerability logged as 3+ separate findings under different WSTG test IDs. Example: CORS misconfiguration logged under CONF-13, CLNT-07, and SESS-09. Consolidate into ONE finding and reference all test IDs. Missing headers logged under CONF-07, CONF-12, CONF-14, and CLNT-09. Consolidate per domain.
 
-20. **Simultaneous phase gate checks**: Calling phase-gate_check() for multiple phases within seconds of each other (e.g., phases 3, 4, 5 all checked at the same timestamp). This indicates the phases were batched/rushed rather than properly executed with testing, review, and Quality Reviewer between each.
+20. **Simultaneous phase gate checks**: Calling phase_gate_check() for multiple phases within seconds of each other (e.g., phases 3, 4, 5 all checked at the same timestamp). This indicates the phases were batched/rushed rather than properly executed with testing, review, and Quality Reviewer between each.
 
 21. **Missing chaining analysis**: Finding multiple related vulnerabilities but not analyzing how they combine. No lockout + No MFA = critical credential attack chain. CORS + No CSP + Clickjacking = cross-origin exploit chain. Open redirect + Cookie injection = auth token theft. Each combination must be explicitly evaluated and noted in findings.
 
@@ -269,6 +269,26 @@ These are common mistakes that reduce pentest quality. Flag any you see:
 - [ ] All conditional tools tracked as N/A (if condition not met)
 - [ ] **Finding deduplication completed**: same root cause + same domain = one finding (see engagement AGENTS.md Rule 6)
 - [ ] **Vulnerability chaining analysis completed** (see engagement AGENTS.md Rule 8): explicit list of finding combinations evaluated
+- [ ] **Every confirmed finding has a recorded chain/scale verdict**: a
+      `## Chain value` line in its report (or `standalone` when no useful
+      combination holds). Reports without it are incomplete.
+- [ ] **Scale question answered for every confirmed medium**: repeatable?
+      cross-tenant? touches money/PII in bulk? victim interaction removable?
+      Answer recorded as escalation (report edited, severity bumped) or
+      `DEAD chain` note. An unanswered scale question = medium is not final.
+- [ ] Chain shapes checked against every confirmed pair (A gives B its
+      precondition?): upload/stored content + permissive CORS read => ATO;
+      SSRF + open redirect/DNS rebind => metadata/internal reach;
+      disclosure (IDs/emails) + IDOR => mass extraction; auth bypass + IDOR =>
+      unauth mass PII; several minor OAuth defects stacked => code theft;
+      logic flaw + no rate limit => same flaw at scale (the usual severity jump).
+- [ ] **Prerequisite ledger attached to the report**: every claimed
+      attacker-held value (cookie, session, bearer token, victim ID, role)
+      lists HOW an attacker obtains it — proven acquisition path (leak,
+      theft vuln, enumeration, prediction) or UNPROVEN. "Attacker already
+      has X" without proof of obtaining X = not a finding.
+- [ ] Harness-only actions (DevTools, researcher-controlled victim account,
+      copied IDs) separated from real attacker delivery.
 - [ ] All phase gate checks passed (no FAIL results)
 - [ ] **Tool output quality verified**: no tools marked "run" with empty output or proxy issues
 - [ ] **Quality Reviewer spawned at every phase transition** (Phases 0-5)
@@ -307,6 +327,34 @@ These are common mistakes that reduce pentest quality. Flag any you see:
 - [ ] Finding quality assessed (evidence completeness, severity consistency, chaining)
 - [ ] Tool utilization verified (run tools had output ingested, skipped tools have genuine reasons)
 - [ ] Missed attack surface identified (endpoints in map but not in test tracking)
+- [ ] Researcher-value floors applied, each with a recorded verdict:
+      - Pure DoS / availability-only impact => reject at ANY severity
+      - Credential findings: LIVENESS (is it real? needs liveness proof +
+        negative control) assessed SEPARATELY from AUTHORITY (what does it
+        permit?) — liveness alone is never Medium
+      - Read-only disclosures: materiality test (field names, timestamps,
+        internal labels, public-adjacent data = below floor unless scale/
+        aggregation creates concrete abuse value)
+      - Session-swap / login-CSRF: passes only with a proven Medium-or-higher
+        induced consequence (victim entering attacker's account != ATO)
+
+### Intended-behavior research (mandatory before any "intended" verdict)
+When an intended-behavior judgment could change verdict, severity, or scope,
+check in this order and record URL + page title + access date + material
+statement for every source relied on:
+1. Current program policy, scope notes, known issues.
+2. Official product / API / help-center documentation.
+3. Official public UI tested with your own account at the relevant role.
+4. First-party client behavior, labels, sibling endpoint controls.
+5. Staff statements or third-party descriptions — supporting only; never override 1-4.
+
+Verdict ladder: DOCUMENTED AND MATCHES | DOCUMENTED BUT EXCEEDED |
+CONTRADICTED BY FIRST-PARTY MATERIAL | NOT DOCUMENTED | RESEARCH BLOCKED.
+
+Rules: a documented feature never authorizes hidden records, extra fields,
+bulk enumeration, another tenant's objects, or role bypass. Absence of
+documentation is NOT proof of a vulnerability — and is NOT proof it is
+intended either. Search snippets alone are not evidence; open the source.
 
 ### Common Issues the Final Judge Catches
 1. **Auth failure cascade marked as N/A instead of skipped** — 15+ tests marked N/A because OAuth login failed, but unauthenticated endpoints were never tested for input validation

@@ -124,7 +124,7 @@ SCOPE(1) → AUTH(2) → INTEL(3) → RECON(4) → SURFACE(5) → HUNT(6) → [D
 ### Phase P12: REPORT
 - Check WSTG coverage: `get_coverage()`
 - Check tool coverage: `get_tool_coverage()`
-- Gate check: `phase-gate_check(phase_completed=6)`
+- Gate check: `phase_gate_check(phase_completed=6)`
 - Generate `generate_report()`
 - Submit via platform-specific reporter (H1, Bugcrowd, or client)
 

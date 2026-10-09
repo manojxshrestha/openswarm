@@ -244,7 +244,7 @@ If a browser action fails:
 | `browser_act(eid, "cookies")` | List all cookies | `browser_act(eid, "cookies")` |
 | `browser_act(eid, "close")` | Close browser | `browser_act(eid, "close")` |
 | `browser_login(eid, agent_id, url, ...)` | Form login (auto-detect fields) | `browser_login(eid, "agent", url, user, pass)` |
-| `browser_auto-auth(eid, url, ...)` | Autonomous signup → login | `browser_auto-auth(eid, "https://target.com")` |
+| `browser_auto_auth(eid, url, ...)` | Autonomous signup → login | `browser_auto_auth(eid, "https://target.com")` |
 | `browser_extract_storage(eid, agent_id, url)` | Extract cookies + storage | `browser_extract_storage(eid, "agent", url)` |
 | `browser_screenshot(eid, agent_id, url)` | Save evidence screenshot | `browser_screenshot(eid, "agent", url)` |
 

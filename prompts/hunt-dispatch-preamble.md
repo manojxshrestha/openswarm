@@ -84,5 +84,41 @@ RULES:
   public info, predictable IDs, or gf hits alone.
 - If a methodology step cannot be performed (missing tool, blocked by WAF, no second
   account available), REPORT IT as an explicit limitation — do not silently skip it.
+- Validation independence: do NOT accept a finding because the hunter accepted
+  it — re-derive the attacker path from the evidence yourself. You may
+  downgrade or reject unsupported impact; never upgrade from a new angle
+  discovered at validation (record it as a spin-off lead instead).
+
+---
+
+## PRE-RESOLVED RESOURCES (inlined by dispatcher — verify, then use)
+
+The dispatcher has already resolved the following for you. VERIFY each is present in
+your context below (if any block is missing/empty, fetch it yourself via
+`read_mcp_resource(server="wstg", uri="...")` or `get_wstg_test()` before testing):
+
+### WSTG test IDs (wstg://agent/<id>)
+<WSTG_TESTS_JSON>
+
+### Sink contexts (sink://agent/<id>)
+<SINK_JSON>
+
+### Payload categories (payloads://agent/<id>)
+<PAYLOAD_JSON>
+
+For each WSTG test ID above: call `get_wstg_test("<TEST_ID>")` to load the full
+methodology (steps, payloads, detection criteria) before testing that surface.
+For each sink context above: call `get_witness_payloads("<CONTEXT>")` for
+context-aware PoC payloads before exploitation.
+For each payload category above: read `payloads://<category>/README.md` (or browse
+via `payloads://<category>`) for the payload bank.
+
+### Browser decision tree (_hunt_workflow.md Step 4)
+If your hunt needs browser interaction (login, two-account differential, stored-XSS
+trigger), the _hunt_workflow.md Step 4 tree governs: analyze → decide → act via
+browser_analyze / browser_act. Use get_browser_profile(engagement_id, agent_id) for an
+isolated cookie jar per account; never share cookies between the two test accounts.
+
+---
 
 Context for THIS dispatch (target-specific, does not override your brain):

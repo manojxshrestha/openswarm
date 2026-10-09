@@ -81,7 +81,7 @@ load_engagement_config(engagement_id, config_yaml)
 create_task_tree(engagement_id)
 findings_init(engagement_id, client, etype, scope)
 findings_add_host(engagement_id, hostname, role)
-phase-gate_check(engagement_id, phase_completed=0)
+phase_gate_check(engagement_id, phase_completed=0)
 ```
 
 ---
@@ -127,7 +127,7 @@ identify_waf(response_headers, response_body, status_code)
 browser_login(engagement_id, agent_id, url, username, password)
 browser_extract_storage(engagement_id, agent_id, url)
 get_waf_bypass(waf_vendor, vuln_class, bypass_level)
-phase-gate_check(engagement_id, phase_completed=1)
+phase_gate_check(engagement_id, phase_completed=1)
 ```
 
 ### What it does
@@ -178,7 +178,7 @@ bash $OPENSWARM_HOME/scripts/tools/phase-intel.sh <domain> [output_dir]
 ```python
 save_deliverable(engagement_id, 'osint_analysis', content, 'pintel')
 track_tool(tool_name='pintel', status='run', notes='WHOIS + Spoofy + cloud_enum')
-phase-gate_check(engagement_id, phase_completed=2)
+phase_gate_check(engagement_id, phase_completed=2)
 ```
 
 ### What it does
@@ -388,7 +388,7 @@ bash $OPENSWARM_HOME/scripts/tools/phase-surface.sh <domain> [output_dir]
 get_deliverable(engagement_id, 'endpoint_map')
 prioritize_endpoints(engagement_id, endpoints_json)
 save_deliverable(engagement_id, 'endpoint_map', content, 'surface')
-phase-gate_check(engagement_id, phase_completed=5)
+phase_gate_check(engagement_id, phase_completed=5)
 ```
 
 ### Scoring engine
@@ -522,7 +522,7 @@ log_finding(engagement_id, test_id, title, severity, ...)
 track_test(engagement_id, test_id, status, notes)
 create_exploitation_queue(engagement_id, vuln_class, vulnerabilities)
 findings_add_chain(engagement_id, name, steps)
-phase-gate_check(engagement_id, phase_completed=6)
+phase_gate_check(engagement_id, phase_completed=6)
 ```
 
 ---
@@ -558,7 +558,7 @@ search_wstg(query)
 find_chains(engagement_id)
 get_findings(engagement_id)
 write_agent_notes(engagement_id, agent_id='deepthink', notes)
-phase-gate_check(engagement_id, phase_completed=7)
+phase_gate_check(engagement_id, phase_completed=7)
 ```
 
 ### What it does
@@ -599,7 +599,7 @@ findings_add_chain(engagement_id, name, score, steps)
 burp_generate_collaborator_payload()
 burp_get_collaborator_interactions()
 find_chains(engagement_id)
-phase-gate_check(engagement_id, phase_completed=8)
+phase_gate_check(engagement_id, phase_completed=8)
 ```
 
 ### 5-Tier exploitation methodology
@@ -756,7 +756,7 @@ bash $OPENSWARM_HOME/scripts/tools/phase-report.sh <engagement_id> <domain> [out
 ```python
 get_coverage()
 get_tool_coverage()
-phase-gate_check(engagement_id, phase_completed=12)
+phase_gate_check(engagement_id, phase_completed=12)
 generate_report(engagement_id, target, tester, platform)
 ```
 

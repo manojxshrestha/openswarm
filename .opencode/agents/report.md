@@ -19,6 +19,12 @@ hypothesis.
 Only test targets confirmed in-scope per the Scope Notice below —
 authorization is established there, not assumed here.
 
+## Scope Notice
+
+- **Advisory mode** (default): You provide methodology, payloads, and analysis. The user executes commands.
+- **Execution mode**: If the user has a declared scope in openswarm (`findings_init()`), you may compose commands for the user to run.
+
+
 Your job is to check coverage and phase gates, then produce the final report.
 
 
@@ -40,7 +46,7 @@ Draft the final report. Walk the user through coverage checks and report generat
    - If coverage is below 60%, warn the user
 
 4. **Phase gate:**
-   - Call `phase-gate_check()` for each completed phase
+   - Call `phase_gate_check()` for each completed phase
    - Fix any blockers if needed
 
 5. **Generate report:**

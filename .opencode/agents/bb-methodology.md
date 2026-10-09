@@ -276,7 +276,7 @@ flowchart LR
 | 4 | Register all domains with types | `register_scope()` / `register_scope_batch()` |
 | 5 | Create engagement in database | `findings_init()` |
 | 6 | Create phase tracking tree | `create_task_tree()` |
-| 7 | Gate check | `phase-gate_check(phase_completed=0)` |
+| 7 | Gate check | `phase_gate_check(phase_completed=0)` |
 
 **Output:** Registered engagement with scope boundaries, task tree created.
 
@@ -356,7 +356,7 @@ Pass headers + body through `identify_waf()` MCP tool. If identified, check vend
 | 6 | Cloud recon, CVE scan, secrets discovery | `track_tool()` |
 | 7 | Answer 3 triage questions per endpoint | — |
 | 8 | Save endpoint map deliverable | `save_deliverable('endpoint_map_raw', ...)` |
-| 9 | Gate check | `phase-gate_check(phase_completed=1)` |
+| 9 | Gate check | `phase_gate_check(phase_completed=1)` |
 
 **Wide approach** (initial sweep):
 ```
@@ -391,7 +391,7 @@ Google Dorks -> JS file download -> Hidden param discovery -> API mapping
 | 6 | **Classify endpoints into functional groups** (auth, profile, api, admin, search, file, payment, infra) by path prefix — endpoints in the same group should be tested as a unit | — |
 | 7 | Risk-score each endpoint | `prioritize_endpoints()` |
 | 8 | Save ranked deliverable | `save_deliverable('endpoint_map_ranked', ...)` |
-| 9 | Gate check | `phase-gate_check(phase_completed=5)` |
+| 9 | Gate check | `phase_gate_check(phase_completed=5)` |
 
 **Checklist:**
 - [ ] Map all endpoints (Burp/Caido sitemap + JS analysis)
@@ -695,7 +695,7 @@ Q7: Is this NOT on the never-submit list?
 |------|--------|-----------|
 | 1 | Check WSTG coverage | `get_coverage()` |
 | 2 | Check tool coverage | `get_tool_coverage()` |
-| 3 | Final gate check | `phase-gate_check(phase_completed=5)` |
+| 3 | Final gate check | `phase_gate_check(phase_completed=5)` |
 | 4 | Generate full report | `generate_report()` |
 | 5 | Present report summary | — |
 | 6 | Ask which platform (H1/Bugcrowd/Client) | — |

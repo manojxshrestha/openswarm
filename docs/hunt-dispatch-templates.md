@@ -1,7 +1,7 @@
 ---
 title: Hunt Dispatch Templates — preamble vs v2
 nav_order: 100
-description: How the two hunt dispatch templates work together — prompts/hunt-dispatch-preamble.md (script path, canonical activation core) and prompts/hunt-dispatch-v2.md (manual dispatch path, preamble + pre-resolved resource block + target context).
+description: How the two hunt dispatch templates work together — prompts/hunt-dispatch-preamble.md (script path) and prompts/hunt-dispatch-v2.md (manual dispatch path) — both byte-identical: activation core + pre-resolved resource block + target context.
 ---
 
 # Hunt Dispatch Templates — preamble vs v2
@@ -12,12 +12,19 @@ dispatch paths:
 
 | File | Path | Role |
 |---|---|---|
-| `prompts/hunt-dispatch-preamble.md` | Script/batch dispatch (`scripts/dispatch-hunt.sh`) | canonical activation core: attention check, integrity check, rules |
-| `prompts/hunt-dispatch-v2.md` | Manual `task()` dispatch (main agent) | preamble + **PRE-RESOLVED RESOURCES** block + target-context section |
+| `prompts/hunt-dispatch-preamble.md` | Script/batch dispatch (`scripts/dispatch-hunt.sh`) | canonical dispatch template: activation core + pre-resolved resources |
+| `prompts/hunt-dispatch-v2.md` | Manual `task()` dispatch (main agent) | same content as the preamble — activation core + **PRE-RESOLVED RESOURCES** block + target-context section |
+
+The two files are byte-identical; they exist as separate paths because the
+script flow and the manual `task()` flow read different filenames. Keep them
+in sync — any edit to one must be applied to the other
+(check: `diff prompts/hunt-dispatch-preamble.md prompts/hunt-dispatch-v2.md`).
 
 ## Shared activation core (both files)
 
-Lines 1–83 of v2 are identical to the preamble. They enforce:
+The shared activation core (everything in each file before the `---` that
+introduces the `## PRE-RESOLVED RESOURCES` section) is byte-identical in both
+files. It enforces:
 
 1. **Activate your brain** — the agent file (`.opencode/agents/hunt-<id>.md`)
    is already the full system prompt; the dispatch message only adds context.
@@ -33,15 +40,15 @@ Lines 1–83 of v2 are identical to the preamble. They enforce:
 5. **RULES** — never-submit list, Gate 0 bar, baseline-first, WAF bypass
    ladder, explicit limitation reporting.
 
-## What v2 adds over the preamble
+## What the PRE-RESOLVED block adds over the shared core
 
-The `## PRE-RESOLVED RESOURCES` block (v2 lines 87–113) is the belt-and-
+The `## PRE-RESOLVED RESOURCES` block (present in BOTH templates) is the belt-and-
 suspenders fix for the dispatch failure mode observed before it existed:
 subagents were dispatched with the preamble but did not fetch the MCP
 resources their agent files reference (`wstg://agent/<id>`,
 `sink://agent/<id>`, `payloads://agent/<id>`, `_hunt_workflow.md`).
 
-v2 makes the dispatcher resolve and **inline** those resources into the
+The dispatcher resolves and **inline**s those resources into the
 prompt before dispatch:
 
 ```
@@ -68,7 +75,7 @@ prioritized surface list, and recon candidate files.
 
 ## Dispatcher responsibilities
 
-Whoever dispatches a hunt subagent with v2 must pre-load the resources the
+Whoever dispatches a hunt subagent with either template must pre-load the resources the
 agent's mapping in `server/server.py` defines:
 
 | Resource | Dispatcher action |
@@ -93,7 +100,7 @@ even if it skips fetching.
 
 | File | Role |
 |---|---|
-| `prompts/hunt-dispatch-preamble.md` | canonical activation core, used by the dispatch script |
+| `prompts/hunt-dispatch-preamble.md` | canonical dispatch template, used by the dispatch script (keep in sync with v2) |
 | `prompts/hunt-dispatch-v2.md` | standalone dispatch template = preamble + pre-resolved resources + target context |
 | `server/server.py` | `AGENT_TO_WSTG`, `AGENT_TO_SINK`, `AGENT_TO_PAYLOAD_SLUG` mappings backing the `wstg://`/`sink://`/`payloads://` resources |
 | `docs/hunt-agent-activation.md` | the underlying activation + integrity-check rationale |

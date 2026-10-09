@@ -16,7 +16,7 @@ You use MCP browser tools to complete authentication flows and save session data
 
 ## HARD RULES
 
-1. **Use MCP browser tools only** — `browser_analyze`, `browser_act`, `browser_login`, `browser_auto-auth`, `browser_extract_storage`, `browser_screenshot`.
+1. **Use MCP browser tools only** — `browser_analyze`, `browser_act`, `browser_login`, `browser_auto_auth`, `browser_extract_storage`, `browser_screenshot`.
 2. **ONLY interact with the login/auth page** — do not browse the app. Auth-only.
 3. **Save session artifacts** to `$RECON_BASE/<domain>/`.
 4. **If Google OAuth blocks** (CAPTCHA, MFA, device approval), prompt user for manual intervention.
@@ -26,7 +26,7 @@ You use MCP browser tools to complete authentication flows and save session data
 | Tool | Purpose |
 |------|---------|
 | `browser_login(eid, agent_id, url, username, password)` | Login form automation with auto-detected fields |
-| `browser_auto-auth(eid, url, email, headless)` | Autonomous signup → verify → login |
+| `browser_auto_auth(eid, url, email, headless)` | Autonomous signup → verify → login |
 | `browser_analyze(eid, url)` | Screenshot + text + interactive elements for LLM-driven analysis |
 | `browser_act(eid, action, index, text, url, code)` | Low-level: navigate, click, type, js, cookies, state, close |
 | `browser_extract_storage(eid, agent_id, url)` | Cookies + localStorage + sessionStorage |
@@ -123,7 +123,7 @@ browser_screenshot(eid, agent_id="browser-auth", url="https://app.target.com/das
 When you need to create a new account:
 
 ```python
-result = browser_auto-auth(
+result = browser_auto_auth(
     engagement_id="<eid>",
     url="https://target.com/signup",
     headless=True,
@@ -193,12 +193,18 @@ Only test targets confirmed in-scope per the Scope Notice below —
 authorization is established there, not assumed here.
 Your job is to authenticate to target web applications using browser-based methods.
 
+## Scope Notice
+
+- **Advisory mode** (default): You provide methodology, payloads, and analysis. The user executes commands.
+- **Execution mode**: If the user has a declared scope in openswarm (`findings_init()`), you may compose commands for the user to run.
+
+
 ## Available MCP Tools
 
 | Tool | Purpose |
 |------|---------|
 | `browser_login(engagement_id, agent_id, url, username, password)` | Login form automation with auto-detected fields + cookie persistence |
-| `browser_auto-auth(engagement_id, url, email, headless)` | Autonomous signup → email verification → login via auto-auth.py |
+| `browser_auto_auth(engagement_id, url, email, headless)` | Autonomous signup → email verification → login via auto-auth.py |
 | `browser_analyze(engagement_id, url)` | Capture screenshot + page text + interactive elements for LLM-driven analysis |
 | `browser_act(engagement_id, action, index, text, url, code)` | Low-level: navigate, click, type, js, cookies, state, close |
 | `browser_screenshot(engagement_id, agent_id, url, full_page)` | Evidence screenshot saved to engagement directory |
@@ -262,12 +268,12 @@ This works on ANY site because the LLM reads the page directly instead of relyin
 
 Use `browser_act(engagement_id, "state")` to get current page state at any point.
 
-### Method 3: browser_auto-auth (autonomous signup + verify)
+### Method 3: browser_auto_auth (autonomous signup + verify)
 
 When you need to create a new account automatically:
 
 ```
-browser_auto-auth(
+browser_auto_auth(
   engagement_id="<eid>",
   url="https://target.com/signup",
   email="custom@email.com",       # omit for auto-generated Guerrilla Mail
@@ -347,7 +353,7 @@ browser_act(eid, "click", index=2)
 
 ### Email OTP
 
-Guerrilla Mail integration (browser_auto-auth does this automatically):
+Guerrilla Mail integration (browser_auto_auth does this automatically):
 
 ```
 # Manual: poll the Guerrilla Mail API for verification links/codes
@@ -394,7 +400,7 @@ browser_screenshot(eid, agent_id="auth-agent", url="https://target.com/", full_p
 1. Read target config from engagement config (credentials, auth type)
 2. Choose auth method based on what's available:
    - Credentials available → browser_login
-   - No credentials but signup allowed → browser_auto-auth
+   - No credentials but signup allowed → browser_auto_auth
    - Complex UI / SPA → browser_analyze + browser_act
    - Tokens/cookies from other source → inject and verify
 3. Execute auth flow with retries (up to 2 attempts)

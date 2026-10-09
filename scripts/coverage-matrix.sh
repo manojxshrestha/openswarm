@@ -34,16 +34,16 @@ generate() {
     exit 1
   fi
 
-  python3 -c "
-import json
-with open('$DISPATCH_FILE') as f:
+  python3 - "$DISPATCH_FILE" "$COVERAGE_FILE" <<'PY'
+import json, sys
+with open(sys.argv[1]) as f:
     d = json.load(f)
 lines = ['agent,category,priority,dispatched,findings,targets_tested,status']
 for a in d['agents']:
-    lines.append(f\"{a['id']},{a['category']},{a['priority']},,,,pending\")
-with open('$COVERAGE_FILE', 'w') as f:
+    lines.append(f"{a['id']},{a['category']},{a['priority']},,,,pending")
+with open(sys.argv[2], 'w') as f:
     f.write('\n'.join(lines) + '\n')
-"
+PY
   log_ok "Coverage matrix generated: $COVERAGE_FILE ($(grep -c . "$COVERAGE_FILE" 2>/dev/null || echo 0) agents)"
 }
 

@@ -21,6 +21,7 @@ set -euo pipefail
 source "$(dirname "$0")/_env.sh"
 
 TARGET="${1:?Usage: $0 <domain>}"
+_validate_target "$TARGET"
 OUT_DIR="${2:-${RECON_BASE}/${TARGET}}"
 _scope_guard "$TARGET"   # Phase 6: abort if target is out of scope
 
@@ -73,7 +74,7 @@ else
     if _skip_check "auto-auth"; then
       log_info "Skipping auto-auth (--skip auto-auth)"
     else
-      nohup bash -c "python3 '$AUTO_AUTH_SCRIPT' '$TARGET' --output-dir '$OUT_DIR'" \
+      nohup python3 "$AUTO_AUTH_SCRIPT" "$TARGET" --output-dir "$OUT_DIR" \
         > "$AUTH_DIR/auto-auth.log" 2>&1 &
       _aa_pid=$!
       log_info "Auto-auth running in background (PID: $_aa_pid)"
@@ -90,7 +91,13 @@ log_info "WAF: $(head -1 "$AUTH_DIR/waf_detection.txt" 2>/dev/null || echo 'unkn
 if [ -n "${BBHUNT_AUTH_HEADERS:-}" ] || [ -n "${BBHUNT_COOKIE:-}" ] || [ -n "${BBHUNT_BEARER:-}" ]; then
   log_info "Session: managed externally (credentials supplied via env)"
 elif [ -f "$AUTH_DIR/session.json" ]; then
-  log_info "Session: $(python3 -c "import json; d=json.load(open('$AUTH_DIR/session.json')); print(f'{len(d.get(\"cookies\",[]))} cookies captured at {d.get(\"captured_at\",\"?\")}')" 2>/dev/null || echo 'unknown')"
+  _session_line=$(python3 - "$AUTH_DIR/session.json" 2>/dev/null <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+print(f'{len(d.get("cookies", []))} cookies captured at {d.get("captured_at", "?")}')
+PY
+) || _session_line='unknown'
+  log_info "Session: $_session_line"
 else
   log_info "Session: pending — awaiting operator-provided session (see options above)"
 fi

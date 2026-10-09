@@ -207,7 +207,7 @@ Every finding in Phase 8 (EXPLOIT) is replayed against ALL contexts.
 ## Gate
 
 ```python
-phase-gate_check(engagement_id, phase_completed=1)
+phase_gate_check(engagement_id, phase_completed=1)
 ```
 
 Gate passes when:

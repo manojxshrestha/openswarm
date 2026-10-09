@@ -14,12 +14,12 @@
 ## Burp Workflow
 ```bash
 # Trigger errors
-burp_send_to_repeater("https://target.com/api/users/'", method="GET")
-burp_send_to_repeater("https://target.com/api/users/999999", method="GET")
-burp_send_to_repeater("https://target.com/nonexistent.path", method="GET")
+burp_send_request("https://target.com/api/users/'", method="GET")
+burp_send_request("https://target.com/api/users/999999", method="GET")
+burp_send_request("https://target.com/nonexistent.path", method="GET")
 
 # Test malformed input errors
-burp_send_to_repeater(url, headers={"Content-Type": "application/json"}, body="{invalid json}")
+burp_send_request(url, method="POST", headers="Content-Type: application/json", body="{invalid json}")
 ```
 
 ## WSTG Test Map
@@ -64,6 +64,15 @@ burp_send_to_repeater(url, headers={"Content-Type": "application/json"}, body="{
 | **Not checking for verbose errors in JSON/XML APIs** | JSON APIs often return structured errors with field names, types, constraints |
 
 ## Evidence Requirements
+- [ ] **Prerequisite ledger:** every claimed attacker-held value (cookie, session,
+      bearer token, victim ID, role) lists HOW an attacker obtains it —
+      proven acquisition path (leak, theft vuln, enumeration, prediction) or
+      UNPROVEN. "Attacker already has X" without proof of obtaining X = not a finding.
+- [ ] Harness-only actions (DevTools, researcher-controlled victim account,
+      copied IDs) separated from real attacker delivery.
+- [ ] **So What:** one line per logged finding answering "what does an attacker
+      ACTUALLY do with this?" — without it the finding stays a candidate, not
+      a finding.
 - [ ] Full error response (redact secrets before capture)
 - [ ] Stack trace or debug output screenshot
 - [ ] Enumeration timing differences documented
@@ -73,3 +82,9 @@ burp_send_to_repeater(url, headers={"Content-Type": "application/json"}, body="{
 ## Phase Gates
 - Phase 3 (INFO-GATHERING): Document error behavior
 - Phase 6 (HUNT): Systematically trigger errors per endpoint
+
+## What NOT to do
+- Do NOT report a stack trace alone unless it leaks secrets/paths/DB structure usable in a chain — then show the chain step.
+- Do NOT claim timing-based enumeration from eyeballed timing — measured samples plus differential or it stays unproven.
+- Do NOT trigger errors that crash the service or corrupt data — malformed inputs, never resource exhaustion.
+- Do NOT report introspection or verbose error pages alone (NEVER-SUBMIT class).

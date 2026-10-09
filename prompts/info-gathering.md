@@ -19,7 +19,7 @@
 ## Burp Workflow
 ```bash
 # Fingerprint server
-burp_send_to_repeater("https://target.com/", method="GET")
+burp_send_request("https://target.com/", method="GET")
 
 # Directory brute-force setup
 burp_send_to_intruder(
@@ -29,8 +29,8 @@ burp_send_to_intruder(
 )
 
 # Spider for endpoints
-burp_send_to_repeater("https://target.com/robots.txt", method="GET")
-burp_send_to_repeater("https://target.com/sitemap.xml", method="GET")
+burp_send_request("https://target.com/robots.txt", method="GET")
+burp_send_request("https://target.com/sitemap.xml", method="GET")
 ```
 
 ## WSTG Test Map
@@ -83,6 +83,15 @@ burp_send_to_repeater("https://target.com/sitemap.xml", method="GET")
 | **Stopping at subdomain enumeration without live host checking** | Found subdomains may be stale/redirecting; verify with HTTP probe |
 
 ## Evidence Requirements
+- [ ] **Prerequisite ledger:** every claimed attacker-held value (cookie, session,
+      bearer token, victim ID, role) lists HOW an attacker obtains it —
+      proven acquisition path (leak, theft vuln, enumeration, prediction) or
+      UNPROVEN. "Attacker already has X" without proof of obtaining X = not a finding.
+- [ ] Harness-only actions (DevTools, researcher-controlled victim account,
+      copied IDs) separated from real attacker delivery.
+- [ ] **So What:** one line per logged finding answering "what does an attacker
+      ACTUALLY do with this?" — without it the finding stays a candidate, not
+      a finding.
 - [ ] Technology stack list with versions
 - [ ] Discovered endpoints/subdomains list
 - [ ] WAF detection results
@@ -92,3 +101,9 @@ burp_send_to_repeater("https://target.com/sitemap.xml", method="GET")
 ## Phase Gates
 - Phase 3 (INFO-GATHERING): Complete this phase before moving to recon
 - Phase 5 (SURFACE): Tag discovered endpoints with priority
+
+## What NOT to do
+- Do NOT report public information (WHOIS, certificates, dorks) alone as a vulnerability.
+- Do NOT collect data beyond 3 records per exposure class — prove the exposure, then stop.
+- Do NOT scan out-of-scope hosts even when an in-scope redirect or DNS record points at them.
+- Do NOT report a subdomain's existence alone — pair it with the actual exposed service or finding.

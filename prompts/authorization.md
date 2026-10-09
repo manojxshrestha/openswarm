@@ -1,5 +1,18 @@
 # Authorization Testing — openswarm Workflow
 
+## Access-mode routing (read first)
+Determine the engagement's access mode from the scope/config; never assume
+authenticated. Branch the checklist:
+- **RICH** (two or more usable accounts): run everything, including the
+  two-account cross-identity differential.
+- **PARTIAL** (one usable account): run single-identity checks; cross-account
+  rows become `PARTIAL — missing-auth prerequisite: second account` with reason.
+- **UNAUTH** (no account): only pre-auth surface — login, reset, verify,
+  activation endpoints and exposed auth APIs. Authenticated rows are
+  `not-applicable — missing auth` with reason, never silently skipped.
+Do not retry registration past a deterministic wall; record the wall and move on.
+
+
 ## MCP Tools
 - `get_wstg_test(category="authz")` — AuthZ test cases (WSTG-ATHZ-*)
 - `search_wstg("authorization")` — Find relevant authz test procedures
@@ -16,13 +29,13 @@
 ## Burp Workflow
 ```bash
 # Capture authenticated session for each role
-burp_send_to_repeater(url, headers={"Cookie": "session=userA"}, body)
+burp_send_request(url, method="POST", headers="Cookie: session=userA", body=body)
 
 # Test with modified object IDs
-burp_send_to_repeater("https://api.example.com/users/1001/profile", headers)
+burp_send_request("https://api.example.com/users/1001/profile", headers=headers)
 
 # Test admin functions as regular user
-burp_send_to_repeater("https://admin.example.com/console/users", headers)
+burp_send_request("https://admin.example.com/console/users", headers=headers)
 ```
 
 ## WSTG Test Map
@@ -70,6 +83,15 @@ burp_send_to_repeater("https://admin.example.com/console/users", headers)
 | **Overlooking multi-tenant boundaries** | Tenant ID in JWT claims, custom header, or subdomain — test all three |
 
 ## Evidence Requirements
+- [ ] **Prerequisite ledger:** every claimed attacker-held value (cookie, session,
+      bearer token, victim ID, role) lists HOW an attacker obtains it —
+      proven acquisition path (leak, theft vuln, enumeration, prediction) or
+      UNPROVEN. "Attacker already has X" without proof of obtaining X = not a finding.
+- [ ] Harness-only actions (DevTools, researcher-controlled victim account,
+      copied IDs) separated from real attacker delivery.
+- [ ] **So What:** one line per logged finding answering "what does an attacker
+      ACTUALLY do with this?" — without it the finding stays a candidate, not
+      a finding.
 - [ ] Two accounts (low+high privilege) request/response pairs
 - [ ] Direct object reference manipulation proof
 - [ ] WSTG AUTHZ test ID documented
@@ -78,3 +100,10 @@ burp_send_to_repeater("https://admin.example.com/console/users", headers)
 ## Phase Gates
 - Phase 6 (HUNT): Map all protected endpoints, test each role
 - Phase 8 (EXPLOIT): Demonstrate data access/exfiltration
+
+## What NOT to do
+- Do NOT test object IDs belonging to real users — researcher-owned accounts only.
+- Do NOT enumerate beyond 3 non-owned objects; send the smallest request that proves the boundary, then stop.
+- Do NOT mass-assign onto another tenant or escalate beyond your own test account.
+- Do NOT report a 200/403 alone — show the control request that proves the boundary.
+- Do NOT retry a dead angle after a recorded stop signal; mark it PARTIAL with the exact reason instead.

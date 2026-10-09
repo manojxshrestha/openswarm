@@ -2,7 +2,7 @@
 # =============================================================================
 # wstg-track-from-agent.sh — Bridge hunt agent completion to WSTG track_test()
 #
-# Reads configs/wstg_mapping.json to find WSTG tests covered by a given hunt
+# Reads configs/wstg-mapping.json to find WSTG tests covered by a given hunt
 # agent, then calls wstg_track_test() for each mapped test.
 #
 # Usage:
@@ -23,7 +23,7 @@ DOMAIN="${2:?}"
 AGENT_ID="${3:?}"
 STATUS="${4:?}"
 
-MAPPING="$OPENSWARM_ROOT/configs/wstg_mapping.json"
+MAPPING="$OPENSWARM_ROOT/configs/wstg-mapping.json"
 HUNT_DIR="$OPENSWARM_ROOT/engagements/runtime/${ENGAGEMENT_ID:-default-engagement}/recon/$DOMAIN/hunt"
 mkdir -p "$HUNT_DIR"
 BATCH_FILE="$HUNT_DIR/wstg_tracking_batch.json"

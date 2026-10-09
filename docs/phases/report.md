@@ -7,7 +7,7 @@ Final phase — verifies test coverage, validates phase gates, and generates the
 ## Objectives
 
 - Verify WSTG and tool coverage via `get_coverage()` / `get_tool_coverage()`
-- Validate all phase gates via `phase-gate_check()`
+- Validate all phase gates via `phase_gate_check()`
 - Generate final report via `generate_report()`
 - Present findings by severity, domains tested, and evidence
 
@@ -32,7 +32,7 @@ findings_list_vulns(engagement_id=<eid>)
 
 ### Step 2: Phase Gate Validation
 
-- `phase-gate_check()` for each completed phase
+- `phase_gate_check()` for each completed phase
 - Fix any blockers before proceeding
 
 ### Step 3: Generate Report

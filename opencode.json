@@ -4,13 +4,21 @@
     "wstg": {
       "type": "local",
       "prompt": "You are the openswarm WSTG MCP server.",
-      "command": ["wsl.exe", "bash", "-c", "export PATH=\"$HOME/.local/bin:$HOME/.cargo/bin:$PATH\"; cd /home/pwn/openswarm/server && UV_PROJECT_ENVIRONMENT=venv exec uv run server.py"],
+      "command": [
+        "bash",
+        "-c",
+        "export PATH=\"$HOME/.local/bin:$HOME/.cargo/bin:$PATH\"; cd server && UV_PROJECT_ENVIRONMENT=venv exec uv run server.py"
+      ],
       "enabled": true,
       "timeout": 120000
     },
     "burp": {
       "type": "local",
-      "command": ["wsl.exe", "bash", "-c", "export PATH=\"$HOME/.local/bin:$HOME/.cargo/bin:$PATH\"; cd /home/pwn/openswarm/server && UV_PROJECT_ENVIRONMENT=venv exec uv run ../scripts/burp-mcp-bridge.py"],
+      "command": [
+        "bash",
+        "-c",
+        "export PATH=\"$HOME/.local/bin:$HOME/.cargo/bin:$PATH\"; cd server && UV_PROJECT_ENVIRONMENT=venv exec uv run ../scripts/burp-mcp-bridge.py"
+      ],
       "enabled": true,
       "timeout": 60000
     }

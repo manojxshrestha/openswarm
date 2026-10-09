@@ -79,7 +79,11 @@ _run_gitleaks() {
   gitleaks "$subcmd" --source "$target" --report-format json --report-path "$OUT_DIR/gitleaks.json" --redact \
     >/dev/null 2>&1 || true
   if [ -s "$OUT_DIR/gitleaks.json" ]; then
-    local n; n=$(python3 -c "import json; print(len(json.load(open('$OUT_DIR/gitleaks.json'))))" 2>/dev/null || echo 0)
+    local n; n=$(python3 - "$OUT_DIR/gitleaks.json" 2>/dev/null <<'PY'
+import json, sys
+print(len(json.load(open(sys.argv[1]))))
+PY
+) || n=0
     [ "$n" -gt 0 ] && hit "gitleaks: $n leak(s)" || ok "gitleaks: clean"
   fi
 }

@@ -115,7 +115,7 @@ Slash commands in `.opencode/commands/` that route to specific agents:
 | `scripts/dork-runner.py` | Google dork automation |
 | `scripts/tools/` (68 files) | Scanners, testers, helpers |
 | `scripts/browser-driver.py` | Legacy headed Chromium driver (replaced by browser-use MCP tools) |
-| `server/browser_tools.py` | browser-use Browser class — MCP tools for browser_analyze, browser_act, browser_login, browser_auto-auth, browser_screenshot, browser_crawl, browser_extract_storage |
+| `server/browser_tools.py` | browser-use Browser class — MCP tools for browser_analyze, browser_act, browser_login, browser_auto_auth, browser_screenshot, browser_crawl, browser_extract_storage |
 | `server/venv/` | MCP server venv — contains browser-use, playwright, all MCP deps |
 | `scripts/tools/oob-listener.sh` | OOB listener wrapper — interactsh-client start/stop/url for blind XSS/SSRF/XXE |
 
@@ -140,7 +140,7 @@ The project `.mcp.json` registers 2 MCP servers for OpenCode integration:
 | `wstg` | 99 | Methodology, findings database, engagement management, reporting, browser automation |
 | `burp` | 35 | Burp Suite proxy integration, repeater, scanner, collaborator |
 
-Browser automation is provided via MCP tools (`browser_analyze`, `browser_act`, `browser_auto-auth`, `browser_login`, `browser_screenshot`, `browser_crawl`, `browser_extract_storage`) using **browser-use** imported directly in `server/browser_tools.py`. See `docs/browser-flow.md`.
+Browser automation is provided via MCP tools (`browser_analyze`, `browser_act`, `browser_auto_auth`, `browser_login`, `browser_screenshot`, `browser_crawl`, `browser_extract_storage`) using **browser-use** imported directly in `server/browser_tools.py`. See `docs/browser-flow.md`.
 
 These are relative-path servers — no installation needed beyond the project clone.
 

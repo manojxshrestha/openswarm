@@ -83,7 +83,7 @@ Layer 4: Validation + Reporting      — how to ship it (11-Question Gate, VRT, 
 
 ## Pipeline (Autopilot)
 
-12-phase autonomous pipeline orchestrated by `autopilot.md`. Each phase has gate checks via `phase-gate_check()`.
+12-phase autonomous pipeline orchestrated by `autopilot.md`. Each phase has gate checks via `phase_gate_check()`.
 
 | Phase | Agent | Description | Gate |
 |-------|-------|-------------|------|
@@ -163,7 +163,7 @@ Autopilot is a thin orchestrator (248 lines) — phases 4-12 are dispatched via 
 - `track_tool(engagement_id, tool_name, status, ...)` — Track tool execution
 
 ### Phase Management
-- `phase-gate_check(engagement_id, phase_completed)` — Quality gate
+- `phase_gate_check(engagement_id, phase_completed)` — Quality gate
 - `save_checkpoint(engagement_id, description)` — Save state
 - `resume_engagement(engagement_id)` — Resume from checkpoint
 - `list_checkpoints(engagement_id)` — Available checkpoints
@@ -306,7 +306,7 @@ Browser automation uses **browser-use** `Browser` class imported directly in `se
 ### MCP Tools (7)
 - `browser_analyze(eid, url)` — Page screenshot + text + interactive elements (LLM-driven)
 - `browser_act(eid, action, index, text, url, code)` — navigate, click, type, js, state, cookies, html, close
-- `browser_auto-auth(eid, url, email, headless)` — Autonomous signup → email verification → login
+- `browser_auto_auth(eid, url, email, headless)` — Autonomous signup → email verification → login
 - `browser_login(eid, agent_id, url, username, password)` — Login form automation
 - `browser_screenshot(eid, agent_id, url)` — Evidence screenshot capture
 - `browser_crawl(eid, start_url, depth)` — SPA route discovery
@@ -445,13 +445,13 @@ Browser automation uses **browser-use** `Browser` class imported directly in `se
 `validate_poc` `validate_finding_poc` `verify_tool_result` `check_tool_output` `collect_baseline` `list_baselines` `diff_response`
 
 ### Phase Gates & Reporting (6)
-`phase-gate_check` `generate_report` `generate_bug_bounty_reports` `save_deliverable` `get_deliverable` `list_deliverables`
+`phase_gate_check` `generate_report` `generate_bug_bounty_reports` `save_deliverable` `get_deliverable` `list_deliverables`
 
 ### Source Code Analysis (3)
 `start_code_analysis` `save_code_analysis` `get_code_analysis`
 
 ### Browser (8)
-`browser_analyze` `browser_act` `browser_login` `browser_auto-auth` `browser_screenshot` `browser_crawl` `browser_extract_storage` `mark_browser_verified` `get_browser_profile`
+`browser_analyze` `browser_act` `browser_login` `browser_auto_auth` `browser_screenshot` `browser_crawl` `browser_extract_storage` `mark_browser_verified` `get_browser_profile`
 
 ### Networking & GraphQL (2)
 `burp_send_request` `call_graphql_introspect`

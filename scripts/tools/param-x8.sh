@@ -90,21 +90,21 @@ fi
 
 # Generate summary
 if [ -f "$OUT_DIR/x8.txt" ] && [ -s "$OUT_DIR/x8.txt" ]; then
-  python3 -c "
-import json
-with open('$OUT_DIR/x8.txt') as f:
+  python3 - "$OUT_DIR/x8.txt" > "$OUT_DIR/x8_summary.txt" <<'PY' || true
+import json, sys
+with open(sys.argv[1]) as f:
     for line in f:
         line = line.strip()
         if not line:
             continue
-        # x8 output format: URL  →  param1,param2
+        # x8 output format: URL  ->  param1,param2
         if '→' in line:
             ep, params = line.split('→', 1)
             ep = ep.strip()
             params = params.strip()
             if params:
                 print(f'{ep}  →  {params}')
-  " > "$OUT_DIR/x8_summary.txt" || true
+PY
   n=$(wc -l < "$OUT_DIR/x8_summary.txt" | tr -d ' ')
   [ "$n" -gt 0 ] && hit "x8: $n endpoint(s) had hidden params" || ok "x8: no hits"
 else

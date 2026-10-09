@@ -52,13 +52,12 @@ if [ ! -f "$DB_PATH" ]; then
 fi
 
 if [ -z "$ENGAGEMENT_ID" ]; then
-  ENGAGEMENT_ID=$(python3 -c "
+  ENGAGEMENT_ID=$(python3 - "$DB_PATH" "$TARGET" <<'PY'
 import sqlite3, sys
-db = '$DB_PATH'
-domain = '$TARGET'
+db, domain = sys.argv[1], sys.argv[2]
 try:
     conn = sqlite3.connect(db)
-    cur = conn.execute(\"SELECT id FROM engagements WHERE scope LIKE '%' || ? || '%'\", (domain,))
+    cur = conn.execute("SELECT id FROM engagements WHERE scope LIKE '%' || ? || '%'", (domain,))
     row = cur.fetchone()
     conn.close()
     if row:
@@ -67,7 +66,8 @@ try:
         sys.exit(1)
 except Exception:
     sys.exit(1)
-") || true
+PY
+) || true
 
   if [ -z "$ENGAGEMENT_ID" ]; then
     ENGAGEMENT_ID="$TARGET"

@@ -6,7 +6,7 @@
 #       FAST + live-network regression (dir-bruteforce FP-kill,
 #       extracturls host-boundary, phase-auth external probe).
 # Escape hatch for pushes: SKIP_LOCAL_CI=1 git push
-cd "$(git rev-parse --show-toplevel 2>/dev/null || echo /home/pwn/openswarm)"
+cd "$(git rev-parse --show-toplevel 2>/dev/null || echo "$HOME/openswarm")"
 R=/tmp/opencode/verify-results.txt; : > $R
 P() { echo "$1" >> $R; }
 ok() { P "  ✓ $1"; }
@@ -219,7 +219,7 @@ rm -rf engagements/recon/example.com
 fi
 
 mark "SECTION 12: REPO HYGIENE"
-hard=$(grep -rl "/home/pwn" prompts/ 2>/dev/null | wc -l)
+hard=$(grep -rlE "/home/[A-Za-z0-9._-]+" prompts/ 2>/dev/null | wc -l)
 [ "$hard" = "0" ] && ok "prompts: no hardcoded usernames" || fail "hardcoded paths in prompts: $hard"
 if [ "$FAST" = "1" ]; then
   # Pre-push context: origin/main legitimately lags HEAD (we ARE pushing).

@@ -19,6 +19,12 @@ hypothesis.
 Only test targets confirmed in-scope per the Scope Notice below —
 authorization is established there, not assumed here.
 
+## Scope Notice
+
+- **Advisory mode** (default): You provide methodology, payloads, and analysis. The user executes commands.
+- **Execution mode**: If the user has a declared scope in openswarm (`findings_init()`), you may compose commands for the user to run.
+
+
 Your job is to orchestrate the hunt-* agents against the attack surface ranked in Phase 5.
 
 
@@ -269,7 +275,7 @@ Deduplicate agents that appear in multiple tiers (e.g. `hunt-sqli` in Tier 1 and
 
   - **Track pipeline tools**: `track_tool(engagement_id, '<eid>', 'phase-hunt.sh', 'run', ...)` and `track_tool(engagement_id, '<eid>', 'payloads-hunt.sh', 'run', ...)`
   - **Chain findings**: `findings_add_chain()` to record multi-step attack paths
-  - **Gate check**: `phase-gate_check(engagement_id='<eid>', phase_completed=6)`
+  - **Gate check**: `phase_gate_check(engagement_id='<eid>', phase_completed=6)`
   - When done: if via `@autopilot`, proceed to `@capture`. If loaded directly, tell the user what was found and ask how to proceed.
 
 ## Fallback Agents — Don't Fail Silently

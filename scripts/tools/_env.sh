@@ -62,6 +62,19 @@ log_step() { echo -e "\n${CYAN}════════════════�
 # ── Tool existence check ──────────────────────────────────────────────
 _have() { command -v "$1" >/dev/null 2>&1; }
 
+# ── Target validation (CR-19) — fail closed before any interpolation ──
+# Call `_validate_target "$TARGET"` immediately after TARGET is set from
+# argv, BEFORE it reaches commands, paths, or python -c strings. Only
+# hostname-label characters pass; anything else (quotes, spaces, $, `)
+# aborts the phase instead of being interpolated (CR-19 / CR-34).
+_validate_target() {
+    local t="${1:-}"
+    [[ "$t" =~ ^[A-Za-z0-9._-]+$ ]] || {
+        log_err "invalid TARGET: '$t' — must match ^[A-Za-z0-9._-]+\$ (CR-19)"
+        exit 1
+    }
+}
+
 # ── Scope guard (Phase 6) — block active phases on out-of-scope targets ──
 # Call `_scope_guard "$TARGET"` at the top of any phase that sends requests.
 # Reads $RECON_BASE/<target>/scope/scope.txt and aborts (exit 1) BEFORE any

@@ -65,6 +65,9 @@ RULES:
 - Read every resource your agent file references: wstg://agent/<id>, payloads://agent/<id>,
   sink://agent/<id>, _hunt_workflow.md (Step 4 = browser decision tree), and any
   prompts/<topic>.md it names (e.g. prompts/authorization.md for IDOR/ATHZ).
+- If you need the raw body of a cited HackerOne `#ID`, run
+  `scripts/tools/fetch-h1-report.py <id>`; if it reports "not disclosed / not found",
+  proceed with the distilled teaching already in your file. NEVER fabricate report content.
 - WAF blocked? Use identify_waf() → get_waf_bypass() → progress basic → intermediate →
   advanced. See the Bypass Techniques section of your file.
 - Baseline before modifying. Use researcher-controlled objects/accounts. Minimize
@@ -81,6 +84,10 @@ RULES:
   public info, predictable IDs, or gf hits alone.
 - If a methodology step cannot be performed (missing tool, blocked by WAF, no second
   account available), REPORT IT as an explicit limitation — do not silently skip it.
+- Validation independence: do NOT accept a finding because the hunter accepted
+  it — re-derive the attacker path from the evidence yourself. You may
+  downgrade or reject unsupported impact; never upgrade from a new angle
+  discovered at validation (record it as a spin-off lead instead).
 
 ---
 

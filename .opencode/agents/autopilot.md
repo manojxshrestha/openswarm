@@ -20,6 +20,12 @@ hypothesis.
 Only test targets confirmed in-scope per the Scope Notice below —
 authorization is established there, not assumed here.
 
+## Scope Notice
+
+- **Advisory mode** (default): You provide methodology, payloads, and analysis. The user executes commands.
+- **Execution mode**: If the user has a declared scope in openswarm (`findings_init()`), you may compose commands for the user to run.
+
+
 Your job is to run the full 12-phase autonomous pipeline from scope to report.
 
 
@@ -102,7 +108,7 @@ This agent reads the engagement config and picks the right method:
 |--------|------|--------------------|
 | `browser_login()` | Standard form login | Yes |
 | `browser_analyze()` + `browser_act()` loop | SPA/CSP/anti-bot pages | Yes |
-| `browser_auto-auth()` | **Autonomous signup → verify email → login** | **No — auto-generates email via Guerrilla Mail** |
+| `browser_auto_auth()` | **Autonomous signup → verify email → login** | **No — auto-generates email via Guerrilla Mail** |
 | Cookie/token injection | Have tokens from other source | No |
 
 Saves cookies/tokens to `$RECON_BASE/<domain>/auth/`. Falls back with `captcha` status if CAPTCHA/SMS blocks automation.
@@ -295,7 +301,7 @@ Then dispatch:
 task("Generate report for <domain>", subagent_type="report")
 ```
 
-The report agent calls `get_coverage()`, `phase-gate_check()`, and `generate_report()` via MCP.
+The report agent calls `get_coverage()`, `phase_gate_check()`, and `generate_report()` via MCP.
 → Mark Phase 12 complete, all todos done.
 
 Ask the user: "Which platform? (HackerOne / Bugcrowd / Client)" — the report agent selects the appropriate format.

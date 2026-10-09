@@ -1,5 +1,18 @@
 # Authentication Testing — openswarm Workflow
 
+## Access-mode routing (read first)
+Determine the engagement's access mode from the scope/config; never assume
+authenticated. Branch the checklist:
+- **RICH** (two or more usable accounts): run everything, including the
+  two-account cross-identity differential.
+- **PARTIAL** (one usable account): run single-identity checks; cross-account
+  rows become `PARTIAL — missing-auth prerequisite: second account` with reason.
+- **UNAUTH** (no account): only pre-auth surface — login, reset, verify,
+  activation endpoints and exposed auth APIs. Authenticated rows are
+  `not-applicable — missing auth` with reason, never silently skipped.
+Do not retry registration past a deterministic wall; record the wall and move on.
+
+
 ## MCP Tools
 - `get_wstg_test(category="auth")` — AuthN test cases (WSTG-ATHN-*)
 - `search_wstg("authentication")` — Find relevant auth test procedures
@@ -18,11 +31,11 @@
 
 ## Burp Workflow
 ```bash
-burp_send_to_repeater(url, headers, body)
+burp_send_request(url, method="POST", headers=headers, body=body)
 burp_send_to_intruder(url, positions=["username", "password"], payloads=["/usr/share/wordlists/auth-usernames.txt", "/usr/share/wordlists/rockyou-10k.txt"])
 
 # For OAuth flows, capture and replay tokens
-burp_send_to_repeater("https://idp.example.com/oauth/token", headers, body)
+burp_send_request("https://idp.example.com/oauth/token", method="POST", headers=headers, body=body)
 ```
 
 ## WSTG Test Map
@@ -81,7 +94,30 @@ burp_send_to_repeater("https://idp.example.com/oauth/token", headers, body)
 | **Not testing password reset link expiry** | A predictable token is still a bug; test that expired tokens are invalidated. |
 | **Skipping MFA force-enrollment bypass** | Test if MFA can be skipped during initial account setup. |
 
+## Bounded proof ceilings (mandatory)
+- Identity-sensitive failures: max 3 invalid attempts, or 1 attempt before an
+  advertised lockout threshold — whichever is lower. Never rotate IP, session,
+  endpoint spelling, account, or headers to evade a counter.
+- Races / duplicate processing: start with 2 concurrent requests against a
+  reversible test-owned action; hard ceiling 5 (increase only if the first
+  pair is ambiguous).
+- Email / SMS: 1 delivery proves trigger behavior; a 2nd only when replay or
+  counter reset is the exact hypothesis.
+- At first stop signal: preserve response + headers, mark the affected check
+  `partial` with reason, continue without that identity. NEVER wait for cooldown.
+- Record the outcome: `completed | partial | not-applicable` + reason. Never
+  claim `completed` when an applicable check did not run.
+
 ## Evidence Requirements
+- [ ] **Prerequisite ledger:** every claimed attacker-held value (cookie, session,
+      bearer token, victim ID, role) lists HOW an attacker obtains it —
+      proven acquisition path (leak, theft vuln, enumeration, prediction) or
+      UNPROVEN. "Attacker already has X" without proof of obtaining X = not a finding.
+- [ ] Harness-only actions (DevTools, researcher-controlled victim account,
+      copied IDs) separated from real attacker delivery.
+- [ ] **So What:** one line per logged finding answering "what does an attacker
+      ACTUALLY do with this?" — without it the finding stays a candidate, not
+      a finding.
 - [ ] Screenshots of login/registration/flows
 - [ ] Rate limiting test results (X attempts in Y seconds)
 - [ ] Password reset token analysis (if applicable)
@@ -93,3 +129,10 @@ burp_send_to_repeater("https://idp.example.com/oauth/token", headers, body)
 - Phase 3 (INFO-GATHERING): Identify all auth mechanisms
 - Phase 6 (HUNT): Test each auth vector systematically
 - Phase 8 (EXPLOIT): Chain auth bypass to privilege escalation
+
+## What NOT to do
+- Do NOT exceed the Bounded proof ceilings above — never rotate IP, session, endpoint spelling, account, or headers to evade a counter.
+- Do NOT lock out or degrade a real user account — researcher-owned identities only.
+- Do NOT bulk-trigger email/SMS resend — 1 delivery proves the trigger; a 2nd only when replay or counter reset is the exact hypothesis.
+- Do NOT reuse one account's credentials against another identity.
+- Do NOT report an error-message difference alone as auth bypass — show the boundary actually crossed.

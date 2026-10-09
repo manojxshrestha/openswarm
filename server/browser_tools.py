@@ -121,7 +121,7 @@ def _ensure_chromium():
             os.kill(pid, 0)
             import urllib.request
 
-            urllib.request.urlopen(f"http://127.0.0.1:{CDP_PORT}/json/version", timeout=2)
+            urllib.request.urlopen(f"http://127.0.0.1:{CDP_PORT}/json/version", timeout=2)  # nosec B310 - loopback CDP endpoint only (http://127.0.0.1)
             return
         except Exception:
             pass
@@ -140,14 +140,14 @@ def _ensure_chromium():
     ]
     env = os.environ.copy()
     env["DISPLAY"] = os.environ.get("DISPLAY", ":0")
-    proc = subprocess.Popen(chrome_args, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    proc = subprocess.Popen(chrome_args, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # nosec B603 - fixed chrome argv list, no shell
 
     import urllib.request
 
     for attempt in range(20):
         time.sleep(0.5)
         try:
-            resp = urllib.request.urlopen(f"http://127.0.0.1:{CDP_PORT}/json/version", timeout=2)
+            resp = urllib.request.urlopen(f"http://127.0.0.1:{CDP_PORT}/json/version", timeout=2)  # nosec B310 - loopback CDP endpoint only (http://127.0.0.1)
             info = json.loads(resp.read())
             ws_url = info.get("webSocketDebuggerUrl")
             if ws_url:
@@ -805,7 +805,7 @@ def browser_auto_auth(
     if os.path.isdir(_libs_path):
         _browser_env["LD_LIBRARY_PATH"] = f"{_libs_path}:" + _browser_env.get("LD_LIBRARY_PATH", "")
     try:
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180, env=_browser_env)
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180, env=_browser_env)  # nosec B603 - fixed argv, no shell, engagement tooling
     except subprocess.TimeoutExpired:
         return "## Auto-Auth\n\n- **Status:** ❌ Timed out after 180s\n"
 

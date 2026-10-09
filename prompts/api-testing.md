@@ -20,12 +20,12 @@
 
 ## Burp Workflow
 ```bash
-# Send to Burp Repeater
-burp_send_to_repeater(url, method, headers, body)
+# Send HTTP request (standalone burp_send_request; with Burp MCP use burp_create_repeater_tab -> burp_repeater_send)
+burp_send_request(url, method=method, headers=headers, body=body)
 burp_send_to_intruder(url, positions=[...], payloads=[...])
 
 # Check Burp Collaborator for OOB interactions
-burp_check_collaborator(poll_id)  # returns any interactions
+burp_get_collaborator_interactions(payloadId)  # poll for DNS/HTTP callbacks (burp_generate_collaborator_payload first)
 ```
 
 ## WSTG Test Map
@@ -71,6 +71,15 @@ burp_check_collaborator(poll_id)  # returns any interactions
 | **Overlooking API version headers** | Old API versions often have weaker auth |
 
 ## Evidence Requirements
+- [ ] **Prerequisite ledger:** every claimed attacker-held value (cookie, session,
+      bearer token, victim ID, role) lists HOW an attacker obtains it —
+      proven acquisition path (leak, theft vuln, enumeration, prediction) or
+      UNPROVEN. "Attacker already has X" without proof of obtaining X = not a finding.
+- [ ] Harness-only actions (DevTools, researcher-controlled victim account,
+      copied IDs) separated from real attacker delivery.
+- [ ] **So What:** one line per logged finding answering "what does an attacker
+      ACTUALLY do with this?" — without it the finding stays a candidate, not
+      a finding.
 - [ ] Full request/response pair (with redacted auth headers)
 - [ ] Burp Repeater screenshot showing the exploit
 - [ ] WSTG test ID and category documented
@@ -83,3 +92,10 @@ burp_check_collaborator(poll_id)  # returns any interactions
 - Phase 6 (HUNT): Execute per-endpoint test procedures
 - Phase 8 (EXPLOIT): Reproduce and chain findings
 - Phase 11 (VALIDATE): Re-run all PoCs
+
+## What NOT to do
+- Do NOT test endpoints outside the confirmed scope definition — the endpoint map is not a license.
+- Do NOT report "no auth on this endpoint" without the unauthenticated request/response pair proving it.
+- Do NOT collect or store real user data from API responses — redact everything; <=3 records to prove exposure, then stop.
+- Do NOT chain an API finding into an exploit without recording the primitive that passed Gate 0 first.
+- Do NOT retry past a recorded stop signal (rate limit/WAF) — mark the endpoint PARTIAL with reason.

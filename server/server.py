@@ -1236,7 +1236,7 @@ def diff_response(
     # Run attack command
     try:
         start = time.time()
-        result = _sp.run(shlex.split(attack_command), capture_output=True, text=True, timeout=30)
+        result = _sp.run(shlex.split(attack_command), capture_output=True, text=True, timeout=30)  # nosec B603 - shlex.split argv, no shell, fixed attack command
         elapsed = (time.time() - start) * 1000
     except Exception as e:
         return f"## diff_response: ERROR\n\n**Error running attack command**: {e}"
@@ -4033,7 +4033,7 @@ def generate_report(
         # Check 1: Phase gate tracking
         gate_file = GATE_TRACKING_DIR / f"{engagement_id}.json"
         if not gate_file.exists():
-            pre_flight_blockers.append("No phase gate checks have been run. " "Call phase-gate_check() after each phase before generating.")
+            pre_flight_blockers.append("No phase gate checks have been run. " "Call phase_gate_check() after each phase before generating.")
         else:
             gate_data = json.loads(gate_file.read_text(encoding="utf-8"))
             # Build latest result per phase
@@ -4045,11 +4045,11 @@ def generate_report(
             expected_phases = set(range(max_gated + 1))
             unchecked = expected_phases - set(latest_per_phase.keys())
             if unchecked:
-                pre_flight_blockers.append(f"Phase gate checks missing for phases: {sorted(unchecked)}. " "Run phase-gate_check() for each.")
+                pre_flight_blockers.append(f"Phase gate checks missing for phases: {sorted(unchecked)}. " "Run phase_gate_check() for each.")
 
             still_failing = [p for p, r in latest_per_phase.items() if r == "FAIL"]
             if still_failing:
-                pre_flight_blockers.append(f"Phase gate FAILED for phases: {sorted(still_failing)}. " "Address blockers and re-run phase-gate_check().")
+                pre_flight_blockers.append(f"Phase gate FAILED for phases: {sorted(still_failing)}. " "Address blockers and re-run phase_gate_check().")
 
         # Check 2: Required category coverage (Gate 2)
         tracking_file = TRACKING_DIR / f"{engagement_id}.json"
@@ -4747,7 +4747,7 @@ def save_checkpoint(engagement_id: str, description: str = "") -> str:
     """Save a checkpoint of the current engagement state.
     Checkpoints capture progress so an engagement can be resumed after interruption.
 
-    Automatically called when phase-gate_check returns PASS, but can also be
+    Automatically called when phase_gate_check returns PASS, but can also be
     called manually at any time.
 
     Args:
@@ -7215,7 +7215,7 @@ def _run_curl(cmd: str) -> dict:
     {ok_conn, status, body, elapsed_ms, returncode, err}."""
     start = time.time()
     try:
-        r = subprocess.run(shlex.split(cmd), shell=False, capture_output=True, text=True, timeout=30)
+        r = subprocess.run(shlex.split(cmd), shell=False, capture_output=True, text=True, timeout=30)  # nosec B603 - shlex.split argv, no shell, fixed command
     except Exception as e:
         return {"ok_conn": False, "status": None, "body": "", "elapsed_ms": (time.time() - start) * 1000, "returncode": -1, "err": str(e)}
     elapsed_ms = (time.time() - start) * 1000
@@ -7403,7 +7403,7 @@ def _check_reproducibility(command: str, required_runs: int, expected_match: str
             start = time.time()
             resp = subprocess.run(
                 shlex.split(command),
-                shell=False,
+                shell=False,  # nosec B603 - argv list from shlex.split, no shell
                 capture_output=True,
                 text=True,
                 timeout=POC_VALIDATION_TIMEOUT,
@@ -7557,7 +7557,7 @@ def validate_poc(
         if use_shell:
             result = subprocess.run(
                 command,
-                shell=True,
+                shell=True,  # nosec B602 - shell path for redirection support by design; destructive-bin guard applied above; shell-bypass treatment tracked as CR-21
                 capture_output=True,
                 text=True,
                 timeout=POC_VALIDATION_TIMEOUT,
@@ -7565,7 +7565,7 @@ def validate_poc(
         else:
             result = subprocess.run(
                 shlex.split(command),
-                shell=False,
+                shell=False,  # nosec B603 - argv list from shlex.split, no shell
                 capture_output=True,
                 text=True,
                 timeout=POC_VALIDATION_TIMEOUT,

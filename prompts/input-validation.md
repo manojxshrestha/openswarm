@@ -27,13 +27,13 @@
 ## Burp Workflow
 ```bash
 # Send request with payload
-burp_send_to_repeater(url, headers, body)
+burp_send_request(url, method="POST", headers=headers, body=body)
 
 # Test multiple payload variations
 burp_send_to_intruder(url, positions=["param1"], payloads=witness_payloads)
 
 # Check for OOB interactions
-burp_check_collaborator(poll_id)
+burp_get_collaborator_interactions(payloadId)
 
 # WAF bypass testing
 # If blocked, request WAF bypass techniques:
@@ -87,7 +87,7 @@ After running, call `check_tool_output()` MCP tool with the log file to get a `p
 ### XSS (WSTG-INPV-01/02, CLNT-01)
 1. Test reflected in URL params, POST body, headers → if success, escalate to stored
 2. Test stored in comment fields, profile fields, file upload metadata
-3. If reflected/stored fails → test DOM sink via `extract_content("document.body.innerHTML")`
+3. If reflected/stored fails → test a DOM sink in a browser (e.g. hash/URL input reaching innerHTML)
 4. If headed browser available → `browser_screenshot()` to confirm alert()
 5. If WAF blocks → iterate WAF bypass: encoding → case permutation → polyglot → mXSS
 6. Chain: XSS → cookie steal → session replay → ATO
@@ -134,6 +134,15 @@ After running, call `check_tool_output()` MCP tool with the log file to get a `p
 | **File upload test without SVG XSS test** | SVG XSS (WSTG-INPV-02 variant) is the most common file upload bypass |
 
 ## Evidence Requirements
+- [ ] **Prerequisite ledger:** every claimed attacker-held value (cookie, session,
+      bearer token, victim ID, role) lists HOW an attacker obtains it —
+      proven acquisition path (leak, theft vuln, enumeration, prediction) or
+      UNPROVEN. "Attacker already has X" without proof of obtaining X = not a finding.
+- [ ] Harness-only actions (DevTools, researcher-controlled victim account,
+      copied IDs) separated from real attacker delivery.
+- [ ] **So What:** one line per logged finding answering "what does an attacker
+      ACTUALLY do with this?" — without it the finding stays a candidate, not
+      a finding.
 - [ ] Full URL with payload (URL-decoded form)
 - [ ] Response showing successful injection
 - [ ] WAF bypass chain documentation (if applicable)
@@ -145,3 +154,9 @@ After running, call `check_tool_output()` MCP tool with the log file to get a `p
 - Phase 6 (HUNT): Test all input vectors per endpoint
 - Phase 8 (EXPLOIT): Deep exploitation of confirmed injections
 - Phase 11 (VALIDATE): Re-run all PoCs against clean instances
+
+## What NOT to do
+- Do NOT report reflected payloads as XSS without the execution context (sink plus no-encoding proof).
+- Do NOT claim SQLi from a WAF block or identical 400s — require a differential against the baseline response.
+- Do NOT send DoS or crash payloads (sleep bombs, billion-laughs, large-file writes).
+- Do NOT claim blind injection without the OOB or second-order confirmation required for that class.

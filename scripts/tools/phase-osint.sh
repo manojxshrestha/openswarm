@@ -103,19 +103,20 @@ _extract_json() {
         return 1
     fi
 
-    python3 -c "
+    python3 - "$json_file" "$key" "$output_file" <<'PY' 2>&1 | tee -a "$OSINT_DIR/parse.log"
 import json, sys
+json_file, key, output_file = sys.argv[1], sys.argv[2], sys.argv[3]
 try:
-    with open('$json_file') as f:
+    with open(json_file) as f:
         data = json.load(f)
-    items = data.get('$key', [])
-    with open('$output_file', 'a') as out:
+    items = data.get(key, [])
+    with open(output_file, 'a') as out:
         for item in items:
             out.write(str(item) + '\n')
-    print('  Extracted ' + str(len(items)) + ' $key')
+    print('  Extracted ' + str(len(items)) + ' ' + key)
 except Exception as e:
-    print('Parse error ($json_file): ' + str(e), file=sys.stderr)
-" 2>&1 | tee -a "$OSINT_DIR/parse.log"
+    print('Parse error (' + json_file + '): ' + str(e), file=sys.stderr)
+PY
 }
 
 log_step "OSINT — Email & subdomain enumeration"

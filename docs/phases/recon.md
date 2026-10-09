@@ -231,7 +231,7 @@ $RECON_BASE/<target>/
 ## Gate
 
 ```python
-phase-gate_check(engagement_id, phase_completed=4)
+phase_gate_check(engagement_id, phase_completed=4)
 ```
 
 Gate passes when:

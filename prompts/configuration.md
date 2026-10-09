@@ -34,12 +34,12 @@ trufflehog filesystem "$REPO_PATH" 2>&1 | tee /tmp/trufflehog.log
 ## Burp Workflow
 ```bash
 # Check HTTP response headers
-burp_send_to_repeater(url, method="GET")
+burp_send_request(url, method="GET")
 
 # Test default paths
-burp_send_to_repeater("https://target.com/admin/", method="GET")
-burp_send_to_repeater("https://target.com/.git/config", method="GET")
-burp_send_to_repeater("https://target.com/debug", method="GET")
+burp_send_request("https://target.com/admin/", method="GET")
+burp_send_request("https://target.com/.git/config", method="GET")
+burp_send_request("https://target.com/debug", method="GET")
 ```
 
 ## WSTG Test Map
@@ -94,6 +94,15 @@ burp_send_to_repeater("https://target.com/debug", method="GET")
 | **Checking HSTS only on main domain** | Subdomains and CDN endpoints often lack HSTS even when the main domain has it |
 
 ## Evidence Requirements
+- [ ] **Prerequisite ledger:** every claimed attacker-held value (cookie, session,
+      bearer token, victim ID, role) lists HOW an attacker obtains it —
+      proven acquisition path (leak, theft vuln, enumeration, prediction) or
+      UNPROVEN. "Attacker already has X" without proof of obtaining X = not a finding.
+- [ ] Harness-only actions (DevTools, researcher-controlled victim account,
+      copied IDs) separated from real attacker delivery.
+- [ ] **So What:** one line per logged finding answering "what does an attacker
+      ACTUALLY do with this?" — without it the finding stays a candidate, not
+      a finding.
 - [ ] HTTP response headers screenshot
 - [ ] Default credential test results
 - [ ] Exposed file/directory paths
@@ -103,3 +112,9 @@ burp_send_to_repeater("https://target.com/debug", method="GET")
 ## Phase Gates
 - Phase 3 (INFO-GATHERING): Discover configuration surface
 - Phase 6 (HUNT): Systematically test each configuration vector
+
+## What NOT to do
+- Do NOT report missing security headers alone or server-version banners alone.
+- Do NOT test default credentials beyond a small set (<=3 per service), and only on systems the scope explicitly covers.
+- Do NOT change configuration on production systems — read-only enumeration unless the exploit phase authorizes the change.
+- Do NOT report out-of-scope hosts discovered during directory or vhost discovery.

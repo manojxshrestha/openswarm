@@ -185,3 +185,38 @@ Maintain a manifest (one block per gf file) for the whole run:
 - Findings must come from the agent's own Gate 0 validation — the dispatcher
   never fabricates, upgrades severity, or converts candidates into findings.
 - Keep user informed with a todo list per batch; mark batches completed as reports land.
+
+## What NOT to do
+(Inverted from the phases reference pack's `## What NOT to do` style —
+these are the dispatcher-specific ways this phase gets wasted.)
+
+- Do NOT dispatch before the SCOPE question is answered — guessing scope
+  ships out-of-scope testing to 4-6 agents at once.
+- Do NOT re-dispatch an already-hunted key (engagement_id + filename + class +
+  sha256) — prior-hunt detection exists; a re-dispatch burns the request budget
+  and poisons coverage accounting.
+- Do NOT sample the gf file or pick "representative" URLs — every physical line
+  needs a disposition; sampling silently hides the bug you were hunting for.
+- Do NOT accept a report that fails the coverage invariant — "mostly covered"
+  is an incomplete report, not a result. Send it back to the SAME agent.
+- Do NOT independently establish exploitability or raise severity at
+  consolidation — findings exist only if the agent's own Gate 0 passed.
+- Do NOT invent environment constraints (WAF, no-creds, rate-limits) to
+  explain missing coverage — only documented/verified constraints count.
+
+## Phase complete (run these; any failure = phase NOT complete)
+- [ ] Manifest has one entry per gf `*.txt` in the target folder
+- [ ] Every manifest entry has a TERMINAL status (reported | accepted |
+      blocked-with-explicit-limitations) — no lingering `pending`/`dispatched`
+- [ ] Every accepted report passed the coverage invariant
+      (`covered_lines == total_input_lines`)
+- [ ] Coverage matrix + consolidated findings table + blockers block produced
+      (PHASE 4 final output)
+
+```bash
+GF_DIR=<path to target gf folder>
+find "$GF_DIR" -name '*.txt' | wc -l        # = number of manifest entries
+grep -c 'status: \(reported\|accepted\|blocked\)' <manifest_file> \
+  || { echo "PHASE INCOMPLETE: non-terminal manifest entries"; exit 1; }
+test -s <coverage_matrix_file> || { echo "PHASE INCOMPLETE: coverage matrix missing"; exit 1; }
+```

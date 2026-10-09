@@ -34,10 +34,10 @@ if [ "$PHASE_NUM" = "6" ]; then
   else
     # Full gate enforcement — dispatch files exist
     # FIX #7: Proper error handling instead of 2>/dev/null || echo "0"
-    TOTAL=$(python3 -c "
+    TOTAL=$(python3 - "$DISPATCH_FILE" <<'PY'
 import json, sys
 try:
-    with open('$DISPATCH_FILE') as f:
+    with open(sys.argv[1]) as f:
         d = json.load(f)
     total = d.get('summary', {}).get('total', 0)
     if not isinstance(total, (int, float)) or total < 0:
@@ -47,7 +47,8 @@ try:
 except (FileNotFoundError, json.JSONDecodeError, AttributeError) as e:
     print(f'ERROR: {e}', file=sys.stderr)
     sys.exit(2)
-") || {
+PY
+) || {
     log_err "Phase 6 gate: Failed to read dispatch list (malformed JSON?)"
     log_err "Check: $DISPATCH_FILE"
     TOTAL=0
@@ -55,26 +56,27 @@ except (FileNotFoundError, json.JSONDecodeError, AttributeError) as e:
 # END FIX #7
 
     # Count completed agents (using Python csv module — robust against commas in fields)
-    read -r COMPLETED PENDING <<< "$(python3 -c "
+    read -r COMPLETED PENDING <<< "$(python3 - "$COVERAGE_FILE" <<'PY'
 import csv, sys
 completed = 0
 pending = 0
 status_map = {'complete', 'done', 'finished', 'dispatched'}
-with open('$COVERAGE_FILE', newline='') as f:
+with open(sys.argv[1], newline='') as f:
     reader = csv.reader(f)
     next(reader, None)  # skip header
     for row in reader:
         if not row:
             continue
-        raw = row[5].strip().lower().strip(' \"\\r\\n')
+        raw = row[5].strip().lower().strip(' "\r\n')
         if raw in status_map:
             completed += 1
         elif raw in ('pending', 'skipped', ''):
             pending += 1
         else:
-            pending += 1  # unknown → pending
+            pending += 1  # unknown -> pending
 print(f'{completed} {pending}')
-")"
+PY
+)"
 
     PCT=$(( TOTAL > 0 ? COMPLETED * 100 / TOTAL : 0 ))
     log_info "Phase 6 dispatch coverage: $COMPLETED/$TOTAL agents ($PCT%)"

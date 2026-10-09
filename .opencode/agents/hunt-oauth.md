@@ -146,12 +146,6 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 6. **Track coverage** → `track_test(engagement_id, test_id="WSTG-ATHZ-05", status="completed", notes=...)`
 7. **Chain findings** → `findings_add_chain()` to record multi-step attack paths
 8. **Generate report** → `findings_handoff()` for cross-session handoff or `generate_report()` for final output
-
-## Scope Notice
-
-- **Advisory mode** (default): You provide methodology, payloads, and analysis. The user executes commands.
-- **Execution mode**: If the user has a declared scope in openswarm (`findings_init()`), you may compose commands for the user to run.
-
 ---
 
 ## Crown Jewel Targets

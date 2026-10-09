@@ -16,14 +16,14 @@
 ## Burp Workflow
 ```bash
 # Test registration
-burp_send_to_repeater(url, headers, body={"role": "admin"})  # mass assignment test
+burp_send_request(url, method="POST", headers=headers, body="role=admin")  # mass assignment test
 
 # Test email verification bypass
-burp_send_to_repeater(url, headers, body)  # directly access authenticated endpoints
+burp_send_request(url, method="POST", headers=headers, body=body)  # directly access authenticated endpoints
 
 # Test account enumeration
-burp_send_to_repeater("https://target.com/api/users/exists", headers, body={"email": "existing@test.com"})
-burp_send_to_repeater("https://target.com/api/users/exists", headers, body={"email": "nonexistent@test.com"})
+burp_send_request("https://target.com/api/users/exists", method="POST", headers=headers, body="email=existing@test.com")
+burp_send_request("https://target.com/api/users/exists", method="POST", headers=headers, body="email=nonexistent@test.com")
 ```
 
 ## WSTG Test Map
@@ -78,6 +78,15 @@ burp_send_to_repeater("https://target.com/api/users/exists", headers, body={"ema
 | **Assuming service accounts can't be exploited** | Service accounts with user-level access can perform user actions without audit trail |
 
 ## Evidence Requirements
+- [ ] **Prerequisite ledger:** every claimed attacker-held value (cookie, session,
+      bearer token, victim ID, role) lists HOW an attacker obtains it —
+      proven acquisition path (leak, theft vuln, enumeration, prediction) or
+      UNPROVEN. "Attacker already has X" without proof of obtaining X = not a finding.
+- [ ] Harness-only actions (DevTools, researcher-controlled victim account,
+      copied IDs) separated from real attacker delivery.
+- [ ] **So What:** one line per logged finding answering "what does an attacker
+      ACTUALLY do with this?" — without it the finding stays a candidate, not
+      a finding.
 - [ ] Registration flow screenshots
 - [ ] Role/privilege manipulation proof
 - [ ] Enumeration timing differences
@@ -87,3 +96,9 @@ burp_send_to_repeater("https://target.com/api/users/exists", headers, body={"ema
 ## Phase Gates
 - Phase 3 (INFO-GATHERING): Map identity providers and flows
 - Phase 6 (HUNT): Test each identity management vector
+
+## What NOT to do
+- Do NOT report predictable IDs alone — show the object actually accessed across identities.
+- Do NOT enumerate real identities beyond 3 — researcher-owned accounts only.
+- Do NOT intercept or modify OAuth/SAML assertions belonging to real users.
+- Do NOT claim account enumeration from a minor error difference without a practical impact path.

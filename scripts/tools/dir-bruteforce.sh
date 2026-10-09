@@ -385,7 +385,12 @@ scan_host() {
         all_results+=("$line")
       done < <(fingerprint_entry "$ffuf_out")
 
-      result_count=$(python3 -c "import json; d=json.load(open('$ffuf_out')); print(len(d.get('results',[])))" 2>/dev/null || echo "0")
+      result_count=$(python3 - "$ffuf_out" 2>/dev/null <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+print(len(d.get('results', [])))
+PY
+) || result_count="0"
       total_requests=$((total_requests + use_count))
       log_ok "    → $result_count hits (${total_429} rate-limited)"
     fi
@@ -442,7 +447,12 @@ scan_host() {
             ext_results+=("$line")
           done < <(fingerprint_entry "$ext_out")
           local ext_count
-          ext_count=$(python3 -c "import json; d=json.load(open('$ext_out')); print(len(d.get('results',[])))" 2>/dev/null || echo "0")
+          ext_count=$(python3 - "$ext_out" 2>/dev/null <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+print(len(d.get('results', [])))
+PY
+) || ext_count="0"
           log_ok "    → $ext_count extension hits"
         fi
       fi

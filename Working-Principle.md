@@ -111,7 +111,7 @@ nohup bash -c "python3 'auto-auth.py' '$TARGET' --output-dir '$OUT_DIR'" > auto-
 |--------|------|-------------|
 | `browser_login()` | Standard form login with known credentials | Yes |
 | `browser_analyze()` + `browser_act()` loop | SPA/CSP/anti-bot pages where auto-detection fails | Yes |
-| `browser_auto-auth()` | Autonomous signup → verify email → login | No (auto-generates via Guerrilla Mail) |
+| `browser_auto_auth()` | Autonomous signup → verify email → login | No (auto-generates via Guerrilla Mail) |
 | Cookie/token injection | Have tokens from another source | No |
 
 - Session verification: navigates to a protected endpoint after login

@@ -881,7 +881,7 @@ Full tool reference: `index.json` — tools are auto-discovered by OpenCode.
 - **`get_witness_payloads`** — Context-aware witness payloads matched to HTML, JS, SQL, command, template, SSRF, and path-traversal sinks.
 
 ### Phase Gates & Reporting
-- `phase-gate_check` / `track_qa_review` / `track_judge_review` / `get_judge_data`
+- `phase_gate_check` / `track_qa_review` / `track_judge_review` / `get_judge_data`
 - `generate_report` / `generate_bug_bounty_reports` / `save_deliverable` / `get_deliverable` / `list_deliverables`
 
 ### Exploitation
@@ -898,7 +898,7 @@ Full tool reference: `index.json` — tools are auto-discovered by OpenCode.
 - `find_chains` / `get_graph_summary`
 
 ### Browser & Git
-- `browser_analyze` / `browser_act` / `browser_login` / `browser_auto-auth` / `browser_screenshot` / `browser_crawl` / `browser_extract_storage`
+- `browser_analyze` / `browser_act` / `browser_login` / `browser_auto_auth` / `browser_screenshot` / `browser_crawl` / `browser_extract_storage`
 - `get_browser_profile` / `mark_browser_verified`
 - `git_checkpoint` / `git_rollback`
 

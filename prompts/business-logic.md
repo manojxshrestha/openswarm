@@ -17,11 +17,11 @@
 ## Burp Workflow
 ```bash
 # Capture multi-step workflow
-burp_send_to_repeater(step1_url, headers, body)
-burp_send_to_repeater(step2_url, headers, body)
+burp_send_request(step1_url, method="POST", headers=headers, body=body)
+burp_send_request(step2_url, method="POST", headers=headers, body=body)
 
 # Replay steps out of order
-burp_send_to_repeater(step3_url, headers, body)  # skip to step 3 directly
+burp_send_request(step3_url, method="POST", headers=headers, body=body)  # skip to step 3 directly
 
 # Race condition testing
 burp_send_to_intruder(url, positions=["coupon_code"], payloads=["WELCOME10"], concurrent=10)
@@ -81,6 +81,15 @@ burp_send_to_intruder(url, positions=["coupon_code"], payloads=["WELCOME10"], co
 | **Testing race conditions on GET-only endpoints** | Write operations (POST/PUT/DELETE) are where races manifest |
 
 ## Evidence Requirements
+- [ ] **Prerequisite ledger:** every claimed attacker-held value (cookie, session,
+      bearer token, victim ID, role) lists HOW an attacker obtains it —
+      proven acquisition path (leak, theft vuln, enumeration, prediction) or
+      UNPROVEN. "Attacker already has X" without proof of obtaining X = not a finding.
+- [ ] Harness-only actions (DevTools, researcher-controlled victim account,
+      copied IDs) separated from real attacker delivery.
+- [ ] **So What:** one line per logged finding answering "what does an attacker
+      ACTUALLY do with this?" — without it the finding stays a candidate, not
+      a finding.
 - [ ] Complete workflow sequence screenshots
 - [ ] Manipulated request/response pairs
 - [ ] Business impact calculation ($$ at risk)
@@ -92,3 +101,10 @@ burp_send_to_intruder(url, positions=["coupon_code"], payloads=["WELCOME10"], co
 - Phase 5 (SURFACE): Identify high-value business operations
 - Phase 6 (HUNT): Test each business logic violation
 - Phase 8 (EXPLOIT): Demonstrate financial/operational impact
+
+## What NOT to do
+- Do NOT report missing rate limits on non-critical forms (NEVER-SUBMIT class).
+- Do NOT run race proofs beyond the ceiling: start with 2 concurrent requests, hard cap 5.
+- Do NOT claim financial/logic impact without both pieces of evidence — the duplicate that succeeded AND the baseline that did not.
+- Do NOT alter real customer orders/payments — test objects you created.
+- Do NOT chain to exploitation before the primitive itself passes Gate 0.

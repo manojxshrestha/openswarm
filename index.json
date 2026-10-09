@@ -1,8 +1,8 @@
 {
   "version": "1.0.0",
-  "generated_at": "2026-08-22T14:06:06Z",
+  "generated_at": "2026-10-09T11:24:47Z",
   "total_agents": 146,
-  "total_commands": 14,
+  "total_commands": 21,
   "mcp_tools": 99,
   "agents": [
     {
@@ -691,7 +691,7 @@
     },
     {
       "name": "triage-validation",
-      "description": "Finding triage and validation. 7-Question Gate: real request? accepted impact? in-scope? not admin-only? concrete? not on never-submit? Verdicts: PASS/KILL/DOWNGRADE/CHAIN-REQUIRED.",
+      "description": "Finding triage and validation. 11-Question Gate: real request? accepted impact? in-scope? not admin-only? concrete? not on never-submit? Verdicts: PASS/KILL/DOWNGRADE/CHAIN-REQUIRED.",
       "mode": "subagent",
       "path": ".opencode/agents/triage-validation.md"
     },
@@ -899,6 +899,11 @@
       "path": ".opencode/commands/capture.md"
     },
     {
+      "name": "chain",
+      "description": "Compose confirmed findings into A\u2192B attack chains and record severity upgrades",
+      "path": ".opencode/commands/chain.md"
+    },
+    {
       "name": "consult",
       "description": "Interactive Phase1\u2013Phase12 pipeline with human go-ahead at each phase. Suggests next steps and alternatives. Usage: /consult target.com [--quick|--deep]",
       "path": ".opencode/commands/consult.md"
@@ -919,14 +924,34 @@
       "path": ".opencode/commands/hunt.md"
     },
     {
+      "name": "intel",
+      "description": "Passive threat intelligence on a target \u2014 domain, spoofing, cloud storage, breach/identity intel",
+      "path": ".opencode/commands/intel.md"
+    },
+    {
+      "name": "memory-gc",
+      "description": "Compact session context \u2014 summarize state into notes, drop stale scratch, keep pending actions",
+      "path": ".opencode/commands/memory-gc.md"
+    },
+    {
       "name": "osint",
       "description": "OSINT \u2014 email & subdomain enumeration via theHarvester",
       "path": ".opencode/commands/osint.md"
     },
     {
+      "name": "pickup",
+      "description": "Resume an interrupted engagement from its handoff report",
+      "path": ".opencode/commands/pickup.md"
+    },
+    {
       "name": "recon",
       "description": "Subdomain enum, live host discovery, URL crawl, and attack surface classification",
       "path": ".opencode/commands/recon.md"
+    },
+    {
+      "name": "remember",
+      "description": "Save session state silently \u2014 engagement notes, progress, pending items",
+      "path": ".opencode/commands/remember.md"
     },
     {
       "name": "report",
@@ -947,6 +972,16 @@
       "name": "surface",
       "description": "Reads recon output and hunt memory to rank P1/P2/Kill-List attack surface for a target",
       "path": ".opencode/commands/surface.md"
+    },
+    {
+      "name": "token-scan",
+      "description": "Scan for hardcoded secrets \u2014 API keys, tokens, credentials in source, git history, JS bundles",
+      "path": ".opencode/commands/token-scan.md"
+    },
+    {
+      "name": "triage",
+      "description": "Quick 7-Question Gate \u2014 kill weak findings in under a minute before full validation",
+      "path": ".opencode/commands/triage.md"
     },
     {
       "name": "validate",
