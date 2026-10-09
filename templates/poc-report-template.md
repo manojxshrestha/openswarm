@@ -1,8 +1,8 @@
 ## Summary:
 [add summary of the vulnerability]
 
-## Shops Used to Test:
-[add list of <shop>.myshopify.com domains here, if applicable]
+## Assets Tested:
+[list the tested hosts/routes, e.g. https://example.com/api/v1/items]
 
 ## Relevant Request IDs:
 [add list of Request ID values (found in X-Request-ID response header)]
