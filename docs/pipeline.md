@@ -59,7 +59,7 @@ Each phase has its own script at `scripts/tools/phase-<name>.sh`. Run them indiv
 **Two modes:**
 - **Automatic** — `bash $HOME/openswarm/scripts/pipeline.sh target.com` runs all 12 phases in strict order
 - **Selective** — `bash $HOME/openswarm/scripts/pipeline.sh target.com 3-6` runs phases 3 through 6
-- **Manual** — `bash $HOME/openswarm/scripts/tools/phase-recon.sh target.com` runs a single phase
+- **Manual** — `bash $HOME/openswarm/scripts/tools/phase-<name>.sh target.com` runs a single phase (Phase 4 recon: `pipeline.sh target.com 4-4` — `phase-recon.sh` is disabled, see `prompts/phase4-ai-playbook.md`)
 
 ---
 
@@ -403,8 +403,8 @@ bash $HOME/openswarm/scripts/pipeline.sh target.com
 # Run phases 3-6 only
 bash $HOME/openswarm/scripts/pipeline.sh target.com 3-6
 
-# Run a single phase
-bash $HOME/openswarm/scripts/tools/phase-recon.sh target.com
+# Run a single phase (example: auth)
+bash $HOME/openswarm/scripts/tools/phase-auth.sh target.com
 
 # Call AI agent to analyze results
 # In OpenCode: @recon analyze the recon output for target.com

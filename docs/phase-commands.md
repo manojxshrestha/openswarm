@@ -311,11 +311,9 @@ github-dork.sh, s3-buckets.sh, param-extract.sh individually)
 # disabled — run playbook steps instead:
 bash $OPENSWARM_HOME/scripts/tools/subdomain-enum.sh <domain>
 
-# Root-only mode (skip subdomain enumeration)
-bash $OPENSWARM_HOME/scripts/tools/phase-recon.sh <domain> --root-only
-
-# Skip specific tools
-SKIP_LIST="gospider,katana" bash $OPENSWARM_HOME/scripts/tools/phase-recon.sh <domain>
+# Root-only mode (skip subdomain enumeration): run dns-bruteforce alone
+bash $OPENSWARM_HOME/scripts/tools/dns-bruteforce.sh <domain>
+# (SKIP_LIST examples removed: they only applied to the disabled batch runner)
 ```
 
 ### Standalone sub-tool commands (run individually)
@@ -1026,8 +1024,8 @@ bash $OPENSWARM_HOME/scripts/tools/phase-intel.sh <domain>
 # Phase 3b: OSINT (optional)
 bash $OPENSWARM_HOME/scripts/tools/phase-osint.sh <domain>
 
-# Phase 4: Recon
-bash $OPENSWARM_HOME/scripts/tools/phase-recon.sh <domain>
+# Phase 4: Recon (phase-recon.sh disabled → pipeline drives its modules)
+bash $OPENSWARM_HOME/scripts/pipeline.sh <domain> 4-4
 
 # Phase 5: Surface
 bash $OPENSWARM_HOME/scripts/tools/phase-surface.sh <domain>
