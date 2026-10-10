@@ -39,6 +39,11 @@ fi
 ENGAGEMENT_ID="${ENGAGEMENT_ID:-}"
 
 # Common output base — no default-engagement layer
+# NOTE: engagements/ is gitignored and created on demand — every phase script
+# mkdir -p's its own subdirectories under $RECON_BASE (e.g. phase-scope.sh).
+# If this tree is missing (fresh clone / wipe): run the phase script, or
+# `mkdir -p "$RECON_BASE"`. The MCP scope registry & config are NOT stored here
+# (they live in server/data/) — never reconstruct them manually.
 RECON_BASE="${RECON_BASE:-$OPENSWARM_ROOT/engagements/recon}"
 
 # Tool paths — include Go bin dir (resolved from GOPATH)

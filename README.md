@@ -505,7 +505,7 @@ openswarm/
 ├── knowledge/                       # WSTG, payloads, WAF, wordlists, PortSwigger
 ├── prompts/                         # 12 WSTG category prompts + tool usage instructions
 ├── templates/                       # report templates, source-code-analysis guide
-├── engagements/                     # engagement working directories ($RECON_BASE)
+├── engagements/                     # working dirs ($RECON_BASE) · gitignored · auto-created (mkdir -p) by phase scripts
 ├── docs/assets/                      # images and assets
 ├── README.md                        # this file
 └── SECURITY.md                      # authorized-use posture
