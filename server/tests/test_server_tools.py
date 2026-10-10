@@ -161,9 +161,7 @@ class TestPhaseRequirementsConsistency:
         for key, req in srv.PHASE_TEST_REQUIREMENTS.items():
             req_prefix = req["name"].split(" — ", 1)[0]
             phase_prefix = srv.PHASE_NAMES[key].split(" — ", 1)[0]
-            assert req_prefix == phase_prefix, (
-                f"PHASE_TEST_REQUIREMENTS[{key}] is '{req_prefix}' but PHASE_NAMES[{key}] is '{phase_prefix}'"
-            )
+            assert req_prefix == phase_prefix, f"PHASE_TEST_REQUIREMENTS[{key}] is '{req_prefix}' but PHASE_NAMES[{key}] is '{phase_prefix}'"
 
     def test_recon_tools_registered_at_recon_phase_only(self):
         import server as srv
@@ -176,6 +174,4 @@ class TestPhaseRequirementsConsistency:
             if other_key == recon_key:
                 assert "subfinder" in mandatory, "recon phase must require subfinder"
             else:
-                assert "subfinder" not in mandatory, (
-                    f"subfinder must not be required at non-recon phase {other_key}"
-                )
+                assert "subfinder" not in mandatory, f"subfinder must not be required at non-recon phase {other_key}"
