@@ -3,7 +3,7 @@
 Full-path commands for every phase script, sub-tool, agent, and external binary.
 
 Base paths:
-- **Phase scripts**: `$OPENSWARM_HOME/scripts/tools/phase-<name>.sh`
+- **Phase scripts**: $OPENSWARM_HOME/scripts/tools/phase-<name>.sh (Phases 0-3, 5-12; Phase 4 has no phase script — see prompts/phase4-ai-playbook.md)
 - **Sub-tool scripts**: `$OPENSWARM_HOME/scripts/tools/<tool>.sh`
 - **Supporting scripts**: `$OPENSWARM_HOME/scripts/<script>.sh`
 - **Agents**: `$OPENSWARM_HOME/.opencode/agents/<agent>.md`
@@ -81,7 +81,7 @@ load_engagement_config(engagement_id, config_yaml)
 create_task_tree(engagement_id)
 findings_init(engagement_id, client, etype, scope)
 findings_add_host(engagement_id, hostname, role)
-phase_gate_check(engagement_id, phase_completed=0)
+phase_gate_check(engagement_id, phase_completed=1)
 ```
 
 ---
@@ -113,12 +113,9 @@ BBHUNT_AUTH_HEADERS="X-Api-Key: xxx" bash $OPENSWARM_HOME/scripts/tools/phase-au
 
 ### Alternate manual auth approach
 ```bash
-# Browser login with explicit fields
-python3 -c "
-from scripts.tools.auth-session import browser_login
-browser_login(engagement_id, agent_id='auth-agent', url='https://<domain>/login',
-              username='user', password='pass')
-"
+# Browser login: use the MCP browser_login tool (no local python module exists)
+#   browser_login(engagement_id, agent_id='auth-agent',
+#                 url='https://<domain>/login', username='user', password='pass')
 ```
 
 ### MCP calls (via @auth agent)
@@ -127,11 +124,11 @@ identify_waf(response_headers, response_body, status_code)
 browser_login(engagement_id, agent_id, url, username, password)
 browser_extract_storage(engagement_id, agent_id, url)
 get_waf_bypass(waf_vendor, vuln_class, bypass_level)
-phase_gate_check(engagement_id, phase_completed=1)
+phase_gate_check(engagement_id, phase_completed=2)
 ```
 
 ### What it does
-Fingerprints WAF vendor from response headers. Launches background browser auto-auth (signup→email verify→login→cookie capture). Saves `auth/waf_detection.txt` and `auth/session.json`.
+Fingerprints WAF vendor from response headers. Uses BBHUNT_* env or an existing `auth/session.json` when present; launches browser auto-auth (signup→email verify→login→cookie capture) only with `AUTO_AUTH=1`. Saves `auth/waf_detection.txt` and `auth/session.json`.
 
 ### Wrapper expansion (Phase 2)
 **Replaced:** `run_bg "auto-auth" "$AUTH_DIR/auto-auth.log" "python3 'auto-auth.py' '$TARGET' --output-dir '$OUT_DIR'"`
@@ -178,7 +175,7 @@ bash $OPENSWARM_HOME/scripts/tools/phase-intel.sh <domain> [output_dir]
 ```python
 save_deliverable(engagement_id, 'osint_analysis', content, 'pintel')
 track_tool(tool_name='pintel', status='run', notes='WHOIS + Spoofy + cloud_enum')
-phase_gate_check(engagement_id, phase_completed=2)
+phase_gate_check(engagement_id, phase_completed=3)
 ```
 
 ### What it does
@@ -263,7 +260,7 @@ github-dork.sh, s3-buckets.sh, param-extract.sh individually)
 **Agent:** `@recon` — `$OPENSWARM_HOME/.opencode/agents/recon.md`
 **Doc:** `$OPENSWARM_HOME/docs/phases/recon.md`
 
-### Sub-tool scripts called (all via `nohup` in parallel)
+### Module scripts (run individually via prompts/phase4-ai-playbook.md or pipeline.sh <domain> 4-4)
 
 | Script | Full Path |
 |--------|-----------|
@@ -335,7 +332,7 @@ bash $OPENSWARM_HOME/scripts/tools/cloud-recon.sh --keyword <company>
 ```
 
 ### What it does
-Orchestrates 12 recon sub-tools (8 parallel + sequential sub-phases). Passive subdomain enum, active crawling, URL extraction/filtering, DNS bruteforce, parameter extraction with GF patterns, secrets scanning, vhost fuzzing, zone transfer, GitHub dorking, S3 bucket scanning.
+Twelve modules, run individually via the playbook or sequentially via pipeline.sh <domain> 4-4: passive subdomain enum, active crawling, URL extraction/filtering, DNS bruteforce, parameter extraction with GF patterns, vhost fuzzing, zone transfer, GitHub dorking, S3 bucket scanning.
 
 ### Wrapper expansion (Phase 4 — Recon)
 
@@ -468,7 +465,7 @@ nohup bash -c "bash '<phase-script-dir>/<script>.sh' <args>" > "<logfile>" 2>&1 
 
 ### Agent dispatch (@hunt-dispatch — 4 tiers)
 
-**Tier 4 — Always-on agents (wapt mode, 56 agents):**
+**Tier 4 — Always-on agents (wapt mode, 55 agents):**
 ```
 @hunt-xss  @hunt-sqli  @hunt-ssrf  @hunt-idor  @hunt-csrf  @hunt-xxe
 @hunt-rce  @hunt-graphql  @hunt-oauth  @hunt-saml  @hunt-mfa-bypass
@@ -712,10 +709,10 @@ get_findings(engagement_id)
 validate_poc(engagement_id, command, ...)
 validate_finding_poc(engagement_id, finding_id)
 update_finding(engagement_id, finding_id, severity, description)
-generate-poc-report.sh <eid> <finding-id> --domain <domain>
+# shell: bash scripts/generate-poc-report.sh <eid> <finding-id> --domain <domain>
 ```
 
-### 11-Question Gate
+### 7-Question Gate
 ```
 Q1: Real HTTP request?
 Q2: On accepted-impact list?
@@ -755,7 +752,7 @@ bash $OPENSWARM_HOME/scripts/tools/phase-report.sh <engagement_id> <domain> [out
 get_coverage()
 get_tool_coverage()
 phase_gate_check(engagement_id, phase_completed=12)
-generate_report(engagement_id, target, tester, platform)
+generate_report(engagement_id, target, tester)
 ```
 
 ---
@@ -917,11 +914,6 @@ Complete list of every tool in the project that depends on a Python virtual envi
 | 6 | waymore | `$REPO_DIR/tools/waymore/venv/` | (direct binary) | `$venv/bin/waymore -i $TARGET -mode U` | none | none | `web-waymore.sh` |
 | 7 | Server Python | `$REPO_DIR/server/venv/` | `source "$venv/bin/activate"` | `$venv/bin/python3` (with `findings_db` module) | none | none | `findings.sh`, `handoff.sh`, `generate-poc-report.sh` |
 | 8 | openswarm Python | `$REPO_DIR/.venv/` | `source "$venv/bin/activate"` | `$venv/bin/python` (with Playwright) | none | none | `auto-auth.py`, `browser-driver.py` |
-| 9 | sqlmap | `$TOOLS_DIR/sqlmap/venv/` | `source "$venv/bin/activate"` | `python3 $venv/../sqlmap.py [args]` | none | none | `auto-sqli.sh` (direct) |
-| 10 | commix | `$TOOLS_DIR/commix/venv/` | `source "$venv/bin/activate"` | `python3 $venv/../commix.py [args]` | none | none | (direct invocation) |
-| 11 | sstimap | `$TOOLS_DIR/sstimap/venv/` | `source "$venv/bin/activate"` | `python3 $venv/../sstimap.py [args]` | none | none | (direct invocation) |
-| 12 | corscanner | `$TOOLS_DIR/corscanner/venv/` | `source "$venv/bin/activate"` | `python3 $venv/../cors_scan.py [args]` | none | none | (direct invocation) |
-| 13 | smuggler | `$TOOLS_DIR/smuggler/venv/` | `source "$venv/bin/activate"` | `python3 $venv/../smuggler.py [args]` | none | none | (direct invocation) |
 
 ### Example: Full venv expansion (cloud_enum in s3-buckets.sh)
 
@@ -956,7 +948,6 @@ Every script in `scripts/` and `scripts/tools/` and how it executes external too
 | `phase-auth.sh` | 0 (replaced) | 0 | 0 | 1 (nohup &) | `curl` |
 | `phase-intel.sh` | 0 (replaced) | 5 (whois, 4 venv) | **4** | 0 | `whois`, `python3`, `unfurl` |
 | `phase-osint.sh` | 0 | 1 (theHarvester) | **1** | 0 | `theHarvester`, `python3` |
-| `phase-recon.sh` | 0 (replaced) | 0 | 0 | **11** | (delegates to sub-tools) |
 | `phase-surface.sh` | 0 | 0 | 0 | 0 | `cat`, `sort`, `grep` |
 | `phase-hunt.sh` | 0 (replaced) | 0 | 0 | **7** | (delegates to sub-tools) |
 | `phase-deepthink.sh` | 0 | `findings.sh` + `python3` | 0 | 0 | `python3` |
@@ -1024,7 +1015,7 @@ bash $OPENSWARM_HOME/scripts/tools/phase-intel.sh <domain>
 # Phase 3b: OSINT (optional)
 bash $OPENSWARM_HOME/scripts/tools/phase-osint.sh <domain>
 
-# Phase 4: Recon (phase-recon.sh disabled → pipeline drives its modules)
+# Phase 4: Recon (no phase-<name>.sh — pipeline drives the 12 modules; see prompts/phase4-ai-playbook.md)
 bash $OPENSWARM_HOME/scripts/pipeline.sh <domain> 4-4
 
 # Phase 5: Surface

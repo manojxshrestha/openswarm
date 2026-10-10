@@ -59,7 +59,7 @@ Each phase has its own script at `scripts/tools/phase-<name>.sh`. Run them indiv
 **Two modes:**
 - **Automatic** — `bash $HOME/openswarm/scripts/pipeline.sh target.com` runs all 12 phases in strict order
 - **Selective** — `bash $HOME/openswarm/scripts/pipeline.sh target.com 3-6` runs phases 3 through 6
-- **Manual** — `bash $HOME/openswarm/scripts/tools/phase-<name>.sh target.com` runs a single phase (Phase 4 recon: `pipeline.sh target.com 4-4` — `phase-recon.sh` is disabled, see `prompts/phase4-ai-playbook.md`)
+- **Manual** — `bash $HOME/openswarm/scripts/tools/phase-<name>.sh target.com` runs a single phase (Phase 4 has no phase script: `pipeline.sh target.com 4-4` or `prompts/phase4-ai-playbook.md`)
 
 ---
 
