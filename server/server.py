@@ -3888,16 +3888,16 @@ def phase_gate_check(
             lines.append(f"{i}. {b}")
         lines.append("")
 
-        # Cross-pipeline guidance: PHASE_TOOL_REQUIREMENTS maps recon tools
-        # (subfinder/httpx/katana/gau) to phase 1, but outer pipelines (consult,
-        # autopilot variants) may run recon at a different stage — sometimes a
-        # user-managed one. A raw blocker list is then misleading. Explain the
-        # resolution paths instead of leaving agents to guess.
+        # Cross-pipeline guidance: PHASE_TOOL_REQUIREMENTS maps recon tooling
+        # to phase 4, but outer pipelines (consult, autopilot variants) may run
+        # recon at a different stage — sometimes a user-managed one. A raw blocker
+        # list is then misleading. Explain the resolution paths instead of leaving
+        # agents to guess.
         if any("mandatory tool" in b for b in blockers):
             lines.append("## PIPELINE NOTE\n")
             lines.append(
                 "Mandatory-tool blockers follow THIS server's phase map "
-                "(phase 1 = recon: subfinder/httpx/katana/gau). If your outer "
+                "(phase 4 = recon). If your outer "
                 "pipeline performs recon at a different stage (e.g. user-managed "
                 "recon), resolve via either:\n"
                 "1. Call this gate AFTER that stage runs; or\n"
@@ -4924,17 +4924,6 @@ def _generate_resume_prompt_content(engagement_id: str) -> str:
     passed_phases = sorted({g["phase"] for g in gate_tracking if g.get("result") in ("PASS", "FORCED_PASS")})
     next_phase = max(passed_phases) + 1 if passed_phases else 0
 
-    phase_names = {
-        0: "Application Discovery & Mapping",
-        1: "Information Gathering & Reconnaissance",
-        2: "Configuration & Deployment Testing",
-        3: "Identity, Authentication, Authorization & Session",
-        4: "Input Validation Testing",
-        5: "Error Handling, Crypto, Business Logic, Client-Side & API",
-        6: "Coverage Verification & Reporting",
-        7: "Final Judge Review & Remediation",
-    }
-
     # ── Build tracked test index ──
     tracked_test_ids = set()
     tracked_test_statuses = {}
@@ -5059,7 +5048,7 @@ def _generate_resume_prompt_content(engagement_id: str) -> str:
         "This pentest was interrupted. All tracking data, findings, and scope are preserved. " "Continue exactly where it left off.",
         "",
         "## Current State",
-        f"- **Next phase: Phase {next_phase}** — {phase_names.get(next_phase, 'Unknown')}",
+        f"- **Next phase: Phase {next_phase}** — {PHASE_NAMES.get(next_phase, 'Unknown')}",
         f"- Phases completed: {', '.join(str(p) for p in passed_phases) if passed_phases else 'None'}",
         f"- Findings: {len(findings)} ({_fmt_severity_counts(severity_counts) if severity_counts else 'none'})",
         f"- Test coverage: {coverage_pct}% ({tests_completed}/{tests_total} tests tracked)",
@@ -6167,17 +6156,6 @@ def get_engagement_status(engagement_id: str) -> str:
     passed_phases = sorted({g["phase"] for g in gate_tracking if g.get("result") in ("PASS", "FORCED_PASS")})
     next_phase = max(passed_phases) + 1 if passed_phases else 0
 
-    phase_names = {
-        0: "Application Discovery & Mapping",
-        1: "Information Gathering & Reconnaissance",
-        2: "Configuration & Deployment Testing",
-        3: "Identity, Authentication, Authorization & Session",
-        4: "Input Validation Testing",
-        5: "Error Handling, Crypto, Business Logic, Client-Side & API",
-        6: "Coverage Verification & Reporting",
-        7: "Final Judge Review & Remediation",
-    }
-
     # Finding severity breakdown
     severity_counts: dict[str, int] = {}
     for f in findings:
@@ -6231,8 +6209,8 @@ def get_engagement_status(engagement_id: str) -> str:
     lines = [
         f"# Engagement Status: {engagement_id}\n",
         "## Progress",
-        f"- Current Phase: {next_phase} ({phase_names.get(next_phase, '?')})",
-        f"- Phases Completed: {len(passed_phases)}/8 ({', '.join(str(p) for p in passed_phases) if passed_phases else 'None'})",
+        f"- Current Phase: {next_phase} ({PHASE_NAMES.get(next_phase, '?')})",
+        f"- Phases Completed: {len(passed_phases)}/{len(PHASE_NAMES)} ({', '.join(str(p) for p in passed_phases) if passed_phases else 'None'})",
         f"- Code Analysis: {'Completed' if code_analysis and code_analysis.get('status') == 'completed' else 'Not performed'}",
         "",
         "## Findings",

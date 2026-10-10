@@ -137,3 +137,45 @@ class TestEngagementPath:
 
         path = srv._engagement_path("../../bad")
         assert ".." not in str(path)
+
+
+class TestPhaseRequirementsConsistency:
+    """Regression: requirement tables must use PHASE_NAMES numbering.
+
+    server_data.py once keyed recon tests/tools at phase 1 while PHASE_NAMES[1]
+    = SCOPE (recon = phase 4), so phase_gate_check(1) after scope demanded
+    recon work, gate(4) after recon enforced nothing, and the PIPELINE NOTE
+    asserted a false "phase 1 = recon" claim.
+    """
+
+    def test_requirement_keys_exist_in_phase_names(self):
+        import server as srv
+
+        for table in (srv.PHASE_TEST_REQUIREMENTS, srv.PHASE_TOOL_REQUIREMENTS):
+            for key in table:
+                assert key in srv.PHASE_NAMES, f"requirement table has unknown phase key {key}"
+
+    def test_test_requirement_names_match_phase_names(self):
+        import server as srv
+
+        for key, req in srv.PHASE_TEST_REQUIREMENTS.items():
+            req_prefix = req["name"].split(" — ", 1)[0]
+            phase_prefix = srv.PHASE_NAMES[key].split(" — ", 1)[0]
+            assert req_prefix == phase_prefix, (
+                f"PHASE_TEST_REQUIREMENTS[{key}] is '{req_prefix}' but PHASE_NAMES[{key}] is '{phase_prefix}'"
+            )
+
+    def test_recon_tools_registered_at_recon_phase_only(self):
+        import server as srv
+
+        recon_keys = [k for k, v in srv.PHASE_NAMES.items() if v.startswith("RECON")]
+        assert len(recon_keys) == 1, "expected exactly one RECON phase in PHASE_NAMES"
+        recon_key = recon_keys[0]
+        for other_key, reqs in srv.PHASE_TOOL_REQUIREMENTS.items():
+            mandatory = reqs.get("mandatory", [])
+            if other_key == recon_key:
+                assert "subfinder" in mandatory, "recon phase must require subfinder"
+            else:
+                assert "subfinder" not in mandatory, (
+                    f"subfinder must not be required at non-recon phase {other_key}"
+                )

@@ -837,7 +837,7 @@ PHASE_TEST_REQUIREMENTS: dict[int, dict[str, Any]] = {
         ],
         "min_completed": 3,
     },
-    1: {
+    4: {
         "name": "RECON — Information Gathering",
         "must_tests": [
             "WSTG-INFO-01",
@@ -967,12 +967,6 @@ PHASE_TEST_REQUIREMENTS: dict[int, dict[str, Any]] = {
         ],
         "core_min": 4,
     },
-    5: {
-        "name": "VALIDATE & REPORT — Final Review",
-        "must_tests": [],
-        "should_tests": [],
-        "min_completed": 0,
-    },
 }
 
 PHASE_TOOL_REQUIREMENTS: dict[int, dict[str, Any]] = {
@@ -980,7 +974,7 @@ PHASE_TOOL_REQUIREMENTS: dict[int, dict[str, Any]] = {
         "mandatory": [],
         "conditional": [],
     },
-    1: {
+    4: {
         "mandatory": ["subfinder", "httpx", "katana", "gau"],
         "conditional": [
             "ffuf",
@@ -1012,7 +1006,6 @@ PHASE_TOOL_REQUIREMENTS: dict[int, dict[str, Any]] = {
             "dnsreaper",
         ],
     },
-    4: {"mandatory": [], "conditional": []},
     5: {"mandatory": [], "conditional": []},
 }
 
