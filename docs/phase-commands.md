@@ -465,7 +465,7 @@ nohup bash -c "bash '<phase-script-dir>/<script>.sh' <args>" > "<logfile>" 2>&1 
 
 ### Agent dispatch (@hunt-dispatch — 4 tiers)
 
-**Tier 4 — Always-on agents (wapt mode, 55 agents):**
+**Tier 4 — Always-on agents (wapt mode, 56 agents):**
 ```
 @hunt-xss  @hunt-sqli  @hunt-ssrf  @hunt-idor  @hunt-csrf  @hunt-xxe
 @hunt-rce  @hunt-graphql  @hunt-oauth  @hunt-saml  @hunt-mfa-bypass
@@ -479,7 +479,7 @@ nohup bash -c "bash '<phase-script-dir>/<script>.sh' <args>" > "<logfile>" 2>&1 
 @hunt-websocket  @hunt-grpc  @hunt-laravel  @hunt-soap  @hunt-springboot
 @hunt-k8s  @hunt-cicd  @hunt-source-leak  @hunt-tls-network
 @hunt-clickjacking  @hunt-crlf  @hunt-dependency-confusion
-@hunt-http-param-pollution  @hunt-prototype-pollution
+@hunt-http-param-pollution  @hunt-authorization  @hunt-prototype-pollution
 @hunt-jwt-confusion  @hunt-ssrf-cloud
 ```
 
