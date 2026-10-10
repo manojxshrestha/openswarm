@@ -34,7 +34,9 @@ if command -v curl &>/dev/null; then
   # Probe with redirect-following so we capture the LIVE app edge, not just an
   # apex->www 308. Also probe www.<target> when target is a bare domain.
   PROBE_URLS=("https://$TARGET")
-  if [[ "$TARGET" != www.* ]]; then
+  # bare-domain only: www.<subdomain> breaks single-label wildcard certs
+  # (curl exit 35 → set -e aborts the phase mid-fingerprint).
+  if [[ "$TARGET" != www.* && "$TARGET" != *.*.* ]]; then
     PROBE_URLS+=("https://www.$TARGET")
   fi
   {
