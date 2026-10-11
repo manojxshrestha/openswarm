@@ -133,6 +133,8 @@ This creates `$RECON_BASE/<domain>/evidence/<finding-id>/poc-report.md` for ever
 
 The PoC report follows the standard template at `templates/poc-report-template.md` with sections: Summary, Shops Used to Test, Relevant Request IDs, Steps To Reproduce, Supporting Material.
 
+**Capture-file formatting and report↔attachment id consistency rules: read `templates/evidence-capture.md` before packaging any evidence.** Key points: terminal-style captures only (no banner / `STEP N` / `V1:` delimiters), attachments are the single source of truth for cited ids, re-running after packaging requires a full id re-sync, keep pristine backups before any re-capture.
+
 ## Verification
 
 - [ ] `@evidence-hygiene` loaded for redaction protocol

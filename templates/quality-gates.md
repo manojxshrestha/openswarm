@@ -293,6 +293,27 @@ These are common mistakes that reduce pentest quality. Flag any you see:
 - [ ] **Tool output quality verified**: no tools marked "run" with empty output or proxy issues
 - [ ] **Quality Reviewer spawned at every phase transition** (Phases 0-5)
 
+### Submission Packaging Checklist (per report — see `templates/evidence-capture.md`)
+- [ ] **Report ↔ attachment consistency**: every identifier cited in the report (request id,
+      session id, payload marker, URL+param, object id) appears verbatim in an attached
+      evidence file — or the report states none exist; never invent ids to fill the section
+      (attachments = source of truth)
+- [ ] **No post-packaging re-captures** (or ids fully re-synced if re-captured); pristine
+      originals kept in a backup dir
+- [ ] **Report commands byte-identical** to capture commands, when text captures are
+      attached (same curl flags)
+- [ ] **Process preface present** when — and only when — live steps need local services
+      (cache/DB/app server): start order, ports↔steps, crash symptom if dependency missing,
+      `HTTP 000` meaning (normal SaaS reports skip this)
+- [ ] **Attachment medium fits the bug class** (screenshot/video for UI bugs, request-response
+      text or HAR for API bugs, terminal captures for CLI flows)
+- [ ] **Text captures are terminal-style** when used (prompts + commands + raw output; no
+      `=== banners ===`, `STEP N` delimiters, `V1:` labels, `# Captured:` timestamps,
+      `FINDING-00X` labels)
+- [ ] **Prose voice**: 1–3 first-person moments, no LLM filler words, varied sentence lengths
+- [ ] Single-finding PoCs follow `templates/poc-report-template.md` (5 sections, no extra
+      redundant appendix tables)
+
 ### Final Review Questions
 - Are there any findings that should be upgraded in severity due to chaining potential?
 - Are there any "Informational" findings that should be "Low" because they aid exploitation of other vulnerabilities?

@@ -125,6 +125,38 @@ GOOD: "An attacker can access any user's order history by changing the user_id
 
 ---
 
+## EVIDENCE CONSISTENCY (before you submit)
+
+The report and its attachments must describe the SAME run. Most rejected/reopened submissions
+fail here, not on bug quality:
+
+1. **Attachments are the source of truth.** Every identifier you cite (request-id header,
+   session id, unique payload marker, URL+parameter, object id) must appear verbatim in an
+   attached file. Not every bug class has correlation ids — cite what actually pins the request
+   for your finding, or state that none exist; never invent ids to fill a section.
+2. **Ids are per-run.** A re-run mints new session/request ids that match nothing. Never
+   re-capture an
+   evidence file after packaging without re-syncing every id in the report (and re-checking
+   token claims). Keep pristine originals in a backup dir — never overwrite the only copy.
+3. **Commands must be byte-identical** to the ones used for the captures (same curl flags) —
+   `-v` traces and `-s -w` status lines are different output shapes.
+4. **Background-process preface (rare — SaaS targets skip it).** If live steps need local
+   services (cache, DB, app server), state before step 1: start order (dependencies first),
+   one command per terminal, which port serves which steps, the crash symptom if a dependency
+   is missing, and that curl `HTTP 000` means nothing is listening on that port.
+5. **Evidence files look like a terminal, not a script.** Real prompt lines + commands + raw
+   output. No `=== banners ===`, no `STEP N REQUEST` delimiters, no `V1:` labels, no
+   `# Captured:` timestamps, no `FINDING-00X` labels. Full rules: `templates/evidence-capture.md`.
+6. **Voice.** 1–3 first-person moments per report ("I reproduced…"); no LLM filler (notably /
+   furthermore / it's worth noting / leverage / robust); vary sentence lengths; a fully
+   third-person, uniformly-structured report reads as generated.
+7. **No redundant appendix tables** (e.g. a "summary of line references" table when the body
+   already lists per-section line refs) — padding, not evidence.
+8. Single-finding PoC submissions follow `templates/poc-report-template.md` (5 sections +
+   its embedded rules).
+
+---
+
 ## TITLE FORMULA
 
 ```
