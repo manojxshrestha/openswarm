@@ -113,14 +113,21 @@ elif [ -x "$OPENCODE_BIN" ]; then
   export PATH="$HOME/.opencode/bin:$PATH"
   ok "OpenCode — already installed ($(opencode --version 2>/dev/null || echo 'unknown'))"
 else
-  info "OpenCode not found — installing..."
-  npm install -g opencode-ai >/dev/null 2>&1
-  case "$SHELL" in
-    *zsh*)  source ~/.zshrc 2>/dev/null || true ;;
-    *bash*) source ~/.bashrc 2>/dev/null || true ;;
-  esac
+  info "OpenCode not found — installing via official installer..."
+  if curl -fsSL https://opencode.ai/install | bash >>"$LOG_FILE" 2>&1; then
+    case "$SHELL" in
+      *zsh*)  source ~/.zshrc 2>/dev/null || true ;;
+      *bash*) source ~/.bashrc 2>/dev/null || true ;;
+    esac
+  else
+    warn "OpenCode installer failed — see $LOG_FILE"
+  fi
   export PATH="$HOME/.opencode/bin:$PATH"
-  ok "OpenCode installed"
+  if command -v opencode &>/dev/null || [ -x "$OPENCODE_BIN" ]; then
+    ok "OpenCode installed ($(opencode --version 2>/dev/null || echo 'unknown'))"
+  else
+    warn "OpenCode missing after install — manual: curl -fsSL https://opencode.ai/install | bash"
+  fi
 fi
 
 export PATH="$HOME/go/bin:$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
