@@ -111,6 +111,7 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
       - `burp_generate_collaborator_payload()` — get a unique collaborator URL for OOB testing (blind XSS, SSRF, XXE, SQLi)
       - `burp_get_collaborator_interactions(payloadId)` — poll for DNS/HTTP/SMTP callbacks from the target
       - Also available: `openswarm-oob start` / `openswarm-oob stop` for standalone OOB listener (scripts/tools/oob-listener.sh)
+      - **Preflight:** Before dispatch, the dispatcher must ask the operator to generate a Collaborator payload in their Burp GUI and pass it into the hunt context as `collab_payload=<domain>`. MCP-generated payloads are isolated from the operator's Collaborator tab (no cross-talk between client windows) — operator-generated payloads auto-pull in their tab, which is the preferred evidence path. See "Collaborator Payload Preflight" in the OOB Gate below.
 
    e) **Scanner** — Automated vulnerability scanning:
       - `burp_get_scanner_issues()` — retrieve scan findings (filter by severity)
@@ -159,6 +160,19 @@ Payouts are highest when SSRF reaches: cloud credentials → account takeover, i
 
 OOB means: a Burp Collaborator domain, an `interactsh-client` listener, `openswarm-oob` (scripts/tools/oob-listener.sh), a canarytoken, or any DNS+HTTP receiver you control that confirms the server actually made an outbound network connection on your behalf.
 
+### Collaborator Payload Preflight (Dispatcher Requirement)
+
+**Before dispatching hunt-ssrf, the dispatcher MUST ask the operator for a Collaborator payload.**
+
+Why: each Burp Collaborator client window is a separate context with no cross-talk. Payloads created via `burp_generate_collaborator_payload()` (MCP) live only in the MCP-side extension context and are **invisible** in the operator's Collaborator tab — the operator sees "No interactions detected" even when callbacks fire, and `Poll now` in their GUI cannot fetch foreign payloads. Payloads the operator generates themselves in the Burp GUI **auto-pull in their tab** (hits appear on Poll now / auto-poll) — that is the good path while testing.
+
+Rules:
+1. Dispatcher asks: "Generate a Collaborator payload in your Burp Collaborator tab and paste it here" (Generate → Copy in the Collaborator UI).
+2. Operator provides e.g. `abc123xyz.oastify.com` — dispatcher embeds `collab_payload=abc123xyz.oastify.com` in the hunt dispatch context.
+3. The agent sub-tags per sink off THAT base (`webhook.<collab_payload>`, `import.<collab_payload>`, `preview.<collab_payload>`) and treats the operator's tab as the primary evidence surface; the operator clicks Poll now after each trigger wave.
+4. Fallback only: if the operator is not available, call `burp_generate_collaborator_payload()` — but then evidence MUST be collected by polling `burp_get_collaborator_interactions()` from the agent side (MCP), saved to files, and the operator must be told their Collaborator tab will not show these hits. Never claim "no hits in my Collaborator tab" as retraction when the payload was MCP-generated.
+5. Never mix the two: a finding's OOB proof must name exactly one base payload domain and its sub-tags.
+
 ### What is NOT confirmation of SSRF
 
 - The server **echoing your URL back in an error message**. Example: `"The Web application at http://evil.example.com/x could not be found"` — this is the server formatting your input into an error string, NOT making an outbound HTTP request. The error came from string formatting, not from network failure.
@@ -175,7 +189,11 @@ OOB means: a Burp Collaborator domain, an `interactsh-client` listener, `openswa
 
 1. **Plant the Collaborator subdomain first** (sub-tag it per sink: `dlsrcurl.<collab>`, `import.<collab>`, etc., so callbacks tell you which sink fired).
 
-   **Burp wiring:** Call `burp_generate_collaborator_payload()` to get the base Collaborator domain. Construct sub-tagged variants per sink: `webhook.<payload>`, `import.<payload>`, `preview.<payload>`.
+   **Payload source priority:**
+   1. If `collab_payload=<domain>` was provided in the dispatch context (operator generated it in their Burp GUI) — USE IT as the base domain. It auto-pulls in the operator's Collaborator tab, which is the preferred evidence surface.
+   2. Only if no operator payload was provided, call `burp_generate_collaborator_payload()` — and warn the dispatcher that MCP-generated payloads are invisible in the operator's Collaborator tab; evidence collection then relies solely on `burp_get_collaborator_interactions()` polling.
+
+   **Burp wiring:** Construct sub-tagged variants per sink: `webhook.<payload>`, `import.<payload>`, `preview.<payload>`.
 
 2. **Send the request** to the target endpoint.
 
