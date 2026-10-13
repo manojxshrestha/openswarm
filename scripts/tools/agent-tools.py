@@ -46,6 +46,21 @@ EXTERNAL_TOOLS = {
     "burp_generate_random_string", "burp_set_proxy_intercept_state",
     # OpenCode built-in tools
     "websearch", "webfetch", "task",
+    # JS/DOM methods in code examples
+    "focus", "blur", "click", "removeIframe", "showPopover", "hidePopover",
+    "newFile", "startsWith", "endsWith", "includes", "attr", "removeAttr",
+    # Python builtins/methods in code examples
+    "basename", "dirname", "readline", "readlines", "file_names", "by_index",
+    "view", "write", "close", "append", "extend", "join", "split", "strip",
+    # PHP functions in code examples
+    "include", "require", "ob_start", "ob_get_clean", "call_user_func",
+    "strtr", "str_replace", "preg_match", "header", "json_encode",
+    # Framework methods in code examples
+    "redirect", "json", "abort", "route", "view",
+    # DB connection strings in code examples
+    "postgresql", "mysql", "sqlite", "s3", "redis", "mongodb",
+    # .NET/Java methods in code examples
+    "GetProperties", "ToString", "GetValue", "SetValue",
 }
 
 TOOL_REF_RE = re.compile(r"`(\w+)\(\)`")
