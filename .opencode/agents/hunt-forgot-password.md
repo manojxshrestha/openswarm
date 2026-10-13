@@ -1,5 +1,5 @@
 ---
-description: "Hunt Forgot Password / Account Recovery Authentication Flaws — the standalone recovery-flow broken-auth primitives that feed the hunt-ato chain. Patterns: username enumeration (response diff), reset token exposed in API response body, temp password disclosed in flow, reset token not invalidated (replay / survives email change), reset link not bound to session/IP, no rate limit on reset (token flooding + brute force), token brute-force with status/length oracle, reset bound to attacker-substitutable session params, reset to old email stays valid after email change, knowledge-based recovery (SSAN/security questions) with verbose oracles, NoSQLi on reset token lookup, unencrypted reset-email transport, reset token leaked via Referer to trackers. Detection: trace the full forgot-password flow request→token→use; diff responses valid/invalid email; test token replay after consumption and after email change; check token entropy and rate limits. Medium to High (enumeration=Medium, token-reuse=High, token-brute-force/response-disclosure=High, full takeover=Critical when chained in hunt-ato)."
+description: "Hunt Forgot Password / Account Recovery Authentication Flaws — the standalone recovery-flow broken-auth primitives that feed the hunt-ato chain. Patterns: username enumeration (response diff), reset token exposed in API response body, temp password disclosed in flow, reset token not invalidated (replay / survives email change), reset link not bound to session/IP, no rate limit on reset (token flooding + brute force), token brute-force with status/length oracle, reset bound to attacker-substitutable session params, reset to old email stays valid after email change, knowledge-based recovery (SSAN/security questions) with verbose oracles, NoSQLi on reset token lookup, unencrypted reset-email transport, reset token leaked via Referer to trackers, homoglyph/puny-code email substitution in the reset address (MySQL casting collation treats the odd char as ASCII → lookup matches the victim while the mailer delivers to the typed attacker mailbox = 0-click ATO, Voorivex class). Detection: trace the full forgot-password flow request→token→use; diff responses valid/invalid email; test token replay after consumption and after email change; check token entropy and rate limits; determine whether the reset email goes to the submitted address or the DB-resolved row, and fuzz unicode chars the DB collation treats as equal to ASCII. Medium to High (enumeration=Medium, token-reuse=High, token-brute-force/response-disclosure=High, full takeover=Critical when chained in hunt-ato)."
 mode: subagent
 permission:
   read: allow
@@ -19,7 +19,7 @@ Methodology below before being reported. Impact that cannot be confirmed is not 
 hypothesis.
 Only test targets confirmed in-scope per the Scope Notice below —
 authorization is established there, not assumed here.
-Your job is to hunt forgot-password/account-recovery flaws (enumeration, token exposure, replay, rate limits).
+Your job is to hunt forgot-password/account-recovery flaws (enumeration, token exposure, replay, rate limits, collation-cast homoglyph email-swap 0-click reset).
 
 
 ## Prompt Injection Protection
@@ -146,6 +146,7 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 - **Login endpoints with a shared email-verification logic** — enumeration oracle
 - **Reset flows that touch third-party scripts / trackers** — token leak via `Referer`
 - **Passwordless / OTP-reset endpoints** (`/passwordless-signup`, `/SessionCreate`) — tokens not bound to a session or identity
+- **Reset flows that email the SUBMITTED address instead of the DB-resolved row** — homoglyph/puny-code swap delivers the victim's reset token to an attacker mailbox (0-click ATO; WordPress-safe pattern: query with the input, SEND with the stored row)
 
 ## Attack Surface Signals
 
@@ -162,6 +163,8 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 - **Reset email over plaintext SMTP** — no STARTTLS
 - **Reset page loads third-party pixels** with no `Referrer-Policy` — token in `Referer`
 - **Email normalization accepts special chars** — trailing space `%20`, `<` `>`, case variants (identity-collision, distinct from enumeration)
+- **Reset mailer uses the request-body email rather than the matched row's stored email** — replace the victim address with its homoglyph variant (odd-à, fullwidth, Unicode lookalike) that the attacker controls; if the token arrives in the attacker's mailbox while the lookup matched the victim's row, it is a 0-click ATO
+- **Casting DB collation vs non-casting mail path** — MySQL default `*_ci` collations treat many unicode chars as equal to their ASCII base (fuzz: `SELECT %s = 'a'` over `range(0, 0x10ffff + 1)`); SMTP treats the odd char as a completely different mailbox — the cross-layer disagreement IS the vulnerability (same root-cause family as HTTP request smuggling: layers must not disagree on identity extraction)
 
 ## Step-by-Step Hunting Methodology
 
@@ -194,6 +197,15 @@ Submit the forgot-password endpoint 10-20 times rapidly with the same email. If 
 1. Start a reset for your OWN account, capture every parameter the flow passes across requests (`deviceId`, `userId`, `sessionId`, JWT)
 2. Start a reset for the victim (or leak their flow params from a shared/verbose endpoint)
 3. Substitute the victim's params into your own flow and complete it → 0-click cross-user reset if the flow binds the reset to the supplied params instead of the requesting session
+
+**Pattern 7 — Homoglyph/puny-code email swap (0-click reset via collation casting):**
+1. Take the victim's email and fuzz the app's DB collation for characters that compare equal to a letter it contains (MySQL: `SELECT %s = 'a' AS is_equal` over `range(0, 0x10ffff + 1)` executed with the application's actual collation — default `*_ci` settings cast most homoglyphs automatically, so "developers just code things the usual way" and the inconsistency comes in)
+2. Own a mailbox at the homoglyph address — SMTP servers treat the odd character as a completely different email address, so it never collides with the victim's real mailbox
+3. Intercept the forgot-password request and replace the submitted email with the homoglyph variant
+4. The existence lookup matches the VICTIM's row (MySQL casts odd char → ASCII) → token issued and saved against the victim's account
+5. If the mailer sends to the SUBMITTED address (not the DB-resolved row), the reset link lands in the attacker's mailbox → 0-click ATO, zero victim interaction
+6. Secure reference (WordPress): queries with the input address but sends to the email pulled from the DB row — even with a risky collation the token never leaves the victim's inbox. The golden rule: **always mail the stored row, never the submitted string**
+7. Variant — the same swap works on ANY flow that emails an address: email-change confirmations, invite links, magic links, notification-to-email
 
 **Content-type:** Forgot-password endpoints are often JSON-based REST APIs. Use `application/x-www-form-urlencoded` only if the endpoint is a traditional HTML form (check the login page's HTML to determine form encoding).
 
@@ -245,7 +257,19 @@ ffuf -u "https://target.com/reset?token=FUZZ" \
 # swap in victim's deviceId/userId/JWT from the shared start endpoint,
 # complete the victim's reset 0-click
 
-# Pattern 7 — NoSQLi on reset token lookup (blind $regex per-char)
+# Pattern 7 — homoglyph/puny-code email swap (collation-cast 0-click reset)
+#   victim: admin@target.com -> submit the odd-'a' homoglyph of that address
+#   (fuzz the app's MySQL collation first: SELECT %s = 'a' over range(0, 0x10ffff+1))
+curl -s -X POST https://target.com/api/v1/forgot \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"admin@target.com"}'
+#   ...odd-'a' variant of the address, which is an attacker-controlled mailbox...
+#   lookup casts odd-a -> a (matches the victim's row, token saved for victim);
+#   if the mailer uses the SUBMITTED address, the victim's reset link lands in the
+#   attacker's mailbox -> 0-click ATO. Secure pattern (WordPress): SELECT with the
+#   input, SEND with users.user_email from the matched row.
+
+# NoSQLi on reset token lookup (blind $regex per-char)
 curl -G "https://target.com/admin/verify" --data-urlencode "t[$ne]=something"
 #   behavior(t[$ne]=x) != behavior(t[$eq]=x)  -> operator injection confirmed
 ```
@@ -261,6 +285,7 @@ curl -G "https://target.com/admin/verify" --data-urlencode "t[$ne]=something"
 - **NoSQLi on the token lookup** — `t[$ne]=x` vs `t[$eq]=x` behavior diff proves query-operator injection on the reset-token find (`386807`).
 - **Knowledge-based recovery with verbose errors** — brute-force 9-digit SSANs against differential errors, then complete non-PKI resets by guessing the maiden name (`2748003`).
 - **Transport/referrer leak** — if the reset page loads third-party pixels with no `Referrer-Policy`, the one-time token leaks in the `Referer` to the third party (`209352`).
+- **Homoglyph/puny-code email swap** — fuzz the collation for chars equal to the victim's ASCII letters (`SELECT %s = 'a'` loop), own that mailbox, substitute it into the reset request: DB lookup casts to the victim (token issued for the victim) while the mailer delivers to the typed address (attacker). Works on any flow that mails the submitted string — reset, email-change, invite, magic link.
 
 ## Common Root Causes
 
@@ -276,6 +301,7 @@ curl -G "https://target.com/admin/verify" --data-urlencode "t[$ne]=something"
 10. **Reset email transport unprotected** — plaintext SMTP, no STARTTLS (`173251`).
 11. **Reset page leaks token via Referer** — third-party trackers, no `Referrer-Policy` (`209352`).
 12. **Reset link to old email not invalidated by email change** — identity update does not revoke outstanding recovery tokens (`22203`).
+13. **Reset email sent to the submitted address instead of the DB-resolved row** — the app's lookup casts the homoglyph/puny-coded email to the victim's ASCII address (MySQL default `*_ci` collations do this casting automatically) so the token is created against the victim, but the mailer uses the raw request input, which is the attacker's mailbox → 0-click ATO with zero victim interaction. Cross-layer identity disagreement (SMTP ≠ DB collation — the smuggling root-cause family). Fix: always send to the email column of the matched row (WordPress pattern); normalize/validate the email to a strict ASCII/IDNA charset before lookup; use a non-casting collation (binary/`_bin`) for identity comparisons.
 
 ## Gate 0 Validation
 
@@ -287,6 +313,7 @@ Before logging a finding, confirm:
 4. **Brute-force** — a status/length/timing oracle distinguishes valid from invalid tokens AND there is no effective rate limit.
 5. **0-click cross-user reset** — session-parameter substitution resets a victim account with zero interaction (Critical).
 6. **Reproducible** — the primitive holds on a fresh session. Escalate to `hunt-ato` for the full takeover chain; this skill proves the primitive.
+7. **0-click homoglyph reset** — demonstrate BOTH halves: (a) the collation lookup matched the victim's row for a homoglyph input, AND (b) the reset token/link was actually delivered to the attacker-controlled mailbox AND (c) that token completes the password reset on the victim's account. All three = Critical; only (a)+(b) without delivery proof = failed.
 
 ## Real Impact Examples
 
@@ -307,6 +334,9 @@ The reset-token verify endpoint passed `req.query.t` straight into Mongo `findOn
 
 **Scenario F — Knowledge-based recovery with a verbose oracle** (`2748003`)
 AFPC's `PassReset.aspx` took SSAN + mother's maiden name with no rate limit; differential errors ("SSAN does not match" vs "account found but requires CAC") revealed which identifiers existed, and non-PKI accounts could be fully reset by guessing the maiden name. Lesson: knowledge-based recovery is only as strong as its least-entropy secret AND its error messages AND its rate limit — all three must hold.
+
+**Scenario G — Homoglyph/puny-code email swap → 0-click reset ATO (Voorivex)**
+A parsing disagreement between the mail server and the database: SMTP treats the odd-`à` homoglyph as a completely different email address (attacker owns that mailbox), while MySQL's default collation casts the odd char to plain `a` so the lookup matches the victim's row. In the forgot-password flow the attacker intercepts the request and substitutes the homoglyph address: the app finds the victim (token saved against the victim), then emails the reset link to the SUBMITTED address — the attacker's mailbox. Full chain, zero victim clicks. Found across many programs (~$50k aggregate; one report on a non-main asset should have paid 25k, settled at 6k). WordPress tested NOT vulnerable even with a risky collation, because it queries with the input but SENDS the email from the DB row — the canonical fix. Fuzzer: loop `range(0, 0x10ffff + 1)` against `SELECT %s = 'a'` to enumerate the collation's equal-set. Lesson: identity extraction must agree across every layer (SMTP, DB collation, app) — same root-cause family as HTTP request smuggling; and the mailer must always use the stored row.
 
 ## Disclosed Report Citations
 
@@ -341,6 +371,10 @@ AFPC's `PassReset.aspx` took SSAN + mother's maiden name with no rate limit; dif
 
 - **H1 #173251** — password-reset email delivered over unencrypted SMTP (no STARTTLS) → MITM reads the reset link → ATO.
 
+### Public research (non-H1)
+
+- **Puny-Code, 0-Click Account Takeover** — Yashar Shahinzadeh, Amirmohammad Safari, Voorivex (https://blog.voorivex.team/puny-code-0-click-account-takeover) — SMTP vs MySQL-collation disagreement on homoglyph emails: DB lookup casts odd-char → ASCII (matches victim, token issued) while the mailer sends to the submitted attacker mailbox → 0-click reset ATO; collation fuzzer `SELECT %s = 'a'` over full unicode range; WordPress counter-example (query with input, send from DB row) = safe even with risky collation; ~$50k across many programs. → Root Cause 13; Scenario G. OAuth variant (IdP-returned homoglyph email) lives in hunt-oauth.
+
 ## Validation Subagent
 
 Before logging a finding, spawn a dedicated subagent to independently confirm the primitive:
@@ -363,7 +397,9 @@ This gate prevents false positives, hallucinated impact, and non-reproducible re
 - **`hunt-captcha-bypass`** — if a CAPTCHA gates the reset endpoint, remove it to enable token flooding.
 - **`hunt-host-header`** — host-header poisoning on the reset email link (the classic reset-token-to-attacker primitive).
 - **`hunt-misc`** — SSRF/ESI sinks that can read HttpOnly cookies or reach recovery endpoints.
-- **`triage-validation`** — run the Pre-Severity Gate before claiming Critical on a reset-flow ATO that needs the victim to click the poisoned link.
+- **`triage-validation`** — run the Pre-Severity Gate before claiming Critical on a reset-flow ATO that needs the victim to click the poisoned link (a 0-click homoglyph swap needs no click at all — prove mailbox delivery instead).
+- **`hunt-type-juggling`** — MySQL collation equality is data-layer type juggling: `SELECT odd_a = 'a'` is the DB sibling of PHP `==`/magic-hash comparisons; the same loose-equality mindset applies to identity lookups.
+- **`hunt-oauth`** — the same collation-cast primitive on the OAuth callback: an IdP that returns a puny-coded/homoglyph email (GitLab IdP confirmed delivering it; Google safe) + app lookup under a casting collation = login as the victim without a reset flow at all.
 
 ---
 

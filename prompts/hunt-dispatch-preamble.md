@@ -121,4 +121,41 @@ isolated cookie jar per account; never share cookies between the two test accoun
 
 ---
 
+## TECHNIQUE CHECKLIST (catalog-matched titles — work these, but your brain stays whole)
+
+The dispatcher may append a `technique_checklist=` block to this dispatch. It is a
+**named checklist of catalog-matched technique titles**, each with:
+
+- the title (the "what")
+- a `why matched` — the concrete Phase 5 evidence that triggered the match
+- a `Hunt file → section` pointer into YOUR OWN agent file
+- a **live line range (Lx-Ly)** for that section in the current file
+
+How to consume it:
+
+1. **Work the checklist title by title.** For each title, jump to the named section
+   (use the live line range as a fast seek; the section name is the stable address).
+   Apply Payload & Detection Patterns, Bypass Techniques, Attack Surface Signals,
+   Gate 0 Validation, etc. as that title's methodology requires. The full skeleton is
+   your kit; the checklist is the plan for THIS target.
+2. **A matched title is a hypothesis, not a mandate.** Validate it against the live
+   target. If the evidence does not hold, record it as tested-and-not-confirmed and
+   move on. Do not force a finding to justify a checklist row.
+3. **Your brain is not narrowed by the checklist.** "Focused" applies to the target
+   surface, never to your methodology. Do NOT skip any section of your agent file
+   because the checklist seems narrow. Mandatory steps (two-account differentials,
+   write-verb testing, OOB confirmation, Gate 0) stay mandatory.
+4. **If no `technique_checklist=` is present**, proceed with your normal Step-by-Step
+   Hunting Methodology against the target surface. The absence of a checklist is not
+   a reason to test less — it means the dispatcher did not produce a catalog match
+   for this class.
+5. **Budget unchanged.** The ≤35-request ceiling per hunt still applies. Spend budget
+   on the checklist titles first (they carry Phase 5 evidence), then on any remaining
+   surface your methodology demands.
+
+Cite the checklist in your ATTENTION CHECK paragraph when one is present, e.g.
+"Applying technique checklist (6 ASP.NET titles), §11 steps 1-4, §12 Payloads, §15 Gate 0."
+
+---
+
 Context for THIS dispatch (target-specific, does not override your brain):

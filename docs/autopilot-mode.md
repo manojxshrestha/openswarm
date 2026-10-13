@@ -18,13 +18,14 @@ Full 12-phase autonomous pipeline — no approval stops. Runs end-to-end: scope 
 ## How It Works
 
 1. **Phase 1-5** — `pipeline.sh` handles all bash tool execution (scope, auth, intel, recon, surface)
-2. **Phase 6** — `pipeline.sh` runs param extraction + secrets + vhost + 403 bypass, then dispatches ALL 74 `@hunt-*` agents via `task()`
-3. **Phase 7** — Conditional: deepthink triggers if coverage < 90% or zero findings
-4. **Phase 8** — `pipeline.sh` compiles findings, then `@exploit` agent deepens each one through 5 tiers
-5. **Phase 9** — Conditional: search triggers if WAF dead-ends, missing CVEs, payload rate < 20%
-6. **Phase 10** — `@capture` agent collects screenshots and evidence
-7. **Phase 11** — `@validate` runs 11-Question Gate on every finding
-8. **Phase 12** — `@report` agent generates the final report
+2. **Phase 5b** — Catalog Match (main agent): matches surface deliverable against `techniques.md` catalog, writes `technique-matches.md` for Phase 6 dispatch enrichment
+3. **Phase 6** — `pipeline.sh` runs param extraction + secrets + vhost + 403 bypass, then dispatches hunt agents via `task()` with `technique_checklist=` from Phase 5b
+4. **Phase 7** — Conditional: deepthink triggers if coverage < 90% or zero findings
+5. **Phase 8** — `pipeline.sh` compiles findings, then `@exploit` agent deepens each one through 5 tiers
+6. **Phase 9** — Conditional: search triggers if WAF dead-ends, missing CVEs, payload rate < 20%
+7. **Phase 10** — `@capture` agent collects screenshots and evidence
+8. **Phase 11** — `@validate` runs 11-Question Gate on every finding
+9. **Phase 12** — `@report` agent generates the final report
 
 ---
 

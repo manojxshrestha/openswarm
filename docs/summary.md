@@ -92,6 +92,7 @@ Layer 4: Validation + Reporting      — how to ship it (11-Question Gate, VRT, 
 | 3  INTEL     | phase-intel.sh | WHOIS, M365/Azure, spoof check, cloud bucket enum | — |
 | 4  RECON     | recon.md      | Subdomain enum, DNS, crawl, params, secrets | phase_completed=4 |
 | 5  SURFACE   | surface.md    | Prioritize endpoints, rank attack surface | phase_completed=5 |
+| 5b CATALOG   | (main agent)  | Match surface to techniques.md, write technique-matches.md | — |
 | 6  HUNT      | hunt.md       | Dispatch 75 hunt-* sub-agents, test all bug classes | phase_completed=6 |
 | 7  DEEPTHINK | deepthink.md | (conditional) First-principles gap analysis when HUNT yields zero | — |
 | 8  EXPLOIT   | exploit.md    | Second-wave exploitation: PoC all findings, WAF bypass, chaining | — |
@@ -99,6 +100,8 @@ Layer 4: Validation + Reporting      — how to ship it (11-Question Gate, VRT, 
 | 10 CAPTURE   | capture.md    | Evidence collection, screenshots, redaction | — |
 | 11 VALIDATE  | validate.md   | Re-validate PoCs, 11-Question Gate, severity | phase_completed=5 |
 | 12 REPORT    | report.md     | Coverage check, generate report | phase_completed=5 |
+
+**Phase 5b note:** Catalog Match is a main-agent (orchestrator) step, NOT a bash script. Main agent matches the Phase 5 surface deliverable against `techniques.md` catalog (74 class tables) and writes `technique-matches.md` for Phase 6 dispatch enrichment (hunt agents receive `technique_checklist=` parameter).
 
 Autopilot is a thin orchestrator (248 lines) — phases 4-12 are dispatched via `task()` to specialized sub-agents to avoid context exhaustion.
 
@@ -476,12 +479,3 @@ Browser automation uses **browser-use** `Browser` class imported directly in `se
 ## Known Issues
 
 - Third-party models (GPT-4, Claude, etc.) previously skipped pipeline steps and installed tools instead of using `scripts/tools/`. **Mitigated**: All agents now have hardcoded HARD RULES at the top prohibiting installation and enforcing phase order.
-
----
-
-## Frontmatter
-
-- Repository: https://github.com/manojxshrestha/swarm
-- License: Proprietary — All Rights Reserved
-- Python: 3.10+
-- WSTG: v4.2

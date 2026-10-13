@@ -71,6 +71,7 @@ Phase 2:   AUTH        → test credentials, detect WAF, save auth deliverable
 Phase 3:   INTEL       → passive OSINT: WHOIS, M365, cloud, spoof check
 Phase 4:   RECON       → subdomain enum, crawl, params, secrets
 Phase 5:   SURFACE     → load recon, classify tiers + functional groups, prioritize endpoints
+Phase 5b:  CATALOG     → match surface to techniques.md, write technique-matches.md (main agent)
 Phase 6:   HUNT        → test all bug classes via 75 hunt-* sub-agents
                         ├── group-based testing (1-2 reps per functional group)
                         ├── Ralph Wiggum loop: every endpoint must be covered before gate
@@ -206,6 +207,26 @@ flowchart LR
 
 ---
 
+### Phase 5b: Catalog Match (Main Agent — NOT a bash script)
+
+| Step | Action | Tool |
+|------|--------|------|
+| 1 | Read surface deliverable from Phase 5 | main agent |
+| 2 | Read `techniques.md` catalog (74 class tables) | main agent |
+| 3 | Match attack surface against catalog rows | main agent |
+| 4 | Compute live line ranges for matched sections | main agent |
+| 5 | Write `technique-matches.md` | main agent → `$RECON_BASE/<domain>/surface/` |
+
+**No bash script** — this is a main-agent (orchestrator) step that runs after Phase 5 completes. The surface subagent (`@surface`) performs Steps 1-5 of Phase 5; the main agent performs the catalog match.
+
+**Output:** `$RECON_BASE/<domain>/surface/technique-matches.md` — matched techniques grouped by bug class, with live line ranges.
+
+**Consumed by:** Phase 6 (HUNT) dispatch — hunt agents receive `technique_checklist=` with matched titles + line ranges (see `prompts/hunt-dispatch-preamble.md` → `## TECHNIQUE CHECKLIST`).
+
+**Full doc:** `docs/phases/surface.md` (Step 5b section)
+
+---
+
 ### Phase 6: HUNT
 
 | Step | Action | Script |
@@ -222,7 +243,7 @@ flowchart LR
 
 **Script:** `bash $HOME/openswarm/scripts/tools/phase-hunt.sh <domain>` (runs steps 1-7 automatically, dirbust excluded — AI-driven)
 
-**For AI-driven analysis (step 8):** Call `@hunt` agent with the surface map. It loads the per-class tradecraft automatically. For automated browser-based testing (SPA flows, DOM XSS, OAuth), use `openswarm-browser agent "<task>"` — describes what to do in natural language.
+**For AI-driven analysis (step 8):** Call `@hunt` agent with the surface map. It loads the per-class tradecraft automatically. Hunt agents receive a `technique_checklist=` parameter in their dispatch prompt from Phase 5b catalog match (`technique-matches.md`). For automated browser-based testing (SPA flows, DOM XSS, OAuth), use `openswarm-browser agent "<task>"` — describes what to do in natural language.
 
 **OOB (Out-of-Band) detection:** For blind XSS, SSRF, and XXE, start the OOB listener before testing: `bash $HOME/openswarm/scripts/tools/oob-listener.sh start`. Inject the returned callback URL into payloads, then poll with `bash $HOME/openswarm/scripts/tools/oob-listener.sh stop` after testing.
 

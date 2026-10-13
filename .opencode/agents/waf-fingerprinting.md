@@ -140,6 +140,17 @@ curl -s -v https://target.com/ 2>&1 | grep -i "server\|x-\|set-cookie"
 | Response code 999 | WebKnight |
 | Response code 493 | 360 WAF |
 
+## Port & Banner Sweep
+
+WAFs commonly listen on the standard HTTP ports — 80, 443, 8000, 8008, 8080, 8088. Sweep open ports from the command line; a WAF fronting an unusual port often discloses itself in the banner or serves its block page there.
+
+```bash
+for p in 80 443 8000 8008 8080 8088; do
+  echo "== :$p =="
+  curl -sk --max-time 3 -D- "https://target.com:$p/" -o /dev/null | grep -iE "server|x-|set-cookie|forbidden|blocked"
+done
+```
+
 ## Finding Origin IP Behind WAF
 
 Before fingerprinting the WAF, confirm its presence:
@@ -180,7 +191,7 @@ done
 
 ## Step-by-Step Methodology
 
-1. Send baseline GET request and record all response headers
+1. Send a standard GET from a browser, intercept, and record response headers — especially any WAF-set cookies — then repeat from the command line (cURL) and compare response content AND headers
 2. Look for WAF-specific cookies in `Set-Cookie` headers
 3. Examine `Server` header for WAF identification strings
 4. Send a malicious payload (e.g., `<script>alert(1)</script>`) and observe block page
@@ -190,12 +201,20 @@ done
 8. Verify fingerprint with IdentYwaf for blind detection
 9. Document all identified headers, cookies, and response patterns
 10. Cross-reference against known WAF fingerprints database
+11. Banner-grab common WAF ports (80, 443, 8000, 8008, 8080, 8088) and note any banner or block-page disclosure
 
 ## Payload & Detection Patterns
 
 ```bash
 # Payload to trigger WAF response
 curl -s -k "https://target.com/?q=<script>alert(1)</script>"
+curl -s -k "https://target.com/?q=<script>confirm()</script>"   # noisy variant — some rule sets match confirm but not alert
+
+# Classic boolean probe against login / forgot-password forms (intercept via browser, diff Set-Cookie + status)
+#   form field:  " or 1 = 1 —
+
+# LFI probe in a random URL parameter (catches path-traversal signatures)
+curl -s -k --path-as-is "https://target.com/?file=../../../etc/passwd"
 
 # Timing-based fingerprinting
 time curl -s -k "https://target.com/?q=1' OR SLEEP(5)='1"

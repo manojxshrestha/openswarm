@@ -1,5 +1,5 @@
 ---
-description: Hunt Host Header Injection — password reset poisoning → ATO, cache poisoning via unkeyed host, X-Forwarded-Host injection, SSRF via Host header, routing-based SSRF, OAuth redirect_uri poisoning. High to Critical when it leads to ATO or mass cache poisoning.
+description: Hunt Host Header Injection — password reset poisoning → ATO, cache poisoning via unkeyed host, X-Forwarded-Host injection, SSRF via Host header, routing-based SSRF, OAuth redirect_uri poisoning, trailer-merge (TR.MRG) Host/X-Forwarded-For injection where the edge validated only the initial header block. High to Critical when it leads to ATO or mass cache poisoning.
 mode: subagent
 permission:
   read: allow
@@ -143,6 +143,7 @@ Host header injection that reaches password reset links = Critical (ATO for any 
 - **Email spoofing** — mailer derives sender/link from Host or forwarding headers (oslo.io, Endless Group)
 - **OAuth redirect_uri poisoning** — Host injection changes the OAuth callback domain
 - **CRLF/smuggling in Host** — newlines in Host-derived config (Cloudflare Origin Rules `host_header` action) → request smuggling + cache poisoning (CVE-2025-12543 class)
+- **Trailer-merge injection (TR.MRG)** — RFC 9112 §7.1.2 lets backends merge trailer fields into the header set AFTER a vhost-checked proxy or ACL already validated the header block alone: `host: evil.com` / `X-Forwarded-Host` in the trailer of a chunked request poisons password-reset links → ATO; trailer `X-Forwarded-For: 127.0.0.1` defeats an HAProxy `req.fhdr(x-forwarded-for) -m found` ACL once fasthttp merges (Trailing Danger; full chain incl. lighttpd CVE-2025-12642 in `hunt-http-smuggling`).
 
 **Asset types that pay most:**
 - `/forgot-password`, `/Account/ForgotPassword`, any password-reset POST that generates an email
@@ -162,6 +163,8 @@ Proxies honoring X-Forwarded-Host / Forwarded: host= without a trusted-proxy all
 Password reset / email endpoints returning 200 with no Host validation
 CDN presence (Via, X-Cache, CF-Cache-Status, Age) that multiplies a poisoned response
 Caches keyed on URL only (unkeyed headers) — check with Param Miner
+Chunked requests accepted with a trailer section — backend merges trailers (RFC 9112 §7.1.2) that the edge never vhost-checked/ACL'd (TR.MRG probe)
+Behavior changes when a checked value (Host / X-Forwarded-Host / X-Forwarded-For) moves from the header block into the trailer section
 ```
 
 ---
@@ -241,6 +244,12 @@ curl -sk --request-target 'https://vulnerable.com/path' -H 'Host: evil.com' http
 # Host: target.com@evil.com
 # Host: target.com:443@evil.com   (port/userinfo confusion)
 # Host: target.com:evil.com       (port contains domain)
+
+# Trailer merge (TR.MRG) — checked value only in the trailer, chunked body
+printf 'POST /forgot-password HTTP/1.1\r\nHost: target\r\nContent-Type: application/x-www-form-urlencoded\r\nTransfer-Encoding: chunked\r\n\r\n0\r\nX-Forwarded-Host: evil.com\r\n\r\n' | nc $TARGET 443
+printf 'POST /forgot-password HTTP/1.1\r\nHost: target\r\nTransfer-Encoding: chunked\r\n\r\n0\r\nhost: evil.com\r\n\r\n' | nc $TARGET 443
+# Edge vhost-checked the header block only; backend merges trailer → emailed link points at evil.com
+# XFF variant: trailer "X-Forwarded-For: 127.0.0.1" against an IP-ACL'd admin path (see hunt-http-smuggling TR.MRG)
 ```
 
 ### Phase 7 — Validate end-to-end
@@ -260,6 +269,7 @@ Confirm the poisoned value reaches a victim channel: actual reset email delivere
 - **Blank/malformed Host** (default-vhost + internal-name disclosure): empty Host, `Host: 127.0.0.1`, internal hostname
 - **Absolute-URL cache poisoning**: `GET https://attacker.com/ HTTP/1.1` — cache keys on path, app reads Host
 - **Duplicate Host / line-folding / CR-LF in Host** → front/backend parse divergence → desync + smuggling (CVE-2025-12543)
+- **Trailer merge (TR.MRG)** — place `X-Forwarded-Host` / `Forwarded` / `host:` / `X-Forwarded-For` in the trailer section of a chunked request (after `0\r\n`): the edge validated only the initial headers, the backend merges per RFC 9112 §7.1.2 (Trailing Danger; lighttpd CVE-2025-12642 class). Payload: `0\r\nhost: evil.com\r\n\r\n` or `0\r\nX-Forwarded-Host: evil.com\r\n\r\n`; tooling: riphttp (sends non-conformant trailers, all HTTP versions)
 - **Interop**: `curl -H "Host: attacker.com" -sk <url>`; email triggers must use the victim's real email address
 
 ---
@@ -276,6 +286,7 @@ Confirm the poisoned value reaches a victim channel: actual reset email delivere
 6. Frameworks accepting malformed/duplicated Host (whitespace, CRLF) where proxy and backend disagree → smuggling + cache poisoning.
 7. Redirect/link-generation logic trusts `request.Host` for `Location` construction.
 8. Libraries/tools letting a user-supplied Host dictate cookie-scope/credential behavior (curl cookie engine).
+9. Trailer fields merged into the header set (RFC 9112 §7.1.2) after the trusted edge has already validated/vhost-routed on the header block alone — a `host:` / `X-Forwarded-Host` / `X-Forwarded-For` value sitting in the trailer of a chunked request reaches link builders and ACLs the proxy believes it checked (Trailing Danger / TR.MRG).
 
 ---
 
@@ -287,6 +298,7 @@ Confirm the poisoned value reaches a victim channel: actual reset email delivere
 - **Whitespace/tab/newline (CR/LF) inside the Host value** to smuggle/append headers or pass a strict validator while the backend reads a poisoned value (Undertow class).
 - **Duplicate `Host:` headers** (front takes first, backend takes last, or vice-versa) to smuggle an attacker host past the front.
 - **Port override** (`X-Forwarded-Port`) to poison redirects to a broken/attacker port for cache-poisoning DoS.
+- **Trailer placement (TR.MRG)** — move the payload value out of the header block into the trailer section of a chunked request: edges that vhost-check/ACL only initial headers pass it straight to the backend merge (RFC 9112 §7.1.2). Complements header-based pivots when `Host`/`X-Forwarded-Host` are filtered in the header block but never inspected in trailers.
 
 ---
 
@@ -309,6 +321,7 @@ Confirm the poisoned value reaches a victim channel: actual reset email delivere
 - **Email spoofing**: Host reflected into sender/links of emails → attacker content appearing to come from the company (oslo.io #1072277).
 - **XSS/content spoofing**: Host written into HTML/links unencoded, or X-Forwarded-Host reflected into the page (Omise #1392935).
 - **Business-logic bypass**: Host influencing activation/OTP/payment flows.
+- **Trailer-merge poisoning / ACL bypass**: `host:` or `X-Forwarded-Host` in the trailer of a chunked reset request poisons the emailed link behind a vhost-checked proxy (Trailing Danger); trailer `X-Forwarded-For: 127.0.0.1` flips an IP-ACL'd response from 403 to 200 once the backend merges (HAProxy `req.fhdr` vs fasthttp).
 
 ---
 
@@ -345,6 +358,10 @@ Confirm the poisoned value reaches a victim channel: actual reset email delivere
 
 Additional verified supporting reports: **#487** (HackerOne infra trusted `X-Forwarded-Host` → DNS cache poisoning), **#281575** (Mavenlink reset link from modified Host), **#226659** (Concrete CMS reset poisoning), **#158482/#157465** (Gratipay Host poisoning → 301 cache poisoning), **#1098948** (Kartpay Host → open redirect; activation/OTP/payment bypass potential), **#2076786** (inDrive QA host header injection), **#3027461** (Cloudflare cache-key/WAF bypass via header overflow). CVEs: **CVE-2025-12543** (Undertow accepts malformed Host → desync/cache-poisoning/SSRF), **CVE-2025-23001** (CTFd fails to validate Host → phishing, reset poisoning, cache poisoning).
 
+### Trailer merge (TR.MRG)
+
+- **Trailing Danger: exploring HTTP Trailer parsing discrepancies** — Sebastiano Sartor (@s3bsrt), sebsrt.xyz — RFC 9112 §7.1.2 trailer merge: a `host:` / `X-Forwarded-Host` value placed in the trailer section of a chunked request bypasses vhost checks that inspected only the initial header block → password-reset link poisoning → ATO; trailer `X-Forwarded-For: 127.0.0.1` defeats a HAProxy `req.fhdr(x-forwarded-for) -m found` ACL once the backend (fasthttp) merges. Lesson: vhost/ACL checks must re-run on the merged header set, or edges must strip trailers before routing. Full desync chain (lighttpd CVE-2025-12642, trailer `Content-Length: 0` upstream merge) owned by `hunt-http-smuggling`.
+
 ---
 
 ## Validation Subagent
@@ -363,7 +380,7 @@ Additional verified supporting reports: **#487** (HackerOne infra trusted `X-For
 - **`hunt-ssrf`** — Routing-based SSRF via Host: choosing an internal hostname in Host reaches internal services / cloud metadata. Chain: blank-Host vhost leak → internal route discovery → SSRF.
 - **`hunt-ato`** — Password reset poisoning is a direct ATO chain: Host poison → poisoned reset link → token theft → account takeover. Feeds the hunt-ato taxonomy as one of the reset-token lifecycle paths.
 - **`hunt-open-redirect`** — Host reflected into `Location`/redirect logic is an open-redirect primitive. Chain: Host-based redirect → OAuth code theft.
-- **`hunt-http-smuggling`** — CRLF in Host-derived config (CVE-2025-12543 class, Cloudflare Origin Rules) is a desync primitive → smuggling + cache poisoning.
+- **`hunt-http-smuggling`** — CRLF in Host-derived config (CVE-2025-12543 class, Cloudflare Origin Rules) is a desync primitive → smuggling + cache poisoning. TR.MRG trailer-merge Host/XFF injection is the shared edge: smuggling owns the merge/discrepancy chain (lighttpd CVE-2025-12642, eventlet/http4s parse skips, riphttp tooling), this agent owns the victim-channel validation (poisoned reset email, cached redirect to a clean second client).
 - **`triage-validation`** — Apply the Victim-Channel Gate: Host reflection with no victim-visible channel (inbox/cache/other user) is rejected. Require the email screenshot or clean-second-request cache proof, not just curl `Location`.
 
 ---

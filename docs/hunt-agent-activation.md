@@ -47,7 +47,7 @@ narrowing dispatch prompt ("work ONLY this hypothesis") made the agent
 
 `prompts/hunt-dispatch-preamble.md` is prepended to every hunt agent's
 dispatch prompt. Its job is to make the agent **actively apply** the brain it
-already carries. Four mechanisms:
+already carries. Five mechanisms:
 
 ### 1. Attention Check (prove you're using your brain)
 
@@ -100,6 +100,26 @@ stops cheaply (~1-2k tokens) instead of testing on incomplete methodology.
 
 The dispatch message adds target context — it never replaces or narrows the
 brain. This is the clause that prevents a repeat of the hunt-idor miss.
+
+### 5. Technique Checklist (Phase 5b catalog match injection)
+
+> Work through the matched techniques in `technique_checklist=` before
+> completing your full skeleton. Hypothesis, not mandate.
+
+The preamble includes a `## TECHNIQUE CHECKLIST` section (L124-L157) that
+teaches the agent how to consume the `technique_checklist=` parameter. This
+parameter is built from `technique-matches.md` (Phase 5b catalog match output)
+and contains matched technique titles + live line ranges.
+
+**Behavior:**
+- Work title-by-title through the checklist before completing full skeleton
+- Hypothesis-not-mandate: checklist tells you what to try, not what to confirm
+- Brain stays whole: full methodology still applies
+- Fallback: if checklist absent, fall back to full skeleton
+- Budget: ≤35 requests per hunt agent (checklist techniques prioritized)
+
+This focuses initial testing on techniques that match the actual attack surface,
+reducing redundant testing across all 74 classes.
 
 ## Section map with known variants
 
@@ -167,6 +187,7 @@ Gate 0 + never-submit → only valid findings logged
 | Integrity check | ~0 | fail-fast on partial brain |
 | Bounded rescue | ~0 normal / small when triggered | recovers missing sections |
 | Anti-override | ~0 | prevents dispatch narrowing |
+| Technique checklist | ~0 (instruction) + matched titles | focuses testing on surface-applicable techniques |
 | Never-submit | ~0 | only valid findings reach the report |
 
 ## Files
@@ -178,3 +199,5 @@ Gate 0 + never-submit → only valid findings logged
 | `.opencode/agents/hunt-<id>.md` | the agent's brain (full methodology) |
 | `.opencode/agents/_hunt_workflow.md` | shared payload/WAF-bypass workflow, Step 0 = END-OF-SKILL check |
 | `.opencode/agents/validate.md` | 11-Question Gate, never-submit list |
+| `techniques.md` | 74-class technique routing catalog |
+| `$RECON_BASE/<domain>/surface/technique-matches.md` | Phase 5b catalog match output (consumed by dispatcher) |

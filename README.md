@@ -39,6 +39,8 @@
 
 ## Recent Updates (v2026-08)
 
+- **`_ensure_tool()` self-check**: New helper in `_env.sh` lets agents verify tool availability. If a tool is missing, it reports and instructs to re-run `install.sh` — no auto-install. All pipeline agents (autopilot, consult, hunt, surface, recon, pintel, osint) updated with this pattern.
+- **Technique catalog dispatch**: `techniques.md` (74 class tables) routes Phase 5 surface output to specialized hunt techniques. Main agent runs a catalog-match step (Phase 5b) after surface analysis, writes `technique-matches.md`, and injects matched titles as a named checklist into each hunt agent's dispatch prompt. Each agent works its full skeleton but focuses on the checklist first.
 - **Evidence-first dispatch**: `dispatch-hunt.sh` auto-selects ROI top-3 hunt agents from gf pattern evidence. No more spray-and-pray.
 - **FP-kill layer in dir-bruteforce.sh**: SPA soft-shell and WAF block-page false positives auto-eliminated via control probes and signature clustering.
 - **`poc-from-request.py`**: Replay raw captured HTTP requests with payload injection at any position (query, header, nested JSON body).

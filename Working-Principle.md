@@ -372,6 +372,53 @@ esac
 
 ---
 
+## Phase 5b — Catalog Match (Main Agent — NOT a bash script)
+
+**What it does:**
+- Main agent reads the surface deliverable from Phase 5
+- Matches attack surface against `techniques.md` catalog (74 class tables)
+- Writes `technique-matches.md` to `$RECON_BASE/<domain>/surface/`
+
+**Why this exists:**
+- `techniques.md` is a thin routing catalog (routes to hunt agents, doesn't teach mechanics)
+- The catalog match identifies which specific techniques apply to the target's attack surface
+- Produces a focused checklist for hunt agents to work through during Phase 6 dispatch
+
+**No bash script — this is a main-agent (orchestrator) step:**
+- The surface subagent (`@surface`) performs Steps 1-5 of Phase 5
+- The main agent (autopilot/consult orchestrator) performs the catalog match after Phase 5 completes
+- This is NOT part of `phase-surface.sh` — it's a separate main-agent workflow step
+
+**Procedure:**
+1. Read `endpoint_map` deliverable (tiered endpoints + tech stack signals)
+2. Read `techniques.md` catalog at repository root
+3. For each bug class matching the target's surface:
+   - Match tech stack signals, endpoint patterns, input types against row triggers
+   - Select rows with distinct `Applies-when` conditions that match
+   - Capture `Hunt file → section` pointers
+4. Compute live line ranges for each section pointer
+5. Write `technique-matches.md` grouped by bug class
+
+**Output format:**
+```markdown
+## <Bug Class> (N matched techniques)
+
+| Technique | Why matched | Hunt file → section | Live range |
+|-----------|-------------|---------------------|------------|
+| <technique_name> | <why_this_matched> | <hunt_file> → <section> | L<a>-L<b> |
+```
+
+**Output:**
+- `surface/technique-matches.md` — matched techniques grouped by bug class, with live line ranges
+
+**Consumed by:** Phase 6 (HUNT) dispatch — hunt agents receive `technique_checklist=` with matched titles + line ranges (see `prompts/hunt-dispatch-preamble.md` → `## TECHNIQUE CHECKLIST`)
+
+**Maintenance habit:**
+- New source revealed a technique → add mechanics to hunt agent file section + add catalog row in `techniques.md` → verify pointer resolves → re-read `agentharnessplan.md`
+- Catalog gaps = hunting gaps
+
+---
+
 ## Phase 6 — Vulnerability Hunting (`scripts/tools/phase-hunt.sh`)
 
 **What it does:**
@@ -416,6 +463,7 @@ nohup bash -c "bash '$SCRIPT_DIR/bypass-403.sh' '$TARGET' --quick" > hunt/bypass
 - Reads `agents/registry.yaml` for all available hunt agents
 - Filters by target tech stack (optional `--tech` flag)
 - Generates dispatch list + coverage matrix for AI to consume
+- **Enriches dispatch prompts** with `technique_checklist=` from Phase 5b catalog match (`technique-matches.md`)
 
 **Commands it runs:**
 ```bash
@@ -429,21 +477,34 @@ bash $HOME/openswarm/scripts/dispatch-hunt.sh target.com --tech nextjs,wordpress
 
 ### Part B Execution (AI Action)
 
-The AI agent must iterate over `dispatch_list.json` and dispatch each hunt agent:
+The AI agent must iterate over `dispatch_list.json` and dispatch each hunt agent. Each dispatch prompt includes:
+- The full preamble from `prompts/hunt-dispatch-preamble.md`
+- A `technique_checklist=` parameter with matched technique titles + live line ranges from `technique-matches.md` (from Phase 5b catalog match)
+- Target endpoints and parameters
+- Auth context (token, session cookie)
+- Engagement ID for finding logging
+
 ```
-task(subagent_type="hunt-xss", ...)
-task(subagent_type="hunt-sqli", ...)
-task(subagent_type="hunt-ssrf", ...)
-task(subagent_type="hunt-ssti", ...)
+task(subagent_type="hunt-xss",
+     prompt="{...preamble...}\ntechnique_checklist=<matched titles + ranges>")
+task(subagent_type="hunt-sqli",
+     prompt="{...preamble...}\ntechnique_checklist=<matched titles + ranges>")
+task(subagent_type="hunt-ssrf",
+     prompt="{...preamble...}\ntechnique_checklist=<matched titles + ranges>")
+task(subagent_type="hunt-ssti",
+     prompt="{...preamble...}\ntechnique_checklist=<matched titles + ranges>")
 # ... 48 agents total
 ```
 
 Each hunt agent:
 1. Loads the WSTG test methodology for its bug class
-2. Sends payloads via Burp/browser/cURL
-3. Runs `validate_poc()` to confirm findings
-4. Logs findings to the SQLite findings database via `findings_add_vuln()`
-5. Marks coverage status in `coverage-matrix.csv`
+2. **Works through the technique_checklist first** (hypothesis-not-mandate)
+3. Sends payloads via Burp/browser/cURL
+4. Runs `validate_poc()` to confirm findings
+5. Logs findings to the SQLite findings database via `findings_add_vuln()`
+6. Marks coverage status in `coverage-matrix.csv`
+
+**Budget:** ≤35 requests per hunt agent. Techniques in checklist are prioritized; agents fall back to full skeleton if checklist absent.
 
 ---
 
@@ -564,8 +625,12 @@ Phase 4 (Recon)     ──>   subdomains (all/ alive/ live/ https-subs)
        │
 Phase 5 (Surface)   ──>   classified endpoint map (Tier 0/1/2)
        │
+Phase 5b (Catalog)  ──>   technique-matches.md (main agent, no bash script)
+       │                   routes surface → techniques.md → hunt agents
+       │
 Phase 6 (Hunt)      ──>   Part A: tool scans -> params/ secrets/ vhost/
        │                   Part B: 48 AI agents -> findings in SQLite DB
+       │                   (dispatch prompts include technique_checklist=)
        │
 Phase 7 (DeepThink) ──>   (conditional) gap analysis if hunt found nothing
        │

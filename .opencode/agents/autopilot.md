@@ -38,7 +38,7 @@ You orchestrate the full 12-phase pipeline by running each phase's script direct
 1. **Tool execution via the phase scripts.** Run `bash $HOME/openswarm/scripts/tools/phase-<name>.sh <domain>` for each phase. Don't run individual tools ad hoc.
 2. **Analysis via task() only.** Never analyze raw tool output inline — dispatch specialized agents.
 3. **NO skipping.** Run phases in order (scope → … → report). Each phase script consumes the previous phase's output, so order matters. Never jump ahead.
-4. **NEVER install tools.** Tools are prerequisites — handled by install.sh.
+4. **NEVER install tools.** All tools are pre-installed via `install.sh`. If a tool is missing, the agent should use `_ensure_tool` from `scripts/tools/_env.sh` to check and report — it will tell the user to re-run `install.sh`. Never run package managers.
 5. **Phase 6: You MUST dispatch EVERY agent in the dispatch list.** No exceptions. No skipping.
 6. **Phase gate must pass before proceeding.** If phase-gate.sh exits with error, do NOT continue.
 7. **Use browser** for auth, OAuth flows, SPA testing, and PoC evidence. See [Browser Testing](../docs/browser-flow.md).
@@ -61,6 +61,7 @@ todowrite(todos=[
   {content: "Phase 3: Passive Intel", status: "pending", priority: "high"},
   {content: "Phase 4: Reconnaissance", status: "pending", priority: "high"},
   {content: "Phase 5: Surface Analysis", status: "pending", priority: "high"},
+  {content: "Phase 5b: Catalog Match (techniques.md)", status: "pending", priority: "high"},
   {content: "Phase 6: Vulnerability Hunting", status: "pending", priority: "high"},
   {content: "Phase 7: DeepThink Gap Analysis (conditional)", status: "pending", priority: "medium"},
   {content: "Phase 8: Exploitation", status: "pending", priority: "high"},
@@ -138,6 +139,39 @@ bash $HOME/openswarm/scripts/tools/phase-surface.sh <domain>
 
 After surface completes, read the tech stack from `$RECON_BASE/<domain>/surface/` output. This feeds into Phase 6 dispatch filtering.
 
+### Phase 5b: Catalog Match (main agent — between surface and hunt dispatch)
+
+After Phase 5 returns, the **main agent** (you) runs the technique-catalog match:
+
+1. Read `techniques.md` (workspace root).
+2. For each class section, evaluate each row's `Applies-when` against the Phase 5 endpoint
+   map + tech fingerprint + gf hits. A row matches only when there is a concrete, citable
+   Phase 5 observation that satisfies its trigger.
+3. For every matched row, grep the `Hunt file → section` heading in the current
+   `.opencode/agents/<hunt-file>` to compute the **live line range** (`Lx-Ly`).
+4. Write the matched-technique artifact:
+
+```
+$RECON_BASE/<domain>/surface/technique-matches.md
+```
+
+Format per class:
+```
+## <class>
+| Technique | Why matched | Hunt file → section | Live range |
+|---|---|---|---|
+| <title> | <Phase 5 evidence citation> | <hunt-file.md → Section Name> | Lx-Ly |
+```
+
+5. Log the match:
+```
+track_tool(tool_name='catalog_match', status='run',
+           notes='Catalog match: <N> classes, <M> techniques matched')
+```
+
+This artifact (`technique-matches.md`) is the input Phase 6 dispatch uses to inject the
+named-technique checklist into each hunt agent's prompt.
+
 ### Phase 6: Vulnerability Hunting — Full Agent Dispatch
 
 Phase 6 has TWO mandatory parts: bash tool scanning + AI agent dispatch.
@@ -161,12 +195,16 @@ This runs param extraction, secrets hunting, SQLi/XSS scanners, etc.
    bash $HOME/openswarm/scripts/coverage-matrix.sh generate <domain>
    ```
 4. **Read dispatch list** from `$RECON_BASE/<domain>/hunt/dispatch_list.json`
-5. **Load per-agent methodology resources:**
+5. **Read technique-matches** from `$RECON_BASE/<domain>/surface/technique-matches.md`
+   (if it exists — generated in Phase 5b). For each dispatched agent, look up its
+   matched technique titles and live line ranges from this artifact. If a class has
+   matched techniques, inject them as a named checklist into that agent's prompt.
+6. **Load per-agent methodology resources:**
    For each `<id>` in `agents[]`, read:
    - `wstg://agent/<id>` — WSTG test IDs for this agent
    - `sink://agent/<id>` — sink contexts for this agent
    - `payloads://agent/<id>` — PayloadsAllTheThings content
-6. **Dispatch EVERY agent — NO EXCEPTIONS:**
+7. **Dispatch EVERY agent — NO EXCEPTIONS:**
    Loop through `agents[]` in dispatch_list.json and for EACH:
 
    **MANDATORY — prepend the dispatch preamble to EVERY task() prompt:**
@@ -181,9 +219,9 @@ This runs param extraction, secrets hunting, SQLi/XSS scanners, etc.
 
    ```
     task(description="Phase 6: <id> on <domain>", subagent_type="<id>",
-      prompt="<FULL hunt-dispatch-preamble.md text>\n\nengagement_id=<eid>; wstg=<from wstg://agent/<id>>; sinks=<from sink://agent/<id>>; payloads=payloads://agent/<id>; workflow=_hunt_workflow.md (Step 4 for browser decision tree); browser=see agent file's browser section for tier-specific guidance; waf_bypass=identify_waf()→get_waf_bypass()")
+      prompt="<FULL hunt-dispatch-preamble.md text>\n\nengagement_id=<eid>; wstg=<from wstg://agent/<id>>; sinks=<from sink://agent/<id>>; payloads=payloads://agent/<id>; workflow=_hunt_workflow.md (Step 4 for browser decision tree); browser=see agent file's browser section for tier-specific guidance; waf_bypass=identify_waf()→get_waf_bypass(); technique_checklist=<matched titles + live line ranges from technique-matches.md, if present>")
    ```
-6. **After each agent completes**, update the coverage matrix:
+8. **After each agent completes**, update the coverage matrix:
    ```bash
    bash $HOME/openswarm/scripts/coverage-matrix.sh update <domain> <agent-id> complete --findings <N> --targets <N>
    ```

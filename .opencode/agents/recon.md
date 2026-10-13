@@ -64,7 +64,7 @@ If you proceed without auth, label every finding `[UNAUTHENTICATED]`.
 ## ⚠ Mandatory Setup
 
 **Working directory:** Verify `pwd` == `$HOME/openswarm`. If not, `cd "$HOME/openswarm"`.
-**CRITICAL:** Use ONLY `"$HOME/openswarm/scripts/tools/*.sh"` scripts with full paths. NEVER use relative paths. NEVER install tools. Never invoke tool binaries directly.
+**CRITICAL:** Use ONLY `"$HOME/openswarm/scripts/tools/*.sh"` scripts with full paths. NEVER use relative paths. NEVER install tools. Never invoke tool binaries directly. If a tool is missing, use `_ensure_tool` from `scripts/tools/_env.sh` to check and report — it will tell the user to re-run `install.sh`.
 
 ## ⚠ HARD RULES — NO SKIPPING. ZERO TOLERANCE.
 

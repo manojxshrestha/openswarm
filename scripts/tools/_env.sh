@@ -67,6 +67,41 @@ log_step() { echo -e "\n${CYAN}════════════════�
 # ── Tool existence check ──────────────────────────────────────────────
 _have() { command -v "$1" >/dev/null 2>&1; }
 
+# ── Tool availability check (subagent self-report) ────────────────────
+# Call `_ensure_tool <name>` when a tool referenced in YOUR agent file
+# is missing. Does NOT auto-install — tells the user to re-run install.sh.
+#
+# Usage:
+#   _ensure_tool sqlmap || return 1
+#   _ensure_tool subfinder || return 1
+#
+# Returns: 0 = tool available (already in PATH or has wrapper)
+#          1 = tool missing — prints instruction to re-run install.sh
+_ensure_tool() {
+    local tool="$1"
+    
+    # Already in PATH?
+    if _have "$tool"; then
+        return 0
+    fi
+    
+    # Has wrapper script?
+    local wrapper="$OPENSWARM_ROOT/scripts/tools/${tool}.sh"
+    if [ -f "$wrapper" ]; then
+        return 0
+    fi
+    
+    # Check common venv locations (sqlmap, commix, etc.)
+    local TOOLS_DIR="${TOOLS_DIR:-$HOME/.local/bin}"
+    if [ -f "$TOOLS_DIR/${tool}-src/${tool}.py" ] || [ -f "$TOOLS_DIR/${tool}/venv/bin/${tool}" ]; then
+        return 0
+    fi
+    
+    log_err "Tool '$tool' not found"
+    log_info "Run: bash $OPENSWARM_ROOT/scripts/setup/install.sh"
+    return 1
+}
+
 # ── Target validation (CR-19) — fail closed before any interpolation ──
 # Call `_validate_target "$TARGET"` immediately after TARGET is set from
 # argv, BEFORE it reaches commands, paths, or python -c strings. Only

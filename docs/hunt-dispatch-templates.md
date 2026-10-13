@@ -39,6 +39,19 @@ files. It enforces:
    system prompt and can itself be truncated).
 5. **RULES** — never-submit list, Gate 0 bar, baseline-first, WAF bypass
    ladder, explicit limitation reporting.
+6. **TECHNIQUE CHECKLIST** (L124-L157) — works matched techniques from Phase 5b catalog match first (hypothesis-not-mandate), then full skeleton.
+
+## Technique Checklist (Phase 5b Catalog Match Injection)
+
+Both templates include a `## TECHNIQUE CHECKLIST` section that teaches the agent how to consume the `technique_checklist=` parameter:
+
+- **Work title-by-title:** Go through each technique in the checklist before completing your full skeleton
+- **Hypothesis, not mandate:** The checklist tells you what to try, not what to confirm
+- **Brain stays whole:** Your full methodology still applies — the checklist focuses your initial testing
+- **Fallback:** If checklist is absent or empty, fall back to your full skeleton
+- **Budget:** ≤35 requests per hunt agent (checklist techniques are prioritized)
+
+The dispatcher reads `technique-matches.md` from `$RECON_BASE/<domain>/surface/` (Phase 5b catalog match output) and builds the `technique_checklist=` parameter with matched technique titles + live line ranges for each hunt agent.
 
 ## What the PRE-RESOLVED block adds over the shared core
 

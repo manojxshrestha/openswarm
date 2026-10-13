@@ -37,6 +37,7 @@ Phase 2b (BROWSER)    → suggest next → ask user → advance on approval
 Phase 3 (INTEL)       → suggest next → ask user → advance on approval
 Phase 4 (RECON)       → suggest next → ask user → advance on approval
 Phase 5 (SURFACE)     → suggest next → ask user → advance on approval
+Phase 5b (CATALOG)    → suggest next → ask user → advance on approval (main agent)
 Phase 6 (HUNT)        → suggest next → ask user → advance on approval
 Phase 7 (DEEPTHINK)   → suggest next → ask user → advance on approval (conditional)
 Phase 8 (EXPLOIT)     → suggest next → ask user → advance on approval
@@ -54,7 +55,8 @@ Phase 12 (REPORT)     → suggest next → ask user → advance on approval
 | AUTH | Auth method documented, token saved | "Run passive intel (OSINT)" | "Skip intel, go straight to recon" |
 | INTEL | WHOIS, cloud buckets, spoof check | "Run full recon — 17 tools" | "Quick recon or skip to surface" |
 | RECON | Live hosts, endpoints, secrets found | "Rank attack surface into tiers" | "Start hunting Tier 0 immediately" |
-| SURFACE | Tier 0/1/2 list built | "Start hunting — recommend class order" | "Focus on specific class, or run all" |
+| SURFACE | Tier 0/1/2 list built | "Catalog match against techniques.md" | "Skip catalog match, start hunting" |
+| SURFACE-B (5b) | technique-matches.md written | "Start hunting — dispatch with technique_checklist" | "Focus on specific class, or run all" |
 | HUNT | Findings by severity | "Run gap analysis if zero findings" | "Skip to exploitation" |
 | DEEPTHINK | Gaps identified, chains analyzed | "Re-run Phase 6 for under-tested classes" | "Skip to exploitation" |
 | EXPLOIT | Findings exploited or blocked | "Run research if blocked by WAF/CVEs" | "Proceed to capture" |

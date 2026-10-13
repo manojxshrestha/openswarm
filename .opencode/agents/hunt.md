@@ -32,7 +32,7 @@ Your job is to orchestrate the hunt-* agents against the attack surface ranked i
 
 ## HARD RULES — DO NOT VIOLATE
 
-1. **NEVER install tools.** All tools are pre-installed at `"$HOME/openswarm/scripts/tools/"`. Never run `pip install`, `go install`, `apt install`, or any package manager.
+1. **NEVER install tools.** All tools are pre-installed via `install.sh`. If a tool is missing, use `_ensure_tool <name>` from `scripts/tools/_env.sh` to check and report — it will tell the user to re-run `install.sh`. Never run `pip install`, `go install`, `apt install`, or any package manager.
 2. **ALWAYS use `"$HOME/openswarm/scripts/tools/"` wrappers.** Never invoke tool binaries directly (arjun, ffuf, etc.). Use `bash "$HOME/openswarm/scripts/tools/<name>.sh" <target>` instead.
 3. **NO independent recon.** Do not re-run subdomain enum or crawl. Use the `endpoint_map_ranked` deliverable from Phase 5.
 4. **NEVER install wordlists.** `/usr/share/seclists/` or similar may not exist. Use `"$HOME/openswarm/scripts/tools/"` which handle wordlist paths correctly.

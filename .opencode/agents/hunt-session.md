@@ -1,5 +1,5 @@
 ---
-description: Hunt Session Management vulnerabilities — session fixation, session prediction (low entropy), insufficient invalidation on logout/password change, concurrent session abuse, JWT as session without expiry or revocation, cookie attribute issues (Secure/HttpOnly/SameSite missing). Medium to High impact.
+description: Hunt Session Management vulnerabilities — session fixation, session prediction (low entropy), insufficient invalidation on logout/password change, concurrent session abuse, JWT as session without expiry or revocation, cookie attribute issues (Secure/HttpOnly/SameSite missing), and encrypted session cookies broken by AEAD API misuse (OpenSSL implicit tag length → 1-byte tag brute-force → bit-flip forgery + format-validity oracle decryption + nonce-reuse GHASH key recovery). Medium to High impact.
 mode: subagent
 permission:
   read: allow
@@ -144,9 +144,11 @@ Session bugs are the highest-leverage "unsexy" class: a single weak session prim
 - **Session misbinding IDOR** — session-listing/revocation/destroy endpoints that trust an ID instead of the session owner (Mozilla FxA #3154983)
 - **Cross-context session reuse** — one SID valid across privilege-separated interfaces (web UI low-priv vs XML-RPC admin) (Revive Adserver #3672641)
 - **Cookie-attribute gaps** — missing Secure/HttpOnly/SameSite, `Domain=.` on auth cookies, `__Host-`/`__Secure-` misused → theft or tossing at scale (IRCCloud #7033, Weblate #224379, Shopify #423136)
+- **Encrypted session cookies with AEAD misuse** — OpenSSL `openssl_decrypt` with implicit tag length lets an attacker brute-force a 1-byte authentication tag (256 requests), bit-flip the ciphertext (AES-GCM/ChaCha20 are stream-cipher-like), forge admin fields, and recover the GHASH/Poly1305 key via nonce reuse to mint offline tags for arbitrary-length ciphertexts (sideni.xyz OpenSSL AEAD API)
 
 **Asset types that pay most:**
 - Auth & identity flows: login, SSO/OAuth callback, password reset auto-login, MFA/OTP completion, "remember me" — every privilege boundary must be checked for SID rotation
+- Encrypted/serialized cookies (`session`, custom AEAD blobs) where the decrypt API is called without an explicit 16-byte tag-length constraint — check OpenSSL/GCM/ChaCha cookie handlers
 - Public/guest/password-protected share surfaces that upgrade a guest session without rotation (Talk rooms, share links)
 - "Active sessions" / "logged-in devices" pages with enumerable IDs (IDOR probe target)
 - Everything behind a reverse proxy/CDN where two HTTP parsers disagree (smuggling → mass cookie theft)
@@ -168,6 +170,8 @@ Guest/pre-auth endpoints that later require the same cookie to upgrade (public s
 Proxy/CDN assets where two HTTP parsers disagree (CL vs TE, whitespace-before-colon)
 XML-RPC / JSON-RPC / legacy API authenticating with the web session cookie but a different privilege check
 Auth cookies named like token, auth, session, d, X-Access-Token, _session (leak-friendly names)
+Cookie value is base64(nonce|tag|ciphertext) or base64(nonce||ciphertext||tag) — AEAD blob handed to openssl_decrypt / OpenSSL EVP with tag parameter and no explicit tag-length check
+decrypt errors distinguishable from format/parse errors (e.g. new Set-Cookie on auth-fail vs HTTP 500 on JSON parse-fail) — oracle signal for 1-byte tag brute-force
 ```
 
 ---
@@ -227,8 +231,20 @@ Decode claims (exp/nbf/iat/aud/iss/jti). Test `alg:none`, RS256→HS256 with the
 ### Phase 7 — Smuggling → cookie theft (desync)
 Fingerprint front/back parser disagreement (CL.TE, TE.CL, TE.TE, H2 downgrade, whitespace-before-colon) with `smuggler` or manual `\r\n` tests. Confirm with a timing/reflection test. Convert to session theft: force a 301 redirect of the victim's request to an attacker Collaborator host so the victim's cookies get forwarded (Slack #737140 chain). Verify you receive a *victim* cookie (second test account), never log cookies.
 
-### Phase 8 — Report & validate
-Replay the stolen/fixed token in a fresh private window against an authenticated endpoint (2xx + victim data). Collect: pre/post SID request pairs, Set-Cookie attribute bytes, replayed request proving access, entropy analysis, browser screenshot for browser-dependent claims.
+### Phase 8 — Encrypted session cookie / AEAD API misuse (OpenSSL implicit tag length)
+If the session cookie is an AEAD blob (AES-GCM, ChaCha20-Poly1305, CCM) — typical shape `base64(nonce|tag|ct)` or concatenated `nonce||ct||tag` — probe for OpenSSL decrypt API misuse:
+
+1. **1-byte tag oracle:** truncate the tag to 1 byte, send with the original nonce/ct. If the server still accepts (decrypt returns success), the API used an implicit tag length → at most 256 requests recover a valid tag for any bit-flipped ciphertext.
+2. **Observable split:** distinguish *tag-valid + format-invalid* (e.g. HTTP 500 from `json_decode` throw) from *tag-invalid* (new guest Set-Cookie / silent re-issue). This dual oracle is the attack surface.
+3. **Bit-flip known plaintext:** GCM/ChaCha20 are stream-cipher-like — XOR ciphertext bytes to modify known plaintext regions (e.g. flip `"user":"Guest"` → `"user":"admin"`), then brute-force the 1-byte tag. Known bytes can be set arbitrarily; unknown bytes can only be nuked with random XOR.
+4. **Format-validity oracle decrypt:** one byte at a time, XOR-guess each plaintext byte to an invalid replacement (unescaped `"` in JSON, mid-string `<` in XML, `&`/`\x00` in URL query, gzip header/CRC in compressed blobs), brute the 1-byte tag, observe parse success/failure. At most 65536 requests per byte before GHASH recovery.
+5. **Nonce-reuse GHASH key recovery:** once you hold two ciphertext+tag pairs under the same key-nonce (the legitimate cookie + any modified/empty ciphertext whose tag you brute-forced), recover the GHASH key (or Poly1305 key) offline (SageMath root-finding on the GHASH polynomial; third ciphertext disambiguates). Tags become computable offline → decrypt is 128–256 requests/byte and keystream extension is free → forge arbitrary-length admin cookies.
+6. **Keystream extension:** replace trailing `}` with space, append 0x00–0xff, offline-tag until format is valid again → learn one more keystream byte; repeat to grow a guest session into a longer admin session.
+
+**Fix signal:** decrypt API must enforce tag length == 16 (OpenSSL option or explicit `strlen($tag) !== 16` check); rotate encryption keys after any suspected GHASH/Poly1305 leak even after the length check is added.
+
+### Phase 9 — Report & validate
+Replay the stolen/fixed/forged token in a fresh private window against an authenticated endpoint (2xx + victim data). Collect: pre/post SID request pairs, Set-Cookie attribute bytes, replayed request proving access, entropy analysis, browser screenshot for browser-dependent claims. For AEAD forgeries: capture the forged cookie, the offline-tag computation, and the admin-only response it unlocks.
 
 ---
 
@@ -295,6 +311,42 @@ G
 ```
 If a second request arrives "G..."-prefixed, front-end trusts TE, back-end trusts CL → desync confirmed.
 
+### AEAD tag-length / bit-flip battery (encrypted session cookie)
+```
+# Cookie shapes to fingerprint
+session=<b64nonce>.<b64tag>.<b64ct>        # pipe or dot separated
+session=<b64(nonce||ct||tag)>               # concatenated, fixed 12+?+16 layout
+
+# 1-byte tag oracle (PHP openssl_decrypt implicit length)
+# Original cookie: b64nonce|b64tag|b64ct
+# Send:            b64nonce|b64(chr(0..255))|b64ct
+# Valid tag (decrypt ok) vs invalid (new Set-Cookie / auth-fail) = oracle
+
+# Bit-flip known plaintext after 1-byte tag brute-force
+# ct[i] ^= known_byte ^ wanted_byte; brute 256 tags; observe format error
+
+# Nonce reuse: empty ciphertext + original nonce, brute its 1-byte tag
+# → two ct+tag pairs under same key-nonce → GHASH/Poly1305 key offline
+# → compute_tag(forged_ct) offline; forge {"username":"Administrator",...}
+
+# Dual oracle signals
+# tag invalid  → server re-issues guest cookie (Set-Cookie) or 401
+# tag valid, format invalid → HTTP 500 / "Session is corrupted" / JSON exception
+# tag valid, format valid  → 200 + parsed session (decrypt success)
+```
+
+### Cookie sandwich — HttpOnly bypass via legacy cookie parsing
+
+Chrome lets JS create `$`-prefixed cookie names (no legacy-cookie support) and place quotes anywhere in values. Chain three cookies so a server with RFC2109 parsing folds the victim's HttpOnly cookie into a readable cookie's value:
+
+```js
+document.cookie = '$Version=1; domain=TARGET; path=/json';
+document.cookie = 'session="deadbeef; domain=TARGET; path=/json';
+document.cookie = 'dummy=qaz"; domain=TARGET; path=/';
+```
+
+Resulting header: `Cookie: $Version=1; session="deadbeef; PHPSESSID=secret; dummy=qaz"` — Tomcat switches to RFC2109 when the string starts with `$Version`, reads a double-quoted value until the next unescaped `"` → `session` = `deadbeef; PHPSESSID=secret; dummy=qaz`. If the app reflects `session` (analytics/tracking endpoints commonly echo visitor/session IDs in JSON) or the folding cookie itself lacks HttpOnly, the HttpOnly `PHPSESSID` is exposed to JS. **Path-order control:** `$Version` and the opening-quote cookie get the victim endpoint's path (e.g. `/json`) so the browser sends them BEFORE the victim's session cookie (more-specific path sorts first); the closer `dummy=qaz"` gets `path=/`. Apache Tomcat 8.5.x/9.0.x/10.0.x support RFC2109 by default; the parser handles RFC6265+RFC2109, switches to legacy when the string starts with `$Version`, reads a quoted value until the next unescaped quote, and unescapes backslashes. Python frameworks (Flask et al.) need no `$Version` (quoted strings by default) and encode specials as `\ooo` octal (`\073` = `;`). **Real-world chain:** reflected XSS on an error page (link/meta attribute reflection; AWS WAF bypassed via `oncontentvisibilityautostatechange` — see waf-evasion-xss) → find a tracking subdomain that reflects the session cookie in JSON with `Access-Control-Allow-Origin: <vulnerable origin>` + `Access-Control-Allow-Credentials: true` → session URL param is overwritten by the Cookie header value → sandwich → JSON body echoes the folded HttpOnly cookie to `fetch(..., {credentials:'include'})`. **Gadget hunt:** analytics `visitorId`/session IDs embedded in page JS (`{"visitorId":"..."}`) or reflected JSON; endpoints that mandatory-take a URL param then overwrite it from the Cookie header. **Signals:** `$Version`-tolerant servers, quoted cookie values reflected in responses, tracking/analytics endpoints echoing cookie-sourced IDs, Tomcat/Python cookie parsers behind apps that reflect cookies.
+
 ---
 
 ## Common Root Causes
@@ -313,6 +365,9 @@ If a second request arrives "G..."-prefixed, front-end trusts TE, back-end trust
 10. **Context confusion** — one SID valid across privilege-separated interfaces because session context is not recorded (H1 #3672641).
 11. **Authorization derived from session state cached at login** — role/perms frozen in the session → stale privileges after role change (pyload GHSA-66hx-chf7-3332).
 12. **Desync between HTTP parsers** — CL.TE/TE.CL enables request hijacking → attacker collects victim session cookies (H1 #737140, #771666, #740037).
+13. **AEAD decrypt API with implicit tag length** — OpenSSL `openssl_decrypt` (and similar EVP bindings) historically accept truncated tags without requiring an explicit 16-byte check; attacker brute-forces 1 byte, bit-flips ciphertext (GCM/ChaCha20 are stream-cipher-like), forges session fields, and recovers the GHASH/Poly1305 key via nonce reuse to compute offline tags (sideni.xyz). Node.js moved this to EOL; PHP/Ruby/Rust/Erlang bindings still ship the footgun. Fix: enforce `tag_len == 16` before decrypt; rotate keys after any leak.
+
+14. **Cookie-parser RFC mismatch / legacy downgrade** — server parses Cookie headers under RFC2109 (Tomcat defaults when `$Version` leads; Python frameworks accept quoted values) while the browser treats `;` as the pair separator and lets JS write `$`-prefixed names and quotes in values → adjacent cookies fold into one quoted value. Any reflection of that folding value (or absence of HttpOnly on the folding cookie itself) exposes HttpOnly session cookies to XSS. Fix: parse cookies under RFC6265 only, reject `$`-prefixed names and unescaped quotes in values, never reflect raw cookie values.
 
 ---
 
@@ -321,13 +376,16 @@ If a second request arrives "G..."-prefixed, front-end trusts TE, back-end trust
 - **Soft-rotation / dual-session bypass** — many frameworks issue a new ID but keep the old one valid; keep both cookies after login and replay the pre-login value.
 - **Cookie-tossing when rotation exists** — fix a CSRF-token cookie (or any pre-auth cookie carried into the authenticated session) and reuse it later; set the cookie with a more specific path so it wins in duplicate-cookie parsing.
 - **`__Host-`/`__Secure-` prefix bypass (Cookie Chaos)** — inject a whitespace-prefixed name (`\u2000__Host-name`) or a `$Version=1` legacy cookie so the browser sees a non-restricted cookie but the server parses a protected one; duplicate-name last-wins lets the attacker override.
-- **HttpOnly bypass** — "cookie sandwich" (set a conflicting cookie to force a readable reflected copy) or reflect cookies in a page/API response JS can read.
+- **HttpOnly bypass (cookie sandwich)** — full mechanics in Payload & Detection Patterns: quote-embed the victim's HttpOnly cookie inside a readable cookie's value via RFC2109 legacy parsing (`$Version` on Tomcat; quoted strings on Python frameworks), force cookie order with a longer Path, then read the folded value (JS `document.cookie` or a reflected tracking/analytics API response). Also: any reflection of a cookie value in a page/API body JS can reach.
 - **SameSite=Lax top-level GET bypass** — state-changing endpoints reachable via top-level GET (`GET /logout?next=`, `GET /account/delete?id=`) still send Lax cookies; also the Chrome "Lax within 2 minutes of issue" window.
 - **SameSite bypass via subdomains** — a same-site (subdomain) origin is a valid same-site context; a controlled subdomain makes authenticated requests a cross-site attacker could not.
 - **Smuggling chains** — CL.TE→open-redirect→Collaborator to harvest cookies; TE.CL to poison cache; H2 downgrade for hidden desync.
 - **Token-in-fragment reading** — change OAuth `response_type=code`→`token` so the access token lands in the fragment; any open redirect/JS on the redirect target reads it.
 - **IP/device binding bypass** — pivot through a matching IP (NAT, same network) or reuse the victim's exact leaked cookie with a spoofed User-Agent.
 - **CORS credentials leakage** — reflected origin + credentials on session endpoints lets any origin fetch session-scoped resources and the CSRF token.
+- **AEAD 1-byte tag brute-force + bit-flip** — when the decrypt API accepts truncated tags, recover a valid tag for any modified ciphertext (≤256 requests), XOR known plaintext regions to inject `"role":"admin"` / `"isAdmin":true`, and use the dual oracle (Set-Cookie on auth-fail vs parse-error on format-fail) as the feedback loop.
+- **Format-validity oracle decryption** — if decrypt success and format/parse success are separately observable (JSON/XML/querystring/gzip), decrypt unknown plaintext one byte at a time by forcing invalid replacement bytes and brute-forcing the 1-byte tag; learn keystream, then forge arbitrary plaintexts. Limitation: positions with a single valid byte (e.g. XML tag-name letters requiring matched open/close) need coordinated dual-XOR (case-swap letter at both tag positions).
+- **Nonce-reuse GHASH/Poly1305 key recovery** — a legitimate cookie plus any attacker-minted ct+tag under the same key-nonce (even empty ciphertext) is catastrophic: recover the authentication key offline, mint tags for arbitrary forgeries without further oracle requests, and extend the keystream to fit a longer admin session. Always rotate the encryption key after this class of leak.
 
 ---
 
@@ -339,6 +397,7 @@ Reportable only if the researcher can state, with evidence, which real-world imp
 2. **Persistence** — after the victim rotates credentials (password/email/MFA), an attacker-held session still works. *Proof:* change credential in jar B, replay jar A.
 3. **Mass harvest** — a single primitive (smuggling, sequential SID, domain-scoped cookie + subdomain) yields arbitrary/any user's session. *Proof:* two test accounts, victim B's token obtained, replayed, 200.
 4. **Privilege survival** — session retains privileges after demotion/deactivation/bot-conversion. *Proof:* role changed server-side, old session still reaches the elevated endpoint.
+5. **Crypto forgery → impersonation** — attacker forges an encrypted session cookie (AEAD bit-flip / GHASH-key offline tag) that decrypts and parses as a higher-privilege identity. *Proof:* forged cookie replayed in a fresh browser, 2xx + admin-specific data; no victim interaction required once the key is recovered (mass harvest once GHASH key leaks).
 
 If the finding delivers none of (1)–(4), it fails Gate 0 → informational/low or drop. Severity shaping:
 - Mass/arbitrary harvest (3) → Critical/High regardless of vector.
@@ -346,6 +405,7 @@ If the finding delivers none of (1)–(4), it fails Gate 0 → informational/low
 - Persistence (2) → Medium (High for privileged accounts). **Check the program's out-of-scope rules first** — "failure to invalidate session after logout/password change" is frequently an explicit out-of-scope item.
 - Pure cookie-flag gaps with no demonstrated theft path → Low/Informational unless chained.
 - Token in URL / Referer leak → Medium only when the token is session-relevant and the leak path is demonstrable.
+- AEAD crypto forgery with demonstrated admin-session mint (bit-flip or GHASH recovery) → High/Critical (mass harvest once key recovers); 1-byte tag oracle without a demonstrated forge → Medium (high request cost, needs format oracle + known plaintext).
 
 Kill conditions: no reproducible impact; requires the attacker to already have the victim's password; self-only impact; theoretical entropy claim without prediction/brute-force demonstration on a large sample.
 
@@ -363,6 +423,7 @@ Kill conditions: no reproducible impact; requires the attacker to already have t
 8. **Cross-context session reuse (privilege bypass)** — a low-priv web-admin session ID is accepted by an admin-only XML-RPC API (H1 #3672641).
 9. **Session misbinding IDOR** — an authenticated user destroys another account by sending the victim's email+authPW in the destroy payload while authenticated as themselves (H1 #3154983).
 10. **Subdomain cookie tossing → fixation** — an attacker-influenceable subdomain fixes its own session cookie onto victims; combined with by-design XSS, authenticates as the victim (H1 #423136).
+11. **AEAD cookie bit-flip → forged admin session** — an encrypted session cookie (`base64(nonce|tag|ct)`) is decrypted via OpenSSL with an implicit tag length; the attacker brute-forces a 1-byte tag, bit-flips the JSON plaintext to inject `"username":"Administrator"`, recovers the GHASH key via nonce reuse on an empty ciphertext, computes offline tags, and forges a longer admin cookie that unlocks the flag endpoint (sideni.xyz OpenSSL AEAD API demo).
 
 ---
 
@@ -405,6 +466,14 @@ Kill conditions: no reproducible impact; requires the attacker to already have t
 - **H1 #3154983** — Mozilla Firefox Accounts: `POST /v1/account/destroy` deletes an account using the victim's email+authPW while the attacker is authenticated as a different user; the server never verifies the session belongs to the deleted account. Lesson: session-to-resource binding must be verified on destructive account/session endpoints.
 - **H1 #3672641** — Revive Adserver (CVE-2026-34917): low-privileged web admin-console session IDs could be replayed against an admin-only XML-RPC API. Lesson: store the session's intended context/interface and validate it on every privilege-checked path.
 
+### Encrypted cookie / AEAD API misuse
+
+- **sideni.xyz — Exploiting The Not So Misuse-Resistant Authenticated Encryption API of OpenSSL** — OpenSSL's AEAD decrypt bindings historically accept truncated authentication tags without an explicit 16-byte check; an attacker brute-forces a single-byte tag (≤256 requests), bit-flips the stream-cipher-like GCM/ChaCha20 ciphertext to modify known plaintext, uses format-validity oracles (JSON/XML/querystring/gzip parse success vs failure) to decrypt unknown bytes one at a time, and recovers the GHASH (or Poly1305) key via nonce reuse on a second ct+tag pair (even an empty ciphertext under the original nonce) to mint offline tags for arbitrary-length admin-session forgeries. Ruby/PHP/Node.js/Rust/Erlang all shipped the footgun; Node.js moved it to EOL. Lesson: enforce `tag_len == 16` before decrypt and rotate the encryption key after any suspected GHASH/Poly1305 leak — a truncated-tag oracle plus one known plaintext is a full session-forgery primitive.
+
+### HttpOnly bypass / cookie sandwich
+
+- **PortSwigger Research — Stealing HttpOnly cookies with the cookie sandwich technique** — Zakhar Fedotkin, portswigger.net/research/stealing-httponly-cookies-with-the-cookie-sandwich-technique. Quote-embedded legacy cookies (`$Version` on Tomcat RFC2109; quoted strings on Python frameworks, octal `\ooo` encoding) fold the victim's HttpOnly cookie into a readable cookie's value; Path-attribute ordering forces the sandwich cookies to be sent first; a reflected tracking/analytics cookie (credentialed CORS from the vulnerable origin) returns the folded value including PHPSESSID. Follow-on to the phantom `$Version` WAF-bypass research; pairs with the `oncontentvisibilityautostatechange` WAF-bypass XSS in waf-evasion-xss. Lesson: HttpOnly is not a confidentiality boundary when the Cookie parser folds neighbors into a readable value — RFC6265-only parsing, reject `$`-names and unescaped quotes, never reflect raw cookie values.
+
 ---
 
 ## Validation Subagent
@@ -419,7 +488,8 @@ Kill conditions: no reproducible impact; requires the attacker to already have t
 8. **CORS/credential check** — send `Origin: https://attacker.invalid`; only if the response reflects the origin with `Allow-Credentials: true` is the session readable cross-origin.
 9. **Smuggling chain** — verify the desync with an independent timing/reflection test and confirm the harvested artifact is a *victim-owned* cookie (second test account).
 10. **JWT session checks** — independently test alg:none, RS256→HS256, jku/x5u callbacks to Collaborator, kid traversal/SQLi, exp removal, post-logout replay.
-11. **Two-account rule** — mass-harvest and cross-account claims demonstrated with two accounts you control, never a third-party account.
+11. **AEAD cookie forgery** — capture the 1-byte-tag oracle responses (Set-Cookie on fail vs parse-error on valid-tag/format-invalid), the bit-flipped/extended forged cookie, and the offline GHASH-tag computation; replay the forged cookie in a fresh browser and capture the admin-only 2xx + data.
+12. **Two-account rule** — mass-harvest and cross-account claims demonstrated with two accounts you control, never a third-party account.
 12. **Browser-verified claims** — for fixation/tossing/CORS claims, run `browser_screenshot()` and `mark_browser_verified()` before claiming "confirmed".
 13. **Program-rules gate** — verify the class is in scope (invalidation-after-logout/password-change is frequently explicitly out of scope) and the PoC respects rate limits and uses only owned test accounts.
 
@@ -430,7 +500,7 @@ Kill conditions: no reproducible impact; requires the attacker to already have t
 - **`hunt-ato`** — Session theft (smuggling, fixation, leakage, predictability) is a direct ATO chain: stolen/fixed session → account takeover. Feeds the hunt-ato taxonomy as the session-forgery/theft paths.
 - **`hunt-http-smuggling`** — Desync → session cookie theft is the mass-harvest primitive (Slack, Zomato, LINE). Chain: CL.TE → open redirect → cookie harvest → org-wide ATO.
 - **`hunt-xss`** — Missing HttpOnly converts XSS into session hijack. Chain: XSS → document.cookie → session replay → ATO.
-- **`hunt-jwt-crypto`** — JWT-as-session with alg:none/HS256-confusion/revocation gaps is the stateless-session path; the "ghost session" after password change.
+- **`hunt-jwt-crypto`** — JWT-as-session with alg:none/HS256-confusion/revocation gaps is the stateless-session path; the "ghost session" after password change. Adjacent crypto class: non-JWT AEAD cookies broken by OpenSSL implicit tag length (bit-flip + GHASH key recovery) live in hunt-session Phase 8; JWT crypto confusions live here.
 - **`hunt-authorization`** — Session misbinding IDOR on session-listing/destroy endpoints is object-level authorization skipped at a session-bound endpoint.
 - **`hunt-idor`** — Enumerable session/device IDs on "active sessions" pages are IDOR probe targets.
 - **`triage-validation`** — Apply Gate 0 impact classes (impersonation/persistence/mass-harvest/privilege-survival); check program scope first since "session not invalidated after logout/password change" is often explicit out-of-scope.

@@ -1,5 +1,5 @@
 ---
-description: "Hunt API security misconfiguration — API key handling (leaked/committed/archived/hardcoded keys, scope-not-enforced, rotation/revocation gaps, secret-in-log/error/cache), missing authentication and object-level authorization (unauth endpoints, BOLA/IDOR, UI-vs-API authz parity, account-state/ban bypass, cross-user enumeration), API CSRF, missing rate limiting (mailbox bombs, brute-force, request-flood DoS, unbounded resources), token lifecycle (OAuth code/refresh race, revocation bypass, undocumented scopes), request-signature/HMAC flaws (body/path/method not bound, keyId origin, replay), OTP-in-response, HTTP verb tampering (method-flip, GET-state-change), mass assignment, and Swagger/OpenAPI/GraphQL spec exposure. JWT attacks, prototype pollution, and CORS are owned by hunt-jwt-*/hunt-prototype-pollution/hunt-cors respectively — this skill covers the remaining API misconfig matrix. Use when hunting any API: key management, broken access control, rate-limit, token, signature, OTP, spec-exposure, or verb-tampering flaws."
+description: "Hunt API security misconfiguration — API key handling (leaked/committed/archived/hardcoded keys, scope-not-enforced, rotation/revocation gaps, secret-in-log/error/cache), missing authentication and object-level authorization (unauth endpoints, BOLA/IDOR, UI-vs-API authz parity, account-state/ban bypass, cross-user enumeration), RRE / Recursive Request Exploits (trace entitlement-generation chains backward — unauth intermediate metadata APIs leak stream/resource IDs; AppSec Principle of First Reference: validate where the sensitive value is FIRST introduced, not at the final entitlement check; entropy-rank high-entropy IDs to prioritize hops), API CSRF, missing rate limiting (mailbox bombs, brute-force, request-flood DoS, unbounded resources), token lifecycle (OAuth code/refresh race, revocation bypass, undocumented scopes), request-signature/HMAC flaws (body/path/method not bound, keyId origin, replay), OTP-in-response, HTTP verb tampering (method-flip, GET-state-change), mass assignment, and Swagger/OpenAPI/GraphQL spec exposure. JWT attacks, prototype pollution, and CORS are owned by hunt-jwt-*/hunt-prototype-pollution/hunt-cors respectively — this skill covers the remaining API misconfig matrix. Use when hunting any API: key management, broken access control, rate-limit, token, signature, OTP, spec-exposure, or verb-tampering flaws."
 mode: subagent
 permission:
   read: allow
@@ -147,6 +147,7 @@ API security misconfiguration is a broad, high-density class because the API lay
 - **Rate-limited-by-design endpoints** — login, OTP/SMS trigger, verification-email, password-reset, request-money/invite, contact forms, key-regeneration: the absence of a `429` is the finding.
 - **Financial/crypto APIs** — HMAC/signature implementations, request-replay, and token-minting endpoints; one signature flaw = cross-endpoint forgery.
 - **Internal/debug/mobile surfaces** — `/debug/pprof`, `/config`, metrics servers, localhost service APIs, unprotected implicit broadcasts, alternate login subdomains.
+- **Entitlement-generation API chains (RRE targets)** — multi-hop workflows that mint a protected resource (livestream manifest, download URL, premium file, seat license): public search → entity metadata → child entity → resource/stream ID → playable media. Any intermediate hop that returns the next hop's identifier without authN/Z reconstructs the whole chain (search→actor→episode→video_stream_id→.m3u8). 1 unauth metadata endpoint = mass access to thousands of premium resources.
 
 **Asset types that pay most:**
 - Multi-tenant SaaS platforms (one cross-tenant grant = mass impact)
@@ -172,12 +173,16 @@ API security misconfiguration is a broad, high-density class because the API lay
 /oauth/token                    grant exchange — race target
 /accounts/reset-api-key/        state-change-on-GET target
 /i/cards/api/v1                 CSRF-token path-boundary bypass target
+/api/search?q=                  public metadata — RRE first-hop candidate
+/v2/game_or_event/...           metadata referencing stream/resource id
+/v2/highlights/...              references metadata one hop upstream
 ```
 
 **Response signals:**
 - `200` with data from an endpoint you expected to return `401`/`403` — missing auth or authz
 - `400 "field X is mandatory"` on an unauthenticated request — reached business logic without auth
 - Response fields the UI deliberately hides (read receipts, invitee emails, OTP codes, `is_email_confirmed`)
+- High-entropy IDs (`vod_…`, UUIDs, signed tokens) returned by **unauthenticated** public/search/metadata endpoints — candidate RRE hop values; rank by Shannon entropy + length + char variety and trace backward
 - Error strings echoing the requested name (`error getting application by name: <name> not found`) — existence oracle
 - `AccessDeniedException` that names an IAM action — endpoint exists and is IAM-enforced (also feeds hunt-shadow-api)
 - OTP/verification code present in the OTP-request API response body
@@ -217,6 +222,7 @@ API security misconfiguration is a broad, high-density class because the API lay
 13. **Spec-exposure + undocumented params** — pull every Swagger/OpenAPI spec and GraphQL introspection (see `hunt-shadow-api` for the inventory workflow); read the spec for undocumented parameters that disable anti-abuse/IP controls, and for model fields to mass-assign.
 14. **Verb-tamper sweep** — for every resource where the UI only offers create+delete (API tokens, keys, webhooks), try `PATCH`/`PUT` on the same path; try `_method` override and extension-stripping (`.json` → none) to bypass CSRF-token path checks; flag state changes reachable via GET.
 15. **Document the full chain** — capture request/response, the differential control, and (for key findings) the provider-API validation proving the key is live.
+16. **RRE backward trace on entitlement workflows** (AppSec Principle of First Reference) — when the product protects a digital asset (stream, download, license seat, premium file): (a) identify the **final** entitlement check (stream load / download URL); (b) walk the request history **backward** from the sensitive value (`video_stream_id`, signed manifest URL) to the public/search/metadata APIs that first introduced it; (c) for each hop, test whether it enforces authN/Z — any unauth hop that returns the next identifier reconstructs the chain; (d) rank candidate parameters by **Shannon entropy + length + character variety** (high-entropy opaque tokens matter; low-entropy slugs like `episode-3` are noise) and prioritize tracing those; (e) replay the full chain unauthenticated end-to-end and capture the protected resource. Pattern is low-noise (only legitimate calls, no exploit payloads) — evades WAF/anomaly detection because it follows business logic. Example chain: `/api/search?q=` (no auth) → `/v2/highlights/...` → `/v2/game_or_event/...` → `vod_...` → playable `.m3u8`.
 
 ---
 
@@ -239,6 +245,12 @@ curl -s "http://localhost:8088/ocs/v2.php/apps/dav/api/v1/outOfOffice/alice" \
 curl -s -X POST "https://my.pressable.com/api/applications" \
   --data-urlencode "application[id]=<victim_id>" --data-urlencode "authenticity_token=<tok>"
 # error "Name must be provided" renders the victim's object page incl. Client Secret
+
+# RRE backward trace — chain public metadata into a protected stream (no auth anywhere)
+curl -s "https://target.com/api/search?q=investor" | jq -r '..|.slug? // empty'          # hop1: slugs
+curl -s "https://target.com/v2/highlights/<slug>" | jq -r '..|.episode_id? // empty'     # hop2: episodes
+curl -s "https://target.com/v2/game_or_event/<ep>" | jq -r '..|.video_stream_id? // empty' # hop3: stream id
+curl -s "https://target.com/vod/<stream_id>/manifest.m3u8" | head                        # hop4: playable
 
 # Mass assignment — copy spec schema fields into update
 curl -s -X POST "https://biz-app.yelp.com/account/info/bio/v1" -H 'Content-Type: application/json' \
@@ -303,6 +315,7 @@ curl -s -X POST "https://target.com/graphql" -H 'Content-Type: application/json'
 15. **Verb tampering / undocumented methods** — method-flip on resources (UI offers create+delete; PATCH/PUT rewrites roles/scopes); `_method` override; GET-state-change.
 16. **Spec/param exposure enables abuse** — public Swagger documents parameters that disable anti-abuse/IP controls; GraphQL introspection maps the full mutation surface.
 17. **Client-side credential storage** — keys/secrets in bundles, binaries, manifests, broadcast payloads, hardcoded Basic auth in app traffic.
+18. **Entitlement enforced only at the final hop; intermediate metadata APIs unauthenticated (RRE)** — apps validate access on stream load / download / seat redeem, but the search/actor/episode/highlights APIs that *produce* the entitlement ID are public or skip authN/Z. Any hop that returns `video_stream_id`/signed-URL/next-ID without auth lets an attacker reconstruct the full chain (AppSec Principle of First Reference: the first place a sensitive value appears is the weakest trust boundary). Fix: enforce auth on every API that contributes to an entitlement; treat public metadata as high-trust when it references sensitive IDs; short-lived session-bound tokens + DRM for media.
 
 ---
 
@@ -316,6 +329,7 @@ curl -s -X POST "https://target.com/graphql" -H 'Content-Type: application/json'
 - **Account-state bypass** — after a ban/deactivation/expiry, re-test via the REST API and GraphQL paths, not just web; the enforcement often lives in one layer only.
 - **Scope-revocation re-test** — after revoking a scope, re-test webhooks/subscriptions/SSO integrations created under it (they keep firing and vanish from listings).
 - **Provider-API validation** — to prove a leaked key is a finding, call the provider's own API (list-keys, geocode, search) and show real data; a key that only exists in a bundle but authenticates nowhere is Informational.
+- **RRE backward walk (entropy-ranked)** — start from a known sensitive value (stream ID, signed download URL) in Burp history; for each response that *contains* that value, find the request that fetched it; recurse until you hit a public/search endpoint. Rank parameters by Shannon entropy + length + char variety and trace high-entropy tokens first. Replay the chain with no cookies/Authorization — if every hop returns 200, the entitlement is reconstructible. Low-noise: only legitimate API calls, no fuzzing — WAFs rarely flag it.
 - **Replay with fresh nonce** — for signature flaws, DROP the first request so the nonce stays unburned, then replay the captured signature with an altered body after the replay-cache window.
 - **Existence-oracle via error strings** — verbose "not found" errors that echo the requested name distinguish existing vs non-existing objects for enumeration.
 - **UI-trusted mutation → API read-back** — use a write API with an arbitrary victim ID (award/send/invite) to attach the victim to an object, then read the object's raw fields (email/token) through GraphQL/REST the UI never shows.
@@ -367,6 +381,9 @@ A `x-api-key` committed in a public repo's `getSystemUsers.go` authenticated to 
 
 **Scenario F — OTP in the API response (Admyntec)**
 The OTP-generation endpoint returned the OTP code in its own response body — entering any valid phone number and reading the code from the intercepted response gave full signup/login as that user. An OTP that ships in the response defeats the entire purpose of 2FA.
+
+**Scenario G — RRE: unauth metadata chain → mass livestream access (enterprise streaming provider / sports platform)**
+Public `/api/search?q=` returned movie/show slugs with no auth. Those slugs fed `/v2/highlights/...` which returned episode IDs; `/v2/game_or_event/...` returned `video_stream_id`; the video API served a fully playable `.m3u8` for that ID. Every hop was unauthenticated. Reconstructing the chain granted access to 1,800+ corporate livestreams (investor calls, internal town halls) with zero login. Same technique reproduced years later on a sports streaming platform. Detection evasion: only legitimate business-logic calls, no payloads. Remediation: auth on every entitlement-contributing API; never let public metadata mint access grants; short-lived session-bound stream tokens + DRM; gate idle/pre-live stream endpoints and log out-of-window access.
 
 ---
 
@@ -436,6 +453,7 @@ The OTP-generation endpoint returned the OTP code in its own response body — e
 - **WakaTime /api/v1/users/{username} leaks cross-user email-confirmation metadata (account enumeration)** (H1 #3114132): any authenticated session can query any username and read `is_email_confirmed`/`is_email_public` — confirmation flags are enumeration oracles for credential-stuffing/phishing.
 - **Nextcloud Out-of-Office API BOLA — any authenticated user reads any user's OOO data** (H1 #3382343): `/ocs/v2.php/apps/dav/api/v1/outOfOffice/{userId}` GET lacks the ownership check its sibling `setOutOfOffice` POST has — diff controllers/routes sharing a resource to find the unchecked read; mass-enumerate with a loop.
 - **Docker Registry HTTP API v2 exposed without authentication → image dump and poison** (H1 #347296): `GET /v2/_catalog` and `/v2/<name>/blobs/uploads/` (initiate upload → uuid) respond with no credentials — internal service APIs (registries, admin, metrics) reachable without auth.
+- **RRE — Recursive Request Exploits on enterprise streaming / sports platforms (Farzan Karimi, DEF CON 33; WIRED coverage)**: public search/highlights/game_or_event metadata APIs returned `video_stream_id` with no auth; chaining them reconstructed full entitlement → playable `.m3u8` for 1,800+ private corporate livestreams and later free premium sports streams. AppSec Principle of First Reference: validate where the sensitive value is first introduced. Entropy-rank opaque IDs and walk backward. Burp extension: github.com/jumpycastle/rre-burp.
 - **Helium Console /api/invitations — swap organization id → add self as admin to an org you only read** (H1 #835005): invitation creation checks the caller's role for their own org but trusts `"organization":"<victim-org-id>"` in the body — cross-tenant role elevation via invite/role endpoints.
 - **Fabric.io mopub/activate missing authorization — steal any org's mopub API key + build secret** (H1 #95552): `POST /api/v3/organizations/<org>/mopub/activate` returns victim's `api_key`, `build_secret`, `mopub_identity` token without an org-ownership check — org-scoped secret-returning endpoints must enforce ownership.
 - **MoPub segment API returns ALL apps with their hash keys — no org scoping** (H1 #98432): `GET /networks/v2/api/segment/<id>` returns every app plus hash keys — verify object-scoping on id-referenced endpoints that return credential/hash material.
@@ -551,6 +569,7 @@ This gate prevents false positives, hallucinated impact, and non-reproducible fi
 - **`hunt-source-leak`** — Secret-scanning (git history, CI configs, archived URLs, bundles) is the harvesting muscle that finds the keys this skill validates for live scope.
 - **`security-arsenal`** — Load the JWT Attack Payloads section (alg=none, kid path traversal, JWK injection, embedded JWK), the Mass-Assignment Field Wordlist (`is_admin`, `role`, `verified`, `permissions`, `org_id`, `tenant_id`), and key-hunting regexes (`sk_live_`, `AKIA`, `AIza`, `x-api-key`).
 - **`triage-validation`** — Apply the Reproducibility Gate before reporting: a leaked key that authenticates nowhere is Informational; a rate-limit finding needs the repeated-attempt/`429`-absent evidence; an authz finding needs the differential control (what correct rejection looks like).
+- **`hunt-authorization`** / **`hunt-business-logic`** — RRE chains that end in financial/seat/license mutations (not just media) feed those hunters; this skill owns the unauth-intermediate-hop discovery and entropy-ranked backward walk.
 
 ---
 

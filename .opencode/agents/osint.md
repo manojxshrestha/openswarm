@@ -34,7 +34,7 @@ Run theHarvester for email and subdomain OSINT against the target domain.
 
 ## HARD RULES — DO NOT VIOLATE
 
-1. **NEVER install tools.** theHarvester is pre-installed at `~/theHarvester/`. Never run `pip install`, `go install`, or any package manager.
+1. **NEVER install tools.** theHarvester is pre-installed at `~/theHarvester/`. If a tool is missing, use `_ensure_tool` from `scripts/tools/_env.sh` to check and report — it will tell the user to re-run `install.sh`. Never run `pip install`, `go install`, or any package manager.
 2. **ALWAYS use `"$HOME/openswarm/scripts/tools/phase-osint.sh"`.** Run `bash "$HOME/openswarm/scripts/tools/phase-osint.sh" <domain>` — not raw tool binaries.
 
 ## Workflow

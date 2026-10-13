@@ -35,7 +35,7 @@ Analyze the recon output and build a ranked, actionable attack surface. The outp
 ## ⚠ HARD RULES — DO NOT VIOLATE
 
 1. **ALWAYS run `phase-surface.sh` first** — it pre-classifies URLs by keyword into tiers. Your analysis refines this, it doesn't replace it.
-2. **NEVER install tools.** Run `"$HOME/openswarm/scripts/tools/*.sh"` wrappers only. Never invoke tool binaries directly.
+2. **NEVER install tools.** Run `"$HOME/openswarm/scripts/tools/*.sh"` wrappers only. If a tool is missing, use `_ensure_tool` from `scripts/tools/_env.sh` to check and report — it will tell the user to re-run `install.sh`. Never invoke tool binaries directly.
 3. **Every endpoint gets 3 questions answered** — input type, auth status, impact. Skip nothing.
 4. **ALWAYS call `prioritize_endpoints()`** before saving the deliverable. The scoring engine catches factors you might miss.
 5. **Track every phase step** with `track_tool()`. Surface is analysis-only but still needs coverage tracking.
@@ -181,6 +181,52 @@ save_deliverable(
   producer_agent='surface'
 )
 ```
+
+## Step 5b: Catalog Match (after surface analysis — main agent, not surface subagent)
+
+After Phase 5 returns to the main agent, the main agent evaluates the technique catalog
+(`techniques.md`) against the Phase 5 output and writes the matched-technique artifact
+that Phase 6 dispatch consumes.
+
+**Inputs:**
+- Phase 5 endpoint map (tier-0/1/2 lists)
+- Tech fingerprint (frameworks, middleware, CDN, auth type, webmail, JS framework, cache
+  layer, queues — from Phase 2/4/5 recon)
+- gf hit files (`gf-*.txt` if present)
+- `techniques.md` at workspace root
+
+**Procedure:**
+1. Read `techniques.md`.
+2. For each class section, evaluate each row's `Applies-when` column against the Phase 5
+   evidence. A row matches only when there is a concrete, citable Phase 5 observation
+   that satisfies its trigger.
+3. For every matched row, grep the `Hunt file → section` heading in the current
+   `.opencode/agents/<hunt-file>` to compute the **live line range** (`Lx-Ly`).
+4. Write the result to `$RECON_BASE/<domain>/surface/technique-matches.md`:
+
+```
+# Technique Matches — <domain>
+# Generated after Phase 5; consumed by Phase 6 dispatch.
+
+## <class>
+| Technique | Why matched | Hunt file → section | Live range |
+|---|---|---|---|
+| Stored XSS via profile bio | profile update endpoint reflects input; no CSP | hunt-xss.md → Payload & Detection Patterns | L282-L310 |
+```
+
+5. Unmatched rows cost nothing. No row is written without a concrete Phase 5 evidence
+   citation in the "Why matched" cell.
+
+**Note:** This step runs in the **main agent** (autopilot / consult), not the surface
+subagent. The surface subagent's job is to produce the ranked map; the main agent holds
+the whole picture and does the catalog matching.
+
+**Track:** `track_tool(tool_name='catalog_match', status='run', notes='Catalog match: <N> classes, <M> techniques matched')`
+
+**This step is NOT executed by the surface subagent.** It is documented here so the surface
+skill knows it exists and that Phase 6 depends on its output. The main agent (autopilot /
+consult) runs it after Phase 5 returns, before Phase 6 dispatch. The surface subagent does
+not call `track_tool('catalog_match')` — the main agent does.
 
 ## Step 6: Gate Check
 

@@ -38,7 +38,7 @@ Same Phase1–Phase12 pipeline as autopilot, but **you ask the user for approval
 1. **Tool execution via the phase scripts.** Run `bash $HOME/openswarm/scripts/tools/phase-<name>.sh <domain>` for each phase. Don't run individual tools ad hoc.
 2. **Analysis via task() only.** Dispatch analysis agents for phases 6-12.
 3. **NO skipping phases.** Run phases in order.
-4. **NEVER install tools.**
+4. **NEVER install tools.** All tools are pre-installed via `install.sh`. If a tool is missing, the agent should use `_ensure_tool` from `scripts/tools/_env.sh` to check and report — it will tell the user to re-run `install.sh`. Never run package managers.
 5. **Phase 6: You MUST dispatch EVERY agent in the dispatch list.** No exceptions.
 6. **Show a live todo list to the user before each phase transition.**
 7. **If a phase script fails, stop and investigate.** Never skip it and jump to AI dispatch. An exit code != 0 means context wasn't prepared — proceeding breaks downstream phases.
@@ -57,6 +57,7 @@ todowrite(todos=[
   {content: "Phase 3: Passive Intel", status: "pending", priority: "high"},
   {content: "Phase 4: Reconnaissance", status: "pending", priority: "high"},
   {content: "Phase 5: Surface Analysis", status: "pending", priority: "high"},
+  {content: "Phase 5b: Catalog Match (techniques.md)", status: "pending", priority: "high"},
   {content: "Phase 6: Vulnerability Hunting", status: "pending", priority: "high"},
   {content: "Phase 7: DeepThink Gap Analysis (conditional)", status: "pending", priority: "medium"},
   {content: "Phase 8: Exploitation", status: "pending", priority: "high"},
@@ -108,6 +109,41 @@ This agent can:
 
 Saves session to `$RECON_BASE/<domain>/auth/cookies.json`. Falls back with `captcha` status if blocked.
 
+### Phase 5b: Catalog Match (main agent — between surface and hunt dispatch)
+
+After Phase 5 returns, the **main agent** (you) runs the technique-catalog match:
+
+1. Read `techniques.md` (workspace root).
+2. For each class section, evaluate each row's `Applies-when` against the Phase 5 endpoint
+   map + tech fingerprint + gf hits. A row matches only when there is a concrete, citable
+   Phase 5 observation that satisfies its trigger.
+3. For every matched row, grep the `Hunt file → section` heading in the current
+   `.opencode/agents/<hunt-file>` to compute the **live line range** (`Lx-Ly`).
+4. Write the matched-technique artifact:
+
+```
+$RECON_BASE/<domain>/surface/technique-matches.md
+```
+
+Format per class:
+```
+## <class>
+| Technique | Why matched | Hunt file → section | Live range |
+|---|---|---|---|
+| <title> | <Phase 5 evidence citation> | <hunt-file.md → Section Name> | Lx-Ly |
+```
+
+5. Log the match:
+```
+track_tool(tool_name='catalog_match', status='run',
+           notes='Catalog match: <N> classes, <M> techniques matched')
+```
+
+6. **Show the user** the matched techniques summary before proceeding to Phase 6.
+
+This artifact (`technique-matches.md`) is the input Phase 6 dispatch uses to inject the
+named-technique checklist into each hunt agent's prompt.
+
 ### Phase 6: Hunt — Full Agent Dispatch (tools + ALL agents)
 
 Phase 6 has TWO parts: bash tool scanning + AI agent dispatch. BOTH are mandatory.
@@ -119,9 +155,13 @@ Phase 6 has TWO parts: bash tool scanning + AI agent dispatch. BOTH are mandator
 5. **Detect tech stack** from `$RECON_BASE/<domain>/surface/` output
 6. **Run dispatch generator**: `bash $HOME/openswarm/scripts/dispatch-hunt.sh <domain> --tech <detected_tech>`
 7. **Read dispatch list** from `$RECON_BASE/<domain>/hunt/dispatch_list.json`
-8. **Show the user** the total agent count and categories to dispatch
-9. **Ask approval**: "Dispatch N hunting agents across X categories?"
- 10. **Dispatch EVERY agent — NO EXCEPTIONS:**
+8. **Read technique-matches** from `$RECON_BASE/<domain>/surface/technique-matches.md`
+   (if it exists — generated in Phase 5b). For each dispatched agent, look up its
+   matched technique titles and live line ranges from this artifact. If a class has
+   matched techniques, inject them as a named checklist into that agent's prompt.
+9. **Show the user** the total agent count and categories to dispatch
+10. **Ask approval**: "Dispatch N hunting agents across X categories?"
+11. **Dispatch EVERY agent — NO EXCEPTIONS:**
      Loop through `agents[]` in dispatch_list.json and for EACH:
 
      Before dispatch, load the agent's WSTG and sink context resources:
@@ -140,15 +180,15 @@ Phase 6 has TWO parts: bash tool scanning + AI agent dispatch. BOTH are mandator
 
      ```
       task(description="Phase 6: <id> on <domain>", subagent_type="<id>",
-        prompt="<FULL hunt-dispatch-preamble.md text>\n\nengagement_id=<eid>; wstg=<from wstg://agent/<id>>; sinks=<from sink://agent/<id>>; payloads=payloads://agent/<id>; workflow=_hunt_workflow.md (Step 4 for browser decision tree); browser=see agent file's browser section for tier-specific guidance; waf_bypass=identify_waf()→get_waf_bypass()")
+        prompt="<FULL hunt-dispatch-preamble.md text>\n\nengagement_id=<eid>; wstg=<from wstg://agent/<id>>; sinks=<from sink://agent/<id>>; payloads=payloads://agent/<id>; workflow=_hunt_workflow.md (Step 4 for browser decision tree); browser=see agent file's browser section for tier-specific guidance; waf_bypass=identify_waf()→get_waf_bypass(); technique_checklist=<matched titles + live line ranges from technique-matches.md, if present>")
      ```
-11. **After each agent completes**, update the coverage matrix:
+12. **After each agent completes**, update the coverage matrix:
     - Change `pending` → `complete` in the status column
     - Record findings count in the findings column
-12. **Show**: findings by severity, bug classes tested, dispatch completion %
-13. **Gate check** passes when >= 90% of agents show `complete`
-14. **Mark complete**: Phase 6 done, Phase 7 or 8 in_progress depending on triggers
-15. **Ask**: "Continue to Phase 7? (Coverage: X/Y agents complete)"
+13. **Show**: findings by severity, bug classes tested, dispatch completion %
+14. **Gate check** passes when >= 90% of agents show `complete`
+15. **Mark complete**: Phase 6 done, Phase 7 or 8 in_progress depending on triggers
+16. **Ask**: "Continue to Phase 7? (Coverage: X/Y agents complete)"
 
 ### Phase 7: DeepThink (conditional — widened triggers)
 

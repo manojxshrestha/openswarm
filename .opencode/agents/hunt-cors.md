@@ -1,5 +1,5 @@
 ---
-description: Hunt CORS Misconfiguration — wildcard with credentials, null origin, regex with subdomain trust, pre-flight bypass, postMessage origin checks. High when it leads to credentialed data theft. Use when testing API endpoints, SPAs, or any app with Access-Control headers.
+description: Hunt CORS Misconfiguration — wildcard with credentials, null origin, regex with subdomain trust, pre-flight bypass, postMessage origin checks, http://-scheme origin trust (mixed-content MITM chain: captive-portal/Wi-Fi spoof injects credentialed fetch from an insecure subdomain; Firefox/Safari send cookies, Chrome blocks). High when it leads to credentialed data theft. Use when testing API endpoints, SPAs, or any app with Access-Control headers.
 mode: subagent
 permission:
   read: allow
@@ -146,6 +146,7 @@ CORS bugs pay High when they allow an attacker-controlled origin to read sensiti
 - **Null origin trust** — `Access-Control-Allow-Origin: null` trusted; sandboxed iframe / `data:` or `file:` document sends null-origin requests
 - **Subdomain takeover + CORS** — dangling subdomain → takeover → use as trusted origin
 - **postMessage missing origin check** — `window.addEventListener('message',...)` without `event.origin` validation (client-side chain)
+- **`http://`-scheme origin trust + no HSTS** — ACAO accepts insecure origins (e.g. `http://aa.exchange.com`, any subdomain, with credentials); MITM any http subdomain (captive portal / spoofed Wi-Fi) → inject script → credentialed `fetch()` to the HTTPS API → session-token theft / ATO. Chrome won't send cookies on insecure→secure fetch (mixed content, even same-site); **Firefox and Safari do** — same fix as the OAuth localhost class: strip ALL `http://` origins incl. localhost + HSTS `includeSubDomains`
 
 **Asset types that pay most:**
 - Authenticated JSON APIs: `/api/me`, `/api/profile`, `/api/user`, `/api/token/list`, `/api/jsonws/*` (Liferay)
@@ -172,6 +173,7 @@ Admin: /api/admin/*, /api/internal/*
 - `Access-Control-Allow-Origin: null` — trust of null origin
 - `Vary: Origin` present but origin STILL reflected arbitrarily — `Vary: Origin` only fixes *caching*, it does not fix a bad allowlist (Semrush reflected with `Vary: Origin` present)
 - `X-Cache: hit` / `CF-Cache-Status: HIT` on CORS-bearing responses — cache poisoning/DoS surface (wordpress.com)
+- `Access-Control-Allow-Origin: http://<anything>` (or any `http://` origin accepted with credentials) — insecure-scheme trust; needs network position (MITM) but that is exactly the exchange-class ATO chain
 
 **Tech stack signals:**
 - WordPress sites: REST API ships a permissive default CORS posture (`Access-Control-Allow-Headers: Authorization, X-WP-Nonce, Content-Type, X-HTTP-Method-Override`, `Access-Control-Allow-Methods: OPTIONS, GET, POST, PUT, PATCH, DELETE`)
@@ -227,6 +229,7 @@ done
 ```
    - **Prefix trust** (accepts `^https://target\.com`) → `https://target.com.evil.com` (Sifchain)
    - **Substring trust** (accepts `//target.com` or `target.com` anywhere) → `https://niche.co.evil.net`, protocol swaps `http://`, `ftp://`, `file://` (niche.co)
+   - **Scheme trust / insecure origin** — `http://target.com` and `http://<any-subdomain>` accepted WITH credentials = MITM chain (see Bypass: insecure-scheme origin); pair with an HSTS check (missing `includeSubDomains` = insecure subdomains keep loading)
 
 6. **Test per-method reflection** — after confirming GET, repeat with POST/PUT/DELETE/PATCH and on OPTIONS preflight. Some servers validate origin only on certain methods; some allow extra methods beyond GET (#426147 different methods enabled).
 
@@ -244,7 +247,7 @@ fetch("https://TARGET/api/me", {credentials: "include"})
 </script>
 </body></html>
 ```
-   Open it on an attacker-controlled origin in a logged-in browser; if the response is readable, the bug is real.
+   Open it on an attacker-controlled origin in a logged-in browser; if the response is readable, the bug is real. For `http://`-origin variants run the PoC in **Firefox and Safari** — Chrome will not send cookies on an insecure-context fetch to an HTTPS API (mixed content, blocked even same-site), so a Chrome-only test false-negatives a real Firefox/Safari ATO.
 
 9. **Check credential-dispensing endpoints** — for `/api/token/list`-style routes, the exfil is not just PII but reusable credentials (#733017).
 
@@ -324,6 +327,26 @@ fetch('https://TARGET/wp-json/?dontreallypoison1').then(r => r.json())
 // (server cached origin A's Access-Control-Allow-Origin, keyed without Origin)
 ```
 
+**Insecure-scheme origin + MITM chain (exchange-class ATO):**
+```bash
+# 1) Does the API accept an http:// origin with credentials?
+curl -s -I https://www.exchange.com/api/session_token \
+  -H 'Origin: http://aa.exchange.com' -H "Cookie: $SESSION"
+# Vulnerable: Access-Control-Allow-Origin: http://aa.exchange.com + Allow-Credentials: true
+
+# 2) Delivery: force the victim onto the insecure subdomain (spoofed Wi-Fi / captive
+#    portal auto-opens http://<sub>.exchange.com), MITM the HTTP response (or DNS),
+#    inject:
+(async () => {
+  let res = await fetch('https://www.exchange.com/api/session_token',
+    { credentials: 'include', method: 'POST' });
+  console.log(await res.json());   // session token → ATO
+})();
+
+# 3) Browser matrix: Firefox/Safari send cookies on insecure-context fetch → ATO;
+#    Chrome does not (http→https cookies blocked even same-site) — test all three.
+```
+
 ---
 
 ## Common Root Causes
@@ -347,6 +370,8 @@ fetch('https://TARGET/wp-json/?dontreallypoison1').then(r => r.json())
 9. **Liferay/portal JSONWS default** — `/api/jsonws/*` web-service dispatch reflects arbitrary origins with credentials on enterprise portal stacks that predate CORS hardening guidance (#470298).
 
 10. **Client-side trust (postMessage)** — `window.addEventListener('message', handler)` that processes `event.data` without verifying `event.origin`; any origin can inject messages → DOM/account-state manipulation. Not a header bug, but the same "who is trusted" failure model.
+
+11. **`http://` origins allowed in the CORS config + missing HSTS `includeSubDomains`** — the allowlist accepts insecure scheme origins (e.g. `http://aa.exchange.com` for any subdomain) with credentials, so every http subdomain — loadable and MITM-able on a local network — becomes a credentialed fetch origin: force the victim to the insecure subdomain (captive portal / evil Wi-Fi auto-opens it), MITM the HTTP response, inject the script, read the HTTPS session token → ATO (MFA usually still gates withdrawals). Chrome mitigates itself (mixed-content cookies not sent even same-site); Firefox and Safari do not. Fix: strip every `http://` origin from CORS (including localhost — a mobile local webserver abuses it exactly like the OAuth localhost class) and set HSTS with `includeSubDomains` so insecure subdomains stop loading entirely.
 
 ---
 
@@ -394,6 +419,11 @@ A sandboxed iframe (HTML `sandbox` attribute) or a `data:`/`file:`/srcdoc docume
 *Origin IP / off-CDN testing:*
 - If the CDN blocks `Origin` fuzzing or normalizes it, resolve the origin IP (DNS history, certs) and send the `Origin` header directly to origin — the app's own allowlist logic is usually weaker than the edge's.
 
+*Insecure-scheme origin (MITM chain — no subdomain takeover needed):*
+- `http://<any-subdomain>` accepted by the allowlist (e.g. `http://aa.exchange.com` + credentials) makes EVERY insecure subdomain an attack origin. Chain: spoofed Wi-Fi / captive portal auto-opens the http subdomain → adjacent MITM rewrites the response with the credentialed `fetch()` PoC → session-token endpoint read → ATO (MFA still gates withdrawals).
+- Browser matrix is decisive: **Firefox/Safari** send cookies from an insecure-context `fetch()` to an HTTPS API; **Chrome does not** (mixed content, blocked even same-site) — a Chrome-only test false-negatives. Reproduce on Firefox.
+- Detection pairing: check HSTS — missing `includeSubDomains` means insecure subdomains keep loading. Fix pairs with OAuth: remove ALL `http://` origins from CORS **including localhost**.
+
 ---
 
 ## Gate 0 Validation
@@ -406,6 +436,7 @@ Must demonstrate at least one of:
 - Read credential-equivalent data (API keys/tokens from `/api/token/list`) cross-origin
 - Cause a cross-origin CORS failure for legitimate consumers via cache poisoning (DoS) with the poisoned header observed on a fresh request from another origin
 - Trigger a state-changing action cross-origin that requires the victim's session (write-chain)
+- Read an authenticated response from an `http://`-scheme origin in Firefox/Safari (MITM-injected page, `credentials: 'include'`) — document the browser + local-network-position dependencies explicitly
 
 A header echo alone (`Access-Control-Allow-Origin: https://evil.com`) with NO credentials and NO sensitive data is informational, not a finding.
 
@@ -447,6 +478,9 @@ WP-JSON reflected any `Origin` into `Access-Control-Allow-Origin` (standard WP b
 **Scenario F — Default WordPress REST posture on authenticated endpoints (Sifchain, Publitas, Acronis)**
 `/wp-json/` on Sifchain accepted `Origin: https://sifchain.finance.evil.com` (prefix trust) and returned `Access-Control-Allow-Credentials: true`; Publitas and motorsport.tech/wp-json reflected arbitrary origins with the full WP method/header set. The WordPress REST API's permissive default is fine for public content but is a High when it fronts authenticated state. Lesson: `wp-json` is a repeat surface — always test it with authed cookies + an attacker origin, and watch for prefix trust (#1188471, #2332728, #958459).
 
+**Scenario G — `http://` subdomain CORS + MITM → session-token ATO (exchange-class, OtterSec)**
+An exchange API returned `Access-Control-Allow-Origin: http://aa.exchange.com` (any subdomain, insecure scheme) with `Access-Control-Allow-Credentials: true`. The attacker forces the victim onto an insecure subdomain — spoofed Wi-Fi / fake public network using the captive portal to auto-open the page — and, being adjacent, MITMs the HTTP response (or DNS) to serve a script running `fetch('https://www.exchange.com/api/session_token', { credentials: 'include', method: 'POST' })`. The response hands over the session token → account takeover (MFA still gates withdrawals). Browser differential: Chrome refuses (cookies not sent on http→https fetch, even same-site); **Firefox and Safari allow it** — the same bug is invisible if you only test Chrome. Fix: remove all `http://` URLs from the CORS config including localhost; HSTS `includeSubDomains` stops insecure subdomains from loading at all. Lesson: CORS scheme laxity + missing HSTS is an ATO chain whenever the attacker can influence a local network — and the localhost origin in CORS is the same dev-config-in-production failure as the OAuth localhost whitelist class.
+
 ---
 
 ## Disclosed Report Citations
@@ -481,6 +515,10 @@ Coverage: **10 cited-by-ID + 6 covered-by-row + 0 non-findings = 16, 0 gaps, 0 f
 
 - **H1 #924951, #430249, #317391, #412490, #879582, #731472** — reflect-any-origin / null-origin / permissive-policy variants on LY Corp, Ubiquiti, Rockstar, Superhuman, Xiaomi, Clario. Same subclass families as the distilled rows above; no readable body to add technique. → Covered-by-row.
 
+### Public research (non-H1)
+
+- **How we broke exchanges: authentication and client-side bugs** — Bruno Halltari, Caue Obici, OtterSec (https://osec.io/blog/how-we-broke-exchanges-oauth-misconfigurations/) — CORS allowlist accepting `http://` scheme for any subdomain (`Access-Control-Allow-Origin: http://aa.exchange.com`) with credentials; MITM/captive-portal delivery on the insecure subdomain (Wi-Fi spoof auto-opens the page, adjacent network rewrites the response); browser differential — Chrome blocks insecure→secure cookie send (mixed content, even same-site), Firefox/Safari allow; `POST /api/session_token` read → ATO (MFA limits withdrawals). Mitigations: strip all `http://` origins from CORS incl. localhost; HSTS `includeSubDomains`. → Root Cause 11; Scenario G.
+
 ---
 
 ## Validation Subagent
@@ -501,7 +539,7 @@ This gate prevents header-echo false positives (reflect without credentials/sens
 - **`hunt-ato`** — When the cross-origin-readable data includes session tokens, CSRF tokens, or API keys, the chain is CORS → credential exfil → ATO (#426147, #470298, #733017). Account-state endpoints (subscription, trial, linked accounts) also feed account-takeover ladders.
 - **`hunt-csrf`** — A reflect-any-origin endpoint that also accepts state-changing methods (WP `PUT/PATCH/DELETE`, Liferay JSONWS actions) is a CSRF-with-readback primitive — the victim's browser performs the action cross-origin AND returns the result. SameSite cookies are not a defense against CORS reads.
 - **`hunt-cache-poison`** — CORS + cache is a DoS family: when a CORS-bearing response is cached without `Origin` in the key, one poisoned `Access-Control-Allow-Origin` breaks every cross-origin consumer (#591302). Chain primitive: reflect + cache → DoS or (if the cache reflects other attacker headers) cache-poisoned XSS.
-- **`security-arsenal`** — Reach for the CORS origin-fuzz wordlist (prefix/substring/null/protocol/port variants), the browser-read PoC templates, and cache-interaction checks (`X-Cache`, `CF-Cache-Status`, `Vary: Origin` analysis).
+- **`security-arsenal`** — Reach for the CORS origin-fuzz wordlist (prefix/substring/null/protocol/port variants), the browser-read PoC templates, and cache-interaction checks (`X-Cache`, `CF-Cache-Status`, `Vary: Origin` analysis). Add `http://`-scheme origin probes (insecure-subdomain MITM chain) and an HSTS `includeSubDomains` check when any http origin is accepted.
 - **`triage-validation`** — Apply the Browser-Read Gate before reporting: a curl header echo is NOT a finding — only a real cross-origin read (or observed cache-poisoned CORS failure) clears Gate 0. Require the browser PoC screenshot, not just `grep access-control`.
 
 ---

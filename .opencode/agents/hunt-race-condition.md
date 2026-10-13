@@ -1,5 +1,5 @@
 ---
-description: Hunting skill for race condition vulnerabilities across web, OAuth/SSO, mobile IAP, client-side, and library/thread-safety domains. Built from 50 public bug bounty report bodies (45 real findings, 5 non-findings) covering coupon/gift-card/promo double-redemption, wallet/faucet double-mint, OAuth2 authorization-code token-minting, mobile IAP receipt-verification replay, vote/upvote inflation, account-create/invite/membership races, quota/plan limit bypass, email-verification/password-reset/email-change token races, rate-limit bypass via concurrent requests, client-side postMessage races, filesystem TOCTOU (SUID check-then-exec, symlink swap), and C-library thread-safety data races (libcurl connection pool, resolver globals) with sanitizer (helgrind/TSAN/ASAN) detection. Includes the modern HTTP/2 single-packet attack (James Kettle DEF CON 2023 "Smashing the State Machine"; RyotaK / Flatt Security 10,000-request first-sequence-sync expansion 2024). Use when hunting race conditions, TOCTOU bugs, MFA-bypass-via-timing, or concurrency flaws.
+description: Hunting skill for race condition vulnerabilities across web, OAuth/SSO, mobile IAP, client-side, and library/thread-safety domains. Built from 50 public bug bounty report bodies (45 real findings, 5 non-findings) covering coupon/gift-card/promo double-redemption, wallet/faucet double-mint, OAuth2 authorization-code token-minting, mobile IAP receipt-verification replay, vote/upvote inflation, account-create/invite/membership races, quota/plan limit bypass, email-verification/password-reset/email-change token races, rate-limit bypass via concurrent requests, client-side postMessage races, filesystem TOCTOU (SUID check-then-exec, symlink swap), and C-library thread-safety data races (libcurl connection pool, resolver globals) with sanitizer (helgrind/TSAN/ASAN) detection. Includes the modern HTTP/2 single-packet attack (James Kettle DEF CON 2023 "Smashing the State Machine"; RyotaK / Flatt Security 10,000-request first-sequence-sync expansion 2024) plus HTTP/3 race techniques (Single Datagram Attack and QPACK blocked streams via the Turbo Intruder HTTP3 engine, 100,000+ RPS). Use when hunting race conditions, TOCTOU bugs, MFA-bypass-via-timing, or concurrency flaws.
 mode: subagent
 permission:
   read: allow
@@ -147,6 +147,7 @@ Race conditions are high-severity findings because they break financial, access 
 - **Client-side race** — forging the "success" `postMessage` of a third-party form and winning the race against the legit callback controls `location.href` (phishing/credential theft)
 - **Mobile in-app purchase (IAP)** — replaying a verified Google Play `verify_purchase` (same `transaction_id`) credits virtual currency N×
 - **Library thread-safety** — data races in ubiquitous C libraries (curl/libcurl, libssh2) under concurrent threads crash or corrupt shared state (UAF, wrong-IP, credential swap) in every dependent app
+- **HTTP/3-only race windows** — targets that advertise h3 (`Alt-Svc: h3=":443"`) where HTTP/1.1 and HTTP/2 race tooling silently fails: the Single Datagram Attack (whole request coalesced into one QUIC datagram) and QPACK blocked streams (dependency-blocked streams released together) land in the same server processing slot with smaller windows than the HTTP/2 single-packet attack
 
 **Best-paying asset types:** Fintech apps, SaaS platforms with credit/subscription models, social platforms with reputation systems, e-commerce checkout flows, OAuth/SSO token endpoints, mobile apps with IAP coin systems, and software/libraries with a huge installed base (supply-chain DoS/UAF).
 
@@ -206,6 +207,7 @@ await useVoucher(); await deductBalance();
 - **Microservices** — inter-service calls introduce natural TOCTOU windows
 - **Redis counters** without Lua scripts or `INCR` atomicity checks
 - **Message queues** — idempotency keys often missing
+- **HTTP/3 / QUIC endpoints** (`Alt-Svc: h3`, `alt-svc` header, `h3` ALPN) — race with Turbo Intruder `engine=Engine.HTTP3`; THREADED/HTTP1 engines stall or degrade silently against h3-only origins (HTTP3 Adapter extension, BAPP store, converts HTTP/1.1/H2 ↔ HTTP/3)
 
 ---
 
@@ -222,6 +224,7 @@ await useVoucher(); await deductBalance();
 4. **Set up parallel request tooling** — Use one of:
    - Burp Suite Repeater → "Send group in parallel" (Turbo Intruder for HTTP/2 single-packet attacks)
    - Turbo Intruder with `engine=Engine.BURP2` for last-byte sync
+   - Turbo Intruder with `engine=Engine.HTTP3` + `gateMode='auto'` for HTTP/3 races (Single Datagram Attack / QPACK blocked streams — auto-selected when the target supports HTTP/3)
    - `curl` with `&` backgrounding
    - Python `threading` or `asyncio` with pre-built connections
 
@@ -258,6 +261,12 @@ await useVoucher(); await deductBalance();
 2. Write a small multi-threaded PoC (2–16 threads × dozens of iterations) calling the public API concurrently.
 3. Run under a sanitizer: **Helgrind** (`valgrind --tool=helgrind`) and **ThreadSanitizer** (`-fsanitize=thread`) for data races; **ASan** (`-fsanitize=address`) for the UAF/double-free that the race produces. Use stubs to suppress unrelated noise (e.g. `CURL_STUB_GSS_CREDS=KRB5`).
 4. A race report pointing "inside data symbol `gss_context`" or a race on a shared `sigjmp_buf`/hostname buffer, or an ASan SIGSEGV under concurrency, is the finding — reproducible deterministically by adding a random sleep inside the unlock window.
+
+### HTTP/3 race hunting (Single Datagram / QPACK blocked streams)
+1. Confirm HTTP/3 support: `curl -sI --http3-only https://target/` or look for `Alt-Svc: h3=":443"`; if Burp cannot speak QUIC, install the HTTP3 Adapter extension (github.com/t0xodile-swig/HTTP3-Adapter, BAPP store) — "Explicit HTTP/3 only" mode (`X-Http3: 1` forces) also exposes HTTP/3-only endpoints hidden from HTTP/1.1 tooling ("Show unsupported origins" tab).
+2. Load `race-http3.py` in Turbo Intruder (`engine=Engine.HTTP3`, `concurrentConnections=1`, `gateMode='auto'`) and queue N identical gated requests — the gate system reuses the QUIC connection so all requests land in one server processing slot.
+3. Force a technique when auto-selection does not fire: `gateMode` selects **Single Datagram Attack** (whole request in one QUIC datagram — "QUIC-er Races") or **QPACK blocked streams** (requests held at the QPACK decoder dependency, then released together — "Chaos by Design").
+4. Confirm with the same win conditions as HTTP/2: N successful one-time actions where one was allowed; compare against a serial baseline on the same h3 connection.
 
 ---
 
@@ -543,6 +552,28 @@ Implementation: [flatt.tech/research/posts/beyond-the-limit-...](https://flatt.t
 
 ---
 
+### HTTP/3 Race Techniques — Single Datagram / QPACK Blocked Streams (Turbo Intruder HTTP3 engine)
+HTTP/3 race techniques only work with the HTTP3 engine (auto-selected when the target supports HTTP/3; `gateMode` forces them). QUIC's smaller windows than the HTTP/2 single-packet attack:
+```python
+# race-http3.py — HTTP/3 gated race (Single Datagram / QPACK blocked streams)
+def queueRequests(target, wordlists):
+    engine = Engine.HTTP3
+    engine.concurrentConnections = 1
+    engine.gateMode = 'auto'      # auto-selects the technique; force a value to pick one
+    for i in range(20):
+        engine.queue(target.replace('FUZZ', str(i)), gate='race1')
+    engine.openGate('race1')
+
+def handleResponse(req, response):
+    extras.req.append(req)
+```
+- **Single Datagram Attack ("QUIC-er Races: HTTP/3 won't save you from TOCTOU vulnerabilities")** — coalesce the whole request into one QUIC datagram so the server processes racing requests in the same receive window; hits TOCTOU windows HTTP/1.1 and HTTP/2 tooling cannot.
+- **QPACK blocked streams ("Chaos by Design: The Death of Stochastic Race Conditions in HTTP/3")** — hold racing requests at a QPACK decoder dependency, then release them together; converts stochastic races into near-deterministic double-execution.
+- Tune request size: `HEAD` requests or `Range: bytes=-1`; the Host header is skippable over HTTP/3 (`:authority` pseudo-header carries it).
+- Speed ceiling: 100,000+ RPS over Wi-Fi (vs ~30,000 RPS HTTP/1.1 Billion Request Attack); ~180,000 RPS cloud same-region — overkill for most races but useful for deadline-style windows.
+
+---
+
 ## Common Root Causes
 
 1. **Check-Then-Act without atomic operations** — Developer reads state (`if voucher.used == false`), then writes state (`voucher.update(used: true)`) in two separate database operations. Any thread can read the same "unused" state before either writes.
@@ -572,6 +603,8 @@ Implementation: [flatt.tech/research/posts/beyond-the-limit-...](https://flatt.t
 13. **Predictable upload path + delayed async consumer** — Import/upload paths keyed by the raw `original_filename` (no unique suffix), processed later by a background job; a second same-name upload in the window overwrites the first and redirects the first user's job to cross-user data.
 
 14. **Missing idempotency on paid/privileged transitions** — "Confirm task complete → pay $500" and "verified purchase → credit coins" transitions have no atomic consume; racing the confirm/verify request pays or credits N× (real-money double-payout).
+
+15. **HTTP/3 stream scheduling / QPACK dependency release** — QUIC streams are scheduled per-datagram and QPACK-blocked streams release together when decoder back-pressure clears, delivering racing requests in one server processing slot; smaller QUIC flow-control windows make these windows tighter and invisible to HTTP/1.1 and HTTP/2 race tooling.
 
 ---
 
@@ -614,6 +647,9 @@ Implementation: [flatt.tech/research/posts/beyond-the-limit-...](https://flatt.t
 
 **Defense: Client-side postMessage origin checks**
 - Bypass: if the listener checks nothing, forge the success message directly. If it weakly checks (startsWith hostname), use `event.source`/origin confusion or an open redirect inside the checked origin to smuggle the forged payload.
+
+**Defense: "Serialized by HTTP/2 single-packet mitigations" (HTTP/3 still races)**
+- Bypass: defenses tuned to HTTP/2 connection-level tricks do nothing for HTTP/3 — Single Datagram and QPACK blocked streams use smaller windows with no H2 frame ordering to defeat. Auto-select via `gateMode='auto'` when the target advertises h3 (`Alt-Svc`), or force the technique explicitly.
 
 ---
 
@@ -683,6 +719,9 @@ Concurrent use of ubiquitous client libraries yields memory-safety and auth race
 
 ### Scenario 8: Local LPE — SUID Check-then-Exec TOCTOU
 A macOS SUID binary validated its sibling "console" binary, then executed it without locking the gap. Hardlinking the SUID binary into a writable directory to control CWD, an attacker race-swapped "console" between validation and exec (os.unlink + os.link loop) until the exec landed on their payload → root bind-shell. Classic check-then-exec TOCTOU, local privilege escalation.
+
+### Scenario 9: HTTP/3 — Single Datagram / QPACK Blocked Streams
+A QUIC-enabled API hardened against HTTP/2 single-packet attacks still lost a one-per-user claim endpoint: 20 gated requests queued on one QUIC connection with Turbo Intruder's HTTP3 engine (`gateMode='auto'`) were coalesced into a single datagram (or released together as QPACK blocked streams) and both racing claims executed in the same server processing slot → the one-time grant applied twice. HTTP/1.1 and HTTP/2 tooling silently failed against the h3-only path; the HTTP3 Adapter extension's "Show unsupported origins" tab is what surfaced it. Lesson: when HTTP/2 races stop landing, switch protocols before tuning timings.
 
 ---
 
@@ -774,6 +813,10 @@ The following real, verified bug-bounty cases are the report ground truth this s
 
 - **Burp Suite — response-buffer scramble under concurrent connections** (H1 #187134): a malicious server holds N connections and releases them simultaneously with `Content-Length: -12000` + a body starting `<!` (doctype); Burp's multithreaded parser scrambles/leaks response buffers across requests (fingerprinted via a per-request Meta char vs received body). Weaponizing the concurrent-release primitive against the inspecting tool.
 
+### HTTP/3 race techniques (public research)
+
+- **HTTP/3 in Burp Suite — it's time to find a bigger wordlist** — Tom Stacey (@t0xodile), PortSwigger Research — Turbo Intruder HTTP/3 engine: 100,000+ RPS over Wi-Fi (vs ~30,000 RPS HTTP/1.1 Billion Request Attack), ~180,000 RPS cloud same-region; AUTO engine auto-selects the version and tunes (minimize request size: `HEAD` / `Range: bytes=-1`; Host skippable over HTTP/3 via `:authority`; HTTP/1.1 pipelining unsupported in AUTO; desync attacks need the BURP engine with connection reuse disabled). HTTP/3 race techniques built into the Turbo Intruder gate system: **Single Datagram Attack** ("QUIC-er Races: HTTP/3 won't save you from TOCTOU vulnerabilities") and **QPACK Blocked Streams** ("Chaos by Design: The Death of Stochastic Race Conditions in HTTP/3"), auto-selected when the target supports HTTP/3, `gateMode` to force — example `race-http3.py`: `concurrentConnections=1`, 20 queued requests, `gate='race1'`. HTTP/3 downgrade syntax (`kettled=True`, kettle binary escapes) covered in `hunt-http-smuggling`. HTTP3 Adapter extension (BAPP store) converts HTTP/1.1/H2 ↔ HTTP/3 and lists HTTP/3-only endpoints. Source read as `http3racecondition.txt`. URL: portswigger.net/research/http3-in-burp-suite.
+
 ---
 
 ## Validation Subagent
@@ -794,7 +837,8 @@ This gate prevents false positives, hallucinated impact, and non-reproducible fi
 - **`hunt-mfa-bypass`** — OTP-expiry windows and replay protection are classic race targets. Chain primitive: race + MFA-validate endpoint → bypass OTP expiry by submitting N concurrent validations within the validity window.
 - **`hunt-ato`** — Race conditions on password reset, email change, and account creation enable persistent ATO. Chain primitive: race on email-change endpoint + atomic-update missing → swap victim email + read reset token before user notice.
 - **`hunt-api-misconfig`** — Wallet/balance/credit endpoints without atomic UPDATE are double-spend candidates. Chain primitive: race + atomic-update missing → double-spend balance → withdraw N× user balance.
-- **`security-arsenal`** — Load the Turbo Intruder single-packet template, h2.cl smuggling for atomic submit, and `curl --next` parallel multi-request patterns.
+- **`hunt-http-smuggling`** — HTTP/3→HTTP/1.1 downgrade header injection (`kettled=True` kettle escapes, `^~Transfer-Encoding:^schunked`) turns an h3 connection into a smuggling primitive; the HTTP3 Adapter also surfaces HTTP/3-only endpoints where both race and smuggling tooling must speak QUIC.
+- **`security-arsenal`** — Load the Turbo Intruder single-packet template, `race-http3.py` (HTTP3 engine, `gateMode`) for HTTP/3 races, h2.cl smuggling for atomic submit, and `curl --next` parallel multi-request patterns.
 - **`triage-validation`** — Apply the Statistical-Sampling gate: a single anomalous response is noise; require 1 successful + N duplicate / over-quota / stale-state demonstrations with response screenshots before reporting.
 
 ---

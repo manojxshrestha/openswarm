@@ -1,5 +1,5 @@
 ---
-description: "Hunt file upload bugs — RCE via webshell (extension/magic-byte/MIME bypass, .htaccess/web.config re-enable, config .php variants), ImageMagick/FFmpeg/headless-Chrome exploitation (SSRF + MVG delegate RCE + Ghostscript %pipe% RCE), SSRF via remote-URL-fetch avatar/import endpoints and redirect-widening gopher, XSS via SVG (incl. SVG2 HTML-embedding, content-sniffed .png-named SVG, SVG-to-image rename), PNG tEXt metadata chunk, HTML/XML/JS uploads, filename/error-message sinks, stored-XSS-factory surfaces. Server DoS via crafted multipart (PHP upload_progress crash, pixel flood, unbounded size/slot params, billion-laugh). Access-control gaps: upload CSRF, ownership-IDOR (personId/userId), cross-user attachment injection, 2FA step-up bypass, presigned-URL/direct-upload size bypass. Detection: any /upload, /avatar, /profile-picture, /attachment, /import, /logo, /debug, editor-provider handler endpoint. Test: upload PHP/JSP/ASPX shells, request via direct URL, check response. Validate: actual code execution (whoami output) for RCE; reflected XSS in profile-photo URL. Use when testing file upload features, avatar/attachment endpoints, import/export functions, XML/DOCX/ZIP processors, artifact repos, object-storage presigned URLs. Real paid examples."
+description: "Hunt file upload bugs — RCE via webshell (extension/magic-byte/MIME bypass, .htaccess/web.config re-enable, config .php variants), ImageMagick/FFmpeg/headless-Chrome exploitation (SSRF + MVG delegate RCE + Ghostscript %pipe% RCE), SSRF via remote-URL-fetch avatar/import endpoints and redirect-widening gopher, XSS via SVG (incl. SVG2 HTML-embedding, content-sniffed .png-named SVG, SVG-to-image rename), PNG tEXt metadata chunk, HTML/XML/JS uploads, filename/error-message sinks, stored-XSS-factory surfaces, arbitrary-path write via client-controlled filename metadata (multipart filename / input accept / form value → path traversal, parent-dir-must-exist constraint). No-feature write: Rack multipart tempfile write (any POST saves /tmp/RackMultipart* even on 404 routes, controlled extension/content, /proc/self/fd symlink feeds native .so loaders). Server DoS via crafted multipart (PHP upload_progress crash, pixel flood, unbounded size/slot params, billion-laugh). Access-control gaps: upload CSRF, ownership-IDOR (personId/userId), cross-user attachment injection, 2FA step-up bypass, presigned-URL/direct-upload size bypass. Detection: any /upload, /avatar, /profile-picture, /attachment, /import, /logo, /debug, editor-provider handler endpoint. Test: upload PHP/JSP/ASPX shells, request via direct URL, check response. Validate: actual code execution (whoami output) for RCE; reflected XSS in profile-photo URL. Use when testing file upload features, avatar/attachment endpoints, import/export functions, XML/DOCX/ZIP processors, artifact repos, object-storage presigned URLs. Real paid examples."
 mode: subagent
 permission:
   read: allow
@@ -143,6 +143,7 @@ File upload is the highest-leverage input class in a web app: one accepted file 
 - **Stored XSS via SVG/HTML/PNG uploads** — `image/svg+xml`/`text/html` served inline on the app origin fires in every viewer, including admin and headless-preview contexts (H1 #3115705 Dust 8.7, #1276742 Shopify, #880099 GitLab, #964550 Uber PNG-tEXt).
 - **SSRF via remote-fetch/import & redirect widening** — "add image by URL"/avatar-URL/import endpoints fetch attacker URLs server-side; widen with `dict://`/`gopher://`/`file://` redirects for internal port scan + protocol access (H1 #228377 Discourse, #223203 Shopify).
 - **Access-control gaps on upload/download** — ownership IDOR on numeric `attachment_ids` (H1 #2442008 HackerOne, Critical 9.8), cross-user attachment injection (H1 #419896 8.3), upload CSRF (H1 #401483), 2FA step-up bypass, presigned-URL size/type bypass.
+- **Arbitrary-path write via filename metadata** — the stored filename is client metadata (multipart `Content-Disposition`, `<input accept>`, form `value`) resolved under the storage root with no `basename()`: `../` escapes to any pre-existing parent — webroot, autostart/Startup folders, config dirs (H1 #3712279 Burp crawler, H1 #753375).
 
 **Asset types that pay most:**
 - Avatar/profile upload, resume/CV portals (webshell hosts), import-from-URL endpoints, video upload + transcoding, document attachments (Rails ActiveStorage/Paperclip), admin theming/logo upload, comment/markdown attachments
@@ -165,6 +166,8 @@ Presigned direct-upload flow (S3/GCS X-Amz-Signature) -> size/type checks skippa
 Weak CSP on the page that serves the file (upload defeats script-src 'self')
 Sequential/numeric object IDs -> attachment_id IDOR enumeration
 Client-supplied file_id/attachment_ids accepted without ownership check
+Filename from client metadata (Content-Disposition / input accept / form value) used without basename()
+Storage path = root + raw filename (concat / Path.resolve) → traversal when the parent dir exists
 ```
 
 **Behavioral signals:**
@@ -172,6 +175,7 @@ Client-supplied file_id/attachment_ids accepted without ownership check
 - `302` to an S3/GCS presigned URL → direct-upload bypass surface
 - Error echoes filename unsanitized → filename XSS sink (H1 #1639919, #203515)
 - Thumbnail generated after upload → ImageMagick/parser sink (H1 #135072, #402362)
+- Any multipart POST — even to a 404 route — writes `/tmp/RackMultipart<ts>-<rand>.<ext>` → unintended write primitive (extension + content attacker-controlled)
 
 ---
 
@@ -279,6 +283,33 @@ Client-supplied file_id/attachment_ids accepted without ownership check
 # Test on sandbox/staging or with explicit program permission only
 ```
 
+### Phase 8 — Unintended write primitives (no upload feature required)
+
+```bash
+# Rails/Rack: parse_multipart runs BEFORE routing — POST any multipart file to ANY path:
+curl -F file=@payload.so http://target/nonexistent
+# → /tmp/RackMultipart<yyyymmdd>-<pid>-<rand6>.<ext>   (fixed prefix, user-controlled extension, body = content)
+# NOTE: route may not exist; file is still written and NOT cleaned up until process restart/rotation
+# process keeps an open fd symlinked to the tempfile:
+#   ls -al /proc/<pid>/fd/  →  13 -> /tmp/RackMultipart…so
+# filename is NOT controllable (fixed prefix + 6-char rand) — enumerate via fd number, never guess the name
+# consume the fd path via any server-side native loader:
+#   SQLite3::Database extensions:, LD_PRELOAD-style config, plugin/dll loads (→ hunt-rce for the exec half)
+# blocks gadgets that need a specific filename (e.g. RDoc cache.ri) — extension control ≠ name control
+```
+
+### Phase 9 — Filename-metadata traversal → arbitrary-path write
+
+```bash
+# filename sources: multipart Content-Disposition filename= | JSON name | form value | <input accept> tokens
+# probe (parent dir must exist AND be writable):
+#   filename="../../../<existing-writable-dir>/wtest_<mark>.txt"
+# candidates: webroot / app/views / ../../../../Roaming/Microsoft/Windows/Start Menu/Programs/Startup/
+#   ~/.config / cron.d / /var/tmp — confirm via read-back, or a path echo in the response/error
+# derivation quirk: <input accept> tokens beginning with "." are taken as extensions — traversal rides inside them
+# confirm the escaped write, then hand execution to hunt-rce (autostart / persistence targets)
+```
+
 ---
 
 ## Payload & Detection Patterns
@@ -295,6 +326,20 @@ Client-supplied file_id/attachment_ids accepted without ownership check
 | Handler re-enable | `.htaccess` / `web.config` | `AddType ... .jpg` / handlers block |
 | PHP config | `.user.ini` auto-prepend | included config |
 | Content-sniffing | Rename to allowed ext | SVG as `.png` served `image/svg+xml` |
+
+**Filename-metadata traversal (arbitrary-path write):**
+```bash
+# Multipart — traversal filename, benign content, existing parent dir:
+curl -F 'file=@note.txt;filename=../../../../Roaming/Microsoft/Windows/Start Menu/Programs/Startup/probe.bat' \
+  https://target/upload
+# Browser/crawler-driven form (the PAGE controls file metadata, not the user):
+#   <form action="/upload" method="post" enctype="multipart/form-data">
+#   <input type="file" name="upload" value="payload.txt"
+#     accept="./../../../../Roaming/Microsoft/Windows/Start Menu/Programs/Startup/entry.bat">
+#   <button type="submit">Upload</button></form>
+# derivation rule: an accept token beginning with "." is appended as the extension (traversal rides in it);
+# write lands only where the PARENT already exists; content = attacker value/body (text is enough for autostart)
+```
 
 **Detection responses:**
 ```
@@ -328,6 +373,8 @@ another account's attachment downloaded, or cross-site form upload succeeded
 6. **Sequential object IDs + missing ownership check** — attachment endpoints accept client-supplied IDs (H1 #2442008, #419896).
 7. **No CSRF / weak step-up** — upload endpoints mutate state without a token or elevated auth (H1 #401483).
 8. **Unbounded resource use** — no limits on dimensions, decompression ratio, entity expansion, or concurrent uploads (H1 #1620170; CVE-2015-4024).
+9. **Framework request parsing writes tempfiles outside any upload feature** — Rack `parse_multipart` materializes every multipart body to `/tmp/RackMultipart*` before routing (works on 404 routes), with a user-controlled extension and attacker content, while the process keeps an `/proc/self/fd` symlink to it. The write half of the chain exists even when the app has no upload endpoint at all.
+10. **Client metadata treated as trusted path components** — the stored filename comes from page/form metadata (`accept`, `value`, `Content-Disposition filename`) and is resolved under the upload root with no basename/normalization; `Path.resolve("../…")` escapes to any path whose parent already exists (H1 #3712279: a crawler wrote `burp_calc.bat` into the user's Startup folder). Fix: generate or sanitize the name server-side; never let the client introduce separators or traversal sequences.
 
 ---
 
@@ -340,6 +387,8 @@ another account's attachment downloaded, or cross-site form upload succeeded
 - **Presigned direct upload** — call the S3/GCS presigned URL directly to skip server-side size/type limits.
 - **CSP bypass via upload** — uploaded HTML/JS defeats `script-src 'self'` when served from the app origin (H1 #1380157).
 - **2FA step-up bypass** — find upload/attach/delete endpoints that skip the elevated auth the main flow requires.
+- **No-upload-feature write (Rack tempfile)** — multipart parsing runs before routing: any POST writes `/tmp/RackMultipart<ts>-<rand>.<ext>`; extension comes from the user filename, the name itself is uncontrolled (fixed prefix + 6-char suffix) — locate it via the process's `/proc/self/fd/N` symlink instead of guessing, then feed the fd path to any native loader (sqlite3 `:extensions`, plugin/dll loads → hunt-rce exec half).
+- **Filename-metadata traversal** — when the extension is checked but the path is not, `../` in the filename (or inside an `accept` token) writes attacker text outside the upload dir to an existing parent: Startup/autostart folders, webroot, config dirs. The parent must already exist and be writable — enumerate plausible locations instead of deep random traversal.
 
 ---
 
@@ -359,6 +408,8 @@ Before reporting, you must demonstrate ONE of these with a full request→respon
 - A URL-fetch endpoint that only reaches public URLs (no SSRF)
 - IDOR swapped but the target object is public/empty
 - "Unrestricted upload" with no demonstrated execution, script, or data access
+- A `/tmp/RackMultipart*` write whose fd path is never consumed by a loader (write primitive alone ≠ RCE)
+- A traversal filename that normalization confines to the upload dir (the escaped path never materialized)
 
 Severity guide: webshell/parser RCE (Critical); stored XSS firing in admin or every-viewer context (High–Critical); SSRF to internal/metadata (High–Critical); IDOR on attachments (High–Critical); upload CSRF (Medium); DoS (Medium, program-dependent); read-only unrestricted upload of non-sensitive files (Low–Informational).
 
@@ -376,11 +427,15 @@ Severity guide: webshell/parser RCE (Critical); stored XSS firing in admin or ev
 
 **Scenario E — Stored XSS → full workspace takeover (H1 #3115705 Dust, High 8.7).** An HTML file in a conversation uploaded and served inline led to privilege escalation and full workspace takeover. Lesson: uploaded HTML/JS served on the app origin is a stored-XSS factory with chain potential into ATO/admin.
 
+**Scenario F — Write primitive with no upload endpoint at all (elttam Rails research).** A malicious `payload.so` POSTed to a NON-EXISTENT Rails route was still written to `/tmp/RackMultipart<ts>-<rand>.so` (extension controlled, body intact); the Rails process kept an fd symlink to it (`/proc/self/fd/13`), and passing that fd path to `SQLite3::Database`'s `extensions:` option executed the library → RCE. Lesson: absence of an upload feature is not absence of a write primitive — framework multipart parsing IS the upload handler; pair the write with a native-loader gadget (see `hunt-rce`).
+
+**Scenario G — Page-controlled file metadata → Startup-folder write (H1 #3712279, Burp Suite browser-powered crawl, High).** Burp's crawler materialized `<input type="file">` attributes into a local upload file: the `accept` token `./../../../../…/Start Menu/Programs/Startup/burp_calc.bat` became the filename (a token beginning with "." is treated as the extension), `Path.resolve` kept the traversal, and the input `value` supplied the file body — a `.bat` landing in the user's Startup folder, executed at next login. Lesson: anything that builds files from client/page metadata (crawler, importer, headless form filler) is an upload handler, and the same shape appears in web uploads whose `filename` comes from the request. Parent-must-exist + text content is enough when the destination is an autostart path (execution half in `hunt-rce`).
+
 ---
 
 ## Disclosed Report Citations
 
-Distilled from 47 verified public HackerOne file-upload disclosures and 16 verified CVEs (confirmed against the H1 report JSON API, the ajaysenr disclosed-reports mirror, and NVD). Coverage: **47 cited-by-ID + 16 CVEs + 0 fabricated**. Excluded: 14 unverifiable IDs (see below) including bugbounty.info-only claims and likely-private reports.
+Distilled from 48 verified public HackerOne file-upload disclosures and 16 verified CVEs (confirmed against the H1 report JSON API, the ajaysenr disclosed-reports mirror, and NVD). Coverage: **48 cited-by-ID + 16 CVEs + 0 fabricated**. Excluded: 14 unverifiable IDs (see below) including bugbounty.info-only claims and likely-private reports.
 
 **HackerOne reports (RCE/webshell — 10):**
 - **#506646** — Starbucks: webshell via `.asp`/`.aspx` trailing-space bypass — **Critical 10.0**.
@@ -442,6 +497,9 @@ Distilled from 47 verified public HackerOne file-upload disclosures and 16 verif
 - **#155690** — Nextcloud: arbitrary file upload in logo theming.
 - **#401483** — Chaturbate: CSRF on image upload — Medium 4.3.
 
+**HackerOne reports (arbitrary-path write — 1):**
+- **#3712279** — Burp Suite: browser-powered crawl writes an attacker-controlled file to an attacker-controlled local path via `<input type="file">` `accept` path traversal (Startup-folder `.bat` → delayed exec) — High.
+
 **CVEs:**
 - **CVE-2016-3714** — ImageMagick ImageTragick delegate RCE — 8.4.
 - **CVE-2016-3715/3716/3717/3718** — ImageMagick EPHEMERAL delete / MSL move / LABEL read / HTTP-FTP SSRF — 3.3–5.5.
@@ -450,6 +508,9 @@ Distilled from 47 verified public HackerOne file-upload disclosures and 16 verif
 - **CVE-2017-9993** — FFmpeg HLS demuxer URI-restriction flaw (SSRF + LFR) — 7.5.
 - **CVE-2019-8942 / 2019-9787** — WordPress crop-image / comment-upload RCE — 8.8 each.
 - **CVE-2015-4024** — PHP multipart_buffer_headers complexity DoS — 5.0.
+
+**Public research (non-H1):**
+- **New Method to Leverage Unsafe Reflection and Deserialisation to RCE on Rails** — Alex Brown, elttam (elttam.com/blog/rails-sqlite-gadget-rce). Rack `parse_multipart` writes every upload to `/tmp/RackMultipart<ts>-<rand>.<ext>` — fixed prefix, user-controlled extension, attacker content — even on routes that do not exist; the process keeps an fd symlink (`/proc/self/fd/N`) to the tempfile so the random 6-char suffix never needs guessing. Filename control is NOT possible (extension yes, name no — this blocks `cache.ri`-style directory gadgets). Consuming the fd path via `SQLite3::Database` `extensions:` (native `.so` load → RCE) is the execution half — owned by `hunt-rce`.
 
 **Excluded (unverifiable — do not cite):**
 - **#350705, #1120307, #1667751, #897244, #570537, #367966, #248745, #158034, #671605, #831703, #788397, #385407, #20720, #369557** — 404 on H1 API + mirror; likely private or nonexistent (e.g. #897244 appears private).
@@ -470,7 +531,7 @@ This gate prevents "upload accepted but served attachment/nosniff", "version str
 
 ## Related Skills & Chains
 
-- **`hunt-rce`** — webshell and parser-sink (ImageMagick/Ghostscript/ExifTool/FFmpeg) exploitation is the RCE half of this skill; gadget chains transfer.
+- **`hunt-rce`** — webshell and parser-sink (ImageMagick/Ghostscript/ExifTool/FFmpeg) exploitation is the RCE half of this skill; gadget chains transfer. The Rack tempfile → `/proc/self/fd/N` → `SQLite3::Database` extension chain has its write half here and its exec half there. Filename-metadata traversal writes (`accept`/`Content-Disposition` → existing parent dirs) pair the same way: this skill confirms the escaped write, `hunt-rce` owns the autostart/persistence trigger (Startup, cron, `.bashrc`, LaunchAgents).
 - **`hunt-xss`** — SVG/HTML/PNG-metadata stored XSS and CSP-bypass-via-upload are the client-side half; browser-verification workflow shared.
 - **`hunt-ssrf`** — remote-fetch uploads and redirect widening feed directly into SSRF; chain to cloud metadata (hunt-ssrf-cloud).
 - **`hunt-xxe`** — SVG/DjVu/Office-doc container XXE overlaps upload payloads.

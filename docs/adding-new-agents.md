@@ -10,14 +10,15 @@ system.
 
 ---
 
-## Overview: The Three Components
+## Overview: The Four Components
 
-Every hunt agent needs entries in **three** places:
+Every hunt agent needs entries in **four** places:
 
 ```
 1. Agent file        → .opencode/agents/hunt-<name>.md    (agent definition + inlined methodology)
 2. Server mappings   → server/server.py                   (WSTG, sinks, payloads, WAF)
 3. GF pattern map    → docs/gf-pattern-agent-matrix.md    (which gf patterns to consume)
+4. Technique catalog → techniques.md                      (Phase 5b catalog match routing)
 ```
 
 (The old `agents/registry.yaml` dispatch registry is retained where it exists,
@@ -85,7 +86,30 @@ Then add the full methodology sections (Crown Jewel Targets, Attack Surface Sign
 
 Add the agent to `docs/gf-pattern-agent-matrix.md` with its primary and secondary gf patterns.
 
-### 3. Add Server Mappings in `server/server.py`
+### 3. Add Technique Catalog Entry in `techniques.md`
+
+Add a class table to `techniques.md` (the 74-class technique routing catalog). Each table routes Phase 5 surface output to your new hunt agent via the Phase 5b catalog match.
+
+**Format (per technique row):**
+
+```markdown
+## <Bug Class> (<count> techniques)
+
+| Technique | Applies-when | Hunt file → section | IDs |
+|-----------|--------------|---------------------|-----|
+| <technique_name> | <trigger_condition> | hunt-<name> → <section_name> | <CVE/GHSA/ZDI/WT/H1 IDs> |
+```
+
+**Rules:**
+- **No dates** — keep CVE/GHSA/ZDI/WT/H1 IDs, version strings, RFC numbers
+- **Routes, doesn't teach** — catalog is thin; mechanics live in the hunt agent file
+- **Section names are the stable address** — line numbers are computed at match time
+- **Only specific techniques** with distinct `Applies-when` triggers get rows
+- **Verify pointer resolves** — ensure the `Hunt file → section` pointer points to a real section in your agent file
+
+This catalog is consumed by Phase 5b (Catalog Match) to inject `technique_checklist=` into hunt agent dispatch prompts.
+
+### 4. Add Server Mappings in `server/server.py`
 
 You need entries in **four** dicts:
 

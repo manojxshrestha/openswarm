@@ -21,8 +21,10 @@ If stuck: just say *"What should I do next?"*
 ## The 12-Phase Pipeline
 
 ```
-ORCHESTRATOR(0) → SCOPE(1) → AUTH(2) → INTEL(3) → RECON(4) → SURFACE(5) → HUNT(6) → DEEPTHINK(7) → EXPLOIT(8) → SEARCH(9) → CAPTURE(10) → VALIDATE(11) → REPORT(12)
+ORCHESTRATOR(0) → SCOPE(1) → AUTH(2) → INTEL(3) → RECON(4) → SURFACE(5) → SURFACE-B(5b) → HUNT(6) → DEEPTHINK(7) → EXPLOIT(8) → SEARCH(9) → CAPTURE(10) → VALIDATE(11) → REPORT(12)
 ```
+
+**Note:** Phase 5b (SURFACE-B / Catalog Match) is a main-agent step that runs after Phase 5 (SURFACE) and before Phase 6 (HUNT). It matches the surface deliverable against the `techniques.md` catalog and produces `technique-matches.md` for HUNT dispatch enrichment.
 
 ### P1: SCOPE — Define the Target
 
@@ -87,15 +89,18 @@ ORCHESTRATOR(0) → SCOPE(1) → AUTH(2) → INTEL(3) → RECON(4) → SURFACE(5
 | 1 | Load endpoint_map_raw | From Phase 4 recon output or raw recon files |
 | 2 | Classify into Tiers | Tier 0 (public+input) / Tier 1 (auth+input) / Tier 2 (infra) |
 | 3 | Prioritize endpoints | `wstg_prioritize_endpoints()` for risk scoring |
-| 4 | Save endpoint_map_ranked | Deliverable consumed by Phase 4 (HUNT) |
+| 4 | Save endpoint_map_ranked | Deliverable consumed by Phase 6 (HUNT) |
+| 5 | **Catalog Match (Phase 5b)** | Main agent reads surface + `techniques.md` catalog, writes `technique-matches.md` to `$RECON_BASE/<domain>/surface/` |
 
-**→ Transition:** *"Surface ranked. Ready to hunt?"*
+**→ Transition:** *"Surface ranked + catalog matched. Ready to hunt?"*
+
+**P5b note:** This is the technique catalog match. Main agent (not surface subagent) matches the attack surface against the `techniques.md` routing catalog (74 class tables) and produces `technique-matches.md` with matched techniques grouped by class. This artifact is consumed by Phase 6 to inject a `technique_checklist=` into hunt agent dispatch prompts (see `prompts/hunt-dispatch-preamble.md` → `## TECHNIQUE CHECKLIST`).
 
 ---
 
 ### P6: HUNT — Active Vulnerability Testing
 
-Invoke `@hunt` or jump directly to a specific `@hunt-*` agent:
+Invoke `@hunt` or jump directly to a specific `@hunt-*` agent. Hunt agents receive a `technique_checklist=` in their dispatch prompt from the P5b catalog match (via `technique-matches.md`).
 
 | Target | Agent |
 |--------|-------|
@@ -157,6 +162,8 @@ Invoke `@hunt` or jump directly to a specific `@hunt-*` agent:
 | Android APK | `@apk-redteam-pipeline` |
 | OSINT | `@offensive-osint` |
 | Supply chain | `@supply-chain-attack-recon` |
+
+**Dispatch enrichment:** Each hunt agent's dispatch prompt includes the `technique_checklist=` parameter containing matched technique titles + live line ranges from `technique-matches.md`. Agents work through the checklist first, then complete their full skeleton.
 
 **For each finding:**
 1. `validate_poc()` via MCP to verify PoC works
@@ -352,6 +359,7 @@ Every OWASP-classified bug class: XSS (reflected/stored/DOM/mXSS/CSP bypass), SQ
 [ ] P3: Intel — WHOIS, M365, spoof, cloud enum, OSINT emails
 [ ] P4: Recon — subdomains, endpoints, secrets, classified
 [ ] P5: Surface — Tier 0/1/2 ranked + functional groups
+[ ] P5b: Catalog Match — technique-matches.md generated (main agent)
 [ ] P6: Hunt — all bug classes tested, findings logged
 [ ] P6: Findings logged via log_finding()
 [ ] P6: WSTG tests tracked via track_test()

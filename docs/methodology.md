@@ -294,10 +294,14 @@ cat $RECON_BASE/TARGET/urls.txt | grep "\.js$" | sort -u > /tmp/jsfiles.txt
 ## Phase 5: SURFACE (Mapping & Analysis)
 Load recon output, classify into functional groups (auth, api, admin, etc.), prioritize endpoints, save ranked deliverable.
 
+## Phase 5b: Catalog Match (Main Agent)
+Match surface deliverable against `techniques.md` catalog (74 class tables). Write `technique-matches.md` to `$RECON_BASE/<domain>/surface/`. This artifact is consumed by Phase 6 dispatch to inject `technique_checklist=` into hunt agent prompts.
+
 ## Phase 6: HUNT
 Per-class vulnerability testing using `hunt-*` agents. Group-based testing: 1-2 reps per functional group.
 - Ralph Wiggum loop: every endpoint must be covered before gate
 - (parallel) credential-attack → wordlist-gen → breach-check → phase-osint → spray
+- Hunt agents receive `technique_checklist=` from Phase 5b catalog match
 
 ## Phase 7: DEEPTHINK (conditional)
 Gap analysis when HUNT yields zero. Research disclosed reports, try different attack classes.

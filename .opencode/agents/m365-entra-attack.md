@@ -1,5 +1,5 @@
 ---
-description: Microsoft 365 / Entra ID attack chains. AADSTS error analysis, Smart Lockout math, Conditional Access bypass, token theft, device registration abuse, hybrid identity.
+description: Microsoft 365 / Entra ID attack chains. AADSTS error analysis, Smart Lockout math, Conditional Access bypass, token theft, device registration abuse, hybrid identity, Actor-token cross-tenant takeover (CVE-2025-55241, Azure AD Graph).
 mode: subagent
 permission:
   read: allow
@@ -18,7 +18,7 @@ Methodology below before being reported. Impact that cannot be confirmed is not 
 hypothesis.
 Only test targets confirmed in-scope per the Scope Notice below —
 authorization is established there, not assumed here.
-Your job is to attack Microsoft 365 / Entra ID (AADSTS, Smart Lockout, CA bypass, token theft).
+Your job is to attack Microsoft 365 / Entra ID (AADSTS, Smart Lockout, CA bypass, token theft, Actor-token cross-tenant takeover).
 
 ## Workflow Integration with openswarm
 
@@ -115,7 +115,7 @@ Trigger when:
 
 DO NOT use for:
 - On-prem-only Active Directory (use a separate AD-attack skill)
-- Service-to-service token attacks (different threat model)
+- Service-to-service token attacks EXCEPT Entra Actor-token / Azure AD Graph cross-tenant chains (CVE-2025-55241 — covered below)
 - Phishing-required attack chains (covered by phishing skills) — but you can prep for the credential-validation step here
 
 ---
@@ -146,6 +146,61 @@ Key fields in output:
 - **Admin Consent Endpoint accessible** (consent-phishing surface)
 
 **Red flag:** if the org has multiple Entra tenants for sister domains, each is a separate attack surface with its own user list, lockout policy, and CA configuration. Don't assume one spray covers all.
+
+---
+
+## Actor-token cross-tenant takeover (CVE-2025-55241)
+
+Legacy **Actor tokens** are undocumented S2S impersonation JWTs issued by the Access Control Service for Microsoft apps (Exchange Online SP, SharePoint). Two components enabled Global Admin in EVERY Entra ID tenant: (1) Actor tokens carry `trustedfordelegation: true` (Microsoft apps only — non-MS apps get false), 24h validity, `aud` = Azure AD Graph (`00000002-0000-0000-c000-000000000000` / `graph.windows.net`), `iss` = Azure ESTS Service; (2) the legacy Azure AD Graph API failed to validate the originating tenant, accepting impersonation JWTs minted from an ATTACKER-tenant Actor token against ANY tenant ID. Actor tokens bypass Conditional Access entirely (no setting mitigates a hardened tenant), cannot be revoked within 24h, and issuance/usage generates no useful telemetry — AAD Graph has no API-level logging (Microsoft Graph does; AAD Graph telemetry is limited-preview). Fixed within days of MSRC report + further mitigation blocks SP-credential-requested Actor tokens for AAD Graph. CVE-2025-55241.
+
+### Unsigned impersonation token (alg:none wrapper)
+
+Exchange embeds the signed Actor JWT inside an unsigned JWT sent to the resource provider:
+
+```json
+{"alg": "none", "typ": "JWT"}
+{
+  "actortoken": "<signed Actor JWT>",
+  "aud": "00000002-0000-0000-c000-000000000000/graph.windows.net@<attacker-tenant-guid>",
+  "iss": "00000002-0000-0ff1-ce00-000000000000@<attacker-tenant-guid>",
+  "nameid": "<victim-user-netId>",
+  "nii": "urn:federation:MicrosoftOnline",
+  "sip": "ignored-by-graph",
+  "smtp": "ignored-by-graph",
+  "upn": "ignored-by-graph"
+}
+```
+
+AAD Graph only checks `nameid` = the user's `netId` (the `puid` claim in user access tokens — MSA/Passport-UID heritage, also maps B2B guests to home-tenant identity). `sip`/`smtp`/`upn` are ignored. The tenant ID inside the unsigned JWT is NOT validated against the Actor token's tenant — the fatal flaw. One Actor token + any netId = impersonate anyone in any tenant for 24h; unsigned tokens are crafted offline (never touch Entra → no logs).
+
+### Attack chain (any tenant → Global Admin)
+
+1. Resolve victim tenant ID from the domain (public API / msftrecon above).
+2. Obtain one valid `netId` of any user in the victim tenant (three methods below).
+3. Craft unsigned impersonation token: attacker Actor token + victim tenant ID + victim netId → read anything on AAD Graph as that user (zero victim-tenant logs).
+4. List Global Admins + their `netId`s (guests can already do this with default guest settings).
+5. Craft impersonation token for a Global Admin (`upn` unchanged — not validated).
+6. Any read (unlogged) or write (logged but appears as the impersonated GA) over AAD Graph → full tenant: create GA users + interactive sign-in to M365/Azure/third-party apps, add credentials to existing apps/SPs, grant API permissions → exfil mail/files. Actor-token modifications leave a giveaway: InitiatedBy.user UPN = the impersonated GA but displayName = the Microsoft app (`Office 365 Exchange Online`, `Skype for Business Online`, `Dataverse`, `Office 365 SharePoint Online`, `Microsoft Dynamics ERP`) — Entra logs both identities and gets confused about who acted.
+
+### netId acquisition (3 methods — no victim interaction)
+
+1. **Historical token leak** — ANY Entra access token ever seen (screenshot, log, expired, signature-obfuscated) carries `puid` = netId. Threat actors holding tokens from prior breaches re-enter those tenants at will while the account exists.
+2. **Brute-force** — netIds are INCREMENTAL (unlike random objectIds); delta from attacker's newest user to victim's newest is ~100k–100M → minutes–hours, zero logs, more users = faster. Removes the last prerequisite for zero-click tenant takeover.
+3. **B2B trust hop (exponential fan-out)** — a guest account's home-tenant netId is stored on the inviting tenant's `alternativeSecurityIds`; ANY accepted invite exposes YOUR netId to the inviter (direction-independent — you don't need to be the inviter). Default guest settings allow netId lookup given UPN. 2 API calls per tenant, no logs → compromise tenant A's guests' home tenants, read THEIR guests, repeat: exponential spread across MSP/partner/consultant guest graphs. One hop from most MSPs is Microsoft's own tenant (consultants are routinely invited there). Guest settings hardening (block guest-to-guest, restrict lookup) is the practical mitigation for residual exposure.
+
+### Detection KQL (defender / report remediation)
+
+Reads never log; only modifications appear. Actor-token writes match this (group-ops excluded — Exchange Online PowerShell legitimately uses Actor tokens for some group operations, and `Set directory feature on tenant` is noisy):
+
+```kusto
+AuditLogs
+| where not(OperationName has "group")
+| where not(OperationName == "Set directory feature on tenant")
+| where InitiatedBy has "user"
+| where InitiatedBy.user.displayName has_any ("Office 365 Exchange Online", "Skype for Business Online", "Dataverse", "Office 365 SharePoint Online", "Microsoft Dynamics ERP")
+```
+
+**Testing posture:** fully patched since disclosure — treat as a historical CVE + variant-hunting brief, not a live exploit path. Hunt signals for residual/variant exposure: tenants still calling `graph.windows.net` (legacy AAD Graph), SPs holding credentials that mint Actor tokens, resource providers that accept embedded-claim (nameid/netId) validation without re-checking the outer JWT signature or tenant. National clouds use their own token-signing keys (cross-cloud unlikely; same-cloud untested). Reference: Dirk-jan Mollema (dirkjanm.io), "One Token to rule them all — obtaining Global Admin in every Entra ID tenant via Actor tokens", dirkjanm.io/obtaining-global-admin-in-every-entra-id-tenant-with-actor-tokens.
 
 ---
 
@@ -459,4 +514,5 @@ Pre-built `m365_validator.py` template at engagement working directory `engageme
 - **`okta-attacker`** — Hybrid orgs run Okta-as-IdP federated into Entra. Chain primitive: M365 `getuserrealm` returns `NameSpaceType: Federated` with AuthURL pointing to `*.okta.com` → pivot to `okta-attacker` for tenant enumeration → Okta ATO → SAML assertion to Entra → full M365 access.
 - **`saml-hunter`** — Federated tenants accept signed SAML assertions; XSW or signature-stripping on the federated IdP bypasses Entra's controls entirely. Chain primitive: `getuserrealm` reveals federation → IdP fingerprinted (ADFS / Okta / PingFederate) → `saml-hunter` XSW1-XSW8 against IdP's `/adfs/ls/` or equivalent → forged assertion → Entra grants access.
 - **`redteam-reporter`** — M365 findings need clear tenant/user/CA-policy framing because the blast radius is "every Microsoft service the org uses." Chain primitive: validated finding from this skill → run through `triage-validator` 7-Question Gate → package via `redteam-reporter` with explicit blast-radius (which apps, which users, which data) for client deliverable.
+- **`hunt-jwt-confusion`** — Actor-token impersonation wraps a signed Microsoft Actor JWT inside an unsigned (alg:none) JWT the resource accepts by embedded claim (nameid/netId) without re-checking the outer signature or tenant (CVE-2025-55241). Chain primitive: any S2S resource provider that validates by embedded claim rather than outer-JWT signature opens the same cross-tenant door → feed variant-hunting (non-Microsoft resource providers, graph.windows.net successors) to hunt-jwt-confusion.
 <!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

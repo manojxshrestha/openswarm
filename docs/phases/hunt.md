@@ -82,6 +82,51 @@ If no deliverable exists, triage endpoints yourself:
 
 ---
 
+## Consume Technique Matches (Phase 5b Catalog Match)
+
+Phase 5b produces `technique-matches.md` under `$RECON_BASE/<domain>/surface/`. This is a **routing artifact** that maps the attack surface to specialized hunt techniques from `techniques.md` catalog.
+
+**Location:** `$RECON_BASE/<domain>/surface/technique-matches.md`
+
+**Format:** Grouped by bug class with columns:
+- **Technique** — specific technique name (e.g., "ViewState MAC bypass")
+- **Why matched** — why this technique applies to the target
+- **Hunt file → section** — target hunt agent file + section (e.g., "hunt-aspnet → Bypass Techniques")
+- **Live range** — computed line range in the hunt agent file (e.g., "L48-L72")
+
+**How it's used in dispatch:**
+1. Main agent reads `technique-matches.md` after Phase 5 completes
+2. For each hunt agent, extracts matched techniques for that agent's bug class
+3. Builds a `technique_checklist=` parameter with matched titles + live line ranges
+4. Injects this into the hunt agent's dispatch prompt (see `prompts/hunt-dispatch-preamble.md` → `## TECHNIQUE CHECKLIST`)
+
+**Hunt agent behavior when receiving technique_checklist:**
+- **Work title-by-title:** Go through each technique in the checklist before completing your full skeleton
+- **Hypothesis, not mandate:** The checklist tells you what to try, not what to confirm
+- **Brain stays whole:** Your full methodology still applies — the checklist focuses your initial testing
+- **Fallback:** If checklist is absent or empty, fall back to your full skeleton (no checklist = test everything relevant)
+- **Budget:** ≤35 requests per hunt agent (checklist techniques are prioritized)
+
+**Example dispatch prompt snippet:**
+```
+## TECHNIQUE CHECKLIST
+
+Work these matched techniques first (hypothesis, not mandate):
+
+1. ViewState MAC bypass — hunt-aspnet → Bypass Techniques (L48-L72)
+   Why: __VIEWSTATE present + ASP.NET 2.0 detected
+
+2. machineKey recovery — hunt-aspnet → MachineKey Recovery (L95-L140)
+   Why: ViewState encryption + custom machineKey
+
+3. trace.axd information disclosure — hunt-aspnet → trace.axd (L180-L210)
+   Why: /trace.axd returns 403 (not 404)
+```
+
+**No technique-matches.md?** If the Phase 5b artifact doesn't exist, proceed with your full skeleton — no checklist injection occurred.
+
+---
+
 ## Critical Mindset: Entry Point First
 
 **Stop looking at what the server sends you. Start looking at what the server accepts from you.**
@@ -358,6 +403,17 @@ task(subagent_type="hunt-dispatch",
      prompt="engagement_id=<eid>, hit_classes=<hits>, tech_signals=<signals>, mode=wapt")
 ```
 
+### Dispatch Enrichment (technique_checklist)
+
+Each dispatched hunt agent's prompt includes:
+- Full preamble from `prompts/hunt-dispatch-preamble.md` (integrity/attention checks)
+- **`technique_checklist=`** parameter with matched technique titles + live line ranges from `technique-matches.md` (Phase 5b catalog match)
+- Target endpoints and parameters
+- Auth context (token, session cookie)
+- Engagement ID for finding logging
+
+The `technique_checklist=` is built by the main agent from the Phase 5b catalog match artifact (`$RECON_BASE/<domain>/surface/technique-matches.md`). Hunt agents work through the checklist first, then complete their full skeleton.
+
 ### Tier 1 — Batch Hit Priority (High Priority)
 
 Each class with hits in `recon/hits/<class>/` adds its agent to the top of the dispatch list. These are **confirmed** to have surface detections and get tested **first**.
@@ -509,7 +565,7 @@ Each dispatched agent runs autonomously. The calling hunt agent collects finding
 ```
 task(subagent_type="hunt-<class>",
      description="hunt-<class>: deep test + exploit",
-     prompt="{endpoints to test, auth context, engagement_id}")
+     prompt="{full preamble...}\ntechnique_checklist=<matched titles + ranges>\n{endpoints, auth context, engagement_id}")
 ```
 
 ### Per Invocation
@@ -517,6 +573,8 @@ task(subagent_type="hunt-<class>",
 For each agent in the dispatch list:
 
 1. Spawn via `task()` with:
+   - Full preamble from `prompts/hunt-dispatch-preamble.md`
+   - **`technique_checklist=`** parameter (matched techniques from Phase 5b catalog match)
    - Target endpoints and parameters
    - Auth context (token, session cookie)
    - Engagement ID for finding logging
@@ -661,6 +719,13 @@ When any `@hunt-*` agent encounters a blocker:
                                │
                                ▼
 ┌──────────────────────────────────────────────────────────────────┐
+│ PHASE 5b — CATALOG MATCH (main agent)                            │
+│   techniques.md catalog → technique-matches.md                   │
+│   Matched techniques grouped by bug class with live ranges       │
+└──────────────────────────────────────────────────────────────────┘
+                               │
+                               ▼
+┌──────────────────────────────────────────────────────────────────┐
 │ ENTRY POINT TESTING                                              │
 │   CF check → auth status → param fuzz → method override →       │
 │   content-type switch → GraphQL → race → UUID → JWT → mobile   │
@@ -698,6 +763,7 @@ When any `@hunt-*` agent encounters a blocker:
 ┌──────────────────────────────────────────────────────────────────┐
 │ LAYER C — DISPATCH (task @hunt-dispatch)                         │
 │   Input: hit_classes + tech_signals + mode                       │
+│   + technique_checklist= from Phase 5b (technique-matches.md)    │
 │                                                                  │
 │   Tier 1: Batch hits from Layer B ── high priority              │
 │   Tier 2: Platform signals ────────── only on match             │
@@ -713,7 +779,8 @@ When any `@hunt-*` agent encounters a blocker:
 │ LAYER D — AGENT EXECUTION (for each agent in dispatch list)     │
 │                                                                  │
 │   For agent in deduplicated_priority_list:                       │
-│     task(subagent_type="hunt-<class>", ...)                      │
+│     task(subagent_type="hunt-<class>",                           │
+│          prompt="{...preamble...}\ntechnique_checklist=<...>")   │
 │                                                                  │
 │   On finding confirmed:                                          │
 │     1. validate_poc() ─── verify exploitability                 │
@@ -785,6 +852,12 @@ From `hunt-dispatch.md` — applies to all dispatched agents:
 - `hunt-{class}.md` — 75 total hunt agents (74 per-class + `hunt-dispatch` dispatcher)
 - Platform agents: `okta-attack.md`, `m365-entra-attack.md`, `enterprise-vpn-attack.md`, `vmware-vcenter-attack.md`, `cloud-iam-deep.md`, `supply-chain-attack-recon.md`, `apk-redteam-pipeline.md`, `ios-redteam-pipeline.md`
 
+### Technique Catalog & Dispatch (NEW)
+- `techniques.md` — 74-class technique routing catalog (~3163 lines)
+- `$RECON_BASE/<domain>/surface/technique-matches.md` — Phase 5b catalog match artifact (generated per engagement)
+- `prompts/hunt-dispatch-preamble.md` — Full dispatch preamble (includes `## TECHNIQUE CHECKLIST` section L124-L157)
+- `agentharnessplan.md` — Governing plan for catalog match workflow
+
 ### Scripts (in `scripts/`)
 - `tools/phase-hunt.sh` — Layer A: prep pipeline (param extraction, secrets, vhost, 403 bypass)
 - `tools/param-extract.sh` — GF parameter extraction
@@ -796,9 +869,11 @@ From `hunt-dispatch.md` — applies to all dispatched agents:
 - `tools/_env.sh` — Environment and logging setup
 - `payloads/hunt.sh` — Layer B: 17-class batch test pipeline
 - `payloads/<class>/test.sh` — Per-class payload detection executors
+- `dispatch-hunt.sh` — Generates dispatch list + coverage matrix (Phase 6 Part B)
 
 ### Docs
 - `docs/phases/hunt.md` — This document
+- `docs/phases/surface.md` — Phase 5 + Phase 5b catalog match documentation
 - `docs/browser-flow.md` — Browser automation reference
 - `docs/deep-testing.md` — Deep testing sequence reference
 - `docs/pipeline.md` — OOB detection workflow
@@ -810,4 +885,5 @@ From `hunt-dispatch.md` — applies to all dispatched agents:
 - `$RECON_BASE/<domain>/secrets/` — Discovered secrets
 - `$RECON_BASE/<domain>/vhost/` — Vhost + 403 bypass results
 - `$RECON_BASE/<domain>/hits/<class>/` — Layer B batch test hits
+- `$RECON_BASE/<domain>/surface/technique-matches.md` — Phase 5b catalog match artifact
 - `$RECON_BASE/<domain>/evidence/` — Browser screenshots and PoC evidence

@@ -1,5 +1,5 @@
 ---
-description: "Hunt AUTHORIZATION failures (Broken Access Control, OWASP API1:2023) — the broad family where a request performs an action or reads data the requester is not permitted to. Absorbs BOPLA/Mass Assignment (OWASP API2:2023): writing attacker-influenced properties onto objects that should be read-only or server-controlled. Covers: function-level privilege escalation, UI-only restrictions bypassed via direct API, hidden/menu-disabled admin endpoints, email-confirmation and verification bypass, stale/revoked-privilege reuse, default credentials, admin-panel exposure, cross-tenant object reference, and admin-flag/price/role/payment-state mass assignment. Chains to IDOR, ATO, and XSS. Use when an app has roles/permissions (owner/admin/member/guest), endpoints with differing enforcement between UI and API, GraphQL operations, or JSON update/create endpoints that map onto persisted objects."
+description: "Hunt AUTHORIZATION failures (Broken Access Control, OWASP API1:2023) — the broad family where a request performs an action or reads data the requester is not permitted to. Absorbs BOPLA/Mass Assignment (OWASP API2:2023): writing attacker-influenced properties onto objects that should be read-only or server-controlled. Covers: function-level privilege escalation, UI-only restrictions bypassed via direct API, hidden/menu-disabled admin endpoints, email-confirmation and verification bypass, stale/revoked-privilege reuse, default credentials, admin-panel exposure, cross-tenant object reference, and admin-flag/price/role/payment-state mass assignment. Also: reverse-proxy prefix rewrites that turn internal service routes public, hard-coded service-to-service JWT signing secrets, and bundled hidden internal superuser accounts. Chains to IDOR, ATO, and XSS. Use when an app has roles/permissions (owner/admin/member/guest), endpoints with differing enforcement between UI and API, GraphQL operations, or JSON update/create endpoints that map onto persisted objects."
 mode: subagent
 permission:
   read: allow
@@ -94,9 +94,13 @@ Replace `$ENGAGEMENT_ID` and `$DOMAIN` from your engagement context (available v
 5. **Stale/revoked privileges** — capture privileged request, revoke the role /
    remove account, replay. Test OAuth auth-code reuse post-revocation; old
    email/session grants.
-6. **Admin/debug/default surfaces** — try alternate extensions, `.html`, debug
-   pages (`elmah.axd`, `/actuator`, `/dwr/index.html`), default credentials,
-   staging/test subdomains, origin IP direct.
+ 6. **Admin/debug/default surfaces** — try alternate extensions, `.html`, debug
+    pages (`elmah.axd`, `/actuator`, `/dwr/index.html`), default credentials,
+    staging/test subdomains, origin IP direct. Also probe proxy-prefix variants
+    of internal paths (read the edge proxy's rewrite rules — conf disclosure,
+    error pages, box access — then prepend its public prefix to guessed internal
+    routes: `/soar/`, `/internal/`, `/backend/`) and swap near-duplicate
+    endpoint names one segment at a time.
 7. **Mass assignment / BOPLA** — probe extra keys on update/create bodies,
    escalate admin/role/price/verified, confirm persistence (GET-after), test
    create-vs-update, arrays/subobjects, duplicate/Unicode keys.
@@ -142,6 +146,7 @@ Authorization pays when one surface is gated but a sibling surface is not:
 - **GraphQL** — operations, mutations, and field-level resolvers that lack staff-permission or object-level gates
 - **Verify/confirm/activate flows** — email-confirmation, OTP, device activation, invite acceptance, `verified`/`is_active` flags
 - **Mass assignment surfaces** — update/create endpoints that map JSON straight onto a persisted object (see BOPLA section)
+- **Internal-service exposure via proxy path rewrite** — an edge proxy that strips/rewrites a URL prefix (`/soar/sso/...` → `/sso/...`) hands internal-only endpoints to the outside world; pair with a hard-coded service-to-service JWT secret (forge `token_type=AUTH` + admin role) and a bundled hidden internal superuser discovered via near-identical endpoint names (`/user/auth/apikey` vs `/user/apikey`) → whole-service compromise. Three small bugs, one chain (LogPoint SOAR, CVE-2024-48952)
 
 ## Attack Surface Signals
 
@@ -175,6 +180,13 @@ POST/PUT/PATCH endpoints that accept raw JSON and persist it (update/profile/cre
 Update endpoints that return the updated object with response (extra-key reflection)
 Swagger additionalProperties: true; Laravel ($guarded), Rails (strong params), Django (read_only_fields), Spring (@RequestBody entity), FastAPI (pydantic without config)
 Client-selectable "field + value" pair endpoints (update a specific field server-side)
+
+// Internal-service / proxy-rewrite / S2S-auth signals
+Edge-proxy location blocks that rewrite a prefix (location /soar/sso/ { proxy_pass .../sso/ }) — prepend the prefix to internal paths
+A response header echoes the session cookie (add_header logpoint-cookie $http_cookie)
+Service-to-service tokens in optional RequestHeaders (required=false) — secbi_auth_token style
+Near-identical endpoint names differing by one path segment (/user/auth/apikey vs /user/apikey) — obscurity, not separation
+Service-discovery / validate-cookie / health hops visible in client logs, error output, or tcpdump on lo
 ```
 
 ## Step-by-Step Hunting Methodology
@@ -312,6 +324,26 @@ GET /api/<sequential_id>          # returns mail_address + pin; pin validates pa
 
 # GitLab pipeline-schedule variable leak to non-owner
 curl --header "Private-Token: <token>" https://gitlab.com/api/v4/projects/<id>/pipeline_schedules/<sid>
+
+# Proxy prefix-rewrite → internal endpoint exposure (LogPoint-class)
+# outer nginx: location /soar/sso/ { proxy_pass https://localhost:9443/sso/; }
+curl https://target/soar/sso/v1/logpoint/validate-cookie \
+  -H 'Content-Type: application/json' -d '{"key":"session","value":"x"}'
+# outer edge also reflects the session cookie: add_header logpoint-cookie $http_cookie
+
+# Hard-coded service-to-service JWT secret → forge secbi_auth_token claims
+# JWTLoginAuthorizationManager: static HS256 secret in bytecode/JARs
+# claims: {"username":"admin","role":"SUPER","token_type":"AUTH"}
+curl https://target/soar/sso/v1/user/auth/apikey \
+  -H "secbi_auth_token: <forged HS256 JWT>"
+
+# Swap the leaked API key across the near-identical endpoint → hidden internal user
+curl https://target/soar/sso/v1/user/apikey -H "Secbi_api_key: <leaked apiKey>"
+# → {"username":"secbi","role":0} — bundled highest-privilege S2S account
+
+# Map service-to-service auth hops from the host (appliance/box access)
+tcpdump -i lo -A 'tcp[((tcp[12:] & 0xf0) >> 2):4] = 0x47455420'
+# watch validate-cookie / health / private-API calls fire per request
 ```
 
 ## Common Root Causes
@@ -337,6 +369,9 @@ curl --header "Private-Token: <token>" https://gitlab.com/api/v4/projects/<id>/p
 18. **Non-expiring/never-rotated verification material** — OTP tokens that never expire and are brute-forceable online, per-IP-only rate limits bypassed by proxy rotation, GDPR-recovery that trusts a spoofable From header, email-normalization (trailing `<`) bypass of uniqueness and recovery (766578, 819930, 928255, 781281).
 19. **Client-side presentation leaks** — inadequate Cache-Control so the browser Back button/history re-displays private pages; unauthorized endpoints keyed by sequential id that hand out email+PIN enabling forgot-password ATO; share-permission propagation/implied-delete on shares; storage masking via same-named external mount (407763, 1061736, 633245, 165229).
 20. **Enumeration & infra-side** — one-shot permission gates bypassed by re-triggering through a popup; `/wp-json/wp/v2/users/` username enumeration feeding credential attacks; a Grafana datasource configured with InfluxDB admin credentials proxying privileged queries (245340, 772744, 802011).
+21. **Edge-proxy path-prefix rewrite** — an outer reverse proxy rewrites a public prefix onto internal service routes (`/soar/sso/x` → `/sso/x`), so any endpoint behind the inner dispatcher is reachable by prepending the prefix; the proxy enforces routing, not auth (CVE-2024-48950-class; LogPoint nginx pair).
+22. **Hard-coded service-to-service signing secret** — a static JWT HS256 secret as a class constant validates the optional `secbi_auth_token` header across the whole microservice fleet → forge any identity/role (CVE-2024-48952).
+23. **Bundled hidden internal superuser + obscurity-confused endpoints** — a shipped account used only for service-to-service traffic (`secbi`) plus near-identical route names (`/user/auth/apikey` vs `/user/apikey`) where one mints keys and the other consumes them: confusion = privilege escalation to the internal principal.
 
 ## Bypass Techniques
 
@@ -357,6 +392,9 @@ curl --header "Private-Token: <token>" https://gitlab.com/api/v4/projects/<id>/p
 | Rate limit (per-IP only) | Rotate proxies so the per-IP cap never binds globally |
 | Non-expiring OTP / verify token | Brute force online; map sequential IDs to email+PIN endpoints |
 | MR/CI-visibility gate | Hit `widget.json`, `.tar.gz` analysis, scan reports, user-subscriptions unauth'd |
+| Internal route behind a prefix-rewriting proxy | Prepend the public prefix (`/soar/`, `/backend/`, `/internal/`) to guessed internal paths; recover rewrite rules from conf disclosure, error pages, or box access |
+| S2S header token required (`secbi_auth_token`) | Forge with the hard-coded HS256 secret found in JARs/bytecode/client bundles; claims `token_type=AUTH` + admin role |
+| Endpoint-name obscurity (`auth/apikey` vs `apikey`) | Enumerate path-segment near-duplicates; use the minted key on the consumer endpoint to reveal the hidden internal principal |
 
 ## Gate 0 Validation
 
@@ -378,6 +416,8 @@ curl --header "Private-Token: <token>" https://gitlab.com/api/v4/projects/<id>/p
 **Mass assignment / registration priv-esc (Owny):** `user_type=4` tampering at registration + `<%` injection in name fields → priv-esc to admin AND persistent XSS → Critical chain.
 
 **Default & accessed credentials (Nexus, Remedy, DoD Git):** shipped default admin credentials / creds leaked in a public commit give full admin to the exposed control planes.
+
+**Three-small-bugs chain → whole internal fleet (LogPoint SOAR):** (1) edge-proxy prefix rewrite exposes the internal validate-cookie/API routes; (2) a static JWT secret lets the attacker forge service-to-service admin tokens for every Java microservice; (3) the leaked API key, replayed on its near-twin endpoint, reveals the bundled hidden `secbi` highest-privilege account. Chained: every endpoint in the microservice plane is reachable; the chain continues with an SSRF pivot to the host Python backend (see hunt-rce Chain 9). High→Critical depending on what the microservice plane controls (CVE-2024-48950/48952).
 
 ## Disclosed Report Citations
 
@@ -469,6 +509,9 @@ curl --header "Private-Token: <token>" https://gitlab.com/api/v4/projects/<id>/p
 - **H1 #802011** — Grafana test-infra datasource is proxied with InfluxDB admin (not read-only): `show databases`, create-admin execute.
 - **H1 #245340** — leaderboard member edits the owner's display name: first attempt 403, second attempt through the popup passes (one-shot gate).
 
+### Public research (non-H1)
+- **The Story of a Perfect Exploit Chain: Six Bugs That Looked Harmless Until They Became Pre-Auth RCE in a Security Appliance** — Mehmet Ince (@mdisec), mehmetince.net (mehmetince.net/the-story-of-a-perfect-exploit-chain-six-bugs-that-looked-harmless-until-they-became-pre-auth-rce-in-a-security-appliance). LogPoint SIEM/SOAR: 6 small bugs + 1 export feature composed into pre-auth RCE. AuthZ-relevant steps: (1) two-layer nginx with permissive `location` rewrites — prepending `/soar/` turns internal routes (`/sso/v1/logpoint/validate-cookie`) public, and the edge conf reflects the session cookie via `add_header logpoint-cookie $http_cookie`; (2) `JWTLoginAuthorizationManager` hard-coded HS256 secret (Base64 class constant) forges `secbi_auth_token` with `token_type=AUTH`/`role=SUPER` — CVE-2024-48952; (3) `/user/auth/apikey` leaks apiKey/apiSecret, replayed on twin endpoint `/user/apikey` → hidden bundled internal account `secbi` (role 0, S2S-only). Chain ceiling: full Java microservice plane; continues via SSRF → Python-host session mint → eval RCE (CVE-2024-48950/48951, see hunt-rce Chain 9). Lessons: map proxy rewrite rules first; tcpdump `lo` to watch S2S auth hops; near-identical endpoint names are an obscurity boundary, not a security one.
+
 ## Validation Subagent
 
 Before logging a finding, spawn a dedicated subagent to independently confirm:
@@ -485,6 +528,7 @@ Before logging a finding, spawn a dedicated subagent to independently confirm:
 - **`hunt-auth-bypass`** — authentication versus this skill's authorization: forced-browsing, method-override close by; this skill owns the *post-auth* boundary crowd.
 - **`hunt-graphql`** — query-resolution authz overlaps; use that skill's introspection flow to enumerate operations first.
 - **`hunt-xss`** — an editor/shop-manager chain ended in stored XSS→admin (also this skill's privilege-escalation payoff).
+- **`hunt-rce` / `hunt-ssrf`** — authz chains that end in S2S-token forgery or hidden-internal-account discovery feed the SSRF pivot → localhost-only secret endpoint → session mint → eval RCE path (LogPoint 6-bug chain, hunt-rce Chain 9).
 - **`triage-validation`** — proceed only after this skill's Validation of Database + boundary crossing are proven.
 
 ---

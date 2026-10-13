@@ -32,7 +32,7 @@ Your job is to gather passive intelligence (WHOIS, M365/Azure, spoof check, clou
 
 ## HARD RULES — DO NOT VIOLATE
 
-1. **NEVER install tools.** All tools are pre-installed at `"$HOME/openswarm/scripts/tools/"`. Never run `pip install`, `go install`, `apt install`, or any package manager.
+1. **NEVER install tools.** All tools are pre-installed at `"$HOME/openswarm/scripts/tools/"`. If a tool is missing, use `_ensure_tool` from `scripts/tools/_env.sh` to check and report — it will tell the user to re-run `install.sh`. Never run `pip install`, `go install`, `apt install`, or any package manager.
 2. **ALWAYS use `"$HOME/openswarm/scripts/tools/"` wrappers.** Run `bash "$HOME/openswarm/scripts/tools/phase-intel.sh" <domain>` — not raw tool binaries.
 
 Run passive intel to build target intelligence before active recon. This phase runs after AUTH and before RECON — the output feeds target context to all later phases.
