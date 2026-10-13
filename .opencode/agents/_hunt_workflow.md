@@ -84,7 +84,29 @@ Your specific WSTG test IDs are available at:
 
 ### Step 3: Load Payload Banks
 
-Read `payloads://agent/<your-agent-id>` for PayloadsAllTheThings content relevant to your vulnerability class.
+Your agent file has inline payloads in `Payload & Detection Patterns` — use those FIRST.
+
+For extended payload coverage, read from the shared library:
+```
+/home/pwn/openswarm/knowledge/payloads/<Category Name>/
+```
+
+Common mappings:
+- XSS → `XSS Injection/`
+- SQLi → `SQL Injection/`
+- SSRF → `Server Side Request Forgery/`
+- SSTI → `Server Side Template Injection/`
+- XXE → `XXE Injection/`
+- CSRF → `Cross-Site Request Forgery/`
+- CORS → `CORS Misconfiguration/`
+- IDOR → `Insecure Direct Object References/`
+- LFI → `Directory Traversal/` + `File Inclusion/`
+- RCE → `Command Injection/`
+- JWT → `JSON Web Token/`
+- OAuth → `OAuth Misconfiguration/`
+- SAML → `SAML Injection/`
+
+Also available: `payloads://agent/<your-agent-id>` for PayloadsAllTheThings content.
 
 ### Step 4: Get Context-Aware Witness Payloads
 

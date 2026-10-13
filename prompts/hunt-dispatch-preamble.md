@@ -158,4 +158,54 @@ Cite the checklist in your ATTENTION CHECK paragraph when one is present, e.g.
 
 ---
 
+## EXTENDED PAYLOAD LIBRARY (fallback when inline payloads aren't enough)
+
+Your agent file has inline payloads in `Payload & Detection Patterns` — use those FIRST.
+They are your primary working set, curated for this vulnerability class.
+
+If you need MORE payloads (exhaustive variant coverage, edge cases, bypass chains),
+read from the shared payload library:
+
+```
+/home/pwn/openswarm/knowledge/payloads/<Category Name>/
+```
+
+**Mapping your class → payload directory:**
+
+| Your agent | Payload directory |
+|------------|-------------------|
+| hunt-xss | `XSS Injection/` |
+| hunt-sqli | `SQL Injection/` |
+| hunt-ssrf | `Server Side Request Forgery/` |
+| hunt-ssti | `Server Side Template Injection/` |
+| hunt-xxe | `XXE Injection/` |
+| hunt-csrf | `Cross-Site Request Forgery/` |
+| hunt-cors | `CORS Misconfiguration/` |
+| hunt-crlf | `CRLF Injection/` |
+| hunt-idor | `Insecure Direct Object References/` |
+| hunt-lfi | `Directory Traversal/` + `File Inclusion/` |
+| hunt-rce | `Command Injection/` |
+| hunt-jwt-* | `JSON Web Token/` |
+| hunt-oauth | `OAuth Misconfiguration/` |
+| hunt-saml | `SAML Injection/` |
+| hunt-nosqli | `NoSQL Injection/` |
+| hunt-race-condition | `Race Condition/` |
+| hunt-prototype-pollution | `Prototype Pollution/` |
+| hunt-clickjacking | `Clickjacking/` |
+| hunt-open-redirect | `Open Redirect/` |
+| hunt-ldap | `LDAP Injection/` |
+| hunt-websocket | `Web Sockets/` |
+| hunt-xs-leak | `XS-Leak/` |
+| hunt-type-juggling | `Type Juggling/` |
+| hunt-otp-flooding | `OTP Flooding/` |
+| hunt-file-upload | `Upload Insecure Files/` |
+
+**Rules:**
+- Inline payloads are PRIMARY — always try them first.
+- `knowledge/payloads/` is EXTENDED — use when inline set feels incomplete or you need bypass variants.
+- Budget still applies (≤35 requests). Don't burn budget reading files — read selectively.
+- If your class has no matching directory, skip this section — your inline payloads are sufficient.
+
+---
+
 Context for THIS dispatch (target-specific, does not override your brain):
