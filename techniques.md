@@ -3079,9 +3079,9 @@ Row schema: `Technique | Applies-when | Hunt file → section | IDs`
 | Swiftype deparam-in-hash __proto__ | $.each(config.install.hooks, eval) | hunt-xss.md → Disclosed Report Citations | H1 #998398 |
 | PDF.js viewer CVE-2018-5158 | Safari/Firefox not Chrome | hunt-xss.md → Disclosed Report Citations | CVE-2018-5158 H1 #819863 |
 | HEY.com CDATA opening-construct mXSS | &lt;svg&gt;&lt;![CDATA[&gt; breakout | hunt-xss.md → Disclosed Report Citations | H1 #988272 |
-| AEM Cloud /.rum edge-worker persistent XSS | startsWith delimiter-less; npm package name extends prefix | hunt-xss.md → Public research | CVE-2025-47114 CVE-2025-47115 |
-| credentialless-iframe self-XSS elevation | Stored Self-XSS + credentialless frames same-origin | hunt-xss.md → Public research | - |
-| List-Unsubscribe SSRF/XSS gadget | RFC 2369 webmail javascript: URI | hunt-xss.md → Public research | CVE-2025-68673 |
+| AEM Cloud /.rum edge-worker persistent XSS | startsWith delimiter-less; npm package name extends prefix | hunt-xss.md → Disclosed Report Techniques | CVE-2025-47114 CVE-2025-47115 |
+| credentialless-iframe self-XSS elevation | Stored Self-XSS + credentialless frames same-origin | hunt-xss.md → Disclosed Report Techniques | - |
+| List-Unsubscribe SSRF/XSS gadget | RFC 2369 webmail javascript: URI | hunt-xss.md → Disclosed Report Techniques | CVE-2025-68673 |
 
 ## XXE
 
@@ -3121,17 +3121,17 @@ Row schema: `Technique | Applies-when | Hunt file → section | IDs`
 | SVG profile-picture upload XXE→SSRF | thumbnailer; IMDS entity | hunt-xxe.md → Disclosed Report Citations | H1 #897244 |
 | PowerPoint .pptx import blind XXE | slide1.xml external DTD chain | hunt-xxe.md → Disclosed Report Citations | H1 #334488 |
 | Adobe Commerce CosmicSting XXE→RCE | Laminas simplexml_load_string nested body | hunt-xxe.md → Disclosed Report Citations | CVE-2024-34102 H1 #2871792 |
-| PHP impossible XXE four-obstacle bypass | double loadXML + NONET + DOCTYPE nodeType check | hunt-xxe.md → Public research | - |
+| PHP impossible XXE four-obstacle bypass | double loadXML + NONET + DOCTYPE nodeType check | hunt-xxe.md → Step-by-Step Hunting Methodology | - |
 | DOCTYPE SYSTEM survival past flag-less loadXML | xmlParseDocTypeDecl parses SYSTEM attr | hunt-xxe.md → Bypass Techniques | - |
 | PE resolution before post-parse DOCTYPE check | %name; expands during loadXML | hunt-xxe.md → Bypass Techniques | - |
 | php://filter/resource= NONET bypass | LIBXML_NONET only checks http:// prefix | hunt-xxe.md → Bypass Techniques | - |
 | internal-PE injection without LIBXML_NOENT | xmlExpandPEsInEntityValue expands internal PEs | hunt-xxe.md → Bypass Techniques | - |
-| wrapwrap + lightyear dechunk file read | valid PE value; XML_MAX_NAME_LENGTH 50KB | hunt-xxe.md → Public research | - |
+| wrapwrap + lightyear dechunk file read | valid PE value; XML_MAX_NAME_LENGTH 50KB | hunt-xxe.md → Payload & Detection Patterns | - |
 | data: protocol + zlib + DNS exfil | outbound TCP blocked | hunt-xxe.md → Bypass Techniques | - |
 | error-based double-base64 entity-name leak | display_errors on; = in entity name | hunt-xxe.md → Bypass Techniques | - |
 | Java multi-line OOB SMB/UNC via netdoc:// | JDK FTP/HTTP \n-block; anonymous SMB | hunt-xxe.md → Bypass Techniques | - |
 | JDK fingerprint via FTP OOB logs | no FTP request = Windows or missing file | hunt-xxe.md → Bypass Techniques | - |
-| SimpleSAMLphp IdP auth bypass via XXE | read config + private key; sign Assertion | hunt-xxe.md → Public research | CVE-2024-52596 |
+| SimpleSAMLphp IdP auth bypass via XXE | read config + private key; sign Assertion | hunt-xxe.md → Real Impact Examples | CVE-2024-52596 |
 | Keyword blacklist case/encoding bypass | ENTITY/DOCTYPE/SYSTEM filtered | hunt-xxe.md → Bypass Techniques | - |
 | Alternative URI scheme bypass | php://filter, netdoc, jar, gopher | hunt-xxe.md → Bypass Techniques | - |
 | Comment-encased XML declaration WAF bypass | <!--?xml version="2.0" ?--> | hunt-xxe.md → Bypass Techniques | - |

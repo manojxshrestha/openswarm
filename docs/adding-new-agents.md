@@ -60,20 +60,27 @@ The `param-extract.sh` script (run during recon) generates per-pattern candidate
 engagements/runtime/<engagement_id>/recon/<domain>/params/gf-<class>.txt
 ```
 
-For <name> hunting, read these as your starting parameter lists:
+(The runtime path is a symlink created by `bridge-runtime-params.sh` → the
+RECON_BASE truth directory; both paths resolve to the same files.)
+
+**Ranked-first:** recon also ranks and probes these candidates
+(`url-rank.sh` → `url-probe.sh` → `params-rank.sh`). Start from the merged
+output, fall back to gf only when it's missing:
 
 ```bash
-# Primary — direct <name> candidates
+# Primary — probe-merged, P1/P2/P3 bands (test P1 first)
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/ranked-<class>.probed.txt
+
+# Fallback — static gf candidates when no ranked file exists
 cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-<pattern1>.txt
 cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-<pattern2>.txt
-
-# Secondary — adjacent classes that often yield <name> issues
-cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-<pattern3>.txt
 ```
 
 Each file contains one `URL?param=value` per line. Feed these directly into Burp Intruder or custom curl loops.
 
 Replace `$ENGAGEMENT_ID` and `$DOMAIN` from your engagement context (available via `get_engagement_config()` or the invoking workflow).
+
+The dispatch preamble §URL RANKING enforces this consumption order — your new agent inherits it automatically (no per-agent wiring needed).
 
 ## Workflow Integration with openswarm
 
@@ -202,19 +209,24 @@ needed — the directory is auto-discovered.
 
 ```bash
 # 1. Create agent file with inlined methodology
+#    — MUST end with: <!-- END-OF-SKILL: hunt-<name> -->
 vim .opencode/agents/hunt-<name>.md
 
 # 2. Add to GF pattern matrix
 vim docs/gf-pattern-agent-matrix.md
 
-# 3. Update server.py mappings (4 dicts)
+# 3. Add technique catalog entry (techniques.md) + registry id (agents/registry.yaml)
+vim techniques.md
+vim agents/registry.yaml
+
+# 4. Update server.py mappings (4 dicts)
 vim server/server.py
 #   - AGENT_TO_WSTG
 #   - AGENT_TO_SINK
 #   - AGENT_TO_PAYLOAD_SLUG
 #   - HUNT_WAF_MAPPING
 
-# 4. Validate
+# 5. Validate
 python3 scripts/tools/agent-tools.py --validate
 
 # 6. Run lint
@@ -228,6 +240,8 @@ ruff check server/server.py
 | Purpose | File |
 |---------|------|
 | Agent definition + inlined methodology | `.opencode/agents/hunt-<name>.md` |
+| Technique catalog entry | `techniques.md` |
+| Registry id | `agents/registry.yaml` |
 | GF pattern mapping | `docs/gf-pattern-agent-matrix.md` |
 | WSTG test mapping | `server/server.py` → `AGENT_TO_WSTG` |
 | Sink context mapping | `server/server.py` → `AGENT_TO_SINK` |

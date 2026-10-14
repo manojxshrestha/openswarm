@@ -157,8 +157,11 @@ mkdir -p /tmp/opencode/vpe && printf '%s\n' \
  "https://www.pinterest.com/url_shortener/a7b3c9d2e/redirect" \
  "https://www.pinterest.com/users/12345/profile" > /tmp/opencode/vpe/crawl.txt
 BBHUNT_AUTH_HEADERS="x" bash scripts/tools/param-extract.sh vpe-test.local --crawled /tmp/opencode/vpe/crawl.txt >/dev/null 2>&1
-n=$(wc -l < engagements/recon/vpe-test.local/params/api-routes.txt 2>/dev/null || echo 0)
-[ "$n" = "4" ] && ok "api-routes 4/4 captured" || fail "api-routes=$n expected 4"
+# Fixture URLs split across two outputs by design: 2 API-keyword routes →
+# api-routes.txt, 2 object-ID routes → idor-candidates.txt. Assert the union.
+n=$(cat engagements/recon/vpe-test.local/params/api-routes.txt \
+         engagements/recon/vpe-test.local/params/idor-candidates.txt 2>/dev/null | sort -u | grep -c .)
+[ "$n" = "4" ] && ok "api-routes 4/4 captured (api + idor union)" || fail "captured=$n expected 4"
 rm -rf engagements/recon/vpe-test.local /tmp/opencode/vpe
 
 if [ "$FAST" != "1" ]; then

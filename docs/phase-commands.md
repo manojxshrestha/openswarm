@@ -256,7 +256,8 @@ Runs theHarvester with two source sets:
 **Script:** none (automation disabled) — follow `prompts/phase4-ai-playbook.md`
 (uses subdomain-enum.sh, dns-bruteforce.sh, web-{gospider,katana,waymore}.sh,
 extracturls.sh, cariddi-scan.sh, vhost-fuzz.sh, zone-transfer.sh,
-github-dork.sh, s3-buckets.sh, param-extract.sh individually)
+github-dork.sh, s3-buckets.sh, param-extract.sh individually; after param-extract:
+bridge-runtime-params.sh (auto), then url-rank.sh → url-probe.sh → params-rank.sh)
 **Agent:** `@recon` — `$OPENSWARM_HOME/.opencode/agents/recon.md`
 **Doc:** `$OPENSWARM_HOME/docs/phases/recon.md`
 
@@ -271,6 +272,11 @@ github-dork.sh, s3-buckets.sh, param-extract.sh individually)
 | extracturls.sh | `$OPENSWARM_HOME/scripts/tools/extracturls.sh` |
 | dns-bruteforce.sh | `$OPENSWARM_HOME/scripts/tools/dns-bruteforce.sh` |
 | param-extract.sh | `$OPENSWARM_HOME/scripts/tools/param-extract.sh` |
+| url-rank.sh | `$OPENSWARM_HOME/scripts/tools/url-rank.sh` |
+| url-probe.sh | `$OPENSWARM_HOME/scripts/tools/url-probe.sh` |
+| url-probe-merge.sh | `$OPENSWARM_HOME/scripts/tools/url-probe-merge.sh` |
+| params-rank.sh | `$OPENSWARM_HOME/scripts/tools/params-rank.sh` |
+| bridge-runtime-params.sh | `$OPENSWARM_HOME/scripts/tools/bridge-runtime-params.sh` |
 | cariddi-scan.sh | `$OPENSWARM_HOME/scripts/tools/cariddi-scan.sh` |
 | vhost-fuzz.sh | `$OPENSWARM_HOME/scripts/tools/vhost-fuzz.sh` |
 | zone-transfer.sh | `$OPENSWARM_HOME/scripts/tools/zone-transfer.sh` |
@@ -438,7 +444,8 @@ Matches the Phase 5 surface deliverable against the `techniques.md` technique ro
 
 | Script | Full Path |
 |--------|-----------|
-| param-extract.sh | `$OPENSWARM_HOME/scripts/tools/param-extract.sh` |
+| param-extract.sh | `$OPENSWARM_HOME/scripts/tools/param-extract.sh` (chained with params-rank.sh in the same nohup) |
+| params-rank.sh | `$OPENSWARM_HOME/scripts/tools/params-rank.sh --max 60` (fallback re-run if ranked output missing) |
 | param-x8.sh | `$OPENSWARM_HOME/scripts/tools/param-x8.sh` |
 | secrets-hunter.sh | `$OPENSWARM_HOME/scripts/tools/secrets-hunter.sh` |
 | auto-secrets.sh | `$OPENSWARM_HOME/scripts/tools/auto-secrets.sh` |
@@ -489,7 +496,8 @@ nohup bash -c "bash '<phase-script-dir>/<script>.sh' <args>" > "<logfile>" 2>&1 
 
 | Sub-tool | Arguments | Log file |
 |----------|-----------|----------|
-| `param-extract.sh` | `$TARGET` | `$HUNT_DIR/param-extract.log` |
+| `param-extract.sh && params-rank.sh` | `$TARGET` then `$TARGET --max 60` (chained in one nohup) | `$HUNT_DIR/param-extract.log` |
+| `params-rank.sh` | `$TARGET --max 60` (fallback re-run when ranked output missing) | `$HUNT_DIR/params-rank.log` |
 | `param-x8.sh` | `-l $CRAWLED -o $OUT_DIR/params` | `$HUNT_DIR/param-x8.log` |
 | `secrets-hunter.sh` | `--js-bundle $OUT_DIR` or `--filesystem $CRAWL_DIR` | `$HUNT_DIR/secrets-hunter.log` |
 | `auto-secrets.sh` | `$TARGET` | `$HUNT_DIR/auto-secrets.log` |
@@ -515,6 +523,12 @@ nohup bash -c "bash '<phase-script-dir>/<script>.sh' <args>" > "<logfile>" 2>&1 
 @hunt-http-param-pollution  @hunt-authorization  @hunt-prototype-pollution
 @hunt-jwt-confusion  @hunt-ssrf-cloud
 ```
+
+### Ranked-first inputs + HackerOne fetch (dispatch context)
+
+- Every dispatch prompt embeds `prompts/hunt-dispatch-preamble.md` (§URL RANKING + §TECHNIQUE CHECKLIST).
+- Agents start from `params/ranked-<class>.probed.txt` (guarded fallback `gf-<class>.txt`) inside their ≤35-request budget.
+- On-demand: `python3 $OPENSWARM_HOME/scripts/tools/fetch-h1-report.py <id>` — fetches a cited HackerOne `#ID` directly from HackerOne; undisclosed IDs exit 1 (agent falls back to distilled teaching in its agent file).
 
 ### Standalone sub-tool commands
 ```bash

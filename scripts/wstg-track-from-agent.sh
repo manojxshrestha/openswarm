@@ -26,6 +26,8 @@ STATUS="${4:?}"
 MAPPING="$OPENSWARM_ROOT/configs/wstg-mapping.json"
 HUNT_DIR="$OPENSWARM_ROOT/engagements/runtime/${ENGAGEMENT_ID:-default-engagement}/recon/$DOMAIN/hunt"
 mkdir -p "$HUNT_DIR"
+# Make sure the agents' engagement-scoped params path resolves before we exit
+bash "$SCRIPT_DIR/tools/bridge-runtime-params.sh" "$DOMAIN" "$ENGAGEMENT_ID" 2>/dev/null || true
 BATCH_FILE="$HUNT_DIR/wstg_tracking_batch.json"
 
 if [ ! -f "$MAPPING" ]; then

@@ -293,7 +293,7 @@ cat paramurls.txt | gf lfi > gf-lfi.txt
 cat paramurls.txt | gf redirect > gf-redirect.txt
 cat paramurls.txt | gf rce > gf-rce.txt
 ```
-Filters crawled URLs through GF patterns to find potential vulnerability vectors.
+Filters crawled URLs through GF patterns to find potential vulnerability vectors. Also writes `api-routes.txt` (path-parameterized API routes: numeric IDs, hex tokens, version segments) and `idor-candidates.txt` (object-reference routes), and invokes `bridge-runtime-params.sh` so the agents' convention path `engagements/runtime/<eid>/recon/<domain>/params` resolves to this output directory.
 
 **`cariddi-scan.sh` — Automated scanning (two-pass)**
 ```bash
@@ -419,6 +419,25 @@ esac
 
 ---
 
+## URL Ranking & Probe Triage (supporting toolchain)
+
+Ranks every discovered URL/param **without network I/O**, probes a capped top batch **once per engagement**, and merges probe deltas into the ranked lists hunt agents consume.
+
+| Script | Role |
+|--------|------|
+| `scripts/tools/url-rank.sh <target> [--class xss] [--p1-only] [--limit N] [--json]` | Network-free scoring: Attack Surface Exposure (0-50) + Interest Level (0-50) → **P1 ≥70 · P2 45-69 · P3 <45**; case-insensitive class matching |
+| `scripts/tools/url-probe.sh` | Probes the capped P1/P2 batch **once per engagement** (pid lock). Redirects recorded, never followed. DROP only on 410 / confirmed soft-404; deltas 403=+10, 401=+5, 500=+5; 404 = FLAG, not DROP |
+| `scripts/tools/url-probe-merge.sh` | Merges probe results back into the rank files |
+| `scripts/tools/params-rank.sh <target> --max 60` | Merges deltas → `params/ranked-<class>.probed.txt` (guarded fallback `ranked-<class>.txt`); pid-locked, idempotent, honors `_skip_check` |
+| `scripts/tools/bridge-runtime-params.sh <domain>` | Symlinks `engagements/runtime/<eid>/recon/<domain>/params` → `engagements/recon/<domain>/params`; auto-called by `param-extract`, `params-rank`, `dispatch-hunt`, `wstg-track` |
+
+**How it runs:**
+- `phase-hunt.sh` chains `params-rank.sh` right after `param-extract.sh` in the same nohup (step 1b re-runs it if ranked output is missing).
+- The probe stage runs **once per engagement** (locked) — never per agent — so it never burns the ≤35-request hunt budget.
+- Agents consume `ranked-<class>.probed.txt` **first** (fallback `gf-<class>.txt`), enforced by `_hunt_workflow.md` Step 3b + preamble §URL RANKING.
+
+---
+
 ## Phase 6 — Vulnerability Hunting (`scripts/tools/phase-hunt.sh`)
 
 **What it does:**
@@ -505,6 +524,10 @@ Each hunt agent:
 6. Marks coverage status in `coverage-matrix.csv`
 
 **Budget:** ≤35 requests per hunt agent. Techniques in checklist are prioritized; agents fall back to full skeleton if checklist absent.
+
+**Ranked-first inputs:** every dispatch prompt embeds `prompts/hunt-dispatch-preamble.md` (§URL RANKING + §TECHNIQUE CHECKLIST) — agents start from `params/ranked-<class>.probed.txt`, not raw gf output.
+
+**HackerOne by cited ID:** when a cited `H1 #id` is relevant to the surface, the agent runs `scripts/tools/fetch-h1-report.py <id>` — fetches that single report directly from `hackerone.com/reports/<id>.json` (full `vulnerability_information` body + metadata) and applies its PoC methodology to the live hunt. Never-disclosed IDs exit 1 honestly → distilled teaching in the agent file; never fabricate.
 
 ---
 
@@ -620,9 +643,11 @@ Phase 2 (Auth)      ──>   waf_detection.txt + session.json (if auth succeeds
 Phase 3 (Intel)     ──>   WHOIS, SPF/DMARC, cloud buckets, Azure tenant info
        │
 Phase 4 (Recon)     ──>   subdomains (all/ alive/ live/ https-subs)
-       │                   crawled URLs (merged-crawl, crawledurls)
-       │                   7+ background modules (*.log)
-       │
+        │                   crawled URLs (merged-crawl, crawledurls)
+        │                   7+ background modules (*.log)
+        │                   params: gf-*.txt → url-rank → url-probe (ONCE)
+        │                            → ranked-*.probed.txt (params-rank merge)
+        │
 Phase 5 (Surface)   ──>   classified endpoint map (Tier 0/1/2)
        │
 Phase 5b (Catalog)  ──>   technique-matches.md (main agent, no bash script)
@@ -670,6 +695,12 @@ Phase 12 (Report)   ──>   final report context
 | `scripts/handoff.sh` | Generate session handoff report for resume between sessions |
 | `scripts/auto-hunt.sh` | Legacy quick-start script: runs phase-recon + auto-xss + auto-sqli + auto-secrets |
 | `scripts/tools/extracturls.sh` | Extract scoped URLs from gospider output folder + httpx probe |
+| `scripts/tools/url-rank.sh` | Network-free URL scoring → P1/P2/P3 bands (`--class/--p1-only/--limit/--json`) |
+| `scripts/tools/url-probe.sh` | One-time-per-engagement probe of the capped P1/P2 batch (DROP only 410/soft-404) |
+| `scripts/tools/url-probe-merge.sh` | Merge probe deltas back into rank files |
+| `scripts/tools/params-rank.sh` | Produce `ranked-<class>.probed.txt` (pid-locked, idempotent) for agent consumption |
+| `scripts/tools/bridge-runtime-params.sh` | Symlink agents' runtime params path → `RECON_BASE` truth |
+| `scripts/tools/fetch-h1-report.py` | Fetch a cited HackerOne `#id` report directly from HackerOne (honest exit 1 if undisclosed) |
 
 ## Pipeline Orchestration (optional)
 

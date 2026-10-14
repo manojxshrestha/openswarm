@@ -51,15 +51,18 @@ methodology. Then proceed with the steps below.
 > `skills/` source files (resolved via `$OPENSWARM_SKILLS`) are the editable
 > originals — keep this prompt as the copy you rely on.
 
-### Step 0a: HackerOne report IDs (citations, not live data)
+### Step 0a: HackerOne report IDs (citations + on-demand raw bodies)
 
 Your skill cites `H1 #` report IDs (e.g. `#2536758`) — these are distilled
-citations that verify the pattern's provenance; they are NOT a data source you
-can pull raw bodies from. If you need a raw body for a cited ID, run
-`scripts/tools/fetch-h1-report.py <id>` — it retrieves only what is publicly
-disclosed (often just the report title) and exits 1 with a clear
-"not disclosed / not found" message otherwise. On a miss, proceed with the
-distilled teaching in your skill. NEVER fabricate report content.
+citations that verify the pattern's provenance; the raw report text is NOT
+inlined in your prompt. When a cited report is relevant to the surface you are
+hunting, fetch THAT SINGLE report by its ID and apply its PoC methodology:
+run `scripts/tools/fetch-h1-report.py <id>` — it pulls the report directly
+from HackerOne's own per-report endpoint (title, program, severity, weakness,
+votes, and the full `vulnerability_information` body) and exits 1 with a clear
+"not disclosed / not found" message for reports HackerOne does not serve
+(never publicly disclosed). On a miss, proceed with the distilled teaching in
+your skill. NEVER fabricate report content.
 
 ### Step 1: Burp Health Check
 
@@ -88,7 +91,7 @@ Your agent file has inline payloads in `Payload & Detection Patterns` — use th
 
 For extended payload coverage, read from the shared library:
 ```
-/home/pwn/openswarm/knowledge/payloads/<Category Name>/
+$OPENSWARM_HOME/knowledge/payloads/<Category Name>/
 ```
 
 Common mappings:
@@ -107,6 +110,37 @@ Common mappings:
 - SAML → `SAML Injection/`
 
 Also available: `payloads://agent/<your-agent-id>` for PayloadsAllTheThings content.
+
+### Step 3b: Rank Candidate URLs (prefer precomputed probed rankings)
+
+Each engagement's params/ directory holds precomputed rankings produced by
+`params-rank.sh` (runs once after param-extract: rank → probe → merge):
+
+```bash
+RANKED="$RECON_BASE/$DOMAIN/params/ranked-<class>.probed.txt"
+if [ ! -f "$RANKED" ]; then
+  bash "$OPENSWARM_HOME/scripts/tools/params-rank.sh" "$DOMAIN" --max 60   # once
+fi
+```
+
+Each line is `<score> <P1|P2|P3> <method> <url>` — already merged with HTTP
+liveness verdicts: dead URLs (410/confirmed soft-404) dropped, 403/401/500
+bumped by delta, `:80`/fragment variants deduplicated. Test top-down.
+
+**Priority bands:**
+- **P1 (≥70)**: Test first — auth, write ops, sensitive params, injection candidates
+- **P2 (45-69)**: Test if budget remains
+- **P3 (<45)**: Skip unless nothing else
+
+**Fallback** (no probed file — rank inline, static only):
+
+```bash
+cat "$RECON_BASE/$DOMAIN/params/gf-<class>.txt" | bash "$OPENSWARM_HOME/scripts/tools/url-rank.sh" --class <class>
+```
+
+**Options:** `--class <class>` (gf-class match bonus), `--p1-only`, `--limit N`, `--json`
+
+**Rule:** Start with P1. Move to P2 only if budget allows. Never test P3 unless nothing else exists. Probe results are engagement-level — do NOT re-probe per agent; the 35-request budget is for payload testing only.
 
 ### Step 4: Get Context-Aware Witness Payloads
 

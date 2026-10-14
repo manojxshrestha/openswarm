@@ -62,9 +62,10 @@ Before using any `burp_*` tool, verify the Burp MCP server is configured:
 
 ## Consuming gf Pattern Outputs
 
-The `param-extract.sh` script (run during recon) generates per-pattern candidate files:
+The `param-extract.sh` script (run during recon) generates per-pattern candidate files, and `params-rank.sh` (once per engagement) merges scoring + HTTP liveness probes into `ranked-<class>.probed.txt`:
 ```
 engagements/runtime/<engagement_id>/recon/<domain>/params/gf-<class>.txt
+engagements/runtime/<engagement_id>/recon/<domain>/params/ranked-<class>.probed.txt   ← preferred: scored (P1 first), deduped, probe verdicts
 ```
 
 For zero-day hunting, your PRIMARY input is the technology/version inventory
@@ -73,16 +74,16 @@ Still consume the pattern files as candidate taint sources:
 
 ```bash
 # Primary — technology/version + high-signal params
-ls engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-servers.txt 2>/dev/null
-ls engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-frameworks-tech.txt 2>/dev/null
-ls engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-modern-frameworks.txt 2>/dev/null
-ls engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-http-headers-raw.txt 2>/dev/null
+ls engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/ranked-servers.probed.txt 2>/dev/null || ls engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-servers.txt 2>/dev/null
+ls engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/ranked-frameworks-tech.probed.txt 2>/dev/null || ls engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-frameworks-tech.txt 2>/dev/null
+ls engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/ranked-modern-frameworks.probed.txt 2>/dev/null || ls engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-modern-frameworks.txt 2>/dev/null
+ls engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/ranked-http-headers-raw.probed.txt 2>/dev/null || ls engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-http-headers-raw.txt 2>/dev/null
 
 # Secondary — adjacent surface expansion
-ls engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-endpoints.txt 2>/dev/null
-ls engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-api-endpoints.txt 2>/dev/null
-ls engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-interestingparams.txt 2>/dev/null
-ls engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-takeovers.txt 2>/dev/null
+ls engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/ranked-endpoints.probed.txt 2>/dev/null || ls engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-endpoints.txt 2>/dev/null
+ls engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/ranked-api-endpoints.probed.txt 2>/dev/null || ls engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-api-endpoints.txt 2>/dev/null
+ls engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/ranked-interestingparams.probed.txt 2>/dev/null || ls engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-interestingparams.txt 2>/dev/null
+ls engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/ranked-takeovers.probed.txt 2>/dev/null || ls engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-takeovers.txt 2>/dev/null
 ```
 
 Each file contains one `URL?param=value` per line. Feed these directly into Burp Intruder or custom curl loops.

@@ -22,27 +22,31 @@ Your job is to fingerprint the target and load the correct platform-specific att
 
 ## Consuming gf Pattern Outputs
 
-The `param-extract.sh` script (run during recon) generates per-pattern candidate files:
+The `param-extract.sh` script (run during recon) generates per-pattern candidate files, and `params-rank.sh` (once per engagement) merges scoring + HTTP liveness probes into `ranked-<class>.probed.txt`:
 ```
 engagements/runtime/<engagement_id>/recon/<domain>/params/gf-<class>.txt
+engagements/runtime/<engagement_id>/recon/<domain>/params/ranked-<class>.probed.txt   ← preferred: scored (P1 first), deduped, probe verdicts
 ```
 
 For dispatch/fingerprinting, read these as your starting parameter lists:
 
 ```bash
 # Primary — fingerprinting candidates
-cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-frameworks-tech.txt
-cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-modern-frameworks.txt
-cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-servers.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/ranked-frameworks-tech.probed.txt 2>/dev/null || cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-frameworks-tech.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/ranked-modern-frameworks.probed.txt 2>/dev/null || cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-modern-frameworks.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/ranked-servers.probed.txt 2>/dev/null || cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-servers.txt
 
 # Secondary — fingerprint then reroute to specialized agents (all patterns)
 # List all available gf pattern files:
+ls engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/ranked-*.probed.txt 2>/dev/null
 ls engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-*.txt
 ```
 
 Each file contains one `URL?param=value` per line. Feed these directly into Burp Intruder or custom curl loops.
 
 Replace `$ENGAGEMENT_ID` and `$DOMAIN` from your engagement context (available via `get_engagement_config()` or the invoking workflow).
+
+If `ranked-*.probed.txt` are missing, run once per engagement: `bash scripts/tools/params-rank.sh $DOMAIN --max 60` (locked against concurrent runs; probe verdicts are cached).
 
 ## Workflow Integration with openswarm
 

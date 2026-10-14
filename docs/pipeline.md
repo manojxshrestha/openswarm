@@ -178,6 +178,7 @@ flowchart LR
 |------|--------|--------|
 | 1 | Subdomain enumeration + DNS bruteforce | `scripts/tools/subdomain-enum.sh <domain>` → `scripts/tools/dns-bruteforce.sh <domain>` |
 | 2 | URL crawl (waymore → gospider → katana) + param extraction | `scripts/tools/web-waymore.sh`, `web-gospider.sh`, `web-katana.sh`, `param-extract.sh` |
+| 2b | Rank + probe params (once per engagement) | `url-rank.sh` (P1≥70 / P2 45-69 / P3) → `url-probe.sh` → `params-rank.sh` → `params/ranked-<class>.probed.txt` |
 | 3 | Secrets / info disclosure scan | `scripts/tools/cariddi-scan.sh <domain>` |
 | 4 | 403 bypass + vhost fuzzing | `scripts/tools/bypass-403.sh <domain>` + `scripts/tools/vhost-fuzz.sh <domain>` |
 | 5 | Zone transfer + subdomain takeover | `scripts/tools/zone-transfer.sh <domain>` + `scripts/tools/takeover-scanner.sh <domain>` |
@@ -231,7 +232,7 @@ flowchart LR
 
 | Step | Action | Script |
 |------|--------|--------|
-| 1 | Parameter extraction + fuzzing | `scripts/tools/param-extract.sh` |
+| 1 | Parameter extraction + fuzzing | `scripts/tools/param-extract.sh` (auto-calls `bridge-runtime-params.sh`, then chains `params-rank.sh` in `phase-hunt.sh` step 1b) |
 | 2 | Secrets hunting | `scripts/tools/secrets-hunter.sh <domain>` |
 | 3 | SQLi automation | `scripts/tools/auto-sqli.sh <domain>` |
 | 4 | XSS automation | `scripts/tools/auto-xss.sh <domain>` |
@@ -243,7 +244,7 @@ flowchart LR
 
 **Script:** `bash $HOME/openswarm/scripts/tools/phase-hunt.sh <domain>` (runs steps 1-7 automatically, dirbust excluded — AI-driven)
 
-**For AI-driven analysis (step 8):** Call `@hunt` agent with the surface map. It loads the per-class tradecraft automatically. Hunt agents receive a `technique_checklist=` parameter in their dispatch prompt from Phase 5b catalog match (`technique-matches.md`). For automated browser-based testing (SPA flows, DOM XSS, OAuth), use `openswarm-browser agent "<task>"` — describes what to do in natural language.
+**For AI-driven analysis (step 8):** Call `@hunt` agent with the surface map. It loads the per-class tradecraft automatically. Hunt agents receive a `technique_checklist=` parameter in their dispatch prompt from Phase 5b catalog match (`technique-matches.md`) plus the dispatch preamble (`prompts/hunt-dispatch-preamble.md` → §URL RANKING + §TECHNIQUE CHECKLIST). Agents consume `params/ranked-<class>.probed.txt` first (fallback `gf-<class>.txt`) inside their ≤35-request budget; when a cited HackerOne `#ID` is relevant they run `scripts/tools/fetch-h1-report.py <id>` (direct fetch from HackerOne) and apply its PoC methodology. For automated browser-based testing (SPA flows, DOM XSS, OAuth), use `openswarm-browser agent "<task>"` — describes what to do in natural language.
 
 **OOB (Out-of-Band) detection:** For blind XSS, SSRF, and XXE, start the OOB listener before testing: `bash $HOME/openswarm/scripts/tools/oob-listener.sh start`. Inject the returned callback URL into payloads, then poll with `bash $HOME/openswarm/scripts/tools/oob-listener.sh stop` after testing.
 

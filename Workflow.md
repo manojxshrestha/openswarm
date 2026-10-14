@@ -75,6 +75,7 @@ ORCHESTRATOR(0) → SCOPE(1) → AUTH(2) → INTEL(3) → RECON(4) → SURFACE(5
 | Step | Action | What Happens |
 |------|--------|--------------|
 | 1 | `@recon` or `bash $HOME/openswarm/scripts/tools/phase-recon.sh <target>` | Full recon pipeline: subdomain-enum → dns-bruteforce → gospider/katana/waymore crawl → merge → param-extract → cariddi → vhost-fuzz → zone-transfer → github-dork → s3-buckets |
+| 2 | Rank + probe params | `url-rank.sh` (P1≥70 / P2 45-69 / P3) → `url-probe.sh` **once per engagement** → `params-rank.sh` → `params/ranked-<class>.probed.txt` |
 | 3 | Inspect results | Attack surface understood |
 | 4 | For deeper recon | `@web2-recon`, `@offensive-osint`, `@osint-methodology` |
 
@@ -100,7 +101,9 @@ ORCHESTRATOR(0) → SCOPE(1) → AUTH(2) → INTEL(3) → RECON(4) → SURFACE(5
 
 ### P6: HUNT — Active Vulnerability Testing
 
-Invoke `@hunt` or jump directly to a specific `@hunt-*` agent. Hunt agents receive a `technique_checklist=` in their dispatch prompt from the P5b catalog match (via `technique-matches.md`).
+Invoke `@hunt` or jump directly to a specific `@hunt-*` agent. Hunt agents receive a `technique_checklist=` in their dispatch prompt from the P5b catalog match (via `technique-matches.md`), plus the dispatch preamble (§URL RANKING + §TECHNIQUE CHECKLIST).
+
+**Inputs (ranked-first):** agents start from `params/ranked-<class>.probed.txt` (guarded fallback `gf-<class>.txt`) inside their ≤35-request budget. When a cited HackerOne `#ID` is relevant to the surface, the agent runs `scripts/tools/fetch-h1-report.py <id>` — fetches that single report directly from HackerOne (`reports/<id>.json`, full body) and applies its PoC methodology to the live hunt; undisclosed IDs exit 1 → distilled teaching in the agent file.
 
 | Target | Agent |
 |--------|-------|
@@ -163,7 +166,7 @@ Invoke `@hunt` or jump directly to a specific `@hunt-*` agent. Hunt agents recei
 | OSINT | `@offensive-osint` |
 | Supply chain | `@supply-chain-attack-recon` |
 
-**Dispatch enrichment:** Each hunt agent's dispatch prompt includes the `technique_checklist=` parameter containing matched technique titles + live line ranges from `technique-matches.md`. Agents work through the checklist first, then complete their full skeleton.
+**Dispatch enrichment:** Each hunt agent's dispatch prompt includes the `technique_checklist=` parameter containing matched technique titles + live line ranges from `technique-matches.md`, plus `prompts/hunt-dispatch-preamble.md` (§URL RANKING, §TECHNIQUE CHECKLIST, §INTEGRITY checks) prepended as the mandatory preamble. Agents work through the checklist first, then complete their full skeleton.
 
 **For each finding:**
 1. `validate_poc()` via MCP to verify PoC works
@@ -358,6 +361,7 @@ Every OWASP-classified bug class: XSS (reflected/stored/DOM/mXSS/CSP bypass), SQ
 [ ] P2: Auth — credentials tested, WAF fingerprinted, deliverable saved
 [ ] P3: Intel — WHOIS, M365, spoof, cloud enum, OSINT emails
 [ ] P4: Recon — subdomains, endpoints, secrets, classified
+[ ] P4: Params ranked + probed once (ranked-*.probed.txt ready for agents)
 [ ] P5: Surface — Tier 0/1/2 ranked + functional groups
 [ ] P5b: Catalog Match — technique-matches.md generated (main agent)
 [ ] P6: Hunt — all bug classes tested, findings logged

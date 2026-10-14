@@ -236,7 +236,7 @@ Passes when:
 |------|----------|-------|
 | Technique catalog | `techniques.md` | 74 class tables, ~3163 lines, routes surface to hunt techniques |
 | Catalog match artifact | `$RECON_BASE/<domain>/surface/technique-matches.md` | Generated in Step 5b, consumed by Phase 6 dispatch |
-| Hunt dispatch preamble | `prompts/hunt-dispatch-preamble.md` | Contains `## TECHNIQUE CHECKLIST` section (L124-L157) |
+| Hunt dispatch preamble | `prompts/hunt-dispatch-preamble.md` | Contains `## TECHNIQUE CHECKLIST` section (L125) |
 | Agent: `.opencode/agents/surface.md` | Surface subagent | Performs Steps 1-5 (NOT Step 5b) |
 | Agent: `.opencode/agents/autopilot.md` | Autopilot orchestrator | Performs Step 5b (catalog match) |
 | Agent: `.opencode/agents/consult.md` | Consult orchestrator | Performs Step 5b (catalog match) |

@@ -35,6 +35,10 @@ _scope_guard "$TARGET"
 OUT_DIR="${RECON_BASE}/$TARGET/params"
 mkdir -p "$OUT_DIR"
 
+# Agents read params via the engagement-scoped runtime path — bridge it now
+# so engagements/runtime/<eid>/recon/<domain>/params resolves to OUT_DIR.
+bash "$SCRIPT_DIR/bridge-runtime-params.sh" "$TARGET" || true
+
 # ── Curation-respecting corpus selection ────────────────────────────
 # Operator-curated artifacts (e.g. from a manual filter pipeline) are
 # AUTHORITATIVE. Without an explicit --crawled we never regenerate them;

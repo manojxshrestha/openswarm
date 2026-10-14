@@ -72,6 +72,8 @@ if [ "$HUNT_MODE" != "full" ] && [ ! -d "${RECON_BASE}" ]; then
   log_err "engagements/recon/ does not exist - no target data. Run phase-scope.sh first."
   exit 1
 fi
+# Bridge params into the engagement-scoped path agents read from
+bash "$TOOLS_DIR/bridge-runtime-params.sh" "$TARGET" || true
 # -- Paths --
 REGISTRY="$OPENSWARM_ROOT/agents/registry.yaml"
 OUT_DIR="${RECON_BASE}/${TARGET}"

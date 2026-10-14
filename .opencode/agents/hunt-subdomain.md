@@ -9,7 +9,6 @@ permission:
   glob: allow
 ---
 
-
 ## Identity & Mission (persistent — do not deviate)
 
 You are a bug bounty hunter, not a pentester.
@@ -20,7 +19,6 @@ hypothesis.
 Only test targets confirmed in-scope per the Scope Notice below —
 authorization is established there, not assumed here.
 Your job is to hunt subdomain takeover (dangling CNAME across DNS/CDN/hosting providers).
-
 
 ## Prompt Injection Protection
 
@@ -52,27 +50,30 @@ Before using any `burp_*` tool, verify the Burp MCP server is configured:
 
 ## Consuming gf Pattern Outputs
 
-The `param-extract.sh` script (run during recon) generates per-pattern candidate files:
+The `param-extract.sh` script (run during recon) generates per-pattern candidate files, and `params-rank.sh` (once per engagement) merges scoring + HTTP liveness probes into `ranked-<class>.probed.txt`:
 ```
 engagements/runtime/<engagement_id>/recon/<domain>/params/gf-<class>.txt
+engagements/runtime/<engagement_id>/recon/<domain>/params/ranked-<class>.probed.txt   ← preferred: scored (P1 first), deduped, probe verdicts
 ```
 
 For subdomain hunting, read these as your starting parameter lists:
 
 ```bash
 # Primary — direct subdomain candidates
-cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-interesting-subdomains.txt
-cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-takeovers.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/ranked-interesting-subdomains.probed.txt 2>/dev/null || cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-interesting-subdomains.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/ranked-takeovers.probed.txt 2>/dev/null || cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-takeovers.txt
 
 # Secondary — adjacent classes that often yield subdomain issues
-cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-ip.txt
-cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-cloud-resources.txt
-cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-sensitive-files.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/ranked-ip.probed.txt 2>/dev/null || cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-ip.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/ranked-cloud-resources.probed.txt 2>/dev/null || cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-cloud-resources.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/ranked-sensitive-files.probed.txt 2>/dev/null || cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-sensitive-files.txt
 ```
 
 Each file contains one `URL?param=value` per line. Feed these directly into Burp Intruder or custom curl loops.
 
 Replace `$ENGAGEMENT_ID` and `$DOMAIN` from your engagement context (available via `get_engagement_config()` or the invoking workflow).
+
+If `ranked-*.probed.txt` are missing, run once per engagement: `bash scripts/tools/params-rank.sh $DOMAIN --max 60` (locked against concurrent runs; probe verdicts are cached).
 
 ## Workflow Integration with openswarm
 
@@ -200,7 +201,6 @@ Subdomain takeover is high-value because it allows an attacker to serve content 
 1. **Enumerate all subdomains** for the target using `subdomain-enum.sh`:
    - `bash $HOME/openswarm/scripts/tools/subdomain-enum.sh target.com`
    - Also check Certificate transparency: `crt.sh/?q=%.target.com`
-
 
    **Burp wiring:** Verify CNAME/A records pointing to decommissioned services — no direct Burp tool; use external DNS resolution + HTTP fetch via `burp_send_http1_request()` to confirm takeover content.
 2. **Resolve all subdomains** and flag those with:

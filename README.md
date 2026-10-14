@@ -37,8 +37,14 @@
 
 ---
 
-## Recent Updates (v2026-08)
+## Recent Updates
 
+- **Research-driven URL ranking & probe triage**: `url-rank.sh` scores every discovered URL (Attack Surface Exposure + Interest Level → **P1/P2/P3** bands; `--class/--p1-only/--limit/--json`, network-free) → `url-probe.sh` probes a capped P1/P2 batch **once per engagement** (DROP only on 410/confirmed soft-404; 403=+10, 401=+5, 500=+5; redirects recorded, never followed) → `params-rank.sh` merges deltas into `ranked-<class>.probed.txt` (pid-locked, idempotent). Agents consume ranked lists first inside their 35-request budget.
+- **Runtime params bridge**: `bridge-runtime-params.sh` symlinks the agents' convention path `engagements/runtime/<eid>/recon/<domain>/params` to RECON_BASE truth (wired into `param-extract`, `params-rank`, `dispatch-hunt`, `wstg-track`) — no mass path rewrites in agent files.
+- **Ranked-first consumption in all 75 hunt agents**: every `## Consuming gf Pattern Outputs` section reads `ranked-<class>.probed.txt` with guarded fallback to `gf-<class>.txt`; enforced at dispatch by preamble §URL RANKING + workflow Step 3b.
+- **HackerOne report fetch by cited ID**: `fetch-h1-report.py <id>` pulls the cited `H1 #id` directly from `hackerone.com/reports/<id>.json` (full `vulnerability_information` body + severity/weakness/votes metadata, anonymous); never-disclosed IDs exit 1 honestly → agent falls back to the distilled teaching. Dispatch tells agents to fetch a relevant cited report and apply its PoC methodology to the live hunt.
+- **Full-file read integrity**: END-OF-SKILL marker is the last line of all 75 hunt files; preamble §ATTENTION/§INTEGRITY checks force the agent to show it in context or STOP for a bounded offset/limit rescue — no truncated-context hunts.
+- **Catalog pointer repairs**: 6 broken `techniques.md → agent-section` rows repaired — all **2672/2672** catalog pointers resolve to a real heading.
 - **`_ensure_tool()` self-check**: New helper in `_env.sh` lets agents verify tool availability. If a tool is missing, it reports and instructs to re-run `install.sh` — no auto-install. All pipeline agents (autopilot, consult, hunt, surface, recon, pintel, osint) updated with this pattern.
 - **Technique catalog dispatch**: `techniques.md` (74 class tables) routes Phase 5 surface output to specialized hunt techniques. Main agent runs a catalog-match step (Phase 5b) after surface analysis, writes `technique-matches.md`, and injects matched titles as a named checklist into each hunt agent's dispatch prompt. Each agent works its full skeleton but focuses on the checklist first.
 - **Evidence-first dispatch**: `dispatch-hunt.sh` auto-selects ROI top-3 hunt agents from gf pattern evidence. No more spray-and-pray.

@@ -82,6 +82,33 @@ If no deliverable exists, triage endpoints yourself:
 
 ---
 
+## Consume Ranked Params (ranked-first)
+
+Phase 4/6 tooling ranks every discovered URL and probes a capped top batch **once per engagement**. Hunt agents start from the merged output, not raw gf files:
+
+- **Primary:** `params/ranked-<class>.probed.txt` — probe deltas applied (403=+10, 401=+5, 500=+5; 410/soft-404 dropped)
+- **Fallback:** `params/gf-<class>.txt` — static rank only when no probed file exists
+- **Bands:** P1 ≥70 (test first) · P2 45-69 (only if budget allows) · P3 <45 (never, unless nothing else exists)
+- **Budget:** probe results are engagement-level — your ≤35-request budget is for payload testing only; do NOT re-probe
+
+Enforced by `_hunt_workflow.md` Step 3b + dispatch preamble §URL RANKING.
+
+---
+
+## HackerOne Reports by Cited ID
+
+When a cited HackerOne `#ID` (from `reddelexc/hackerone-reports` training data or your own research) is relevant to your surface, fetch that single report and apply its PoC methodology:
+
+```bash
+python3 "$HOME/openswarm/scripts/tools/fetch-h1-report.py" <id>
+```
+
+- Reads `https://hackerone.com/reports/<id>.json` directly (full `vulnerability_information` body + metadata + summaries)
+- Exit 0 = report body printed; exit 1 = not disclosed / bogus ID → fall back to the distilled teaching already in your agent file
+- Never fabricate report content; never treat a fetch failure as a finding
+
+---
+
 ## Consume Technique Matches (Phase 5b Catalog Match)
 
 Phase 5b produces `technique-matches.md` under `$RECON_BASE/<domain>/surface/`. This is a **routing artifact** that maps the attack surface to specialized hunt techniques from `techniques.md` catalog.
@@ -252,7 +279,8 @@ bash "$HOME/openswarm/scripts/tools/phase-hunt.sh" <domain> --skip vhost
 
 | Step | Script | Trigger | What it finds | Output |
 |------|--------|---------|---------------|--------|
-| Param extraction | `param-extract.sh` | Always | GF-filtered candidate URLs by bug class | `params/gf_*.txt` |
+| Param extraction | `param-extract.sh` | Always (auto-calls `bridge-runtime-params.sh`) | GF-filtered candidate URLs by bug class + `api-routes.txt` + `idor-candidates.txt` | `params/gf_*.txt` |
+| Param ranking | `params-rank.sh` | Chained after param-extract (fallback re-run if output missing) | Ranked P1/P2/P3 lists with probe deltas merged | `params/ranked-<class>.probed.txt` |
 | Active params | `param-x8.sh` | `--active-param` or `.run_active_param` trigger | Hidden parameters via `x8` fuzzing | `params/x8_summary.txt` |
 | JS secrets | `secrets-hunter.sh` | JS files exist in crawl output | API keys, tokens, endpoints in JS bundles | `secrets/js_*` |
 | Auto secrets | `auto-secrets.sh` | Always (after JS scan) | Regex-based secret discovery in all files | `secrets/auto_*` |
@@ -280,6 +308,7 @@ params/
 ├── gf-redirect.txt
 ├── gf-idor.txt
 ├── gf-xxe.txt
+├── ranked-<class>.probed.txt  (probe deltas merged — agents read these first)
 └── x8_summary.txt       (if active param run)
 secrets/
 ├── js_secrets.txt
@@ -855,7 +884,7 @@ From `hunt-dispatch.md` — applies to all dispatched agents:
 ### Technique Catalog & Dispatch (NEW)
 - `techniques.md` — 74-class technique routing catalog (~3163 lines)
 - `$RECON_BASE/<domain>/surface/technique-matches.md` — Phase 5b catalog match artifact (generated per engagement)
-- `prompts/hunt-dispatch-preamble.md` — Full dispatch preamble (includes `## TECHNIQUE CHECKLIST` section L124-L157)
+- `prompts/hunt-dispatch-preamble.md` — Full dispatch preamble (includes `## TECHNIQUE CHECKLIST` section L125, `## URL RANKING` L162)
 - `agentharnessplan.md` — Governing plan for catalog match workflow
 
 ### Scripts (in `scripts/`)

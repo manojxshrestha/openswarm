@@ -47,7 +47,7 @@ narrowing dispatch prompt ("work ONLY this hypothesis") made the agent
 
 `prompts/hunt-dispatch-preamble.md` is prepended to every hunt agent's
 dispatch prompt. Its job is to make the agent **actively apply** the brain it
-already carries. Five mechanisms:
+already carries. Six mechanisms:
 
 ### 1. Attention Check (prove you're using your brain)
 
@@ -106,7 +106,7 @@ brain. This is the clause that prevents a repeat of the hunt-idor miss.
 > Work through the matched techniques in `technique_checklist=` before
 > completing your full skeleton. Hypothesis, not mandate.
 
-The preamble includes a `## TECHNIQUE CHECKLIST` section (L124-L157) that
+The preamble includes a `## TECHNIQUE CHECKLIST` section (L125) that
 teaches the agent how to consume the `technique_checklist=` parameter. This
 parameter is built from `technique-matches.md` (Phase 5b catalog match output)
 and contains matched technique titles + live line ranges.
@@ -121,6 +121,18 @@ and contains matched technique titles + live line ranges.
 This focuses initial testing on techniques that match the actual attack surface,
 reducing redundant testing across all 74 classes.
 
+### 6. Ranked inputs + HackerOne fetch (right targets, real reports)
+
+> Start from `params/ranked-<class>.probed.txt` (fallback `gf-<class>.txt`).
+> P1 ≥70 first, P2 only if budget allows, never P3. Probe results are
+> engagement-level — do NOT re-probe; your ≤35-request budget is for payloads.
+> Cited HackerOne `#ID` relevant to your surface? Run
+> `scripts/tools/fetch-h1-report.py <id>` and apply its PoC methodology.
+
+The preamble's `## URL RANKING` section (L162) plus the HackerOne-fetch
+instruction in the shared activation core stop agents from burning their
+budget on low-value URLs or working from memory of reports they never read.
+
 ## Section map with known variants
 
 The preamble enumerates the 19-section template. Verified variance across
@@ -132,7 +144,7 @@ all 74 hunt agents (hunt-dispatch.md is a meta-orchestrator, excluded):
 | Prompt Injection Protection | 74/74 | guard against adversarial web content |
 | Structured Reasoning | 74/74 | hypothesis reasoning |
 | Burp Availability Check | 74/74 | Burp else curl |
-| Consuming gf Pattern Outputs | 74/74 | read gf-*.txt for the target |
+| Consuming gf Pattern Outputs | 74/74 | ranked-first: ranked-<class>.probed.txt primary, gf-*.txt fallback |
 | # Primary / # Secondary | 74/74 | comments, not sections |
 | Workflow Integration | 74/74 | tool workflow |
 | Scope Notice | 74/74 | authorization boundary |
@@ -188,6 +200,7 @@ Gate 0 + never-submit → only valid findings logged
 | Bounded rescue | ~0 normal / small when triggered | recovers missing sections |
 | Anti-override | ~0 | prevents dispatch narrowing |
 | Technique checklist | ~0 (instruction) + matched titles | focuses testing on surface-applicable techniques |
+| Ranked inputs + H1 fetch | ~0 (instruction) | budget spent on P1 targets; cited reports fetched, not recalled |
 | Never-submit | ~0 | only valid findings reach the report |
 
 ## Files

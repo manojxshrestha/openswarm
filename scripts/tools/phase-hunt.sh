@@ -56,11 +56,22 @@ if [ -f "$SCRIPT_DIR/param-extract.sh" ]; then
   elif [ -d "$OUT_DIR/params" ] && [ -n "$(find "$OUT_DIR/params" -type f -name 'gf-*.txt' 2>/dev/null | head -n1)" ]; then
     log_info "param-extract: recon already produced params/ output — skipping (no duplicate)"
   else
-    nohup bash "$SCRIPT_DIR/param-extract.sh" "$TARGET" \
+    # Chain rank+probe after extraction in the same background job
+    nohup bash -c "bash '$SCRIPT_DIR/param-extract.sh' '$TARGET' && bash '$SCRIPT_DIR/params-rank.sh' '$TARGET' --max 60" \
       > "$HUNT_DIR/param-extract.log" 2>&1 &
   fi
 else
   log_warn "param-extract: script not found, skipped"   # P-M2
+fi
+
+# 1b. Rank + probe candidates once per engagement (idempotent, locked) →
+#     ranked-<class>.probed.txt for agents' starting parameter lists.
+if [ -f "$SCRIPT_DIR/params-rank.sh" ] && ! _skip_check "params-rank"; then
+  if [ -d "$OUT_DIR/params" ] && [ -n "$(find "$OUT_DIR/params" -type f -name 'gf-*.txt' 2>/dev/null | head -n1)" ] \
+     && [ -z "$(find "$OUT_DIR/params" -maxdepth 1 -type f -name 'ranked-*.probed.txt' 2>/dev/null | head -n1)" ]; then
+    nohup bash "$SCRIPT_DIR/params-rank.sh" "$TARGET" --max 60 \
+      > "$HUNT_DIR/params-rank.log" 2>&1 &
+  fi
 fi
 
 # 2. Active parameter discovery (conditional) - x8 probing

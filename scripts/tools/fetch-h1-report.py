@@ -3,21 +3,24 @@
 fetch-h1-report.py — retrieve a HackerOne report body by report ID.
 
 OpenSwarm's hunt-* skills cite HackerOne report IDs (#2536758, #418767, ...) that were
-distilled into root-cause patterns at authoring time. The raw report corpus
-(~/h1reports/...) is NOT shipped with this repo, so this tool is the on-demand path
-to read a raw body from its ID when the report is publicly disclosed.
+distilled into root-cause patterns at authoring time. The raw report text is not
+inlined in the agent files, so this tool is the on-demand path: fetch THAT SINGLE
+report by its cited ID straight from HackerOne and let the agent read + apply its
+PoC methodology while hunting.
 
-How it works (each source attempted in order until one yields a body):
-  1. hackerone.com/reports/<id>          — the public disclosure page (most reports are
-                                           NOT publicly disclosed and return a login/404)
-  2. HackerOne disclosed-reports feed    — the public "disclosed" JSON used by H1's own
-                                           disclosure timeline, filtered by id
-  3. Mirrors/aggregators                 — known GitHub mirrors of the disclosed corpus
-  4. Web search                          — last resort, via DuckDuckGo HTML
+How it works (each source attempted in order until one yields content):
+  1. hackerone.com/reports/<id>.json  — HackerOne's own anonymous per-report JSON
+                                        endpoint. Full report: title, program, severity,
+                                        weakness, CVE, votes, disclosed date, and the
+                                        complete `vulnerability_information` body.
+                                        PRIMARY source — fetches the cited report itself.
+  2. hackerone.com/reports/<id>       — the disclosure page (title/og fallback only
+                                        if the .json endpoint flakes).
+  3. Otherwise exit 1 (not disclosed).
 
 Honesty rules:
-  - HackerOne has NO public API for arbitrary report bodies. If a report was never
-    publicly disclosed, NO source below can retrieve it. This is expected, not a bug.
+  - HackerOne returns 404 for reports that were never publicly disclosed; no source
+    can retrieve those. This is expected, not a bug.
   - The tool NEVER fabricates content. If nothing is found, it exits 1 with a clear
     "not disclosed / not found" message — callers (hunt subagents) must then proceed
     with the distilled teaching in their skill file instead.
@@ -35,21 +38,17 @@ import argparse
 import json
 import re
 import sys
-import urllib.parse
 import urllib.request
 from html.parser import HTMLParser
+from datetime import datetime, timezone
 from pathlib import Path
 
 USER_AGENT = "openswarm-fetch-h1-report/1.0 (+https://github.com/openswarm)"
 
-# Sources in priority order. The disclosed feed and mirrors are optional fast paths;
-# hackerone.com itself is always attempted first.
+# Primary: HackerOne's own anonymous per-report JSON (full body for disclosed reports).
+H1_REPORT_JSON = "https://hackerone.com/reports/{id}.json"
+# Fallback: the disclosure page (title/og only — SPA shell otherwise).
 H1_REPORT_URL = "https://hackerone.com/reports/{id}"
-H1_DISCLOSED_FEED = "https://hackerone.com/graphql"  # gated; kept as documentation-only
-MIRRORS = [
-    "https://raw.githubusercontent.com/reddelexc/h1reports/master/{id}.json",
-    "https://raw.githubusercontent.com/reddelexc/h1reports/main/{id}.json",
-]
 
 
 class _BodyCapture(HTMLParser):
@@ -99,6 +98,61 @@ def _fetch(url: str, timeout: int = 15) -> tuple[int, bytes]:
         return 0, b""
 
 
+def _render_report(d: dict) -> str:
+    """Render HackerOne's per-report JSON as readable markdown (no fabrication)."""
+    lines = [f"# {d.get('title') or '(untitled report)'}", ""]
+    meta: list[str] = []
+
+    def add(label: str, value: object) -> None:
+        if value in (None, "", [], {}):
+            return
+        if isinstance(value, list):
+            value = ", ".join(str(v) for v in value)
+        meta.append(f"| {label} | {value} |")
+
+    add("Report", d.get("url"))
+    team = d.get("team")
+    if isinstance(team, dict):
+        add("Program", team.get("name") or team.get("handle"))
+    sev = d.get("severity")
+    if isinstance(sev, dict):
+        add("Severity", f"{sev.get('rating') or ''} {sev.get('score') or ''}".strip())
+    weak = d.get("weakness")
+    if isinstance(weak, dict):
+        add("Weakness", weak.get("name"))
+    add("CVE", d.get("cve_ids"))
+    add("Votes", d.get("vote_count"))
+    add("Bounty", d.get("formatted_bounty"))
+    add("Disclosed", d.get("disclosed_at"))
+    add("State", d.get("readable_substate") or d.get("substate"))
+    if meta:
+        lines += ["| | |", "|---|---|"] + meta + [""]
+
+    body = (d.get("vulnerability_information") or "").strip()
+    lines += ["## Vulnerability Information", ""]
+    lines += [body if body else "*Report disclosed without a vulnerability body.*", ""]
+
+    for s in d.get("summaries") or []:
+        content = (s.get("content") or "").strip() if isinstance(s, dict) else str(s).strip()
+        if content:
+            lines += ["## Summary", "", content, ""]
+    return "\n".join(lines).rstrip()
+
+
+def _try_h1_json(report_id: int) -> tuple[bool, str]:
+    """HackerOne's own anonymous per-report JSON — the cited report itself, full body."""
+    status, body = _fetch(H1_REPORT_JSON.format(id=report_id), timeout=20)
+    if status != 200 or not body:
+        return False, ""
+    try:
+        data = json.loads(body.decode("utf-8", errors="replace"))
+    except Exception:  # noqa: BLE001
+        return False, ""
+    if not isinstance(data, dict) or not data.get("title"):
+        return False, ""
+    return True, _render_report(data)
+
+
 def _try_hackerone(report_id: int) -> tuple[bool, str]:
     """The disclosure page. Most reports 404 / login-wall; we still record what we learn."""
     status, body = _fetch(H1_REPORT_URL.format(id=report_id))
@@ -121,37 +175,6 @@ def _try_hackerone(report_id: int) -> tuple[bool, str]:
     return True, text
 
 
-def _try_mirrors(report_id: int) -> tuple[bool, str]:
-    for url in MIRRORS:
-        status, body = _fetch(url.format(id=report_id))
-        if status == 200 and body:
-            try:
-                data = json.loads(body.decode("utf-8", errors="replace"))
-            except Exception:  # noqa: BLE001
-                continue
-            if isinstance(data, dict):
-                text = data.get("description") or data.get("body") or ""
-                title = data.get("title") or data.get("vuln_title") or ""
-                if text or title:
-                    out = (f"# {title}\n\n{text}").strip()
-                    return True, out
-    return False, ""
-
-
-def _try_websearch(report_id: int) -> tuple[bool, str]:
-    """DuckDuckGo HTML search for a disclosed mirror of the report."""
-    query = urllib.parse.quote(f"hackerone report {report_id} disclosed")
-    status, body = _fetch(f"https://html.duckduckgo.com/html/?q={query}", timeout=20)
-    if status != 200 or not body:
-        return False, ""
-    text = body.decode("utf-8", errors="replace")
-    # Grab result links; report bodies are rarely inline here, but a link is a lead.
-    links = re.findall(r'href="([^"]*hackerone\.com/reports/\d+[^"]*)"', text)
-    if links:
-        return True, "Disclosed mirror candidate:\n" + "\n".join(dict.fromkeys(links[:5]))
-    return False, ""
-
-
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("report_id", type=str, help="HackerOne report ID (e.g. 2536758)")
@@ -163,26 +186,24 @@ def main() -> int:
         return 2
     rid = int(args.report_id)
 
-    found, body = _try_hackerone(rid)
-    source = "hackerone.com"
+    found, body = _try_h1_json(rid)
+    source = "hackerone.com/reports/%d.json" % rid
     if not found:
-        found, body = _try_mirrors(rid)
-        source = "mirror"
-    if not found:
-        found, body = _try_websearch(rid)
-        source = "websearch"
+        found, body = _try_hackerone(rid)
+        source = "hackerone.com/reports/%d (title-only)" % rid
 
     if not found:
         print(
-            f"[!] Report #{rid} is not publicly disclosed / not found on any source.\n"
-            f"    This is expected — HackerOne has no public API for arbitrary report\n"
-            f"    bodies. Proceed with the distilled teaching in your skill file; do NOT\n"
-            f"    fabricate the report content.",
+            f"[!] Report #{rid} is not publicly disclosed / not found on HackerOne.\n"
+            f"    This is expected — HackerOne returns 404 for reports that were never\n"
+            f"    publicly disclosed. Proceed with the distilled teaching in your skill\n"
+            f"    file; do NOT fabricate the report content.",
             file=sys.stderr,
         )
         return 1
 
-    header = f"# HackerOne Report #{rid}\n> source: {source}\n> fetched: {Path('.').resolve()}\n\n"
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    header = f"# HackerOne Report #{rid}\n> source: {source}\n> fetched: {now}\n\n"
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         Path(args.out).write_text(header + body + "\n", encoding="utf-8")

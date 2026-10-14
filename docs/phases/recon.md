@@ -56,9 +56,19 @@ bash "$HOME/openswarm/scripts/tools/param-extract.sh" <target>
 | `web-waymore.sh` | waymore (venv) | Passive URLs from Wayback Machine + AlienVault |
 | `web-gospider.sh` | gospider | Active crawl — spider finds links from live pages |
 | `web-katana.sh` | katana | Active crawl — headless browser + URL extraction |
-| `param-extract.sh` | gf + sort/uniq | Extracts URLs with query parameters, classified by GF patterns (xss, sqli, ssrf, etc.) |
+| `param-extract.sh` | gf + sort/uniq | Extracts URLs with query parameters, classified by GF patterns (xss, sqli, ssrf, etc.). Also writes `api-routes.txt` (path-parameterized API routes) + `idor-candidates.txt` (object-reference routes) and auto-calls `bridge-runtime-params.sh` so agents' convention path `engagements/runtime/<eid>/recon/<domain>/params` resolves here |
 
 **Output:** `crawl/` directory with merged URL lists, `params/` with GF-filtered candidates.
+
+**Rank + probe (after extraction):** rank every discovered URL without network I/O, probe a capped top batch **once per engagement**, then merge deltas back:
+
+```bash
+bash "$HOME/openswarm/scripts/tools/url-rank.sh" <target> --class <class>   # P1≥70 / P2 45-69 / P3
+bash "$HOME/openswarm/scripts/tools/url-probe.sh" <target>                   # one-time probe (pid-locked)
+bash "$HOME/openswarm/scripts/tools/params-rank.sh" <target> --max 60        # → ranked-<class>.probed.txt
+```
+
+`phase-hunt.sh` chains `params-rank.sh` after `param-extract.sh` automatically (and re-runs it if ranked output is missing). Hunt agents consume `ranked-<class>.probed.txt` first (fallback `gf-<class>.txt`).
 
 ### Step 3: URL Extraction + Alive Probing
 
@@ -199,7 +209,12 @@ $RECON_BASE/<target>/
 │   ├── paramurls.txt              # URLs with query params
 │   ├── gf-xss.txt                 # XSS candidates
 │   ├── gf-sqli.txt                # SQLi candidates
-│   └── gf-ssrf.txt                # SSRF candidates
+│   ├── gf-ssrf.txt                # SSRF candidates
+│   ├── api-routes.txt             # path-parameterized API routes (param-extract.sh)
+│   ├── idor-candidates.txt        # object-reference routes (param-extract.sh)
+│   ├── ranked-<class>.txt         # url-rank.sh output (P1/P2/P3 bands)
+│   ├── ranked-<class>.probed.txt  # params-rank.sh merged output (probe deltas applied)
+│   └── probe.tsv                  # url-probe.sh results (one per engagement)
 ├── cariddi/
 │   └── cariddi.txt                # secrets + interesting paths
 ├── directories/

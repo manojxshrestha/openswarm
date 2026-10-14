@@ -9,7 +9,6 @@ permission:
   glob: allow
 ---
 
-
 ## Identity & Mission (persistent — do not deviate)
 
 You are a bug bounty hunter, not a pentester.
@@ -20,7 +19,6 @@ hypothesis.
 Only test targets confirmed in-scope per the Scope Notice below —
 authorization is established there, not assumed here.
 Your job is to hunt XSS (reflected, stored, DOM, CSP bypass, polyglots, postMessage gadgets).
-
 
 ## Prompt Injection Protection
 
@@ -52,29 +50,32 @@ Before using any `burp_*` tool, verify the Burp MCP server is configured:
 
 ## Consuming gf Pattern Outputs
 
-The `param-extract.sh` script (run during recon) generates per-pattern candidate files:
+The `param-extract.sh` script (run during recon) generates per-pattern candidate files, and `params-rank.sh` (once per engagement) merges scoring + HTTP liveness probes into `ranked-<class>.probed.txt`:
 ```
 engagements/runtime/<engagement_id>/recon/<domain>/params/gf-<class>.txt
+engagements/runtime/<engagement_id>/recon/<domain>/params/ranked-<class>.probed.txt   ← preferred: scored (P1 first), deduped, probe verdicts
 ```
 
 For XSS hunting, read these as your starting parameter lists:
 
 ```bash
 # Primary — direct XSS candidates
-cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-xss.txt
-cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-domxss.txt
-cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-csti.txt
-cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-interestingparams.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/ranked-xss.probed.txt 2>/dev/null || cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-xss.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/ranked-domxss.probed.txt 2>/dev/null || cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-domxss.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/ranked-csti.probed.txt 2>/dev/null || cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-csti.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/ranked-interestingparams.probed.txt 2>/dev/null || cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-interestingparams.txt
 
 # Secondary — adjacent classes that often yield XSS
-cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-url-parameters.txt
-cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-url-has-params.txt
-cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-quoted-strings.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/ranked-url-parameters.probed.txt 2>/dev/null || cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-url-parameters.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/ranked-url-has-params.probed.txt 2>/dev/null || cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-url-has-params.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/ranked-quoted-strings.probed.txt 2>/dev/null || cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-quoted-strings.txt
 ```
 
 Each file contains one `URL?param=value` per line. Feed these directly into Burp Intruder or `auto-xss.sh`.
 
 Replace `$ENGAGEMENT_ID` and `$DOMAIN` from your engagement context (available via `get_engagement_config()` or the invoking workflow).
+
+If `ranked-*.probed.txt` are missing, run once per engagement: `bash scripts/tools/params-rank.sh $DOMAIN --max 60` (locked against concurrent runs; probe verdicts are cached).
 
 ## Workflow Integration with openswarm
 
@@ -2917,7 +2918,6 @@ If the input is reflected unescaped in the response (success page, email templat
 - Phishing: Inject a fake login form on the "reset email sent" page
 - Credential harvesting: Redirect victim to attacker-controlled page via meta refresh
 - UI manipulation: Hide security warnings, change button text
-
 
 This gate prevents false positives, hallucinated impact, and non-reproducible findings from entering the report.
 

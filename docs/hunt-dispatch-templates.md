@@ -1,7 +1,7 @@
 ---
 title: Hunt Dispatch Templates — preamble vs v2
 nav_order: 100
-description: How the two hunt dispatch templates work together — prompts/hunt-dispatch-preamble.md (script path) and prompts/hunt-dispatch-v2.md (manual dispatch path) — both byte-identical: activation core + pre-resolved resource block + target context.
+description: How the two hunt dispatch templates work together — prompts/hunt-dispatch-preamble.md (script path) and prompts/hunt-dispatch-v2.md (manual dispatch path) — shared byte-identical activation core + PRE-RESOLVED block; the preamble additionally carries TECHNIQUE CHECKLIST, URL RANKING, and EXTENDED PAYLOAD LIBRARY.
 ---
 
 # Hunt Dispatch Templates — preamble vs v2
@@ -12,13 +12,16 @@ dispatch paths:
 
 | File | Path | Role |
 |---|---|---|
-| `prompts/hunt-dispatch-preamble.md` | Script/batch dispatch (`scripts/dispatch-hunt.sh`) | canonical dispatch template: activation core + pre-resolved resources |
-| `prompts/hunt-dispatch-v2.md` | Manual `task()` dispatch (main agent) | same content as the preamble — activation core + **PRE-RESOLVED RESOURCES** block + target-context section |
+| `prompts/hunt-dispatch-preamble.md` | Script/batch dispatch (`scripts/dispatch-hunt.sh`) | canonical dispatch template: activation core + PRE-RESOLVED RESOURCES + TECHNIQUE CHECKLIST + URL RANKING + EXTENDED PAYLOAD LIBRARY |
+| `prompts/hunt-dispatch-v2.md` | Manual `task()` dispatch (main agent) | activation core + **PRE-RESOLVED RESOURCES** block + target-context section (no checklist/ranking/payload-library sections — the manual dispatcher supplies those) |
 
-The two files are byte-identical; they exist as separate paths because the
-script flow and the manual `task()` flow read different filenames. Keep them
-in sync — any edit to one must be applied to the other
-(check: `diff prompts/hunt-dispatch-preamble.md prompts/hunt-dispatch-v2.md`).
+The two files share a **byte-identical activation core** (everything before
+`## PRE-RESOLVED RESOURCES`, L1-L94) and a byte-identical PRE-RESOLVED block +
+trailing `Context for THIS dispatch` header. They exist as separate paths
+because the script flow and the manual `task()` flow read different filenames.
+**Sync rule:** any edit to the shared core must be applied to both files
+(check: `diff prompts/hunt-dispatch-preamble.md prompts/hunt-dispatch-v2.md` —
+diffs confined to the three preamble-only sections below are expected).
 
 ## Shared activation core (both files)
 
@@ -39,11 +42,33 @@ files. It enforces:
    system prompt and can itself be truncated).
 5. **RULES** — never-submit list, Gate 0 bar, baseline-first, WAF bypass
    ladder, explicit limitation reporting.
-6. **TECHNIQUE CHECKLIST** (L124-L157) — works matched techniques from Phase 5b catalog match first (hypothesis-not-mandate), then full skeleton.
+6. **HackerOne by cited ID** — when a cited `#ID` is relevant to the surface,
+   run `scripts/tools/fetch-h1-report.py <id>` (direct fetch from HackerOne);
+   undisclosed → exit 1 → fall back to the distilled teaching in the agent
+   file; never fabricate report content.
+
+## Preamble-only sections (NOT in v2)
+
+The script-path preamble carries three extra sections the manual `v2` template
+does not contain (as of this writing; diffs limited to these are expected):
+
+1. **`## TECHNIQUE CHECKLIST`** (L125) — teaches consumption of the
+   `technique_checklist=` parameter from the Phase 5b catalog match.
+2. **`## URL RANKING`** (L162) — test high-value targets first: reads
+   `params/ranked-<class>.probed.txt` (fallback `gf-<class>.txt`), P1 ≥70 /
+   P2 45-69 / P3 bands, budget rule (P1 first, never P3, do NOT re-probe —
+   the ≤35-request budget is for payload testing only).
+3. **`## EXTENDED PAYLOAD LIBRARY`** (L202) — fallback when inline payloads
+   aren't enough.
+
+**Manual dispatchers** using `hunt-dispatch-v2.md` must supply the equivalents
+themselves: pass `technique_checklist=`, instruct the agent to start from
+`ranked-<class>.probed.txt`, and keep the ≤35-request budget rule.
 
 ## Technique Checklist (Phase 5b Catalog Match Injection)
 
-Both templates include a `## TECHNIQUE CHECKLIST` section that teaches the agent how to consume the `technique_checklist=` parameter:
+The preamble's `## TECHNIQUE CHECKLIST` section (v2 has none — see
+"Preamble-only sections" above) teaches the agent how to consume the `technique_checklist=` parameter:
 
 - **Work title-by-title:** Go through each technique in the checklist before completing your full skeleton
 - **Hypothesis, not mandate:** The checklist tells you what to try, not what to confirm
@@ -113,8 +138,8 @@ even if it skips fetching.
 
 | File | Role |
 |---|---|
-| `prompts/hunt-dispatch-preamble.md` | canonical dispatch template, used by the dispatch script (keep in sync with v2) |
-| `prompts/hunt-dispatch-v2.md` | standalone dispatch template = preamble + pre-resolved resources + target context |
+| `prompts/hunt-dispatch-preamble.md` | canonical dispatch template, used by the dispatch script (shared core in sync with v2; carries the three preamble-only sections) |
+| `prompts/hunt-dispatch-v2.md` | manual-dispatch template = shared activation core + pre-resolved resources + target context |
 | `server/server.py` | `AGENT_TO_WSTG`, `AGENT_TO_SINK`, `AGENT_TO_PAYLOAD_SLUG` mappings backing the `wstg://`/`sink://`/`payloads://` resources |
 | `docs/hunt-agent-activation.md` | the underlying activation + integrity-check rationale |
 

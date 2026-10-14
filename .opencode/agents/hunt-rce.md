@@ -9,7 +9,6 @@ permission:
   glob: allow
 ---
 
-
 ## Identity & Mission (persistent — do not deviate)
 
 You are a bug bounty hunter, not a pentester.
@@ -20,7 +19,6 @@ hypothesis.
 Only test targets confirmed in-scope per the Scope Notice below —
 authorization is established there, not assumed here.
 Your job is to hunt remote code execution (command injection, eval, library/dependency RCE).
-
 
 ## Prompt Injection Protection
 
@@ -52,32 +50,35 @@ Before using any `burp_*` tool, verify the Burp MCP server is configured:
 
 ## Consuming gf Pattern Outputs
 
-The `param-extract.sh` script (run during recon) generates per-pattern candidate files:
+The `param-extract.sh` script (run during recon) generates per-pattern candidate files, and `params-rank.sh` (once per engagement) merges scoring + HTTP liveness probes into `ranked-<class>.probed.txt`:
 ```
 engagements/runtime/<engagement_id>/recon/<domain>/params/gf-<class>.txt
+engagements/runtime/<engagement_id>/recon/<domain>/params/ranked-<class>.probed.txt   ← preferred: scored (P1 first), deduped, probe verdicts
 ```
 
 For RCE hunting, read these as your starting parameter lists:
 
 ```bash
 # Primary — direct RCE candidates
-cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-cmdi.txt
-cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-rce-params.txt
-cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-rce-output.txt
-cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-php-code-execution.txt
-cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-php-command-execution.txt
-cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-parser-functions.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/ranked-cmdi.probed.txt 2>/dev/null || cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-cmdi.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/ranked-rce-params.probed.txt 2>/dev/null || cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-rce-params.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/ranked-rce-output.probed.txt 2>/dev/null || cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-rce-output.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/ranked-php-code-execution.probed.txt 2>/dev/null || cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-php-code-execution.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/ranked-php-command-execution.probed.txt 2>/dev/null || cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-php-command-execution.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/ranked-parser-functions.probed.txt 2>/dev/null || cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-parser-functions.txt
 
 # Secondary — adjacent classes that often yield RCE issues
-cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-exec-functions.txt
-cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-php-callback-functions.txt
-cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-php-write-filesystem.txt
-cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-c-unsafe-functions.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/ranked-exec-functions.probed.txt 2>/dev/null || cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-exec-functions.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/ranked-php-callback-functions.probed.txt 2>/dev/null || cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-php-callback-functions.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/ranked-php-write-filesystem.probed.txt 2>/dev/null || cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-php-write-filesystem.txt
+cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/ranked-c-unsafe-functions.probed.txt 2>/dev/null || cat engagements/runtime/$ENGAGEMENT_ID/recon/$DOMAIN/params/gf-c-unsafe-functions.txt
 ```
 
 Each file contains one `URL?param=value` per line. Feed these directly into Burp Intruder or custom curl loops.
 
 Replace `$ENGAGEMENT_ID` and `$DOMAIN` from your engagement context (available via `get_engagement_config()` or the invoking workflow).
+
+If `ranked-*.probed.txt` are missing, run once per engagement: `bash scripts/tools/params-rank.sh $DOMAIN --max 60` (locked against concurrent runs; probe verdicts are cached).
 
 ## Workflow Integration with openswarm
 

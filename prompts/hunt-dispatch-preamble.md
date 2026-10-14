@@ -65,8 +65,9 @@ RULES:
 - Read every resource your agent file references: wstg://agent/<id>, payloads://agent/<id>,
   sink://agent/<id>, _hunt_workflow.md (Step 4 = browser decision tree), and any
   prompts/<topic>.md it names (e.g. prompts/authorization.md for IDOR/ATHZ).
-- If you need the raw body of a cited HackerOne `#ID`, run
-  `scripts/tools/fetch-h1-report.py <id>`; if it reports "not disclosed / not found",
+- When a cited HackerOne `#ID` is relevant to your surface, fetch that single
+  report and apply its PoC methodology: run `scripts/tools/fetch-h1-report.py <id>`
+  (reads it directly from HackerOne); if it reports "not disclosed / not found",
   proceed with the distilled teaching already in your file. NEVER fabricate report content.
 - WAF blocked? Use identify_waf() → get_waf_bypass() → progress basic → intermediate →
   advanced. See the Bypass Techniques section of your file.
@@ -158,6 +159,46 @@ Cite the checklist in your ATTENTION CHECK paragraph when one is present, e.g.
 
 ---
 
+## URL RANKING (test high-value targets first)
+
+Ranking is done ONCE per engagement by `params-rank.sh` (after param-extract),
+not per agent. Pipeline: `gf-<class>.txt → url-rank (static score) → union P1/P2
+→ url-probe (HTTP liveness, no redirect-following) → url-probe-merge`:
+
+```bash
+RANKED="$RECON_BASE/$DOMAIN/params/ranked-<class>.probed.txt"
+[ -f "$RANKED" ] || bash "$OPENSWARM_HOME/scripts/tools/params-rank.sh" "$DOMAIN" --max 60   # once if missing
+```
+
+Each line: `<score> <P1|P2|P3> <method> <url>` — test top-down. The probed file
+already reflects HTTP evidence:
+- **Terminal drops** (removed): 410 gone, confirmed soft-404 (generic 200 error page)
+- **Score deltas applied**: 403 +10 (access boundary), 401 +5 (auth boundary), 500 +5 (input processing)
+- **Flagged, kept**: 404 review, redirects (recorded, not followed), timeouts, WAF suspicion
+- **Deduplicated**: `:80`/`:443`/fragment variants collapse to one probe identity
+
+**Priority bands (recalculated after deltas):**
+- **P1 (score ≥ 70)**: Test FIRST — auth endpoints, write ops, sensitive params, injection candidates
+- **P2 (score 45-69)**: Test if budget remains
+- **P3 (score < 45)**: Skip unless nothing else
+
+**Fallback** (no probed file — static rank only):
+
+```bash
+cat "$RECON_BASE/$DOMAIN/params/gf-<class>.txt" | bash "$OPENSWARM_HOME/scripts/tools/url-rank.sh" --class <class>
+```
+
+Options: `--class <sqli|xss|ssrf|cmdi|lfi|idor|...>` (gf-class match bonus),
+`--p1-only`, `--limit N`, `--json`.
+
+**Scoring model (0-100 = Attack Surface Exposure + Interest Level, per Burp Scanner / OWASP Risk Rating):**
+- Exposure (0-50): endpoint depth/category (+25), param count & injectability (+15), HTTP method (+10), content type (+10)
+- Interest (0-50): auth/session indicators (+15), data sensitivity PII/fin/admin (+15), injection-likelihood param names (+15), reflection hints (+10), gf-class match bonus (+15)
+
+**Budget rule:** Start with P1 URLs. Only move to P2 if budget allows. Never test P3 unless nothing else exists. Probe results are engagement-level — your 35-request budget is for payload testing only; do NOT re-probe.
+
+---
+
 ## EXTENDED PAYLOAD LIBRARY (fallback when inline payloads aren't enough)
 
 Your agent file has inline payloads in `Payload & Detection Patterns` — use those FIRST.
@@ -167,7 +208,7 @@ If you need MORE payloads (exhaustive variant coverage, edge cases, bypass chain
 read from the shared payload library:
 
 ```
-/home/pwn/openswarm/knowledge/payloads/<Category Name>/
+$OPENSWARM_HOME/knowledge/payloads/<Category Name>/
 ```
 
 **Mapping your class → payload directory:**
