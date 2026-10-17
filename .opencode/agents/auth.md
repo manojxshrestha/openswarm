@@ -40,6 +40,6 @@ Authenticate to the target application and persist session state for subsequent 
 4. Saves auth deliverable for downstream agents
 
 ## Reference
-See `templates/shared/cross-domain-auth-guide.md` for detailed cross-domain SSO/OAuth/OIDC/SAML testing procedures.
+See `templates/cross-domain-auth-guide.md` for detailed cross-domain SSO/OAuth/OIDC/SAML testing procedures.
 
 <!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->
