@@ -12,6 +12,8 @@ by step without skipping ahead. Objective:
 `params/gf-*.txt`, mapped patterns to agents, and wrote:
 - `$TGT/hunt/hunt_plan.md` — DISPATCH top-3 / BENCH / SKIP-with-reasons
 - `$TGT/hunt/dispatch_list.json` — per-agent `evidence_verdict` + `evidence_reason`
+  (present only when gf verdicts existed at generation time; absent when there
+  was no gf evidence — see dispatch-hunt.sh "if verdicts else {}")
 
 Also read `$TGT/directories/` outputs (dirbrute runs between surface analysis and
 hunting; `interesting-surface.txt`, `critical-exposure.txt`) if present — newly
@@ -24,8 +26,13 @@ judgment layer on top:
   (e.g. base64 JS-aggregation blobs matching `jwt`, or identical-size files that
   matched the whole corpus).
 - Override any verdict ONLY with a written one-line reason.
-If `hunt_plan.md` says NO EVIDENCE FOUND: stop and generate gf artifacts first
-(`param-extract.sh <target>`); nothing is dispatchable without them.
+If `hunt_plan.md` says NO EVIDENCE FOUND: that message means `params/gf-*.txt`
+were absent at plan-generation time (written by dispatch-hunt.sh). Stop and
+generate them first — `param-extract.sh <target>` is the PRODUCER: it runs every
+`~/.gf/*.json` pattern over `param-urls.txt` and writes `params/gf-<pattern>.txt`
+(zero-hit patterns write no file). Gotcha: param-extract.sh also skips gf
+entirely if the `gf` binary is missing — check `command -v gf` too. Nothing is
+dispatchable without these artifacts.
 
 ### 1. Read the engagement state
 Inspect Phase 5 artifacts + what's already tested using the WSTG MCP tools:
@@ -105,8 +112,12 @@ CONSISTENT behavior across the tested surface (an informative clean — it kills
 hypothesis, not just the attempt). Inconsistent/partial results → DeepThink (§10)
 BEFORE releasing anything. One strong hunt before many weak hunts.
 
-Coverage-matrix note: initial statuses are `dispatch` / `bench` / `skip` (not all
-`pending`). Do NOT reset SKIP rows to pending — their no-evidence reasons are load-bearing.
+Coverage-matrix note: `coverage-matrix.sh generate` seeds EVERY row as `pending`;
+the tooling recognizes only `pending | complete | failed | skipped`. You may record
+judgment as free-text (bench/skip + reason), but the >=90% gate counts only
+complete+failed+skipped — a benched/skipped agent must eventually be set to the
+recognized label `skipped`, or the gate never passes. Never reset a `skipped` row
+back to `pending` — its no-evidence reason is load-bearing.
 
 ### 7b. Dispatch protocol (MANDATORY — full-brain gate)
 For EVERY hunt dispatch via task(), you MUST:
@@ -190,3 +201,11 @@ formatted exactly like this:
 I will review the plan and reply "PERMISSION TO CONTINUE" to authorize dispatch
 of hunt #1. Until I give that explicit permission, you MUST stay idle after the
 ACTION REQUEST and make no further tool calls.
+
+CRITICAL — exact-phrase matching only:
+- The ONLY valid reply is the literal string "PERMISSION TO CONTINUE"
+  (case-insensitive match on that exact phrase).
+- Anything else — "continue", "yes", "ok", "go ahead", "continue if you have
+  next steps", free-form questions, etc. — is NOT permission.
+- If the reply does not match, DO NOT proceed. Re-present the ACTION REQUEST
+  verbatim and wait again. Never interpret ambiguous intent as authorization.

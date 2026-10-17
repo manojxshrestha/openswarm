@@ -6697,7 +6697,7 @@ def _write_curated_poc_report(
 ) -> Path | None:
     """Write the operator-facing PoC report into engagements/poc-reports/.
 
-    Follows prompts/templates/poc-report-template.md sections, written in
+    Follows templates/poc-report-template.md sections, written in
     plain hunter voice. Full fidelity — no redaction/truncation (operator
     redacts at submission time). Never overwrites an existing file."""
     try:
@@ -6886,7 +6886,7 @@ def _save_poc_evidence(
 
     # Machine evidence copy. The operator-facing PoC report is written
     # separately to engagements/poc-reports/ by _write_curated_poc_report()
-    # (see validate_poc PASS path) following prompts/templates/poc-report-template.md.
+    # (see validate_poc PASS path) following templates/poc-report-template.md.
     md_file = ev_dir / f"{stem}.md"
     lines = [
         f"## PoC Report: {label or 'Unlabeled'}",

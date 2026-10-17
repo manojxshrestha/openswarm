@@ -10,11 +10,13 @@ Copy my Phase 4 outputs into the openswarm engagement folder with this exact lay
   mkdir -p "$TGT"/{crawl,subdomains,params,directories,cariddi}
 
   cp $HOME/<target>/https-subs.txt              "$TGT/subdomains/live_urls.txt"
+  cp $HOME/<target>/allsubsurls.txt             "$TGT/subdomains/allsubsurls.txt" 2>/dev/null || true
+  cp $HOME/<target>/alivesubdomains.txt         "$TGT/subdomains/alivesubdomains.txt" 2>/dev/null || true
   cp $HOME/<target>/merged-crawl.txt            "$TGT/crawl/merged-crawl.txt"
   cp $HOME/<target>/check/crawledurls.txt       "$TGT/crawl/crawledurls.txt"
-  cp $HOME/<target>/cleansubskatanaurls.txt     "$TGT/crawl/cleansubskatanaurls.txt"
-  cp $HOME/<target>/waygauurls.txt              "$TGT/crawl/waygauurls.txt"
-  cp $HOME/<target>/alivesubsurls.txt           "$TGT/crawl/alivesubsurls.txt"
+  cp $HOME/<target>/cleansubskatanaurls.txt     "$TGT/crawl/cleansubskatanaurls.txt" 2>/dev/null || true
+  cp $HOME/<target>/waygauurls.txt              "$TGT/crawl/waygauurls.txt" 2>/dev/null || true
+  cp $HOME/<target>/alivesubsurls.txt           "$TGT/crawl/alivesubsurls.txt" 2>/dev/null || true
   cp $HOME/<target>/check/param-urls.txt        "$TGT/params/param-urls.txt"
   cp $HOME/<target>/check/api-candidates.txt   "$TGT/params/api-routes.txt" 2>/dev/null || true
   cp $HOME/<target>/check/idor-candidates.txt  "$TGT/params/idor-candidates.txt" 2>/dev/null || true
@@ -39,7 +41,8 @@ audit entries from a live run):
   engagements/<eid>/runtime/<eid>/cookies-<agent>.json, evidence/, screenshots/,
     browser-profiles/, resume-prompt.md, code-analysis.md, report.md
   (browser session artifacts live HERE in consult mode, NOT in $TGT/auth/ —
-  copy cookies-<agent>.json → $TGT/auth/cookies.json before Phase 6 if needed)
+  copy cookies-<agent>.json → $TGT/auth/cookies.json, and any captured
+  access/refresh tokens → $TGT/auth/session.json, before Phase 6 if needed)
 SHARED (both modes): server/data/findings.db + events/ + priority-queues/
 
 Manual gf evidence (I run this right after filter.sh, before copying):
@@ -73,12 +76,19 @@ arrive as per-host files/directories, not a single file: copy the whole result
 dir to "$TGT/directories/ffuf-manual/" and merge only notable paths into
 "$TGT/directories/interesting-surface.txt".)
 
-Auth handoff — do this BEFORE Phase 5 (hunt agents read the session ONLY from
-"$TGT/auth/cookies.json"):
+Auth handoff — do this BEFORE Phase 5 (hunt agents read the session from
+"$TGT/auth/session.json" AND "$TGT/auth/cookies.json" — per
+prompts/hunt-dispatch-preamble.md; session.json is primary for
+token/localStorage SPAs):
   - Manual/Burp capture: save cookies to "$TGT/auth/cookies.json" as
     {"captured_at": ..., "source": ..., "cookies": [{"name","value","domain"}]}.
   - Consult-mode capture: copy engagements/<eid>/runtime/<eid>/cookies-<agent>.json
     → "$TGT/auth/cookies.json".
+  - Token/SPA capture (localStorage sessions — no useful cookies):
+    {"captured_at": ..., "source": ..., "access_token": ..., "refresh_token": ...,
+    "user": {"id": ..., "email": ...}} → "$TGT/auth/session.json".
+    JWT ~1h and refresh_token rotates — when stale, refresh once via
+    POST /auth/v1/token?grant_type=refresh_token; if that fails, STOP.
   Verify with one authenticated request showing account content; if stale, stop
   and ask me to re-authenticate instead of hunting anonymous.
 
@@ -113,3 +123,12 @@ I will reply with ONE of:
 Until one of those arrives, you MUST stay idle after the ACTION REQUEST and
 make no further tool calls. Never re-dispatch dirbrute in a loop — if it aborts
 on initialization/integrity grounds, report the error to me and wait.
+
+CRITICAL — exact-phrase matching only:
+- The ONLY valid replies are the literal strings "PERMISSION DIRBRUTE" or
+  "PERMISSION TO CONTINUE" (case-insensitive match on those exact phrases).
+- Anything else — "continue", "yes", "ok", "go ahead", "continue if you have
+  next steps", "which to pursue?", free-form questions, etc. — is NOT permission.
+- If the reply does not match either phrase, DO NOT proceed. Re-present the
+  ACTION REQUEST verbatim and wait again. Never interpret ambiguous intent as
+  authorization to advance the pipeline.

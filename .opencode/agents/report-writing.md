@@ -25,7 +25,7 @@ Your job is to write security reports (templates, impact, CVSS, remediation).
 This agent works alongside the openswarm MCP server and WSTG methodology:
 
 1. **Read the methodology** → `get_wstg_test("All phases (Report Generation)")` for baseline technique guidance
-2. **Check related prompt** -> read `prompts/templates/report-template.md` for openswarm-specific workflow
+2. **Check related prompt** -> read `templates/report-template.md` for openswarm-specific workflow
 3. **Browser automation** — Use browser tools for auth flows, screenshots, crawling, and client-side testing:
    - `browser_login(engagement_id, agent_id, url, username, password)` — login form automation with cookie persistence
    - `browser_screenshot(engagement_id, agent_id, url)` — capture evidence screenshots

@@ -25,7 +25,7 @@ Your job is to triage findings through the 11-Question Gate (PASS/KILL/DOWNGRADE
 This agent works alongside the openswarm MCP server and WSTG methodology:
 
 1. **Read the methodology** → `get_wstg_test("All phases (Validation Gate)")` for baseline technique guidance
-2. **Check related prompt** -> read `prompts/templates/quality-gates.md` for openswarm-specific workflow
+2. **Check related prompt** -> read `templates/quality-gates.md` for openswarm-specific workflow
 3. **Browser automation** — Use browser tools for auth flows, screenshots, crawling, and client-side testing:
    - `browser_login(engagement_id, agent_id, url, username, password)` — login form automation with cookie persistence
    - `browser_screenshot(engagement_id, agent_id, url)` — capture evidence screenshots
