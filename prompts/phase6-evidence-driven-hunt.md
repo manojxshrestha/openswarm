@@ -43,7 +43,7 @@ Inspect Phase 5 artifacts + what's already tested using the WSTG MCP tools:
 - Phase 5 deliverables: ranked endpoint map, priority list, clean param-URL list,
   api-routes, idor-candidates, api/idor-param-candidates, gf pattern outputs
   (runtime locations for both manual and consult trees: see the runtime output
-  map in prompts/phase4-skip-prompt.md)
+  map in prompts/phase3-3b-4-skip-prompt.md)
 
 Summarize the evidence back before hunting. No artifacts read = not ready.
 
