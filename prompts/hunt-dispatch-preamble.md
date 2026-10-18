@@ -120,6 +120,21 @@ trigger), the _hunt_workflow.md Step 4 tree governs: analyze → decide → act 
 browser_analyze / browser_act. Use get_browser_profile(engagement_id, agent_id) for an
 isolated cookie jar per account; never share cookies between the two test accounts.
 
+### Auth endpoint discovery — NEVER guess
+When hunting auth flows (signup, login, reset, OAuth), **extract real endpoints from
+the target itself** — never guess from generic wordlists:
+1. Read crawl output (`crawl/*.txt`, `params/api-routes.txt`) if Phase 4 ran — real
+   auth routes are already there
+2. Fetch the site's own JS bundles (SPA `index-*.js`, `Auth-*.js`, `authJourney-*.js`)
+   and grep for `/auth`, `/login`, `/signup`, `/register`, `signInWith`, `signUp`,
+   `resetPasswordForEmail`, `provider` — this is how SPAs expose their real routes
+3. If a browser session exists (`auth/session.json` + `auth/cookies.json`), read it —
+   the live site was already visited; after visiting the target you can see everything
+4. If `surface/auth-surface.md` exists for this engagement, use its table — it was
+   extracted from the live site, not guessed
+5. **NEVER** brute `/login.php`, `/signup`, `/auth/login`, `/register.aspx` etc. from
+   wordlists — that wastes requests on paths that don't exist and misses the real ones
+
 ---
 
 ## TECHNIQUE CHECKLIST (catalog-matched titles — work these, but your brain stays whole)

@@ -204,9 +204,11 @@ For **any** website, the analyze agent can discover the signup/login page by fol
 3. browser_act(engagement_id, "click", index=N)          # follow signup button
    browser_analyze(engagement_id)                         # analyze new page
    
-4. If no signup button → try common paths:
-   browser_act(engagement_id, "navigate", url="https://example.com/signup")
-   browser_analyze(engagement_id)
+4. If no signup button on the live page → extract REAL routes from the site itself:
+   - browser_act(engagement_id, "js", code="performance.getEntriesByType('resource').map(r=>r.name)")
+   - Or fetch JS bundles referenced in the page and grep for `/auth`, `/login`, `/signup`, `/register`, `signInWith`, `signUp`
+   - Check crawl output (`crawl/*.txt`) if Phase 4 ran — real auth routes are already there
+   - NEVER guess common paths (/signup, /login.php) from wordlists — visit the target and read what it actually exposes
    
 5. Repeat until auth form is detected (email/password fields, OAuth buttons, etc.)
 6. Save deliverable: save_deliverable(engagement_id, "auth_page_discovery", report, "analyze")

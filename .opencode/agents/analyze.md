@@ -268,36 +268,35 @@ if auth_button or auth_link_found:
 #   - OAuth provider buttons
 #   - "Forgot password?" link (login)
 
-# Step 6: If not on auth page, try more links or common paths
-# FIRST: Check for links in navigation, footer, hamburger menu
-# - Look at all anchor tags in page_html for href containing: sign, login, register, auth, join
-# - Check page visible text for "create account", "get started", "sign up"
-# - Look at buttons with text matching these patterns
-
-# SECOND: Try common auth paths
-# If page has "Get Started" or "Join" or "Try Free" → click it first (often leads to signup)
-# If page has subdomain links (e.g., "app.example.com") → try those too
+# Step 6: If not on auth page, extract REAL routes from the LIVE SITE itself
+# NEVER guess common paths from a hardcoded list — the site tells you its own routes.
+# After visiting the target you can see everything; read what it actually exposes.
 
 if no_auth_detected:
-    # Check page HTML for any auth-related links first
+    # FIRST: Check links in navigation, footer, hamburger menu, page HTML
     html = browser_act(eid, "html")
-    # Then try common paths
-    auth_paths = [
-        "/login", "/signin", "/sign_in",
-        "/signup", "/register", "/sign_up",
-        "/users/sign_in", "/users/sign_up",
-        "/user/sign_in", "/user/sign_up",        # Bug bounty platforms
-        "/auth/login", "/auth/signup",            # Generic auth paths
-        "/account/login", "/account/register",    # Account paths
-        "/join", "/en/signup", "/en/login",
-        "/sessions/sign_up", "/sessions/sign_in", # Rails-style
-        "/members/sign_up",                        # Member-style
-    ]
-    for path in auth_paths:
-        browser_act(eid, "navigate", url=f"{base_url}{path}")
-        page = browser_analyze(eid)
-        if auth_form_detected:
-            break
+    # Extract every <a href> and button that might lead to auth
+
+    # SECOND: Read the site's OWN JS bundles for real route strings
+    # - Fetch any <script src="/assets/*.js"> or <link href="*.css"> referenced in page
+    # - Grep those bundles for: /auth, /login, /signup, /register, signInWith, signUp, provider
+    # - This is how SPAs (React/Vue/Svelte/Lovable) expose their real auth routes
+
+    # THIRD: If crawl output exists (Phase 4), read crawl/*.txt for real auth URLs
+    # - crawl/cleansubskatanaurls.txt, crawl/alivesubsurls.txt etc. already contain live routes
+
+    # NEVER do this — it wastes requests on paths that don't exist:
+    #   for path in ["/login", "/signin", "/signup", "/register", ...]: navigate  # WRONG
+    # Instead:
+    #   extract_real_routes_from(page_html, js_bundles, crawl_output)  # RIGHT
+
+    if still_no_auth:
+        # Last resort ONLY if JS bundle analysis returned nothing:
+        # Use a single browser_analyze on the root and report "not_found" —
+        # do NOT brute-force a wordlist of common paths against the live site.
+        report = {"discovery_status": "not_found", "note": "No auth routes found in page HTML, JS bundles, or crawl output"}
+        save_deliverable(eid, "auth_page_discovery", report, "analyze")
+        return
 
 # Step 7: Save discovery deliverable
 report = {
@@ -317,13 +316,11 @@ save_deliverable(eid, "auth_page_discovery", report, "analyze")
 
 | Site Type | Signup path pattern | Login path pattern | Notes |
 |-----------|-------------------|--------------------|-------|
-| **Bug bounty** (HackerOne, Bugcrowd, Intigriti) | `/user/sign_up`, `/register` | `/user/sign_in`, `/login` | Often redirect to OIDC provider |
-| **SaaS / Enterprise** (Slack, Notion, Figma) | `/signup`, `/get-started` | `/login`, `/signin` | May have subdomain-based auth |
-| **Social** (Twitter, Reddit, LinkedIn) | `/signup`, `/i/flow/signup` | `/login` | Often SPA with client-side routing |
-| **E-commerce** (Amazon, eBay) | `/register`, `/signin` (dual page) | `/signin` | Login and signup often on same page |
-| **Government / Enterprise SSO** | `/register` (often restricted) | `/login`, `/sso` | May show SAML/OIDC directly |
-| **Developer tools** (GitHub, GitLab) | `/signup`, `/join` | `/login` | May have subdomain-based auth |
-| **Media / Content** (Medium, Dev.to) | `/signup`, `/register` | `/login` | Often OAuth-only or OAuth preferred |
+| **Any modern SPA** (React/Vue/Svelte/Lovable) | extract from JS bundles: `/auth?mode=...`, `/register`, router strings | same | Client-side routing; grep `index-*.js` for `signInWith`/`signUp`/route guards — do NOT guess |
+| **Any site with crawl output** | read `crawl/*.txt` for real `/auth`, `/register`, `/signup` URLs | same | Phase 4 already discovered them — never re-guess |
+| **Site with visible nav/footer** | click the actual "Sign Up" / "Register" button on the live page | same | After visiting the target you can see everything — read the page |
+| **SSO / OIDC / SAML** | `/sso`, `/oauth`, redirect to IdP domain | same | Look for `authorize` + `client_id` in page redirects |
+| **Last resort (NO bundle/crawl)** | single `browser_analyze` on root; if no auth UI found → report `not_found` | same | Do NOT brute wordlists — that is dirbrute's job, not analyze's |
 
 #### Common Anti-Patterns
 
@@ -337,9 +334,10 @@ save_deliverable(eid, "auth_page_discovery", report, "analyze")
 
 ### Phase 0 — Auth Page Discovery (prerequisite for all auth phases)
 1. Navigate to root domain
-2. Scan page for signup/login buttons, links, and forms
-3. Follow discovered paths until auth form is reached
-4. Save deliverable as `auth_page_discovery` with discovered URLs and form structure
+2. Scan the LIVE page for signup/login buttons, links, nav, footer
+3. If not visible: extract real routes from the site's own JS bundles (`/auth`, `/login`, `/signup`, `signInWith`) and crawl output (`crawl/*.txt`) — NEVER guess from wordlists
+4. Follow the discovered paths until auth form is reached
+5. Save deliverable as `auth_page_discovery` with discovered URLs and form structure
 
 ### Phase 2b — Auth Analysis (before browser-auth)
 1. Navigate to login URL

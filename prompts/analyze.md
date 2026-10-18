@@ -9,9 +9,10 @@
 
 ## Flow
 0. **Discover auth page** (if URL is a root domain, not a specific auth endpoint):
-   - Call `browser_analyze(engagement_id, url)` — scan for signup/login buttons/links
+   - Call `browser_analyze(engagement_id, url)` — scan the LIVE page for signup/login buttons/links/nav/footer
    - Follow buttons/links until auth form is found
-   - Try common auth paths if no buttons found
+   - If no visible buttons: extract route strings from the page's own JS bundles (grep fetch'd chunks for `/auth`, `/login`, `/signup`, `/register`, `signInWith`, `signUp`, `provider`) and from crawl output (`crawl/*.txt`, `params/api-routes.txt`) if present
+   - NEVER guess common auth paths from wordlists (no /login.php, /signup, /auth/login blindly) — the live site tells you its real routes; after visiting the target you can see everything
    - Save `auth_page_discovery` deliverable with discovered URLs
 1. **Navigate** to target URL via `browser_analyze(engagement_id, url)` or `browser_act(engagement_id, "navigate", url=...)`
 2. **Capture redirect chain** via JS performance API or sequential state checks
