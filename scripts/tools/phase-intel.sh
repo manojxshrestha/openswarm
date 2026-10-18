@@ -40,6 +40,12 @@ _SPOOFY_ACTIVATE="$TOOLS_DIR/Spoofy/venv/bin/activate"
 _CLOUD_ENUM_ACTIVATE="$TOOLS_DIR/cloud_enum/venv/bin/activate"
 [ ! -f "$_CLOUD_ENUM_ACTIVATE" ] && _CLOUD_ENUM_ACTIVATE="$TOOLS_DIR/cloud_enum/.venv/bin/activate"
 
+# Self-heal venv python symlinks if system python3 default flipped since venv creation
+_repair_venv_python "$_MSFTRECON_ACTIVATE"
+_repair_venv_python "$_SCOPIFY_ACTIVATE"
+_repair_venv_python "$_SPOOFY_ACTIVATE"
+_repair_venv_python "$_CLOUD_ENUM_ACTIVATE"
+
 # ── Handle --install flag ──────────────────────────────────────────────
 if [ "${1:-}" = "--install" ]; then
     echo "Run: bash scripts/setup/install.sh"
@@ -55,6 +61,14 @@ mkdir -p "$INTEL_DIR"
 
 log_info "Target: $TARGET"
 log_info "Output: $INTEL_DIR"
+
+# Truncate per-run outputs — modules append (tee -a / >>); stale content from a
+# prior failed run must not persist alongside fresh results.
+: > "$INTEL_DIR/domain_info_general.txt"
+: > "$INTEL_DIR/azure_tenant_domains.txt"
+: > "$INTEL_DIR/scopify.txt"
+: > "$INTEL_DIR/spoof.txt"
+: > "$INTEL_DIR/cloud_enum.txt"
 
 # ── Helper: tool check ───────────────────────────────────────────────
 check_tool() {

@@ -41,6 +41,8 @@ run_cloud_enum() {
     local cloud_enum_activate="$TOOLS_DIR/cloud_enum/venv/bin/activate"
     local cloud_enum_script="$TOOLS_DIR/cloud_enum/cloud_enum.py"
 
+    _repair_venv_python "$cloud_enum_activate"
+
     if [ ! -f "$cloud_enum_activate" ] || [ ! -f "$cloud_enum_script" ]; then
         log_warn "cloud_enum not found — run: bash scripts/setup/install.sh"
         return 1

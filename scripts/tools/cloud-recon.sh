@@ -74,6 +74,9 @@ fi
 # cloud_enum is installed via install.sh at $TOOLS_DIR/cloud_enum/ with a venv
 cloud_enum_path="$TOOLS_DIR/cloud_enum/cloud_enum.py"
 cloud_enum_activate="$TOOLS_DIR/cloud_enum/venv/bin/activate"
+[ ! -f "$cloud_enum_activate" ] && cloud_enum_activate="$TOOLS_DIR/cloud_enum/.venv/bin/activate"
+
+_repair_venv_python "$cloud_enum_activate"
 
 if [ -n "$KEYWORD" ] && [ "$S3_ONLY" = "0" ]; then
   if [ -f "$cloud_enum_activate" ] && [ -f "$cloud_enum_path" ]; then

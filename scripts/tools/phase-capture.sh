@@ -15,7 +15,6 @@
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$SCRIPT_DIR/_env.sh"
-_scope_guard "$TARGET"   # Phase 6: abort if target is out of scope
 # Support both positional and --engagement-id signatures
 if [ $# -ge 3 ]; then
   # New positional signature: <engagement_id> <domain> [output_dir]
@@ -36,6 +35,8 @@ else
     esac
   done
 fi
+
+_scope_guard "$TARGET"   # Phase 6: abort if target is out of scope (after TARGET is set)
 
 EVIDENCE_DIR="$OUT_DIR/evidence"
 mkdir -p "$EVIDENCE_DIR"

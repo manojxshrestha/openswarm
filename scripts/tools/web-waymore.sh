@@ -25,6 +25,8 @@ WAYMORE_DIR="$BASE_DIR/tools/waymore"
 WAYMORE_ACTIVATE="$WAYMORE_DIR/venv/bin/activate"
 [ ! -f "$WAYMORE_ACTIVATE" ] && WAYMORE_ACTIVATE="$WAYMORE_DIR/.venv/bin/activate"
 
+_repair_venv_python "$WAYMORE_ACTIVATE"
+
 if [ ! -f "$WAYMORE_ACTIVATE" ]; then
   log_err "waymore not found — run: bash scripts/setup/install.sh"
   exit 1

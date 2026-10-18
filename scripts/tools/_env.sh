@@ -102,6 +102,42 @@ _ensure_tool() {
     return 1
 }
 
+
+# ── Venv python self-heal ─────────────────────────────────────────────
+# Call `_repair_venv_python "$ACTIVATE_PATH"` before `source "$ACTIVATE_PATH"`.
+# If the venv's site-packages lives under lib/pythonX.Y but bin/python
+# resolves to a different interpreter (e.g. system python3 default flipped
+# 3.13 → 3.14 after the venv was created), re-point bin/python to the
+# matching /usr/bin/pythonX.Y. Idempotent; no-op when versions already
+# match or the matching interpreter is absent (then a later ImportError
+# surfaces honestly). Uses $HOME — never hardcode a username.
+_repair_venv_python() {
+    local activate="${1:-}"
+    [ -f "$activate" ] || return 0
+    local venv_dir site_ver resolved_ver
+    venv_dir="$(cd "$(dirname "$activate")/.." && pwd)"
+    # site-packages version: lib/pythonX.Y/
+    site_ver="$(basename "$(ls -d "$venv_dir"/lib/python*/ 2>/dev/null | head -n1)" 2>/dev/null)"
+    [ -n "$site_ver" ] || return 0
+    # what bin/python actually resolves to
+    resolved_ver="$(basename "$(readlink -f "$venv_dir/bin/python" 2>/dev/null)" 2>/dev/null)"
+    [ -n "$resolved_ver" ] || return 0
+    [ "$site_ver" = "$resolved_ver" ] && return 0
+    # find matching interpreter — prefer /usr/bin, then PATH
+    local candidate=""
+    for c in "/usr/bin/$site_ver" "$site_ver"; do
+        if command -v "$c" >/dev/null 2>&1 || [ -x "$c" ]; then
+            candidate="$(command -v "$c" 2>/dev/null || echo "$c")"
+            break
+        fi
+    done
+    [ -n "$candidate" ] || return 0
+    ln -sfn "$candidate" "$venv_dir/bin/python" || return 0
+    # python3 is usually a symlink to python; re-point if it exists as a link
+    [ -L "$venv_dir/bin/python3" ] && ln -sfn python "$venv_dir/bin/python3"
+    return 0
+}
+
 # ── Target validation (CR-19) — fail closed before any interpolation ──
 # Call `_validate_target "$TARGET"` immediately after TARGET is set from
 # argv, BEFORE it reaches commands, paths, or python -c strings. Only
