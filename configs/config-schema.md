@@ -41,10 +41,12 @@ Each rule is a mapping with:
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `description` | string | Yes | Human-readable description of the rule |
-| `type` | string | Yes | One of: `path`, `endpoint`, `feature`, `parameter` |
+| `type` | string | No | One of: `path`, `endpoint`, `feature`, `parameter`. Optional — omit for description-only policy rules (rendered without a type marker) |
 | `url_path` | string | No | URL path pattern to match (e.g., `/api`, `/logout`) |
 | `method` | string | No | HTTP method (for `endpoint` type, e.g., `DELETE`) |
 | `feature` | string | No | Feature name (for `feature` type, e.g., `file_upload`) |
+
+A plain string entry (e.g. `- "Do not run brute force"`) is also accepted and normalized to `{description: <string>}`.
 
 **Avoid rules**: Matching endpoints are skipped entirely (tracked as "skipped" with rule description).
 

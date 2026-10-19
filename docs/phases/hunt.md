@@ -2,6 +2,10 @@
 
 4-layer vulnerability discovery pipeline: prep → batch test → AI dispatch → per-class deep exploitation. Runs after SURFACE (Phase 5), feeds DEEPTHINK (Phase 7).
 
+> **Operating procedure (manual engagements):** `prompts/4→6Handoff-Prompt.md` § Phase 6 holds the
+> evidence-driven dispatch flow (tooling plan → judgment layer → top-3 ROI → ACTION REQUEST
+> gate). This document remains the reference layer (mechanics, wiring, layer details).
+
 ---
 
 ## Objectives
@@ -279,12 +283,12 @@ bash "$HOME/openswarm/scripts/tools/phase-hunt.sh" <domain> --skip vhost
 
 | Step | Script | Trigger | What it finds | Output |
 |------|--------|---------|---------------|--------|
-| Param extraction | `param-extract.sh` | Always (auto-calls `bridge-runtime-params.sh`) | GF-filtered candidate URLs by bug class + `api-routes.txt` + `idor-candidates.txt` | `params/gf_*.txt` |
+| Param extraction | `param-extract.sh` | Always (auto-calls `bridge-runtime-params.sh`) | GF-filtered candidate URLs by bug class + `api-candidates.txt` + `idor-candidates.txt` | `params/gf_*.txt` |
 | Param ranking | `params-rank.sh` | Chained after param-extract (fallback re-run if output missing) | Ranked P1/P2/P3 lists with probe deltas merged | `params/ranked-<class>.probed.txt` |
 | Active params | `param-x8.sh` | `--active-param` or `.run_active_param` trigger | Hidden parameters via `x8` fuzzing | `params/x8_summary.txt` |
 | JS secrets | `secrets-hunter.sh` | JS files exist in crawl output | API keys, tokens, endpoints in JS bundles | `secrets/js_*` |
 | Auto secrets | `auto-secrets.sh` | Always (after JS scan) | Regex-based secret discovery in all files | `secrets/auto_*` |
-| Vhost fuzzing | `vhost-fuzz.sh` | Always | Virtual hosts on the same IP | `vhost/vhosts.txt` |
+| Vhost fuzzing | `vhost-fuzz.sh` | Always | Virtual hosts on the same IP | `vhost/vhost-mc-all.json`, `vhost/vhost-no403.json`; names staged in `subdomains/dns-vhost.txt` |
 | 403 bypass | `bypass-403.sh` | Always (`--quick` mode) | 403 restrictions that can be bypassed | `vhost/bypass-403.txt` |
 
 All jobs use `nohup` to survive shell death.
@@ -315,9 +319,15 @@ secrets/
 ├── auto-secrets.txt
 └── api_keys.txt
 vhost/
-├── vhosts.txt
+├── vhost-baseline.txt
+├── vhost-mc-all.json
+├── vhost-no403.json
 └── bypass-403.txt
+subdomains/
+└── dns-vhost.txt        (staged vhost names; merge needs operator approval)
 ```
+
+Phase 6 vhost output is not auto-merged. If `subdomains/dns-vhost.txt` changes, ask the operator before running `merge-dns-vhost.sh <domain> --yes`.
 
 ---
 

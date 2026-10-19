@@ -68,8 +68,8 @@ If no deliverable exists, read the raw recon files from `$HOME/openswarm/engagem
 - `crawl/merged-crawl.txt`
 - `params/param-urls.txt` + `gf-*.txt`
 - `cariddi/cariddi.txt`
-- `directories/interesting-surface.txt`
-- `directories/critical-exposure.txt`
+- `directories/interesting-surface.txt` (operator-managed; may be absent)
+- `directories/critical-exposure.txt` (operator-managed; may be absent)
 
 ### Step 3: Classify by Tier
 
@@ -145,9 +145,9 @@ Each endpoint JSON object: `method`, `path`, `parameters` (list), `auth_required
 
 Higher score = test first. Override the engine's ranking with the 6 prioritization rules if needed.
 
-## Step 4b: Dirbrute Suggestion Gate (approval required)
+## Step 4b: content-discovery Suggestion Gate (approval required)
 
-After `prioritize_endpoints()`, check every **P1/P2** host against the dirbrute conditions:
+After `prioritize_endpoints()`, check every **P1/P2** host against the content-discovery conditions:
 
 - Web server confirmed (httpx probe returned 200/401/403/301)
 - Crawl found **<10 unique endpoints** for that host
@@ -155,9 +155,9 @@ After `prioritize_endpoints()`, check every **P1/P2** host against the dirbrute 
 - NOT rate-limited or WAF-blocked (probe with `curl -sI` first)
 
 **If ANY host qualifies:**
-1. Propose the dirbrute plan — for each thin host state: `host`, `intent` (from tech fingerprint), `profile` (light 5K / standard 50K / deep 150K), and the request budget estimate.
-2. **STOP and WAIT for user approval.** Do NOT run dirbrute automatically.
-3. On approval, dispatch `task(subagent_type="dirbrute")` — the subagent writes `/tmp/scan_plan.json`; then run:
+1. Propose the content-discovery plan — for each thin host state: `host`, `intent` (from tech fingerprint), `profile` (light 5K / standard 50K / deep 150K), and the request budget estimate.
+2. **STOP and WAIT for user approval.** Do NOT run content-discovery automatically.
+3. On approval, dispatch `task(subagent_type="content-discovery")` — the subagent writes `/tmp/scan_plan.json`; then run:
    ```bash
    bash "$HOME/openswarm/scripts/tools/dir-bruteforce.sh" --plan /tmp/scan_plan.json --dry-run
    # show the dry-run budget to the user, confirm, then:
@@ -165,9 +165,9 @@ After `prioritize_endpoints()`, check every **P1/P2** host against the dirbrute 
    ```
 4. **Feed results back** — append `directories/interesting-surface.txt` hits to the endpoint map and log any `directories/critical-exposure.txt` entries as findings via `findings_add_vuln()`.
 
-**If no host qualifies, skip this step entirely** (no dirbrute, no approval prompt needed).
+**If no host qualifies, skip this step entirely** (no content-discovery, no approval prompt needed).
 
-**Track:** `track_tool(tool_name='dirbrute_suggestion', status='run', notes='Thin-host dirbrute gate evaluated')`
+**Track:** `track_tool(tool_name='content-discovery_suggestion', status='run', notes='Thin-host content-discovery gate evaluated')`
 
 ## Step 5: Save Deliverable for Phase 6
 
@@ -245,8 +245,8 @@ If FAIL → fix blockers, re-run gated steps, retry gate.
 - [ ] Tier 1 list: auth-gated endpoints that accept input
 - [ ] Tier 2 list: infrastructure findings (not directly exploitable)
 - [ ] `prioritize_endpoints()` called with endpoint data
-- [ ] Step 4b dirbrute gate evaluated for P1/P2 thin hosts (suggest + wait for approval, or confirmed skip)
-- [ ] If approved: dirbrute results fed back into endpoint map / findings
+- [ ] Step 4b content-discovery gate evaluated for P1/P2 thin hosts (suggest + wait for approval, or confirmed skip)
+- [ ] If approved: content-discovery results fed back into endpoint map / findings
 - [ ] Deliverable saved for Phase 6 consumption
 - [ ] `track_tool()` called for surface
 - [ ] Phase 5 gate passed

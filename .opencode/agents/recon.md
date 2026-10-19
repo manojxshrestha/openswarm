@@ -77,6 +77,24 @@ If you proceed without auth, label every finding `[UNAUTHENTICATED]`.
 5. **Track every tool run** with `track_tool()`. Each step has its `**Track:**` instruction.
 6. **`batch-subdomain-enum.sh` may only be used for 3+ domains.** Single domain uses `subdomain-enum.sh` directly.
 
+## Output Contract (canonical filenames)
+
+All subdomain artifacts live under `$TGT/subdomains/` (`$TGT` = `engagements/recon/<target>`); never use cwd-relative paths.
+
+- `httpx-raw.txt` — raw httpx output; `alivefilter.sh` derives:
+  - `alive-domains.txt` — bare hosts (scheme and trailing slash stripped, ports kept)
+  - `https-subs.txt` — HTTPS-only URLs
+- `puredns-subdomains.txt` — `dns-bruteforce.sh` result
+- `dns-vhost.txt` — staging for `dns-bruteforce.sh` + `vhost-fuzz.sh` hits
+  (bare hosts, plus live HTTPS URLs from the bruteforce probe)
+- `vhost/` — `vhost-baseline.txt`, `vhost-mc-all.json`, `vhost-no403.json`
+
+Do NOT read or create `all_subdomains.txt`, `live_urls.txt`, or
+`live_domains.txt` — they are retired. On older engagements that still have
+them, `normalize-recon.sh` promotes them once; the tools no longer read them.
+Vhost and directory-bruteforce results are operator-managed:
+`normalize-recon.sh` does not import or merge them.
+
 ## Recon Workflow
 
 ### Step 1: Subdomain Enumeration + DNS Bruteforce
@@ -85,6 +103,10 @@ If you proceed without auth, label every finding `[UNAUTHENTICATED]`.
 bash "$HOME/openswarm/scripts/tools/subdomain-enum.sh" <target>
 bash "$HOME/openswarm/scripts/tools/dns-bruteforce.sh" <target>
 ```
+
+**Outputs:** `subdomains/{httpx-raw.txt, alive-domains.txt, https-subs.txt}`
+and `subdomains/puredns-subdomains.txt`. DNS bruteforce also stages hits in
+`subdomains/dns-vhost.txt` — it does NOT auto-merge into the alive lists.
 
 Batch (3+ domains):
 ```bash
@@ -110,15 +132,15 @@ bash "$HOME/openswarm/scripts/tools/param-extract.sh" <target>
 bash "$HOME/openswarm/scripts/tools/cariddi-scan.sh" <target>
 ```
 
-**Dispatch `@dirbrute` if ANY host matches ALL:**
+**Dispatch `@content-discovery` if ANY host matches ALL:**
 - httpx confirmed it has a web server (200/401/403/301)
 - Crawl found <10 unique endpoints for that host
 - NOT a static marketing site (no login, no params, no forms)
 - NOT rate-limited or WAF-blocked (probe with `curl -sI` first)
 
-Call `task(subagent_type="dirbrute")` — the subagent writes the scan plan and tells you what to run.
+Call `task(subagent_type="content-discovery")` — the subagent writes the scan plan and tells you what to run.
 
-**Approval gate:** STOP and wait for user approval before executing any dirbrute scan. Dry-run first (`--dry-run`), show the request budget, then execute on approval. Never auto-scan.
+**Approval gate:** STOP and wait for user approval before executing any content-discovery scan. Dry-run first (`--dry-run`), show the request budget, then execute on approval. Never auto-scan.
 
 **Track:** `track_tool(tool_name='cariddi_dirbrute', status='run', notes='Cariddi + directory bruteforce')`
 
@@ -129,7 +151,26 @@ bash "$HOME/openswarm/scripts/tools/bypass-403.sh" <target>
 bash "$HOME/openswarm/scripts/tools/vhost-fuzz.sh" <target>
 ```
 
+**Outputs:** `vhost/{vhost-baseline.txt, vhost-mc-all.json, vhost-no403.json}`;
+vhost hits are also staged in `subdomains/dns-vhost.txt` (no auto-merge).
+
 **Track:** `track_tool(tool_name='bypass403_vhost', status='run', notes='403 bypass + vhost fuzzing')`
+
+### Step 4b: dns-vhost merge gate (MANDATORY ASK)
+
+After `dns-bruteforce.sh` AND `vhost-fuzz.sh` have run, both have staged
+discoveries in `$TGT/subdomains/dns-vhost.txt`. ASK the operator verbatim,
+using the resolved paths:
+
+"Do you want to merge $TGT/subdomains/dns-vhost.txt into $TGT/subdomains/alive-domains.txt and $TGT/subdomains/https-subs.txt?"
+
+- **Yes** → `bash "$HOME/openswarm/scripts/tools/merge-dns-vhost.sh" <target> --yes`
+- **No** → leave `$TGT/subdomains/dns-vhost.txt` as a separate artifact; do not modify the alive lists.
+
+Never merge silently or without an explicit yes. If the operator says no,
+still track the decision:
+
+`track_tool(tool_name='merge_dns_vhost', status='skipped', notes='Operator declined dns-vhost merge')`
 
 ### Step 5: Zone Transfer + Takeover Scanner
 

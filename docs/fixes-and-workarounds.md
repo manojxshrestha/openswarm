@@ -477,6 +477,7 @@ bash "$HOME/openswarm/scripts/tools/auto-secrets.sh" <domain>
 
 ### Files Updated
 - `scripts/tools/phase-recon.sh` → `scripts/tools/phase-recon.sh.disabled`
+- (2026-10-19) Added a signpost stub at `scripts/tools/phase-recon.sh` — prints this guidance and exits 1, so a session that tries to run it gets the fix instead of `No such file or directory`. It performs no work; do not re-enable.
 - `scripts/tools/auto-hunt.sh` — removed phase-recon.sh call
 - `.opencode/agents/autopilot.md` — removed phase-recon.sh reference
 - `.opencode/agents/recon.md` — already uses individual scripts (line 54 explicitly forbids phase-recon.sh)

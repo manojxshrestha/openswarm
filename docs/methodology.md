@@ -273,16 +273,28 @@ Run `"$HOME/openswarm/scripts/tools/phase-intel.sh" <domain>` for:
 # Step 1: Subdomain enumeration (subfinder + assetfinder + findomain → dnsx → httpx)
 bash "$HOME/openswarm/scripts/tools/subdomain-enum.sh" TARGET
 # Output: $RECON_BASE/<target>/subdomains/
-#   all_subdomains.txt   — all discovered subdomains
-#   alive-domains.txt    — DNS-resolved, HTTP-alive domains
+#   alive-domains.txt    — DNS-resolved, HTTP-alive domains (single host list)
 #   https-subs.txt       — full HTTPS URLs (for crawl)
-#   live_domains.txt     — httpx output (status, title, tech)
+#   httpx-raw.txt        — httpx output (status, title, tech)
+
+# Step 1b: DNS brute-force (stages subdomains/dns-vhost.txt; no auto-merge)
+bash "$HOME/openswarm/scripts/tools/dns-bruteforce.sh" TARGET
+#   puredns-subdomains.txt — DNS brute-force result
 
 # Step 2: URL collection from live hosts
 cat $RECON_BASE/TARGET/subdomains/https-subs.txt \
   | katana -d 3 -jc -kf all -silent \
   | anew $RECON_BASE/TARGET/urls.txt
 echo TARGET | waybackurls | anew $RECON_BASE/TARGET/urls.txt
+
+# Step 3: 403 bypass + vhost fuzzing (stages subdomains/dns-vhost.txt)
+bash "$HOME/openswarm/scripts/tools/bypass-403.sh" TARGET
+bash "$HOME/openswarm/scripts/tools/vhost-fuzz.sh" TARGET
+
+# Merge gate — after DNS brute-force + vhost fuzzing, ASK the operator:
+#   "Do you want to merge dns-vhost.txt into alive-domains.txt and https-subs.txt?"
+#   yes → bash "$HOME/openswarm/scripts/tools/merge-dns-vhost.sh" TARGET --yes
+#   no  → leave subdomains/dns-vhost.txt untouched
 
 # Step 4: JS secrets
 cat $RECON_BASE/TARGET/urls.txt | grep "\.js$" | sort -u > /tmp/jsfiles.txt

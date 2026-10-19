@@ -148,7 +148,7 @@ All **146 agents** in the bundle, grouped by domain. Each agent embeds its full 
 | `consult` | Interactive Pipeline with Suggestions — Same Phase1–Phase12 pipeline as /autopilot, with user approval at every phase transition. |
 | `credential-attack` | Credential attack methodology — password spray, wordlist generation, breach checking, OSINT employee enumeration, rate-limit tactics, BBP legal guardrails. |
 | `deepthink` | Deep reasoning mode — activates when static knowledge data is insufficient, tools are missing, or analysis is blocked. |
-| `dirbrute` | AI-driven directory bruteforcing — NOT an auto-scanner. |
+| `content-discovery` | AI-driven directory bruteforcing — NOT an auto-scanner. |
 | `exploit` | Pipeline Phase 8 — Deep research-driven exploitation of ALL findings from Phase 6 |
 | `hunt` | Pipeline Phase 6 — Run hunt-* subagents based on surface analysis |
 | `ios-redteam-pipeline` | End-to-end iOS red-team pipeline — IPA acquisition (App Store, TestFlight, enterprise/ad-hoc sideload), class-dump/Hopper/Ghidra static analysis, Info.plist + entitlements + Keychain secret extraction, App Transport Security (ATS)… |

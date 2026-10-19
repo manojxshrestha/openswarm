@@ -69,6 +69,7 @@ log_info "Output: $INTEL_DIR"
 : > "$INTEL_DIR/scopify.txt"
 : > "$INTEL_DIR/spoof.txt"
 : > "$INTEL_DIR/cloud_enum.txt"
+: > "$INTEL_DIR/dns_records.txt"
 
 # ── Helper: tool check ───────────────────────────────────────────────
 check_tool() {
@@ -94,16 +95,21 @@ check_repo_tool() {
 run_domain_info() {
     log_step "domain_info — WHOIS, M365/Azure tenant, Scopify"
 
-    check_tool whois || return 0
-    local whois_target
+    # Registrable domain (PSL-aware via unfurl '%r.%t'; naive last-two-labels fallback).
+    local registrable
     if command -v unfurl &>/dev/null; then
-        whois_target="$(unfurl format %r <<< "$TARGET" 2>/dev/null || true)"
+        registrable="$(unfurl format '%r.%t' <<< "$TARGET" 2>/dev/null || true)"
     fi
-    whois "${whois_target:-$TARGET}" 2>/dev/null | tee -a "$INTEL_DIR/domain_info_general.txt" || true
-    if [ -s "$INTEL_DIR/domain_info_general.txt" ]; then
-        log_ok "WHOIS data saved"
+    if [ -z "$registrable" ]; then
+        registrable="$(awk -F. '{ if (NF > 2) print $(NF-1) "." $NF; else print $0 }' <<< "$TARGET")"
+    fi
+
+    check_tool whois || return 0
+    whois "$registrable" 2>/dev/null | tee -a "$INTEL_DIR/domain_info_general.txt" || true
+    if [ -s "$INTEL_DIR/domain_info_general.txt" ] && ! grep -qiE 'no whois server is known|no match for' "$INTEL_DIR/domain_info_general.txt"; then
+        log_ok "WHOIS data saved ($registrable)"
     else
-        log_warn "WHOIS lookup failed"
+        log_warn "WHOIS lookup produced no records for $registrable"
     fi
 
     : > "$INTEL_DIR/azure_tenant_domains.txt"
@@ -116,7 +122,7 @@ run_domain_info() {
             if [ -f "$_MSFTRECON_ACTIVATE" ]; then
                 (
                     source "$_MSFTRECON_ACTIVATE"
-                    python3 "$msftrecon_script" -d "$TARGET"
+                    python3 "$msftrecon_script" -d "$registrable"
                 ) > "$msftrecon_out" 2>&1 || true
                 if [ -s "$msftrecon_out" ]; then
                     cat "$msftrecon_out" >> "$INTEL_DIR/domain_info_general.txt"
@@ -143,7 +149,12 @@ run_domain_info() {
             (
                 source "$_SCOPIFY_ACTIVATE"
                 python3 "$TOOLS_DIR/Scopify/scopify.py" -c "$company_name"
-            ) > "$INTEL_DIR/scopify.txt" 2>&1 && log_ok "Scopify scope analysis saved" || log_warn "Scopify failed"
+            ) > "$INTEL_DIR/scopify.txt" 2>&1 || true
+            if grep -qi "could not find page" "$INTEL_DIR/scopify.txt" 2>/dev/null; then
+                log_info "Scopify: no netify.ai page for '$company_name' — module N/A for this target"
+            else
+                log_ok "Scopify scope analysis saved"
+            fi
         else
             log_warn "Scopify venv not found at $_SCOPIFY_ACTIVATE"
         fi
@@ -183,8 +194,9 @@ run_cloud_enum() {
     local cloud_enum_script="$TOOLS_DIR/cloud_enum/cloud_enum.py"
 
     if [ -f "$cloud_enum_script" ] && [ -f "$_CLOUD_ENUM_ACTIVATE" ]; then
-        local company_name
+        local company_name registrable
         company_name=$(unfurl format %r <<< "$TARGET" 2>/dev/null || echo "$TARGET" | awk -F. '{print $(NF-1)}')
+        registrable=$(unfurl format '%r.%t' <<< "$TARGET" 2>/dev/null || echo "$TARGET" | awk -F. '{ if (NF > 2) print $(NF-1) "." $NF; else print $0 }')
 
         local fuzz_file="$TOOLS_DIR/cloud_enum/enum_tools/fuzz.txt"
         local mutations="$fuzz_file"
@@ -198,8 +210,7 @@ run_cloud_enum() {
             source "$_CLOUD_ENUM_ACTIVATE"
             PYTHONWARNINGS=ignore python3 "$cloud_enum_script" \
                 -k "$company_name" \
-                -k "$TARGET" \
-                -k "${TARGET%%.*}" \
+                -k "$registrable" \
                 -t 50 \
                 -m "$mutations" \
                 -b "$brute" \
@@ -207,7 +218,9 @@ run_cloud_enum() {
         ) | anew -q "$INTEL_DIR/cloud_enum.txt" || true
 
         if [ -s "$INTEL_DIR/cloud_enum.txt" ]; then
-            log_ok "$(wc -l < "$INTEL_DIR/cloud_enum.txt") cloud resources found"
+            local hits
+            hits=$(grep -cE 'Protected |Public |HTTPS-Only|Registered |Open ' "$INTEL_DIR/cloud_enum.txt" 2>/dev/null || true)
+            log_ok "${hits:-0} cloud resource hits (details in cloud_enum.txt)"
         else
             log_info "No cloud resources found"
         fi
@@ -216,12 +229,62 @@ run_cloud_enum() {
     fi
 }
 
+# ── 4. dns_records — DNS records + per-IP WHOIS (infra mapping) ──────
+run_dns_records() {
+    log_step "dns_records — DNS records + per-IP WHOIS"
+
+    if ! command -v dig &>/dev/null; then
+        log_warn "dig not found — skipping dns_records"
+        return 0
+    fi
+
+    local registrable
+    if command -v unfurl &>/dev/null; then
+        registrable="$(unfurl format '%r.%t' <<< "$TARGET" 2>/dev/null || true)"
+    fi
+    if [ -z "$registrable" ]; then
+        registrable="$(awk -F. '{ if (NF > 2) print $(NF-1) "." $NF; else print $0 }' <<< "$TARGET")"
+    fi
+
+    local out="$INTEL_DIR/dns_records.txt"
+    {
+        echo "# DNS recon — $TARGET (registrable: $registrable) — $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+        local q
+        for q in A AAAA TXT CAA; do
+            echo; echo "## $q $TARGET"; dig +short "$q" "$TARGET" 2>/dev/null
+        done
+        for q in A NS MX TXT CAA SOA DS; do
+            echo; echo "## $q $registrable"; dig +short "$q" "$registrable" 2>/dev/null
+        done
+        echo; echo "## TXT _dmarc.$registrable"; dig +short TXT "_dmarc.$registrable" 2>/dev/null
+        echo; echo "## A $TARGET via 1.1.1.1 (cross-resolver check)"; dig +short A "$TARGET" @1.1.1.1 2>/dev/null
+        echo; echo "## per-IP WHOIS (unique A records, max 5)"
+        local ip
+        for ip in $( { dig +short A "$TARGET" 2>/dev/null; dig +short A "$registrable" 2>/dev/null; } \
+                        | grep -E '^[0-9]{1,3}(\.[0-9]{1,3}){3}$' | sort -u | head -5 ); do
+            echo; echo "### $ip"
+            if command -v whois &>/dev/null; then
+                whois "$ip" 2>/dev/null | grep -Ei '^(CIDR|NetRange|inetnum|route|OrgName|org-name|netname|origin|descr|country):' | head -12
+            else
+                echo "(whois not available)"
+            fi
+        done
+    } > "$out" 2>&1 || true
+
+    if [ -s "$out" ]; then
+        log_ok "DNS records + per-IP WHOIS saved ($(grep -c '^##' "$out" 2>/dev/null || echo 0) query sections)"
+    else
+        log_warn "dns_records produced no output"
+    fi
+}
+
 # ── Main ─────────────────────────────────────────────────────────────
 log_info "Starting intel for $TARGET"
-log_info "Modules: domain_info, spoof, cloud_enum_scan"
+log_info "Modules: domain_info, dns_records, spoof, cloud_enum_scan"
 log_warn "Skipped: ip_info (requires WHOISXML_API key)"
 
 run_domain_info
+run_dns_records
 run_spoof
 run_cloud_enum
 

@@ -7,8 +7,8 @@
 #
 # Usage:
 #   ./tools/takeover-scanner.sh <subdomains-file>
-#   ./tools/takeover-scanner.sh <domain>                # auto: recon/<domain>/subdomains/all_subdomains.txt
-#   ./tools/takeover-scanner.sh --recon <recon-dir>     # uses <recon-dir>/subdomains/all.txt
+#   ./tools/takeover-scanner.sh <domain>                # auto: recon/<domain>/subdomains/alive-domains.txt
+#   ./tools/takeover-scanner.sh --recon <recon-dir>     # uses <recon-dir>/subdomains/alive-domains.txt
 # =============================================================================
 
 set -euo pipefail
@@ -28,7 +28,7 @@ INPUT=""; DOMAIN=""
 BASE_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 while [ "$#" -gt 0 ]; do
   case "$1" in
-    --recon) shift; INPUT="${1:-}/subdomains/all.txt"; DOMAIN="${1:-}" ;;
+    --recon) shift; INPUT="${1:-}/subdomains/alive-domains.txt"; DOMAIN="${1:-}" ;;
     -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
     *)
       INPUT="$1"
@@ -46,7 +46,7 @@ done
 # If INPUT isn't a file, try as a domain name (look in standard recon path)
 if [ -n "$INPUT" ] && [ ! -f "$INPUT" ]; then
   ORIG_DOMAIN="$INPUT"
-  DOMAIN_FILE="${RECON_BASE}/$INPUT/subdomains/all_subdomains.txt"
+  DOMAIN_FILE="${RECON_BASE}/$INPUT/subdomains/alive-domains.txt"
   if [ -f "$DOMAIN_FILE" ]; then
     INPUT="$DOMAIN_FILE"
     DOMAIN="$ORIG_DOMAIN"

@@ -54,7 +54,7 @@ Don't assume the auth URL — find it. Run these in order, stop when you have a 
    /forgot-password /reset-password` (first non-404 wins).
 5. **OAuth detect** — if "Login with Google/GitHub/Apple" is present, click it to reveal the
    OAuth redirect URI, then backtrack to the native login form.
-6. **Fallback** — only if all above fail, dispatch `@dirbrute` (or `bash $HOME/openswarm/scripts/tools/dir-bruteforce.sh <domain>`)
+6. **Fallback** — only if all above fail, dispatch `@content-discovery` (or `bash $HOME/openswarm/scripts/tools/dir-bruteforce.sh <domain>`)
    with auth keywords: `admin login signup register auth oauth api/auth api/v1/auth`.
 
 **Record:** login URL, signup URL, auth mechanism (form / OAuth / SSO / MFA), session cookie

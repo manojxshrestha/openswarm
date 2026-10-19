@@ -282,6 +282,7 @@ Client -> CDN -> Load Balancer -> App Server -> Database
 | qsreplace | Replace param values |
 | assetfinder | Subdomain enum |
 | gf | Grep patterns (xss, sqli, ssrf, redirect) |
+| x8 | Hidden-parameter discovery (wrapper: scripts/tools/param-x8.sh) |
 | interactsh-client | OOB callbacks |
 
 ## FFUF Advanced Techniques

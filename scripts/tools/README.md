@@ -66,12 +66,12 @@ graph TD
 
 | Script | Purpose | When | Input → Output |
 |--------|---------|------|----------------|
-| `dns-bruteforce.sh` | DNS brute-force (puredns — not auto-installed, uses dnsx if available) | Subdomain discovery | `domain` → `engagements/recon/<domain>/dns-bruteforce.txt` |
-| `subdomain-enum.sh` | Passive subdomain enum (subfinder + assetfinder + findomain → httpx) | Always run first | `domain` → `subdomains/all_subdomains.txt`, `live_domains.txt`, `live_urls.txt` |
+| `dns-bruteforce.sh` | DNS brute-force (puredns required — not auto-installed) | Subdomain discovery | `domain` → `subdomains/puredns-subdomains.txt` + staged `subdomains/dns-vhost.txt` |
+| `subdomain-enum.sh` | Passive subdomain enum (subfinder + assetfinder + findomain → httpx) | Always run first | `domain` → `subdomains/alive-domains.txt`, `subdomains/https-subs.txt`, `subdomains/httpx-raw.txt` |
 | `zone-transfer.sh` | AXFR check against NS servers | Subdomain discovery | `domain` → zone transfer results |
 | `github-dork.sh` | GitHub code search via `gh` | Subdomain discovery | `domain` → dork results (skipped if `gh` not logged in) |
 
-**Order:** `subdomain-enum.sh` → `dns-bruteforce.sh` → `zone-transfer.sh` → `github-dork.sh`
+**Order:** `subdomain-enum.sh` → `dns-bruteforce.sh` → `vhost-fuzz.sh` → `merge-dns-vhost.sh` (operator-approved) → `zone-transfer.sh` → `github-dork.sh`
 
 ---
 
@@ -79,12 +79,12 @@ graph TD
 
 | Script | Purpose | When | Input → Output |
 |--------|---------|------|----------------|
-| `auto_recon.sh` (crawl phase) | Waymore + gospider + katana → uro merge | After subdomain enum | `live_urls.txt` → `crawl/crawledurls.txt`, `merged-crawl.txt` |
+| `auto_recon.sh` (crawl phase) | Waymore + gospider + katana → uro merge | After subdomain enum | `subdomains/https-subs.txt` → `crawl/crawledurls.txt`, `merged-crawl.txt` |
 | `web-waymore.sh` | Passive URLs (Wayback, CommonCrawl, AlienVault, URLScan) | Standalone or via auto_recon | `waygauurls.txt` |
 | `web-gospider.sh` | Active crawl via gospider + URL extract | Standalone or via auto_recon | `alivesubsurls.txt` |
 | `web-katana.sh` | Active crawl via katana | Standalone or via auto_recon | `cleansubskatanaurls.txt` |
 | `dir-bruteforce.sh` | **AI-driven** ffuf wrapper with intents, profiles, evidence. NOT auto-scanned — AI decides per host. | AI decides after recon | `dir-bruteforce.sh --plan <file>` → `directories/` |
-| `vhost-fuzz.sh` | ffuf vhost fuzzing with baseline Content-Length | After crawl | `alive-domains.txt` → `vhost/` results |
+| `vhost-fuzz.sh` | ffuf vhost fuzzing with baseline Content-Length | After crawl | domain → `vhost/` (baseline + 2 JSONs) + staged `subdomains/dns-vhost.txt` |
 
 **Order:** `auto_recon.sh` → `vhost-fuzz.sh` (dirbust is AI-driven, not auto)
 
@@ -195,13 +195,14 @@ When testing endpoints from `gf-xss.txt`, use payloads from `scripts/payloads/xs
 
 | Script | Depends On | Produces |
 |--------|-----------|----------|
-| `dns-bruteforce.sh` | domain | `dns-bruteforce.txt` |
-| `subdomain-enum.sh` | domain | `subdomains/all_subdomains.txt`, `live_domains.txt`, `live_urls.txt` |
-| `auto_recon.sh` (crawl phase) | `live_urls.txt` | `crawl/https-subs.txt` (full https:// URLs), `crawl/crawledurls.txt`, `crawl/merged-crawl.txt` |
+| `dns-bruteforce.sh` | domain | `subdomains/puredns-subdomains.txt` + staged `subdomains/dns-vhost.txt` |
+| `subdomain-enum.sh` | domain | `subdomains/alive-domains.txt`, `subdomains/https-subs.txt`, `subdomains/httpx-raw.txt` |
+| `auto_recon.sh` (crawl phase) | `subdomains/https-subs.txt` | `crawl/https-subs.txt` (copy), `crawl/crawledurls.txt`, `crawl/merged-crawl.txt` |
 | `param-extract.sh` | `crawledurls.txt` | `params/param-urls.txt`, `gf-*.txt` |
 | `cariddi-scan.sh` | `alive-domains.txt` | `cariddi/cariddi.txt`, `cariddi.html` |
 | `dir-bruteforce.sh` | scan plan (AI-generated) | `directories/` output (evidence, reports) |
-| `vhost-fuzz.sh` | `alive-domains.txt` | `vhost/` output |
+| `vhost-fuzz.sh` | domain | `vhost/` output + staged `subdomains/dns-vhost.txt` |
+| `merge-dns-vhost.sh` | `subdomains/dns-vhost.txt` | `alive-domains.txt`, `https-subs.txt` (only with explicit approval) |
 | `zone-transfer.sh` | domain | zone transfer results |
 | `github-dork.sh` | domain | dork results |
 | `auto-xss.sh` | gf-filtered XSS candidates | `xss/` dalfox results (not auto-installed) + manual XSS findings |
@@ -222,24 +223,24 @@ engagements/recon/<domain>/
 │   ├── spoof.txt                     # SPF/DMARC spoofability
 │   └── cloud_enum.txt                # Cloud storage buckets (not auto-installed)
 ├── subdomains/
-│   ├── all_subdomains.txt   # all discovered subs
-│   ├── live_domains.txt     # httpx-probed (domains only)
-│   └── live_urls.txt        # httpx-probed (full URLs)
-├── live/                    # httpx live host probes
-├── urls/                    # collected URL lists
+│   ├── alive-domains.txt    # httpx-alive bare hosts (subenum parity)
+│   ├── https-subs.txt       # httpx-alive HTTPS URLs
+│   ├── httpx-raw.txt        # httpx raw output (status + tech)
+│   ├── puredns-subdomains.txt # dns-bruteforce.sh output
+│   └── dns-vhost.txt        # staged dns-bruteforce + vhost hits (operator-approved merge)
 ├── crawl/
-│   ├── https-subs.txt       # live https:// URLs — each line: https://sub.domain.com (from httpx -probe)
-│   ├── alive-domains.txt    # unique domains only — each line: sub.domain.com (extracted from https-subs)
-│   └── merged-crawl.txt / crawledurls.txt  # filtered live URLs from crawlers (waymore+gospider+katana → uro)
+│   ├── waygauurls.txt / gospider.txt / katana.txt
+│   ├── merged-crawl.txt / crawledurls.txt  # filtered live URLs from crawlers
+│   ├── allsubsurls.txt      # static-filtered scoped URLs (extracturls.sh)
+│   └── alivesubsurls.txt    # httpx-verified alive URLs (extracturls.sh)
 ├── params/
 │   ├── param-urls.txt        # URLs with parameters
 │   └── gf-*.txt             # gf-pattern-filtered candidates
 ├── cariddi/
 │   ├── cariddi.txt          # findings text
 │   └── cariddi.html         # findings HTML
-├── dns-bruteforce.txt        # dns-bruteforce.sh output
 ├── directories/             # dir-bruteforce.sh output (evidence + reports)
-├── vhost/                   # vhost-fuzz.sh output
+├── vhost/                   # vhost-fuzz.sh output (baseline + 2 JSONs)
 ├── dorks/                   # github-dork.sh output
 ├── xss/                     # auto-xss.sh (dalfox — not auto-installed) + manual
 ├── sqli/                    # auto-sqli.sh (sqlmap output)

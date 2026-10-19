@@ -176,17 +176,19 @@ flowchart LR
 
 | Step | Action | Script |
 |------|--------|--------|
-| 1 | Subdomain enumeration + DNS bruteforce | `scripts/tools/subdomain-enum.sh <domain>` → `scripts/tools/dns-bruteforce.sh <domain>` |
+| 1 | Subdomain enumeration + DNS bruteforce | `scripts/tools/subdomain-enum.sh <domain>` → `scripts/tools/dns-bruteforce.sh <domain>` (stages `subdomains/dns-vhost.txt`) |
 | 2 | URL crawl (waymore → gospider → katana) + param extraction | `scripts/tools/web-waymore.sh`, `web-gospider.sh`, `web-katana.sh`, `param-extract.sh` |
 | 2b | Rank + probe params (once per engagement) | `url-rank.sh` (P1≥70 / P2 45-69 / P3) → `url-probe.sh` → `params-rank.sh` → `params/ranked-<class>.probed.txt` |
 | 3 | Secrets / info disclosure scan | `scripts/tools/cariddi-scan.sh <domain>` |
-| 4 | 403 bypass + vhost fuzzing | `scripts/tools/bypass-403.sh <domain>` + `scripts/tools/vhost-fuzz.sh <domain>` |
+| 4 | 403 bypass + vhost fuzzing | `scripts/tools/bypass-403.sh <domain>` + `scripts/tools/vhost-fuzz.sh <domain>` (stages `subdomains/dns-vhost.txt`) |
 | 5 | Zone transfer + subdomain takeover | `scripts/tools/zone-transfer.sh <domain>` + `scripts/tools/takeover-scanner.sh <domain>` |
 | 6 | Cloud recon + secrets validation + S3 buckets | `scripts/tools/cloud-recon.sh`, `auto-secrets.sh`, `s3-buckets.sh` |
 
 **CRITICAL:** Never invoke tool binaries directly or install tools. All tools pre-installed.
 
 **Output:** `$RECON_BASE/<domain>/` — subdomains/, crawl/, params/, secrets/, directories/, vhost/
+
+**dns-vhost merge gate:** after dns-bruteforce + vhost-fuzz, ask the operator whether to merge `subdomains/dns-vhost.txt` into `alive-domains.txt` and `https-subs.txt`. Only an explicit yes runs `scripts/tools/merge-dns-vhost.sh <domain> --yes`; no leaves the staging file untouched.
 
 **Full doc:** `docs/phases/recon.md`
 
@@ -237,7 +239,7 @@ flowchart LR
 | 3 | SQLi automation | `scripts/tools/auto-sqli.sh <domain>` |
 | 4 | XSS automation | `scripts/tools/auto-xss.sh <domain>` |
 | 5 | Directory bruteforce | `AI-driven — see docs/directory-bruteforce.md` |
-| 6 | VHost fuzzing | `scripts/tools/vhost-fuzz.sh <domain>` |
+| 6 | VHost fuzzing | `scripts/tools/vhost-fuzz.sh <domain>` (stages `subdomains/dns-vhost.txt`; merge needs operator approval) |
 | 7 | 403 bypass checks | `scripts/tools/bypass-403.sh <domain> --quick` |
 | 8 | **AI-led testing** — call `@hunt` agent | analyzes results, guides per-class testing |
 | 9 | Gate check | `scripts/tools/phase-gate.sh 6 <domain>` |

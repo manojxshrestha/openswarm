@@ -7,7 +7,7 @@ CLI:  scope-checker.py <target> <scope_file>   # exit 0 = in scope, 1 = out
 Patterns (one per line in scope_file, '#' comments ignored):
   example.com        → example.com and any subdomain
   *.example.com      → any subdomain (and the apex)
-  app.example.com    → that exact host
+  app.example.com    → that host and any subdomain of it
 """
 
 import fnmatch

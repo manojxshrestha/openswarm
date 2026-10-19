@@ -167,8 +167,15 @@ _scope_filter_urls() {
     : > "$out_file"
     [ -f "$in_file" ] && [ -s "$in_file" ] || return 0
     local scope_file="${RECON_BASE}/${engagement}/scope/scope.txt"
+    local eng_scope_file="${RECON_BASE}/${engagement}/scope/scope-engagement.txt"
     if [ -n "$engagement" ] && [ ! -s "$scope_file" ]; then
         _scope_sync_from_mcp "$engagement"
+    fi
+    # Prefer the engagement-level list: per-target scope.txt only holds hosts
+    # related to THIS host, which would silently drop sibling in-scope hosts
+    # (e.g. careers.target.com artifacts while scanning www.target.com).
+    if [ -n "$engagement" ] && [ -s "$eng_scope_file" ]; then
+        scope_file="$eng_scope_file"
     fi
     local checker="$(dirname "${BASH_SOURCE[0]}")/scope-checker.py"
     local py=""
@@ -190,10 +197,15 @@ _scope_filter_urls() {
 # MCP register_scope()/register_scope_batch() write per-engagement JSON to
 # server/data/scope/<engagement_id>.json, but bash phase scripts enforce scope
 # via $RECON_BASE/<target>/scope/scope.txt — two stores that never talked.
-# This synthesizes the bash-side file from ALL MCP registrations whose domains
-# relate to <target> (same host or subdomain relationship). Never copies other
-# programs' assets (e.g. an OpenAI entry must not become "in scope" during a
-# Pinterest engagement).
+# Writes TWO files:
+#   scope.txt            — domains related to <target> only (request guard).
+#   scope-engagement.txt — ALL domains of every engagement file that contains
+#                          a domain related to <target>. Multi-host programs
+#                          (www.target.com + careers.target.com + …) must not
+#                          have sibling in-scope hosts filtered out of crawl
+#                          and param artifacts.
+# Never copies other programs' assets: a file only contributes if it has at
+# least one domain related to <target>.
 _scope_sync_from_mcp() {
     local target="$1"
     [ -z "$target" ] && return 0
@@ -202,12 +214,25 @@ _scope_sync_from_mcp() {
     local py; py="$(command -v python3 || command -v python)"
     [ -n "$py" ] || return 0
     mkdir -p "${RECON_BASE}/${target}/scope"
-    "$py" - "$mcp_store" "$target" "${RECON_BASE}/${target}/scope/scope.txt" <<'PYEOF' >/dev/null 2>&1 || return 0
+    "$py" - "$mcp_store" "$target" "${RECON_BASE}/${target}/scope/scope.txt" \
+          "${RECON_BASE}/${target}/scope/scope-engagement.txt" <<'PYEOF' >/dev/null 2>&1 || return 0
 import json, sys
 from pathlib import Path
 
-store, target, out = Path(sys.argv[1]), sys.argv[2].strip().lower(), Path(sys.argv[3])
-domains = set()
+store, target = Path(sys.argv[1]), sys.argv[2].strip().lower()
+out, out_eng = Path(sys.argv[3]), Path(sys.argv[4])
+
+def norm(d):
+    base = d[2:] if d.startswith("*.") else d          # strip wildcard
+    base = base.rstrip("/")                             # strip path
+    if "/" in base:
+        base = base.split("/", 1)[0]
+    return base
+
+def related(base):
+    return base == target or base.endswith("." + target) or target.endswith("." + base)
+
+domains, eng_domains = set(), set()
 for f in sorted(store.glob("*.json")):
     try:
         data = json.loads(f.read_text())
@@ -215,24 +240,23 @@ for f in sorted(store.glob("*.json")):
         continue
     if not isinstance(data, list):
         continue
-    for e in data:
-        if not (isinstance(e, dict) and e.get("domain")):
+    entries = [str(e["domain"]).strip().lower() for e in data
+               if isinstance(e, dict) and e.get("domain")]
+    if not any(related(norm(d)) for d in entries if norm(d)):
+        continue  # this engagement file is unrelated to <target>
+    for d in entries:
+        if not norm(d):
             continue
-        d = str(e["domain"]).strip().lower()
-        base = d[2:] if d.startswith("*.") else d          # strip wildcard
-        base = base.rstrip("/")                             # strip path (github.com/pinterest/)
-        if "/" in base:
-            base = base.split("/", 1)[0]
-        if not base:
-            continue
-        # relate only if same host or one is subdomain of the other
-        if base == target or base.endswith("." + target) or target.endswith("." + base):
+        eng_domains.add(d)
+        if related(norm(d)):
             domains.add(d)
-if domains:
-    out.parent.mkdir(parents=True, exist_ok=True)
-    tmp = out.with_suffix(".txt.tmp")
-    tmp.write_text("\n".join(sorted(domains)) + "\n")
-    tmp.replace(out)
+
+for path, ds in ((out, domains), (out_eng, eng_domains)):
+    if ds:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".txt.tmp")
+        tmp.write_text("\n".join(sorted(ds)) + "\n")
+        tmp.replace(path)
 PYEOF
 }
 
@@ -275,12 +299,15 @@ _skip_check() {
 }
 
 # ── Canonical project Python ───────────────────────────────────────────
-# System python3 does NOT have Playwright or browser_use. The MCP server and
-# browser_tools.py run under server/venv (UV_PROJECT_ENVIRONMENT=venv), which is
-# the ONLY venv with BOTH playwright AND browser_use. The project .venv has
-# playwright only (no browser_use). Always resolve Python through OPENSWARM_PY
-# so every phase script and AI-driven CDP/Playwright script uses the right
-# interpreter.
+# Venv layout (verified 2026-10-18):
+#   server/venv — server deps: browser_use[core] over CDP, mcp, findings db.
+#                 The MCP browser tools (browser_tools.py) do NOT need the
+#                 playwright module.
+#   .venv       — playwright + Chromium driver for signup/login flows
+#                 (install.sh PHASE 6 installs it here; browser_tools.py
+#                 spawns auto-auth.py with this venv's python).
+# Always resolve Python through OPENSWARM_PY so phase scripts and AI-driven
+# scripts use the server interpreter.
 #
 #   usage:   "$OPENSWARM_PY" your_script.py
 #   fallback: system python3 if the project venv is missing.
@@ -292,10 +319,11 @@ else
     OPENSWARM_PY="$(command -v python3 || command -v python)"
 fi
 export OPENSWARM_PY
-# Browser automation (Playwright/CDP) needs the same interpreter; expose the
-# venv path for scripts that import playwright directly.
-OPENSWARM_VENV_PY="$OPENSWARM_ROOT/server/venv/bin/python"
+# Scripts that import playwright DIRECTLY (browser-driver.py, auto-auth.py)
+# need the .venv interpreter — playwright is NOT installed in server/venv.
+# Prefer .venv; fall back to server/venv only if .venv is missing.
+OPENSWARM_VENV_PY="$OPENSWARM_ROOT/.venv/bin/python"
 if [ ! -x "$OPENSWARM_VENV_PY" ]; then
-    OPENSWARM_VENV_PY="$OPENSWARM_ROOT/.venv/bin/python"
+    OPENSWARM_VENV_PY="$OPENSWARM_ROOT/server/venv/bin/python"
 fi
 if [ -x "$OPENSWARM_VENV_PY" ]; then export OPENSWARM_VENV_PY; fi

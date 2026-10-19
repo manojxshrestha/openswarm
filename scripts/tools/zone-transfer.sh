@@ -34,7 +34,7 @@ if [ -z "$NS_SERVERS" ]; then
   exit 1
 fi
 
-echo "$NS_SERVERS" | tee "$OUT_DIR/ns_servers.txt"
+echo "$NS_SERVERS" | tee "$OUT_DIR/nslookup-NS.txt"
 log_ok "Found $(echo "$NS_SERVERS" | wc -l | tr -d ' ') nameserver(s)"
 
 # ── Step 2: Attempt AXFR against each NS ────────────────────────────
@@ -52,8 +52,8 @@ while IFS= read -r ns; do
     log_warn "  $ns - No zone data returned"
   else
     log_ok "  $ns - ZONE TRANSFER SUCCESSFUL!"
-    echo "$RESULT" > "$OUT_DIR/${ns}_axfr.txt"
-    log_ok "  Saved to $OUT_DIR/${ns}_axfr.txt"
+    echo "$RESULT" > "$OUT_DIR/axfr-${ns}.txt"
+    log_ok "  Saved to $OUT_DIR/axfr-${ns}.txt"
     FOUND=$((FOUND + 1))
   fi
 done <<< "$NS_SERVERS"

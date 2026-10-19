@@ -29,7 +29,7 @@ done
 [ -z "$TARGET" ] && { echo "Usage: $0 <domain> [--wordlist <file>]" >&2; exit 1; }
 _scope_guard "$TARGET"
 
-OUT_DIR="${RECON_OUT_DIR:-${RECON_BASE}/$TARGET}"
+OUT_DIR="${RECON_OUT_DIR:-${RECON_BASE}/$TARGET/subdomains}"
 mkdir -p "$OUT_DIR"
 
 export PATH="$HOME/go/bin:/usr/local/bin:$PATH"
@@ -81,30 +81,37 @@ log_info "  Wordlist: $USE_LIST ($(wc -l < "$USE_LIST" | tr -d ' ') entries)"
 log_info "  Resolvers: $RESOLVER_FILE ($(wc -l < "$RESOLVER_FILE" | tr -d ' ') entries)"
 
 puredns bruteforce "$USE_LIST" "$TARGET" -r "$RESOLVER_FILE" \
-  | tee "$OUT_DIR/dns-bruteforce.txt"
+  | tee "$OUT_DIR/puredns-subdomains.txt"
 
-COUNT=$(wc -l < "$OUT_DIR/dns-bruteforce.txt" | tr -d ' ')
+COUNT=$(wc -l < "$OUT_DIR/puredns-subdomains.txt" | tr -d ' ')
 log_ok "Found $COUNT resolved subdomains"
-log_ok "Saved to $OUT_DIR/dns-bruteforce.txt"
+log_ok "Saved to $OUT_DIR/puredns-subdomains.txt"
 
-# ── Merge back into pipeline inputs ─────────────────────────────────
-# Bruteforced subs are useless unless they reach the lists crawlers
-# and hunt agents actually read (all_subdomains.txt → dnsx → alive-domains.txt / https-subs.txt).
-# Idempotent (sort -u), non-fatal if pipeline lists absent (standalone manual use).
-if [ -s "$OUT_DIR/dns-bruteforce.txt" ]; then
-  cat "$OUT_DIR/dns-bruteforce.txt" "$OUT_DIR/all_subdomains.txt" 2>/dev/null \
-    | sort -u > "$OUT_DIR/.all_subdomains.merged" \
-    && mv "$OUT_DIR/.all_subdomains.merged" "$OUT_DIR/all_subdomains.txt"
-  # Re-resolve + probe so new subs land in the live lists
-  if command -v dnsx &>/dev/null; then
-    dnsx -l "$OUT_DIR/all_subdomains.txt" -silent 2>/dev/null \
-      | httpx -ports 80,443 -status-code -title -tech-detect -web-server -content-length \
-              -threads 100 -silent -o "$OUT_DIR/live_domains.txt" 2>/dev/null || true
-    awk '{print $1}' "$OUT_DIR/live_domains.txt" | sort -u > "$OUT_DIR/live_urls.txt" 2>/dev/null || true
-    awk -F/ '{print $3}' "$OUT_DIR/live_urls.txt" | cut -d: -f1 | sort -u > "$OUT_DIR/alive-domains.txt" 2>/dev/null || true
-    grep "^https://" "$OUT_DIR/live_urls.txt" > "$OUT_DIR/https-subs.txt" 2>/dev/null || true
-    log_ok "Merged bruteforce results — https-subs.txt now has $(wc -l < "$OUT_DIR/https-subs.txt" 2>/dev/null | tr -d ' ') URLs"
+# ── Stage discoveries for operator-approved merge ───────────────────
+# puredns-subdomains.txt is the saved bruteforce artifact. All resolved hosts
+# are staged in subdomains/dns-vhost.txt; if httpx is available, live HTTPS
+# URLs are staged too so a later approved merge can update https-subs.txt.
+# Nothing is merged into alive-domains.txt / https-subs.txt automatically.
+STAGE="$OUT_DIR/dns-vhost.txt"
+if [ -s "$OUT_DIR/puredns-subdomains.txt" ]; then
+  grep -v '^[[:space:]]*$' "$OUT_DIR/puredns-subdomains.txt" >> "$STAGE"
+  if command -v httpx &>/dev/null; then
+    TMP_RAW="$OUT_DIR/.puredns-httpx.tmp"
+    httpx -l "$OUT_DIR/puredns-subdomains.txt" \
+          -ports 80,443 -status-code -mc 200,301,302,403,500 \
+          -title -tech-detect -web-server -threads 200 -silent \
+          -o "$TMP_RAW" 2>/dev/null || true
+    if [ -s "$TMP_RAW" ]; then
+      awk '$1 ~ /^https:\/\// {print $1}' "$TMP_RAW" >> "$STAGE"
+    else
+      log_warn "No live HTTPS bruteforce hits — bare hosts staged only"
+    fi
+    rm -f "$TMP_RAW"
   else
-    log_warn "dnsx not found — bruteforce results merged into all_subdomains.txt but not re-probed"
+    log_warn "httpx not found — bare hosts staged only"
   fi
+  sort -u "$STAGE" -o "$STAGE"
+  NSTAGE=$(grep -c . "$STAGE" 2>/dev/null || true); NSTAGE=${NSTAGE:-0}
+  log_ok "Staged $NSTAGE entries → $STAGE"
+  log_info "Not merged — approve with merge-dns-vhost.sh $TARGET (or ask the agent)"
 fi

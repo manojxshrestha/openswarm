@@ -39,11 +39,19 @@ mkdir -p "$OUT_DIR"
 # so engagements/runtime/<eid>/recon/<domain>/params resolves to OUT_DIR.
 bash "$SCRIPT_DIR/bridge-runtime-params.sh" "$TARGET" || true
 
+# Filename parity with the swarmrecon pipeline (check/api-candidates.txt):
+# canonical output is api-candidates.txt. One-time migrate a legacy curated
+# api-routes.txt (same artifact, old name) so curation is still respected.
+if [ ! -s "$OUT_DIR/api-candidates.txt" ] && [ -s "$OUT_DIR/api-routes.txt" ]; then
+  mv "$OUT_DIR/api-routes.txt" "$OUT_DIR/api-candidates.txt"
+  log_ok "Migrated legacy params/api-routes.txt → params/api-candidates.txt"
+fi
+
 # ── Curation-respecting corpus selection ────────────────────────────
 # Operator-curated artifacts (e.g. from a manual filter pipeline) are
 # AUTHORITATIVE. Without an explicit --crawled we never regenerate them;
 # we consume the existing param-urls.txt as the gf corpus and keep any
-# curated api-routes.txt untouched (generated copy goes to .generated).
+# curated api-candidates.txt untouched (generated copy goes to .generated).
 CURATED_PARAMS=0
 if [ -z "$CRAWLED" ] && [ -s "$OUT_DIR/param-urls.txt" ]; then
   CURATED_PARAMS=1
@@ -101,9 +109,9 @@ fi  # end curated-skip for Step 1
 # Logic mirrors filter.sh Step 4 (candidate recall over precision; years and
 # YYYY/MM are not IDs; /vN/ is a supporting signal only; bare "service" is
 # NOT a signal; api.-host static assets excluded).
-if [ $CURATED_PARAMS = 1 ] && [ -s "$OUT_DIR/api-routes.txt" ]; then
-  NAPI=$(wc -l < "$OUT_DIR/api-routes.txt" | tr -d ' ')
-  log_ok "api-routes.txt: $NAPI curated routes respected — no regeneration"
+if [ $CURATED_PARAMS = 1 ] && [ -s "$OUT_DIR/api-candidates.txt" ]; then
+  NAPI=$(wc -l < "$OUT_DIR/api-candidates.txt" | tr -d ' ')
+  log_ok "api-candidates.txt: $NAPI curated routes respected — no regeneration"
 else
   NAPI=0
 fi
@@ -113,14 +121,14 @@ if [ $CURATED_PARAMS = 1 ] && [ -s "$OUT_DIR/idor-candidates.txt" ]; then
 else
   NIDOR=0
 fi
-if [ $CURATED_PARAMS = 1 ] && { [ ! -s "$OUT_DIR/api-routes.txt" ] || [ ! -s "$OUT_DIR/idor-candidates.txt" ]; }; then
+if [ $CURATED_PARAMS = 1 ] && { [ ! -s "$OUT_DIR/api-candidates.txt" ] || [ ! -s "$OUT_DIR/idor-candidates.txt" ]; }; then
   log_warn "curated mode without --crawled corpus: cannot derive missing routes — skipped"
 elif [ $CURATED_PARAMS = 0 ]; then
 log_info "Extracting path-parameterized API/IDOR routes ..."
 # Truncate first: awk 'print > file' never opens (hence never clears) a file
 # it writes nothing to, so stale results would otherwise survive empty runs.
-: > "$OUT_DIR/api-routes.txt"; : > "$OUT_DIR/idor-candidates.txt"
-awk -v api_out="$OUT_DIR/api-routes.txt" -v idor_out="$OUT_DIR/idor-candidates.txt" '
+: > "$OUT_DIR/api-candidates.txt"; : > "$OUT_DIR/idor-candidates.txt"
+awk -v api_out="$OUT_DIR/api-candidates.txt" -v idor_out="$OUT_DIR/idor-candidates.txt" '
 {
     url = $0
     sub(/#.*/, "", url)
@@ -159,11 +167,11 @@ awk -v api_out="$OUT_DIR/api-routes.txt" -v idor_out="$OUT_DIR/idor-candidates.t
     if (api_hit) print url > api_out
     if (idor_hit) print url > idor_out
 }' "$CRAWLED"
-sort -u -o "$OUT_DIR/api-routes.txt" "$OUT_DIR/api-routes.txt"
+sort -u -o "$OUT_DIR/api-candidates.txt" "$OUT_DIR/api-candidates.txt"
 sort -u -o "$OUT_DIR/idor-candidates.txt" "$OUT_DIR/idor-candidates.txt"
-NAPI=$(wc -l < "$OUT_DIR/api-routes.txt" | tr -d ' ')
+NAPI=$(wc -l < "$OUT_DIR/api-candidates.txt" | tr -d ' ')
 NIDOR=$(wc -l < "$OUT_DIR/idor-candidates.txt" | tr -d ' ')
-log_ok "api-routes.txt: $NAPI path-parameterized/API routes"
+log_ok "api-candidates.txt: $NAPI path-parameterized/API routes"
 log_ok "idor-candidates.txt: $NIDOR object-reference routes"
 fi  # end curated-skip for Step 1b
 
@@ -214,7 +222,7 @@ rm -rf "$GF_EMPTYDIR"
 # ── Step 5: Summary ─────────────────────────────────────────────────
 log_ok "Done. Results in $OUT_DIR/"
 log_ok "  param-urls.txt     — $NPARAM URLs with params"
-log_ok "  api-routes.txt     — $NAPI path-parameterized/API routes"
+log_ok "  api-candidates.txt — $NAPI path-parameterized/API routes"
 log_ok "  idor-candidates.txt — $NIDOR object-reference routes"
 log_ok "  gf-*.txt          — $TOTAL total candidates across ${#CLASSES[@]} patterns"
 echo ""

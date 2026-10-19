@@ -96,10 +96,10 @@
       "path": ".opencode/agents/deepthink.md"
     },
     {
-      "name": "dirbrute",
+      "name": "content-discovery",
       "description": "AI-driven directory bruteforcing \u2014 NOT an auto-scanner. Uses ffuf with intent-based wordlist selection (api, wordpress, java, oauth, iis, full), profiles with request budgets (light 5K, standard 50K, deep 150K), extension targeting, robots.txt parsing, response fingerprinting, and structured evidence output. The AI decides which hosts to scan, which intent to use, and when to stop. NO parallel bruteforcing, NO recursion, NO mega-wordlists.",
       "mode": "subagent",
-      "path": ".opencode/agents/dirbrute.md"
+      "path": ".opencode/agents/content-discovery.md"
     },
     {
       "name": "enterprise-vpn-attack",

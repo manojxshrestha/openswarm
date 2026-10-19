@@ -152,7 +152,7 @@ All of the above is LOCAL — **do not push until user says so.**
 ## 8. What's NEXT (in order)
 
 1. **Stay local** — no push until user explicitly says so.
-2. **Optional hardening:** soft-404 baselines per target for `url-probe.sh --soft404`; consider chaining params-rank after recon param-extract in phase-recon (already covered by phase-hunt 1b).
+2. **Optional hardening:** soft-404 baselines per target for `url-probe.sh --soft404`; consider chaining params-rank after recon param-extract in the Phase 4 playbook flow (already covered by phase-hunt 1b).
 3. **P3 end-to-end run:** full engagement on testaspnet (or new target) proving subagent dispatch with `technique_checklist=` + ranked lists + Burp connected.
 4. **Commit batch** when user approves: 5 new scripts + 4 modified scripts + 75 agents + preamble + workflow (suggest splitting: tools/pipeline commit, agents commit).
 

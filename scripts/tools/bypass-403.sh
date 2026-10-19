@@ -42,8 +42,8 @@ done
 # Resolve domain → list mode: auto-discover live URLs
 if [ -n "$DOMAIN" ]; then
   RECON_DIR="${RECON_BASE}/$DOMAIN"
-  LIVE_DOMAINS_FILE="$RECON_DIR/subdomains/live_domains.txt"
-  [ -f "$LIVE_DOMAINS_FILE" ] && [ -s "$LIVE_DOMAINS_FILE" ] || { err "live_domains.txt not found — run subdomain-enum.sh first"; exit 2; }
+  RAW_PROBE_FILE="$RECON_DIR/subdomains/httpx-raw.txt"
+  [ -f "$RAW_PROBE_FILE" ] && [ -s "$RAW_PROBE_FILE" ] || { err "httpx-raw.txt not found — run subdomain-enum.sh first"; exit 2; }
 
   # OUT_DIR must be defined before filtering targets
   OUT_DIR="${BYPASS_OUT_DIR:-$RECON_DIR/bypass}"
@@ -51,7 +51,7 @@ if [ -n "$DOMAIN" ]; then
 
   # Filter for 403/401/400 status codes from httpx output
   RAW_LIST="$OUT_DIR/403_targets_raw.txt"
-  awk '$2 ~ /^\[?40[013]\]?$/' "$LIVE_DOMAINS_FILE" | awk '{print $1}' | sort -u > "$RAW_LIST"
+  awk '$2 ~ /^\[?40[013]\]?$/' "$RAW_PROBE_FILE" | awk '{print $1}' | sort -u > "$RAW_LIST"
 
   if [ ! -s "$RAW_LIST" ]; then
     log "No 403/401 targets found — skipping bypass"

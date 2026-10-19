@@ -51,7 +51,7 @@
 - **FP-kill layer in dir-bruteforce.sh**: SPA soft-shell and WAF block-page false positives auto-eliminated via control probes and signature clustering.
 - **`poc-from-request.py`**: Replay raw captured HTTP requests with payload injection at any position (query, header, nested JSON body).
 - **`capture-request.py`**: Self-capture live requests from CDP browser session — no manual pasting.
-- **api-routes.txt**: param-extract now extracts path-parameterized API routes (numeric IDs, hex tokens, version segments).
+- **api-candidates.txt**: param-extract now extracts path-parameterized API routes (numeric IDs, hex tokens, version segments).
 - **Scope-guard self-heal**: `_env.sh` auto-syncs scope from MCP registrations; `STRICT_SCOPE=1` works out of the box.
 - **Zero-redaction validate_poc**: Full request/response capture with wire-format HTTP rendering for Burp Repeater.
 - **Pre-push CI hook**: `scripts/local-ci.sh` runs regression suite before every push (`SKIP_LOCAL_CI=1` to bypass).
@@ -281,7 +281,7 @@ graph TB
         R1["@offensive-osint<br/>15-ref probe arsenal"]:::recon
         R2["@web2-recon<br/>subdomain + endpoint enum"]:::recon
         R3["@osint-methodology<br/>5-stage pipeline"]:::recon
-        R4["@dirbrute<br/>AI-driven ffuf wrapper"]:::recon
+        R4["@content-discovery<br/>AI-driven ffuf wrapper"]:::recon
     end
 
     subgraph HUNT ["Hunt — Web App (75 @hunt-* agents)"]
@@ -700,7 +700,7 @@ If none of the above match: tell the LLM *"I want to test for X"* (where X is th
 | `@offensive-osint` | 15-reference probe arsenal — subdomain enum, identity fabric, secret patterns, sector recon | original |
 | `@osint-methodology` | 5-stage recon pipeline · 29-type asset graph · severity rubric · time budgeting | original |
 | `@web2-recon` | Subdomain enumeration · host discovery · URL crawling | original |
-| `@dirbrute` | Directory bruteforce — AI-driven ffuf wrapper with intents (api, wordpress, java, oauth, iis, full) and profiles | original |
+| `@content-discovery` | Directory bruteforce — AI-driven ffuf wrapper with intents (api, wordpress, java, oauth, iis, full) and profiles | original |
 
 ### Workflow & Validation (4 agents)
 

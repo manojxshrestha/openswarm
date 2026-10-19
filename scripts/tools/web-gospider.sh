@@ -17,13 +17,13 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 TARGET="${1:?Usage: $0 <domain> [<live-file>]}"
 _scope_guard "$TARGET"
-HTTPS_SUBS="${2:-${RECON_BASE}/$TARGET/subdomains/live_urls.txt}"
+HTTPS_SUBS="${2:-${RECON_BASE}/$TARGET/subdomains/https-subs.txt}"
 
 OUT_DIR="${RECON_BASE}/$TARGET/crawl"
 mkdir -p "$OUT_DIR"
 
 if [ ! -f "$HTTPS_SUBS" ] || [ ! -s "$HTTPS_SUBS" ]; then
-  log_warn "No subdomain live_urls.txt found — falling back to root domain crawl"
+  log_warn "No subdomain https-subs.txt found — falling back to root domain crawl"
   echo "https://$TARGET" > "$OUT_DIR/https-subs.txt"
   NTOTAL=1
 else

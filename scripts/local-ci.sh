@@ -147,9 +147,9 @@ else
   fail "results-summary.md missing — bruteforce report step incomplete"
 fi
 
-mark "SECTION 7: PARAM-EXTRACT API-ROUTES (synthetic 4/4)"
+mark "SECTION 7: PARAM-EXTRACT API-CANDIDATES (synthetic 4/4)"
 else
-mark "SECTION 7: PARAM-EXTRACT API-ROUTES (synthetic 4/4)"
+mark "SECTION 7: PARAM-EXTRACT API-CANDIDATES (synthetic 4/4)"
 fi
 mkdir -p /tmp/opencode/vpe && printf '%s\n' \
  "https://www.pinterest.com/resource/UserRegisterResource/create" \
@@ -158,10 +158,10 @@ mkdir -p /tmp/opencode/vpe && printf '%s\n' \
  "https://www.pinterest.com/users/12345/profile" > /tmp/opencode/vpe/crawl.txt
 BBHUNT_AUTH_HEADERS="x" bash scripts/tools/param-extract.sh vpe-test.local --crawled /tmp/opencode/vpe/crawl.txt >/dev/null 2>&1
 # Fixture URLs split across two outputs by design: 2 API-keyword routes →
-# api-routes.txt, 2 object-ID routes → idor-candidates.txt. Assert the union.
-n=$(cat engagements/recon/vpe-test.local/params/api-routes.txt \
+# api-candidates.txt, 2 object-ID routes → idor-candidates.txt. Assert the union.
+n=$(cat engagements/recon/vpe-test.local/params/api-candidates.txt \
          engagements/recon/vpe-test.local/params/idor-candidates.txt 2>/dev/null | sort -u | grep -c .)
-[ "$n" = "4" ] && ok "api-routes 4/4 captured (api + idor union)" || fail "captured=$n expected 4"
+[ "$n" = "4" ] && ok "api-candidates 4/4 captured (api + idor union)" || fail "captured=$n expected 4"
 rm -rf engagements/recon/vpe-test.local /tmp/opencode/vpe
 
 if [ "$FAST" != "1" ]; then

@@ -348,7 +348,7 @@ Pass headers + body through `identify_waf()` MCP tool. If identified, check vend
 
 | Step | Action | MCP Tools |
 |------|--------|-----------|
-| 1 | Subdomain enumeration | `bash $HOME/openswarm/scripts/tools/subdomain-enum.sh <domain>` |
+| 1 | Subdomain enumeration + DNS bruteforce | `subdomain-enum.sh <domain>` → `dns-bruteforce.sh <domain>` (stages `subdomains/dns-vhost.txt`) |
 | 2 | Web crawling, parameter extraction | `track_tool()` |
 | 3 | Cariddi, directory bruteforce | `track_tool()` |
 | 4 | 403 bypass, vhost fuzzing | `track_tool()` |
@@ -357,6 +357,8 @@ Pass headers + body through `identify_waf()` MCP tool. If identified, check vend
 | 7 | Answer 3 triage questions per endpoint | — |
 | 8 | Save endpoint map deliverable | `save_deliverable('endpoint_map_raw', ...)` |
 | 9 | Gate check | `phase_gate_check(phase_completed=1)` |
+
+After `dns-bruteforce.sh` + `vhost-fuzz.sh`, ask the operator before merging `subdomains/dns-vhost.txt` into `alive-domains.txt` + `https-subs.txt`; only an explicit yes runs `merge-dns-vhost.sh <domain> --yes`.
 
 **Wide approach** (initial sweep):
 ```

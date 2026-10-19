@@ -37,6 +37,7 @@ import json
 import os
 import random
 import re
+import shlex
 import string
 import subprocess
 import sys
@@ -597,10 +598,10 @@ def save_session(domain: str, cookies: list[dict],
     with open(env_path, "w") as f:
         f.write(f"# Auto-captured auth session for {domain}\n")
         f.write(f"# Source: auto-auth.py | {time.strftime('%Y-%m-%d %H:%M:%S UTC', time.gmtime())}\n")
-        f.write(f"BBHUNT_COOKIE=\"{cookie_str}\"\n")
+        f.write(f"BBHUNT_COOKIE={shlex.quote(cookie_str)}\n")
         if cookie_str:
             auth_headers = f"Cookie: {cookie_str}"
-            f.write(f"BBHUNT_AUTH_HEADERS=\"{auth_headers}\"\n")
+            f.write(f"BBHUNT_AUTH_HEADERS={shlex.quote(auth_headers)}\n")
 
     print(f"  [auth] Session saved: {json_path}", flush=True)
     return str(json_path)

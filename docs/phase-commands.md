@@ -279,6 +279,7 @@ bridge-runtime-params.sh (auto), then url-rank.sh → url-probe.sh → params-ra
 | bridge-runtime-params.sh | `$OPENSWARM_HOME/scripts/tools/bridge-runtime-params.sh` |
 | cariddi-scan.sh | `$OPENSWARM_HOME/scripts/tools/cariddi-scan.sh` |
 | vhost-fuzz.sh | `$OPENSWARM_HOME/scripts/tools/vhost-fuzz.sh` |
+| merge-dns-vhost.sh | `$OPENSWARM_HOME/scripts/tools/merge-dns-vhost.sh` |
 | zone-transfer.sh | `$OPENSWARM_HOME/scripts/tools/zone-transfer.sh` |
 | github-dork.sh | `$OPENSWARM_HOME/scripts/tools/github-dork.sh` |
 | s3-buckets.sh | `$OPENSWARM_HOME/scripts/tools/s3-buckets.sh` |
@@ -331,6 +332,7 @@ bash $OPENSWARM_HOME/scripts/tools/param-extract.sh <domain>
 bash $OPENSWARM_HOME/scripts/tools/cariddi-scan.sh <domain>
 bash $OPENSWARM_HOME/scripts/tools/bypass-403.sh <domain>
 bash $OPENSWARM_HOME/scripts/tools/vhost-fuzz.sh <domain>
+bash $OPENSWARM_HOME/scripts/tools/merge-dns-vhost.sh <domain>   # only after operator says yes
 bash $OPENSWARM_HOME/scripts/tools/zone-transfer.sh <domain>
 bash $OPENSWARM_HOME/scripts/tools/github-dork.sh <domain>
 bash $OPENSWARM_HOME/scripts/tools/s3-buckets.sh <domain>
@@ -339,6 +341,8 @@ bash $OPENSWARM_HOME/scripts/tools/cloud-recon.sh --keyword <company>
 
 ### What it does
 Twelve modules, run individually via the playbook or sequentially via pipeline.sh <domain> 4-4: passive subdomain enum, active crawling, URL extraction/filtering, DNS bruteforce, parameter extraction with GF patterns, vhost fuzzing, zone transfer, GitHub dorking, S3 bucket scanning.
+
+**dns-vhost merge gate:** `dns-bruteforce.sh` and `vhost-fuzz.sh` stage discoveries in `subdomains/dns-vhost.txt`; they do not auto-merge. After both run, ask the operator: "Do you want to merge dns-vhost.txt into alive-domains.txt and https-subs.txt?" An explicit yes runs `merge-dns-vhost.sh <domain> --yes` (URL lines → `https-subs.txt`, bare hosts → `alive-domains.txt`). Paths resolve under `$OUT_DIR/subdomains/`, never the current directory.
 
 ### Wrapper expansion (Phase 4 — Recon)
 
@@ -449,8 +453,10 @@ Matches the Phase 5 surface deliverable against the `techniques.md` technique ro
 | param-x8.sh | `$OPENSWARM_HOME/scripts/tools/param-x8.sh` |
 | secrets-hunter.sh | `$OPENSWARM_HOME/scripts/tools/secrets-hunter.sh` |
 | auto-secrets.sh | `$OPENSWARM_HOME/scripts/tools/auto-secrets.sh` |
-| vhost-fuzz.sh | `$OPENSWARM_HOME/scripts/tools/vhost-fuzz.sh` |
+| vhost-fuzz.sh | `$OPENSWARM_HOME/scripts/tools/vhost-fuzz.sh` (stages `subdomains/dns-vhost.txt`) |
 | bypass-403.sh | `$OPENSWARM_HOME/scripts/tools/bypass-403.sh` |
+
+Phase 6 vhost runs stage new names in `subdomains/dns-vhost.txt`; merging still requires operator approval (`merge-dns-vhost.sh <domain> --yes`).
 
 ### External binaries invoked (by sub-tools)
 
@@ -1013,7 +1019,8 @@ Every script in `scripts/` and `scripts/tools/` and how it executes external too
 | `web-gospider.sh` | 0 | 1 | 0 | 0 | `gospider` |
 | `web-katana.sh` | 0 | 1 | 0 | 0 | `katana` |
 | `web-waymore.sh` | 0 | 1 | **1** (waymore venv) | 0 | `waymore`, `uro` |
-| `vhost-fuzz.sh` | 0 | 4 | 0 | 0 | `curl`, `parallel`, `ffuf`, `python3` |
+| `vhost-fuzz.sh` | 0 | 3 | 0 | 0 | `curl`, `ffuf`, `python3` |
+| `merge-dns-vhost.sh` | 0 | 0 | 0 | 0 | `grep`, `sort` |
 | `bypass-403.sh` | 0 | 4 | 0 | 0 | `curl`, `byp4xx` |
 | `param-extract.sh` | 0 | 1 | 0 | 0 | `gf` |
 | `param-x8.sh` | 0 | 2 | 0 | 0 | `x8`, `python3` |

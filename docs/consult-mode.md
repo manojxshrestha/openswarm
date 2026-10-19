@@ -21,10 +21,33 @@ Interactive Phase1–Phase12 pipeline — same as autopilot but with human appro
 1. **Assistant suggests** the recommended next phase with reasoning
 2. **Shows alternatives** — e.g., "Skip intel, go straight to recon"
 3. **Updates todo list** — shows completed (✓), current (→), and remaining phases
-4. **Asks "Ready?"** — waits for user approval before executing
-5. **Runs pipeline.sh** — executes the phase script
+4. **Asks "Ready?"** — waits for the user's go-ahead
+5. **Hands over the command** — the user runs the phase script and pastes the
+   output (the assistant never executes phase/module scripts itself — see
+   `.opencode/rules/workflow.md`)
 6. **Summarizes results** — shows what was found
 7. **Repeats** — suggest next phase, show alternatives, ask approval
+
+## Phase Commands
+
+| Phase | Command |
+|---|---|
+| 1 SCOPE | `bash scripts/tools/phase-scope.sh <domain>` |
+| 2 AUTH | `bash scripts/tools/phase-auth.sh <domain>` |
+| 2b BROWSER AUTH | `browser-auth` agent (no shell script) |
+| 3 INTEL | `bash scripts/tools/phase-intel.sh <domain>` |
+| 4 RECON | `prompts/phase4-ai-playbook.md` — operator runs the fast individual steps; `phase-recon.sh` is intentionally disabled (`.disabled` tombstone: monolithic ~1h runs block agent sessions) |
+| 5 SURFACE | `bash scripts/tools/phase-surface.sh <domain>` |
+| 5b CATALOG | main agent (technique ↔ endpoint match, no shell script) |
+| 6 HUNT | `bash scripts/tools/phase-hunt.sh <domain>` |
+| 7 DEEPTHINK | `bash scripts/tools/phase-deepthink.sh <domain>` |
+| 8 EXPLOIT | `bash scripts/tools/phase-exploit.sh <domain>` |
+| 9 SEARCH | `bash scripts/tools/phase-search.sh <domain>` |
+| 10 CAPTURE | `bash scripts/tools/phase-capture.sh <domain>` |
+| 11 VALIDATE | `bash scripts/tools/phase-validate.sh <domain>` |
+| 12 REPORT | `bash scripts/tools/phase-report.sh <domain>` |
+
+Phase-script tools are **handed to the user to run** — see `.opencode/rules/workflow.md`.
 
 ---
 

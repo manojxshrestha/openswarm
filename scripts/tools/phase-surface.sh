@@ -22,7 +22,8 @@ log_info "Analyzing recon output for $TARGET..."
 URL_FILE="$SURFACE_DIR/all_urls.txt"
 : > "$URL_FILE"
 
-for src in "$OUT_DIR/crawl/merged-crawl.txt" "$OUT_DIR/subdomains/live_urls.txt" \
+SUB_URLS="$OUT_DIR/subdomains/https-subs.txt"
+for src in "$OUT_DIR/crawl/merged-crawl.txt" "$SUB_URLS" \
            "$OUT_DIR/crawl/crawledurls.txt" "$OUT_DIR/crawl/cleansubskatanaurls.txt" \
            "$OUT_DIR/crawl/waygauurls.txt" "$OUT_DIR/crawl/alivesubsurls.txt"; do
   if [ -f "$src" ]; then

@@ -1,14 +1,14 @@
 ---
-title: Directory Bruteforce (dirbrute)
+title: Directory Bruteforce (content-discovery)
 nav_order: 6
 description: AI-driven directory bruteforcing — intent-based ffuf with decision-making, not auto-scanning.
 ---
 
-# Directory Bruteforce — `dirbrute`
+# Directory Bruteforce — `content-discovery`
 
 ## Overview
 
-Dirbrute is an **AI-driven directory bruteforcing system**, NOT an auto-scanner. The AI decides which hosts to scan, which intent to use, what profile, and when to stop. Pipeline scripts never invoke it automatically.
+content-discovery is an **AI-driven directory bruteforcing system**, NOT an auto-scanner. The AI decides which hosts to scan, which intent to use, what profile, and when to stop. Pipeline scripts never invoke it automatically.
 
 **Key principles:**
 - AI decides host-by-host, one at a time
@@ -23,9 +23,9 @@ Dirbrute is an **AI-driven directory bruteforcing system**, NOT an auto-scanner.
 
 | Phase | Role | Trigger |
 |-------|------|---------|
-| **Phase 4 — Recon** | **Primary** | After live host discovery + tech fingerprint. For each host with unknown surface, AI decides whether to dirbrute. |
+| **Phase 4 — Recon** | **Primary** | After live host discovery + tech fingerprint. For each host with unknown surface, AI decides whether to run content-discovery. |
 | **Phase 5 — Surface** | **Secondary** | High-priority host with thin endpoint map. Rerun with deeper profile + extension targeting. |
-| **Phase 6 — Hunt** | **On-demand** | A specific hunter needs path discovery. `task(subagent_type="dirbrute")`. |
+| **Phase 6 — Hunt** | **On-demand** | A specific hunter needs path discovery. `task(subagent_type="content-discovery")`. |
 
 ---
 
@@ -49,7 +49,7 @@ Phase 5:
   3. If endpoint map thin on high-priority host → rerun deeper
 
 Phase 6:
-  4. task(subagent_type="dirbrute") → targeted path discovery
+  4. task(subagent_type="content-discovery") → targeted path discovery
 ```
 
 Results feed into the endpoint map for Phase 6 hunters and into findings for critical exposures (`.git`, `.env`, `backup.zip`, etc.).
@@ -61,7 +61,7 @@ Results feed into the endpoint map for Phase 6 hunters and into findings for cri
 | Component | Path | Purpose |
 |-----------|------|---------|
 | **Script** | `scripts/tools/dir-bruteforce.sh` | ffuf wrapper — scan plan execution, evidence, reports |
-| **Agent** | `.opencode/agents/dirbrute.md` | Subagent — methodology inlined; produces scan plans, instructs main agent |
+| **Agent** | `.opencode/agents/content-discovery.md` | Subagent — methodology inlined; produces scan plans, instructs main agent |
 | **Wordlists** | `wordlists/dirbrute/` (23 files) | Curated wordlists per tech stack |
 | **Registry** | `agents/registry.yaml` | Registered for Phase 6 dispatch |
 

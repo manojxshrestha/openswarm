@@ -17,7 +17,7 @@ classDef feature fill:#eeeeee,color:#111,stroke:#999
 F[FEATURE]:::header
 S[🟢 SWARM<br/>Autonomous Security Platform]:::header
 X[🔴 STRIX<br/>Security Coding Agent]:::header
-T[⚪ TENGU / MERGEN / HEXSTRIKE<br/>MCP Tool Servers]:::header
+T[⚪ GENERIC MCP TOOL SERVERS<br/>Raw tool access, no methodology layer]:::header
 
 
 F --- S --- X --- T
@@ -94,7 +94,7 @@ K4[None]:::tools
 L1[MCP Tools]:::feature
 L2[99 tools<br/>Scanner<br/>Browser<br/>Fuzzer<br/>Report engine]:::openswarm
 L3[23 proxied tools<br/>Caido + Sandbox]:::strix
-L4[80-300+ tools<br/>Tengu 80<br/>Mergen 44<br/>HexStrike 150+]:::tools
+L4[80-300+ tools<br/>Entire arsenal exposed at once]:::tools
 
 
 M1[Skills]:::feature

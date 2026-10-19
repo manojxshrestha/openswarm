@@ -187,7 +187,7 @@ python3 -c "import json; items = json.load(open('theharvester_emails.json'))['em
 
 ---
 
-## Phase 4 — Reconnaissance (`scripts/tools/phase-recon.sh`)
+## Phase 4 — Reconnaissance (individual modules — see `prompts/phase4-ai-playbook.md`; `phase-recon.sh` intentionally disabled)
 
 **Dependency chain:** subdomain-enum ─WAIT→ crawlers (parallel) ─WAIT→ merge ─→ modules (parallel) ─WAIT→ done
 
@@ -206,18 +206,14 @@ All jobs use `nohup` to survive session timeout; all stages use `wait` on captur
 subfinder -d "$TARGET" -all -silent | sort -u
 assetfinder --subs-only "$TARGET" | sort -u
 findomain -t "$TARGET" -q | sort -u
-dnsx -l all_subdomains.txt -silent | sort -u
-httpx -l resolved.txt -ports 80,443 -status-code -title -tech-detect -web-server -content-length -threads 100 -silent -o live_domains.txt
-awk '{print $1}' live_domains.txt | sort -u > live_urls.txt
-awk -F/ '{print $3}' live_urls.txt | cut -d: -f1 | sort -u > alive-domains.txt
-grep "^https://" live_urls.txt > https-subs.txt
+dnsx -l "$TMP_DIR/passive-union.txt" -silent -a | cut -d' ' -f1 | sort -u
+httpx -l resolved.txt -ports 80,443 -status-code -mc 200,301,302,403,500 -title -tech-detect -web-server -threads 200 -silent -o httpx-raw.txt
+bash tools/alivefilter.sh -i httpx-raw.txt -o . --force   # subenum-derived lists
 ```
 
 **Output (in `subdomains/`):**
-- `all_subdomains.txt` — all unique subdomains from passive sources
-- `live_domains.txt` — httpx raw output (status, tech, title, server)
-- `live_urls.txt` — live HTTPS URLs (protocol+host)
-- `alive-domains.txt` — clean domain names (resolved + alive)
+- `httpx-raw.txt` — httpx raw output (status, tech, title, server)
+- `alive-domains.txt` — bare hosts, scheme+trailing-slash stripped (subenum parity, ports kept)
 - `https-subs.txt` — HTTPS-only URLs for downstream tools
 - `subdomain-enum.log` — full run log
 
@@ -230,7 +226,9 @@ bash "$SCRIPT_DIR/dns-bruteforce.sh" "$TARGET"
 Runs `puredns bruteforce` with curated wordlists (20K subdomains) against the target domain. Runs immediately after `subdomain-enum.sh` — not in the parallel module pool.
 
 **Output:**
-- `dns-bruteforce.txt` — resolved subdomains from wordlist bruteforce
+- `puredns-subdomains.txt` — resolved subdomains from wordlist bruteforce
+- `dns-vhost.txt` — staged hosts (+ live HTTPS URLs when httpx is available) for the
+  operator-approved merge (`merge-dns-vhost.sh`); the alive lists are NOT refreshed automatically
 
 ### Sub-phase 4b: Web Crawling (3 parallel, nohup + wait)
 
@@ -293,7 +291,7 @@ cat paramurls.txt | gf lfi > gf-lfi.txt
 cat paramurls.txt | gf redirect > gf-redirect.txt
 cat paramurls.txt | gf rce > gf-rce.txt
 ```
-Filters crawled URLs through GF patterns to find potential vulnerability vectors. Also writes `api-routes.txt` (path-parameterized API routes: numeric IDs, hex tokens, version segments) and `idor-candidates.txt` (object-reference routes), and invokes `bridge-runtime-params.sh` so the agents' convention path `engagements/runtime/<eid>/recon/<domain>/params` resolves to this output directory.
+Filters crawled URLs through GF patterns to find potential vulnerability vectors. Also writes `api-candidates.txt` (path-parameterized API routes: numeric IDs, hex tokens, version segments) and `idor-candidates.txt` (object-reference routes), and invokes `bridge-runtime-params.sh` so the agents' convention path `engagements/runtime/<eid>/recon/<domain>/params` resolves to this output directory.
 
 **`cariddi-scan.sh` — Automated scanning (two-pass)**
 ```bash
@@ -306,9 +304,14 @@ Scans for secrets, info disclosure, endpoints, errors, and juicy files across tw
 
 **`vhost-fuzz.sh` — Virtual host fuzzing**
 ```bash
-ffuf -w wordlist.txt -H "Host: FUZZ.$TARGET" -u "$base_url" -ac -t 50 -o vhost_results.json
+# baseline a non-existent vhost, then two ffuf passes
+ffuf -w wordlist.txt:FUZZ -H "Host: FUZZ.$TARGET" -u "$base_url" -fs "$base_cl" -mc all -of json -o vhost-mc-all.json
+ffuf -w wordlist.txt:FUZZ -H "Host: FUZZ.$TARGET" -u "$base_url" -fs "$base_cl" -fc 403 -of json -o vhost-no403.json
 ```
-Discovers hidden virtual hosts that respond to the right Host header but have no DNS record.
+The baseline Content-Length is saved as `vhost-baseline.txt`; pass A writes
+`vhost-mc-all.json`, pass B writes `vhost-no403.json` under
+`$RECON_BASE/<domain>/vhost/`. Hits are also staged in `subdomains/dns-vhost.txt`;
+the merge needs operator approval (`merge-dns-vhost.sh <domain> --yes`).
 
 **`zone-transfer.sh` — DNS zone transfer (AXFR) check**
 ```bash
@@ -349,7 +352,7 @@ Scans for open cloud storage buckets (AWS S3, Azure Blob, GCP, DO Spaces) and va
 **Commands it runs:**
 ```bash
 # Collect from all crawl sources
-for src in merged-crawl.txt live_urls.txt crawledurls.txt cleansubskatanaurls.txt waygauurls.txt alivesubsurls.txt; do
+for src in merged-crawl.txt https-subs.txt crawledurls.txt cleansubskatanaurls.txt waygauurls.txt alivesubsurls.txt; do
   cat "$src" >> all_urls.txt 2>/dev/null || true
 done
 sort -u all_urls.txt -o all_urls.txt
@@ -693,7 +696,7 @@ Phase 12 (Report)   ──>   final report context
 | `scripts/dispatch-hunt.sh` | Generate Phase 6 AI agent dispatch list + coverage matrix |
 | `scripts/coverage-matrix.sh` | Update coverage matrix from hunt agent output |
 | `scripts/handoff.sh` | Generate session handoff report for resume between sessions |
-| `scripts/auto-hunt.sh` | Legacy quick-start script: runs phase-recon + auto-xss + auto-sqli + auto-secrets |
+| `scripts/auto-hunt.sh` | Legacy quick-start script: auto-xss + auto-sqli + auto-secrets (phase-recon call removed) |
 | `scripts/tools/extracturls.sh` | Extract scoped URLs from gospider output folder + httpx probe |
 | `scripts/tools/url-rank.sh` | Network-free URL scoring → P1/P2/P3 bands (`--class/--p1-only/--limit/--json`) |
 | `scripts/tools/url-probe.sh` | One-time-per-engagement probe of the capped P1/P2 batch (DROP only 410/soft-404) |

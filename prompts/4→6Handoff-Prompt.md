@@ -1,31 +1,199 @@
-Phase 6 (vulnerability hunting) — evidence-driven execution. Base all activity
-on the actual Phase 5 evidence; do not blanket-dispatch hunters. Proceed step
+# Phase 4→6 Handoff Prompt
+
+> Body is paste-ready; code-verified fixes are woven in.
+
+Skip Phase 4 — I did it manually, do not run it. My recon output is in $HOME/target.com
+
+> **Missing files are intentional.** If a file is missing from `$HOME/<target>/`, I skipped that tool — I didn't think it was worth running. Do not re-run it, do not treat the absence as an error, and do not stop to ask — just proceed with the files that exist.
+
+## Copy my Phase 4 outputs into the openswarm engagement folder
+
+Destination root: `$HOME/openswarm/engagements/recon/<target>/` — layout:
+
+```bash
+# one canonical translation step — copies/merges my recon tree into the
+# engagement layout and rebuilds subdomains/alive-domains.txt.
+# Vhost/dirbrute outputs are operator-managed and NOT imported.
+# Idempotent: existing canonical files are kept; use --force to overwrite,
+# --dry-run to preview. Never creates crawl/allsubsurls.txt (alive-only trap).
+bash "$HOME/openswarm/scripts/tools/normalize-recon.sh" \
+  --domain "<target>" \
+  --source "$HOME/<target>" \
+  --target "$HOME/openswarm/engagements/recon/<target>"
+```
+
+## dns-vhost merge gate (only if you ran openswarm dns-bruteforce + vhost-fuzz)
+
+If `$TGT/subdomains/dns-vhost.txt` exists, ask me exactly:
+"Do you want to merge dns-vhost.txt into alive-domains.txt and https-subs.txt?"
+- **Yes** → `bash "$HOME/openswarm/scripts/tools/merge-dns-vhost.sh" <target> --yes`
+- **No** → leave `subdomains/dns-vhost.txt` untouched; do not merge.
+
+Never merge silently. Paths resolve under `$TGT/subdomains/`.
+
+## Runtime output map — TWO trees, do not mix them
+
+MANUAL/script mode (every phase-*.sh defaults to OUT_DIR=$RECON_BASE/<target>):
+
+```
+$TGT/scope/       — target.txt, scope.json/txt, avoid_rules.txt (Phase 1)
+$TGT/auth/        — cookies.json, session.json + session.env (Phase 2b; hunt agents read the session HERE)
+$TGT/intel/       — WHOIS/tenant/spoof/cloud-enum (Phase 3)
+$TGT/crawl/       — merged-crawl, crawledurls, cleaned katana urls, waygau urls, alivesubsurls (Phase 4)
+$TGT/subdomains/  — https-subs.txt, alive-domains.txt, httpx-raw.txt,
+                      puredns-subdomains.txt, dns-vhost.txt (Phase 4; merge needs operator yes)
+$TGT/params/      — param-urls, api-candidates, idor-*, gf-*.txt (Phase 4→6 evidence)
+$TGT/surface/     — endpoint_map_ranked.txt, tier files (Phase 5)
+$TGT/directories/ — ffuf-manual/, content-discovery merges (Phase 4→6)
+$TGT/evidence/    — per-finding folders (Phase 10), screenshots/ alongside
+$TGT/cariddi/     — cariddi scan output
+```
+
+CONSULT/MCP mode (server.py _engagement_path + browser_tools._engagement_dir —
+proven: engagements/<eid>/logs.txt holds real prioritize_endpoints audit entries from a live run):
+
+```
+engagements/<eid>/logs.txt, findings.md, progress.log (audit trail)
+engagements/<eid>/runtime/<eid>/cookies-<agent>.json, evidence/, screenshots/,
+  browser-profiles/, resume-prompt.md, code-analysis.md, report.md
+(browser session artifacts live HERE in consult mode, NOT in $TGT/auth/ —
+copy cookies-<agent>.json → $TGT/auth/cookies.json before Phase 6 if needed)
+```
+
+SHARED (both modes): server/data/findings.db + events/ + priority-queues/
+
+## Manual gf evidence (I run this right after filter.sh, before copying)
+
+```bash
+cd $HOME/<target> && ./gf-extract.sh
+# → check/gf/gf-*.txt (defaults: check/param-urls.txt corpus; hardened against
+#   gf's recursive-cwd leak, per-pattern sanity caps)
+cp $HOME/<target>/check/gf/gf-*.txt "$TGT/params/" 2>/dev/null || true
+```
+
+## gf evidence fallback (Phase 6 fail-closed dispatch depends on these files existing)
+
+Skip this if the manual gf-*.txt above were copied; otherwise run it to regenerate
+(curation-safe — verified against the script):
+
+```bash
+bash $HOME/openswarm/scripts/tools/param-extract.sh <target>
+```
+
+- params/param-urls.txt already exists → used AS the gf corpus, never regenerated (L48-51, 66-68).
+- curated params/api-candidates.txt + idor-candidates.txt → respected as-is (L104-115);
+  api-candidates.txt IS check/api-candidates.txt under its pipeline name.
+- Pass --crawled <file> ONLY to force regeneration from a specific source (overwrites
+  api-candidates.txt in place).
+- gf-*.txt are ALWAYS regenerated from params/param-urls.txt when the script runs (L192-211).
+
+## Sanity-check before Phase 5
+
+Sanity-check the copied crawl files are host-filtered to the program domain only; drop
+third-party noise NOW rather than letting surface analysis rank thousands of irrelevant
+URLs. Keep a pre-filter backup (e.g. `$TGT/_import_unfiltered_backup/`) so nothing is lost.
+
+## Phase 5
+
+```bash
+bash $HOME/openswarm/scripts/tools/phase-surface.sh <target>
+```
+
+(No second arg — it reads the engagement folder by default.)
+
+Corpus note (verified phase-surface.sh L36-46): if `$TGT/crawl/allsubsurls.txt` exists, the
+script REPLACES the whole corpus with `$TGT/crawl/alivesubsurls.txt` (≈200 URLs) instead of
+the union (≈46K). Keep alivesubsurls.txt in crawl/ (it is unioned normally) — do NOT drop
+allsubsurls.txt into crawl/ unless you deliberately want the httpx-alive-only corpus.
+
+Manual ffuf results arrive as per-host files/directories, not a single file: copy the whole
+result dir to `$TGT/directories/ffuf-manual/` and merge only notable paths into
+`$TGT/directories/interesting-surface.txt`.
+
+## Auth handoff — BEFORE Phase 5 (hunt agents read the session ONLY from $TGT/auth/cookies.json)
+
+- Manual/Burp capture: save cookies to `$TGT/auth/cookies.json` as
+  `{"captured_at": ..., "source": ..., "cookies": [{"name","value","domain"}]}`.
+- Consult-mode capture: copy `engagements/<eid>/runtime/<eid>/cookies-<agent>.json`
+  → `$TGT/auth/cookies.json`.
+- Scripted session (`session.json` + `session.env`): check freshness first:
+  `bash $HOME/openswarm/scripts/tools/auth-refresh.sh <target> --check`
+  (exit 0 = fresh, exit 1 = stale → ask me to re-authenticate). Refresh ROTATES the
+  refresh token — only ONE consumer may refresh (this script OR the browser, never both).
+- Verify with one authenticated request showing account content; if stale, stop and ask
+  me to re-authenticate instead of hunting anonymous.
+
+## Real surface analysis
+
+Then do the real surface analysis with task() (subagent_type="surface") on the param URLs
+AND api-candidates — ranked P1/P2/P3 by attack surface.
+
+STOP AFTER Phase 5. Do NOT proceed to Phase 6 (hunting) automatically.
+
+When Phase 5 is complete, end your turn with a clear ACTION REQUEST to me, formatted
+exactly like this:
+
+```
+=== WAITING FOR YOUR PERMISSION ===
+Phase 5 (surface analysis) is complete.
+Ranked map: <path to endpoint_map_ranked.txt>
+Top priorities: <P1 list summary>
+[content-discovery suggestion if any thin P1/P2 hosts were found]
+Please reply PERMISSION TO CONTINUE to start Phase 6 (hunt),
+or tell me what to adjust.
+```
+
+Pipeline order at this gate: surface analysis identified thin/uncovered hosts, so directory
+bruteforcing runs BEFORE hunting — its output enriches the endpoint map that hunt agents consume.
+
+I will reply with ONE of:
+- "PERMISSION CONTENT DISCOVERY"  → run the content-discovery agent ONCE over the suggested thin hosts
+  (~25-30K throttled requests, probe-first, PII stop-rule). Merge its notable paths into
+  `$TGT/directories/` and append a summary section to the ranked map, then present a short
+  delta summary and WAIT again for "PERMISSION TO CONTINUE" before any hunt dispatches.
+- "PERMISSION TO CONTINUE" → skip content-discovery, proceed to **Phase 6 below**: run the
+  pre-authorized local planning tooling, present the evidence + top-3 ROI plan and the
+  Phase 6 ACTION REQUEST — no hunt agent is dispatched until you send the second
+  literal "PERMISSION TO CONTINUE" at that gate.
+
+Until one of those arrives, you MUST stay idle after the ACTION REQUEST and make no further
+tool calls. Never re-dispatch content-discovery in a loop — if it aborts on initialization/integrity
+grounds, report the error to me and wait.
+
+## Phase 6 — evidence-driven hunt (starts on "PERMISSION TO CONTINUE")
+
+Base all activity on the actual Phase 5 evidence; do not blanket-dispatch hunters. Proceed step
 by step without skipping ahead. Objective:
 
 > Maximize the probability of finding one valid, high-impact, reproducible vulnerability
 > while minimizing execution time and tokens.
 
-## Workflow
+Tooling pre-authorized (local only, zero target traffic — run directly, no permission needed):
+`bash scripts/dispatch-hunt.sh <target>` and `bash scripts/coverage-matrix.sh <generate|status|update|gate> <target>`.
+Never pass `--full` (that restores blanket dispatch).
 
 ### 0. Read the tooling-generated plan FIRST
-`dispatch-hunt.sh` runs in evidence-first mode by default. It already classified
-`params/gf-*.txt`, mapped patterns to agents, and wrote:
+Run `bash scripts/dispatch-hunt.sh <target>` now if `$TGT/hunt/` does not exist yet. In its
+default evidence-first mode it classifies `params/gf-*.txt`, maps patterns to agents, and writes:
 - `$TGT/hunt/hunt_plan.md` — DISPATCH top-3 / BENCH / SKIP-with-reasons
 - `$TGT/hunt/dispatch_list.json` — per-agent `evidence_verdict` + `evidence_reason`
   (present only when gf verdicts existed at generation time; absent when there
-  was no gf evidence — see dispatch-hunt.sh "if verdicts else {}")
+  was no gf evidence)
+- `$TGT/hunt/coverage-matrix.csv` — one row per agent, all `pending`
 
-Also read `$TGT/directories/` outputs (dirbrute runs between surface analysis and
+Also read `$TGT/directories/` outputs (content-discovery runs between surface analysis and
 hunting; `interesting-surface.txt`, `critical-exposure.txt`) if present — newly
 discovered paths are additional evidence and may justify adding ONE hypothesis to
 an existing top-3 mission rather than dispatching extra agents.
 
-Read both BEFORE your own analysis. That is the mechanical baseline; your job is the
+Read them BEFORE your own analysis. That is the mechanical baseline; your job is the
 judgment layer on top:
 - Verify classifications — catch false-positive pools the script CANNOT see
   (e.g. base64 JS-aggregation blobs matching `jwt`, or identical-size files that
   matched the whole corpus).
-- Override any verdict ONLY with a written one-line reason.
+- Override any verdict ONLY with a written one-line reason. Tooling SKIP means
+  "no gf evidence", not "forbidden" — Phase 5 evidence (P1 clusters, surface impact)
+  may override with a written reason.
 If `hunt_plan.md` says NO EVIDENCE FOUND: that message means `params/gf-*.txt`
 were absent at plan-generation time (written by dispatch-hunt.sh). Stop and
 generate them first — `param-extract.sh <target>` is the PRODUCER: it runs every
@@ -41,9 +209,9 @@ Inspect Phase 5 artifacts + what's already tested using the WSTG MCP tools:
 - `get_findings()` — existing findings (nothing is "new" just because it's in this conversation)
 - `get_priority_queue()` / `get_task_tree()` / `get_coverage()` / `get_audit_log()` — tested surface
 - Phase 5 deliverables: ranked endpoint map, priority list, clean param-URL list,
-  api-routes, idor-candidates, api/idor-param-candidates, gf pattern outputs
+  api-candidates, idor-candidates, api/idor-param-candidates, gf pattern outputs
   (runtime locations for both manual and consult trees: see the runtime output
-  map in prompts/phase3-3b-4-skip-prompt.md)
+  map earlier in this file)
 
 Summarize the evidence back before hunting. No artifacts read = not ready.
 
@@ -112,12 +280,13 @@ CONSISTENT behavior across the tested surface (an informative clean — it kills
 hypothesis, not just the attempt). Inconsistent/partial results → DeepThink (§10)
 BEFORE releasing anything. One strong hunt before many weak hunts.
 
-Coverage-matrix note: `coverage-matrix.sh generate` seeds EVERY row as `pending`;
-the tooling recognizes only `pending | complete | failed | skipped`. You may record
-judgment as free-text (bench/skip + reason), but the >=90% gate counts only
-complete+failed+skipped — a benched/skipped agent must eventually be set to the
-recognized label `skipped`, or the gate never passes. Never reset a `skipped` row
-back to `pending` — its no-evidence reason is load-bearing.
+Coverage-matrix note: `coverage-matrix.sh generate` seeds EVERY row as `pending`
+(run coverage-matrix.sh directly — pre-authorized). The tooling recognizes only
+`pending | complete | failed | skipped`. You may record judgment as free-text
+(bench/skip + reason), but the >=90% gate counts only complete+failed+skipped — a
+benched/skipped agent must eventually be set to the recognized label `skipped`, or
+the gate never passes. Never reset a `skipped` row back to `pending` — its
+no-evidence reason is load-bearing.
 
 ### 7b. Dispatch protocol (MANDATORY — full-brain gate)
 For EVERY hunt dispatch via task(), you MUST:
@@ -179,7 +348,7 @@ Trigger on: unexpected hunt result, inconsistent surface behavior, unclear authz
 or hunt failure with strong overlooked-surface evidence. Purpose: find the missing
 hypothesis, not re-run tests.
 
-## Output
+### Output
 A) Phase 5 + gf evidence summary (list the actual gf-*.txt files and their hit counts,
    noting where you agree/disagree with hunt_plan.md's classification)
 B) Top-3 ROI table + per-agent justification (Agent/Why/Surface/Hypothesis/Impact/Confidence)

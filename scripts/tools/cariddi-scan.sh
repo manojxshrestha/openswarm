@@ -48,9 +48,9 @@ mkdir -p "$OUT_DIR"
 export PATH="$HOME/go/bin:/usr/local/bin:$PATH"
 
 if [ ! -f "$ALIVE_FILE" ] || [ ! -s "$ALIVE_FILE" ]; then
-  FALLBACK="${RECON_BASE}/$TARGET/subdomains/all_subdomains.txt"
+  FALLBACK="${RECON_BASE}/$TARGET/subdomains/https-subs.txt"
   if [ -f "$FALLBACK" ] && [ -s "$FALLBACK" ]; then
-    log_warn "alive-domains.txt not found — using all_subdomains.txt as fallback"
+    log_warn "alive-domains.txt not found — using https-subs.txt as fallback"
     ALIVE_FILE="$FALLBACK"
   else
     log_warn "No subdomain files found — skipping cariddi (run subdomain-enum.sh first)"

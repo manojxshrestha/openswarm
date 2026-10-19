@@ -234,7 +234,7 @@ agents:
     priority: mandatory
     description: Source Code Leak — .git/config exposure, .env file access, backup file disclosure, source map / reverse source map analysis, debug endpoint exposure.
 
-  - id: dirbrute
+  - id: content-discovery
     category: infra-cloud
     priority: mandatory
     description: Directory Bruteforce — intent-based ffuf scanning using tech-matched wordlists (api, wordpress, java, oauth, iis, full), profiles with request budgets (light 5K, standard 50K, deep 150K), extension targeting, robots.txt parsing, response fingerprinting, and structured evidence output.

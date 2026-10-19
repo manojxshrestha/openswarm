@@ -123,7 +123,7 @@ isolated cookie jar per account; never share cookies between the two test accoun
 ### Auth endpoint discovery — NEVER guess
 When hunting auth flows (signup, login, reset, OAuth), **extract real endpoints from
 the target itself** — never guess from generic wordlists:
-1. Read crawl output (`crawl/*.txt`, `params/api-routes.txt`) if Phase 4 ran — real
+1. Read crawl output (`crawl/*.txt`, `params/api-candidates.txt`) if Phase 4 ran — real
    auth routes are already there
 2. Fetch the site's own JS bundles (SPA `index-*.js`, `Auth-*.js`, `authJourney-*.js`)
    and grep for `/auth`, `/login`, `/signup`, `/register`, `signInWith`, `signUp`,

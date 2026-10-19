@@ -39,7 +39,7 @@ dedicated WSTG test — they rely on custom methodology defined in their SKILL.m
 |---|---|---|
 | analyze | WSTG-INFO-01 | Conduct Search Engine Discovery and Reconnaissance |
 |  | WSTG-INFO-02 | Fingerprint Web Server |
-| dirbrute | WSTG-INFO-04 | Enumerate Applications on Webserver |
+| content-discovery | WSTG-INFO-04 | Enumerate Applications on Webserver |
 | hunt-ntlm-info | WSTG-INFO-06 | Identify Application Entry Points |
 | hunt-subdomain | WSTG-CONF-10 | Test for Subdomain Takeover |
 |  | WSTG-INFO-03 | Review Webserver Metafiles for Information Leakage |

@@ -223,7 +223,7 @@ bug-bounty, auth, autopilot, browser-auth, capture, consult, deepthink, exploit,
 api-misconfig, aspnet, ato, auth-bypass, bopla, brute-force, business-logic, cache-poison, captcha-bypass, cicd, clickjacking, cloud-misconfig, cookie-tossing, cors, crlf, csrf, dependency-confusion, deserialization, dispatch, dns-rebinding, dom, exceptional-conditions, file-upload, forgot-password, graphql, grpc, host-header, html-injection, http-param-pollution, http-smuggling, idor, insecure-cache-store, jwt-confusion, jwt-crypto, k8s, laravel, ldap, lfi, llm-ai, markup-injection, mass-assignment, mfa-bypass, misc, nextjs, nodejs, nosqli, ntlm-info, oauth, open-redirect, otp-flooding, prototype-pollution, race-condition, rag-vector, rce, redos, saml, service-worker, session, shadow-api, sharepoint, soap, source-leak, spa-api, springboot, sqli, ssrf, ssrf-cloud, ssti, subdomain, tls-network, type-juggling, websocket, xs-leak, xss, xxe, zeroday
 
 ### Specialty Agents (44)
-apk-redteam-pipeline, bb-local-toolkit, bb-methodology, bug-bounty, bugcrowd-reporting, cloud-iam-deep, credential-attack, dirbrute, enterprise-vpn-attack, evidence-hygiene, ios-redteam-pipeline, m365-entra-attack, meme-coin-audit, mid-engagement-ir-detection, offensive-osint, okta-attack, osint-methodology, redteam-mindset, redteam-report-template, report-writing, security-arsenal, supply-chain-attack-recon, triage-validation, vmware-vcenter-attack, waf-bypass-akamai, waf-bypass-aws, waf-bypass-cloudflare, waf-bypass-f5, waf-bypass-fastly, waf-bypass-imperva, waf-bypass-modsecurity, waf-bypass-signalsciences, waf-bypass-sucuri, waf-encoding-obfuscation, waf-evasion-rce, waf-evasion-sqli, waf-evasion-xss, waf-fingerprinting, waf-header-spoofing, waf-hpp-hpf, waf-protocol-evasion, waf-regex-reversing, web2-recon, web3-audit
+apk-redteam-pipeline, bb-local-toolkit, bb-methodology, bug-bounty, bugcrowd-reporting, cloud-iam-deep, credential-attack, content-discovery, enterprise-vpn-attack, evidence-hygiene, ios-redteam-pipeline, m365-entra-attack, meme-coin-audit, mid-engagement-ir-detection, offensive-osint, okta-attack, osint-methodology, redteam-mindset, redteam-report-template, report-writing, security-arsenal, supply-chain-attack-recon, triage-validation, vmware-vcenter-attack, waf-bypass-akamai, waf-bypass-aws, waf-bypass-cloudflare, waf-bypass-f5, waf-bypass-fastly, waf-bypass-imperva, waf-bypass-modsecurity, waf-bypass-signalsciences, waf-bypass-sucuri, waf-encoding-obfuscation, waf-evasion-rce, waf-evasion-sqli, waf-evasion-xss, waf-fingerprinting, waf-header-spoofing, waf-hpp-hpf, waf-protocol-evasion, waf-regex-reversing, web2-recon, web3-audit
 
 ### Agent Reference Sections
 Every hunt agent includes:
@@ -410,7 +410,7 @@ Browser automation uses **browser-use** `Browser` class imported directly in `se
 `apk-redteam-pipeline` `bb-local-toolkit` `bb-methodology` `credential-attack` `ios-redteam-pipeline` `mid-engagement-ir-detection` `redteam-mindset` `supply-chain-attack-recon`
 
 ### Recon & OSINT (4)
-`offensive-osint` `osint-methodology` `web2-recon` `dirbrute`
+`offensive-osint` `osint-methodology` `web2-recon` `content-discovery`
 
 ### Workflow & Validation (4)
 `bug-bounty` `hunt-dispatch` `security-arsenal` `triage-validation`

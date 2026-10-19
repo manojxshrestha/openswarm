@@ -82,8 +82,22 @@ if [ "$ACTIVE_PARAM" = true ] || [ -f "$ACTIVE_TRIGGER" ]; then
       log_info "Skipping param-x8 (--skip)"
     else
       CRAWLED="${OUT_DIR}/crawl/crawledurls.txt"
-      nohup bash "$SCRIPT_DIR/param-x8.sh" -l "$CRAWLED" -o "${OUT_DIR}/params" \
-        > "$HUNT_DIR/param-x8.log" 2>&1 &
+      # W4 (2026-10-19): dirbrute -> x8 auto-feed, default ON (X8_FROM_DIRBRUTE=false disables).
+      # param-x8.sh ranks dirbrute hit URLs first, then merges -l, capped by --max-urls/--max-requests.
+      X8_ARGS=()
+      if [ "${X8_FROM_DIRBRUTE:-true}" != "false" ] \
+         && [ -n "$(find "${OUT_DIR}/directories" -type f -name 'results.json' 2>/dev/null | head -n1)" ]; then
+        X8_ARGS+=(--from-dirbrute "${OUT_DIR}/directories")
+      fi
+      if [ -s "$CRAWLED" ]; then
+        X8_ARGS+=(-l "$CRAWLED")
+      fi
+      if [ "${#X8_ARGS[@]}" -gt 0 ]; then
+        nohup bash "$SCRIPT_DIR/param-x8.sh" "${X8_ARGS[@]}" -o "${OUT_DIR}/params" \
+          > "$HUNT_DIR/param-x8.log" 2>&1 &
+      else
+        log_warn "param-x8: no candidate inputs (no dirbrute artifacts, no crawl) — skipped"
+      fi
       if [ -f "$ACTIVE_TRIGGER" ]; then
         rm -f "$ACTIVE_TRIGGER"
       fi

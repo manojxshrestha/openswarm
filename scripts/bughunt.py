@@ -181,7 +181,7 @@ def recon_subdomains_via_subdomain_enum(target: str) -> set[str]:
     if rc != 0:
         return set()
     out_dir = REPO_ROOT / "engagements" / "runtime" / os.environ.get("ENGAGEMENT_ID", "default-engagement") / "recon" / target / "subdomains"
-    all_file = out_dir / "all_subdomains.txt"
+    all_file = out_dir / "alive-domains.txt"
     if all_file.exists():
         return {line.strip().lower() for line in all_file.read_text().splitlines() if line.strip()}
     return set()

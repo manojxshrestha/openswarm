@@ -127,6 +127,8 @@ bash $HOME/openswarm/scripts/tools/phase-intel.sh <domain>
 
 ```bash
 # phase-recon.sh removed — run individual scripts: subdomain-enum.sh, web-waymore.sh, etc.
+# dns-bruteforce.sh + vhost-fuzz.sh stage hits in subdomains/dns-vhost.txt.
+# ASK the operator before running merge-dns-vhost.sh --yes; never merge silently.
 ```
 → Mark Phase 4 complete, Phase 5 in_progress.
 

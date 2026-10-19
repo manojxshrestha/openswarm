@@ -42,6 +42,10 @@ bash "$HOME/openswarm/scripts/tools/dns-bruteforce.sh" <target>
 - `resolvers.txt` — DNS resolvers for puredns
 - `subdomains-top1million-20000.txt` — top 20K subdomain wordlist
 
+**Output:** `subdomains/` — `httpx-raw.txt` from subdomain-enum; `alive-domains.txt` + `https-subs.txt` derived by `alivefilter.sh`; `puredns-subdomains.txt` from DNS bruteforce.
+
+**dns-vhost staging:** dns-bruteforce stages bare hosts + live `https://` URLs in `subdomains/dns-vhost.txt`. It does NOT auto-merge into `alive-domains.txt` / `https-subs.txt` — see the Step 5b merge gate.
+
 ### Step 2: URL Crawling + Parameter Extraction
 
 ```bash
@@ -56,7 +60,7 @@ bash "$HOME/openswarm/scripts/tools/param-extract.sh" <target>
 | `web-waymore.sh` | waymore (venv) | Passive URLs from Wayback Machine + AlienVault |
 | `web-gospider.sh` | gospider | Active crawl — spider finds links from live pages |
 | `web-katana.sh` | katana | Active crawl — headless browser + URL extraction |
-| `param-extract.sh` | gf + sort/uniq | Extracts URLs with query parameters, classified by GF patterns (xss, sqli, ssrf, etc.). Also writes `api-routes.txt` (path-parameterized API routes) + `idor-candidates.txt` (object-reference routes) and auto-calls `bridge-runtime-params.sh` so agents' convention path `engagements/runtime/<eid>/recon/<domain>/params` resolves here |
+| `param-extract.sh` | gf + sort/uniq | Extracts URLs with query parameters, classified by GF patterns (xss, sqli, ssrf, etc.). Also writes `api-candidates.txt` (path-parameterized API routes) + `idor-candidates.txt` (object-reference routes) and auto-calls `bridge-runtime-params.sh` so agents' convention path `engagements/runtime/<eid>/recon/<domain>/params` resolves here |
 
 **Output:** `crawl/` directory with merged URL lists, `params/` with GF-filtered candidates.
 
@@ -96,7 +100,7 @@ bash "$HOME/openswarm/scripts/tools/cariddi-scan.sh" <target>
 |--------|------|---------------|
 | `cariddi-scan.sh` | cariddi | Secrets (.env, .git/config), info disclosure, interesting paths |
 
-**Directory bruteforce** is AI-driven via `task(subagent_type="dirbrute")`. It is NOT auto-invoked — the AI decides per-host based on:
+**Directory bruteforce** is AI-driven via `task(subagent_type="content-discovery")`. It is NOT auto-invoked — the AI decides per-host based on:
 
 **Dispatch conditions (ALL must match):**
 - httpx confirmed the host has a web server (200/401/403/301)
@@ -113,7 +117,7 @@ bash "$HOME/openswarm/scripts/tools/cariddi-scan.sh" <target>
 | WordPress | `wordpress` | default + wp-fuzz.txt (6.5K) |
 | Java, Tomcat, Spring | `java` | default + Apache-Tomcat.txt (29) |
 | OAuth, SSO, login page | `oauth` | default + oauth.txt (10) |
-| Auth surface discovery (login/signup portals on any target) | `auth` | default + auth-endpoints.txt (932: variants × extensions × prefixed routes, recovery, MFA/OTP, SSO/OAuth/SAML, versioned API auth, ASP.NET Identity paths) + signup-PATHS.txt (185). **NOTE: these wordlists are GENERIC fallback for dirbrute only — they contain .php/.asp/.jsp legacy paths. NEVER use them to GUESS auth endpoints on a modern SPA. Always visit the live site and extract real routes from the page HTML, nav, JS bundles, and crawl output instead.** |
+| Auth surface discovery (login/signup portals on any target) | `auth` | default + auth-endpoints.txt (932: variants × extensions × prefixed routes, recovery, MFA/OTP, SSO/OAuth/SAML, versioned API auth, ASP.NET Identity paths) + signup-PATHS.txt (185). **NOTE: these wordlists are GENERIC fallback for content-discovery only — they contain .php/.asp/.jsp legacy paths. NEVER use them to GUESS auth endpoints on a modern SPA. Always visit the live site and extract real routes from the page HTML, nav, JS bundles, and crawl output instead.** |
 | IIS, ASP.NET, .NET | `iis` | default + cgi-bin.txt (91) |
 | High-value, multiple techs | `full` | All 26 wordlists (~103K lines) |
 
@@ -131,6 +135,8 @@ bash "$HOME/openswarm/scripts/tools/cariddi-scan.sh" <target>
 - `results-summary.md` — Overview with hit counts
 - `evidence/<host>/scan_meta.json` — Run metadata (stopped reason, WAF)
 
+**Operator-managed:** `directories/` is produced by the AI-driven dirbrute flow; `normalize-recon.sh` does not import or merge it.
+
 ### Step 5: 403 Bypass + Vhost Fuzzing
 
 ```bash
@@ -142,6 +148,19 @@ bash "$HOME/openswarm/scripts/tools/vhost-fuzz.sh" <target>
 |--------|------|---------------|
 | `bypass-403.sh` | curl + bypass matrix | Tests header/method/encoding tricks against 401/403 endpoints |
 | `vhost-fuzz.sh` | ffuf | Discovers hidden virtual hosts via Host header fuzzing |
+
+**Output:** `vhost/` — `vhost-baseline.txt`, `vhost-mc-all.json`, `vhost-no403.json` (swarmrecon step-9 parity). Discovered vhost names are also staged in `subdomains/dns-vhost.txt`.
+
+### Step 5b: dns-vhost merge gate (operator approval)
+
+After **both** `dns-bruteforce.sh` and `vhost-fuzz.sh` have run, ask the operator exactly:
+
+> Do you want to merge dns-vhost.txt into alive-domains.txt and https-subs.txt?
+
+- **Yes** — run `bash "$HOME/openswarm/scripts/tools/merge-dns-vhost.sh" <target> --yes` (merges `subdomains/dns-vhost.txt` → `subdomains/https-subs.txt` for URL lines + `subdomains/alive-domains.txt` for bare hosts, then `sort -u`).
+- **No** — leave `subdomains/dns-vhost.txt` in place; do not merge.
+
+Never merge without an explicit yes. The merge script resolves all paths under `$RECON_BASE/<target>/subdomains/`.
 
 ### Step 6: Zone Transfer + Takeover Scanner
 
@@ -191,12 +210,11 @@ After a full RECON run on `<target>`:
 ```
 $RECON_BASE/<target>/
 ├── subdomains/
-│   ├── all_subdomains.txt         # merged passive results (subfinder + assetfinder + findomain)
-│   ├── alive-domains.txt          # clean domain names (no protocol/port/path)
-│   ├── https-subs.txt             # HTTPS-only URLs
-│   ├── live_domains.txt           # httpx raw output (status + tech + title + server)
-│   ├── live_urls.txt              # live URLs (protocol+host)
-├── dns-bruteforce.txt             # puredns brute-force results
+│   ├── alive-domains.txt          # httpx-alive bare hosts (scheme/path stripped, ports kept)
+│   ├── https-subs.txt             # httpx-alive HTTPS-only URLs
+│   ├── httpx-raw.txt              # httpx raw output (status + tech + title + server)
+│   ├── puredns-subdomains.txt     # puredns brute-force results
+│   └── dns-vhost.txt              # staged dns-bruteforce + vhost hits (merge needs operator yes)
 ├── crawl/
 │   ├── waygauurls.txt             # waymore + gau URLs
 │   ├── gospider.txt               # gospider crawl
@@ -210,14 +228,14 @@ $RECON_BASE/<target>/
 │   ├── gf-xss.txt                 # XSS candidates
 │   ├── gf-sqli.txt                # SQLi candidates
 │   ├── gf-ssrf.txt                # SSRF candidates
-│   ├── api-routes.txt             # path-parameterized API routes (param-extract.sh)
+│   ├── api-candidates.txt         # path-parameterized API routes (param-extract.sh)
 │   ├── idor-candidates.txt        # object-reference routes (param-extract.sh)
 │   ├── ranked-<class>.txt         # url-rank.sh output (P1/P2/P3 bands)
 │   ├── ranked-<class>.probed.txt  # params-rank.sh merged output (probe deltas applied)
 │   └── probe.tsv                  # url-probe.sh results (one per engagement)
 ├── cariddi/
 │   └── cariddi.txt                # secrets + interesting paths
-├── directories/
+├── directories/                   # operator-managed (normalize-recon.sh does not import)
 │   ├── critical-exposure.txt     # high-priority findings (.git, .env, config leaks)
 │   ├── interesting-surface.txt   # notable paths (admin, swagger, graphql)
 │   ├── results-summary.md         # overview with hit counts
@@ -229,7 +247,9 @@ $RECON_BASE/<target>/
 │   ├── accessible.txt             # bypassed endpoints
 │   └── forbidden.txt              # still blocked
 ├── vhost/
-│   └── vhost_results.txt          # discovered virtual hosts
+│   ├── vhost-baseline.txt         # non-existent vhost baseline (Content-Length)
+│   ├── vhost-mc-all.json          # ffuf pass A (-fs <baseline> -mc all)
+│   └── vhost-no403.json           # ffuf pass B (-fs <baseline> -fc 403)
 ├── takeover/
 │   └── subjack.txt                # takeover candidates
 ├── cloud/
@@ -253,6 +273,7 @@ Gate passes when:
 - Subdomain enumeration + DNS bruteforce completed
 - URL crawl + parameter extraction completed
 - Secrets scan completed
+- dns-vhost merge question answered (yes/no recorded)
 - Track record for each tool submitted
 
 ---

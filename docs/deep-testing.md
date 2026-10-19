@@ -16,6 +16,12 @@ arjun -u https://target.com/api/endpoint -oJ results.json -t 20
 arjun -u https://target.com/api/endpoint -oJ results.json -t 20 --headers "Authorization: Bearer <token>"
 ```
 
+### x8 — parameter discovery via pipeline wrapper (auto-installed)
+```bash
+bash scripts/tools/param-x8.sh -l urls.txt -o "$RECON_BASE/<target>/params"
+bash scripts/tools/param-x8.sh --from-dirbrute "$RECON_BASE/<target>/directories"
+```
+
 ### ffuf — parameter fuzzing with wordlists
 ```bash
 ffuf -u https://target.com/api/endpoint?FUZZ=test -w $HOME/openswarm/wordlists/dirbrute/params.txt -t 50 -fc 404
@@ -491,7 +497,7 @@ curl -s https://target.com/app/
 Every `@hunt-*` agent should run these techniques in this order before class-specific testing:
 
 ```
-Step 1: Parameter fuzzing (arjun/x8 — not auto-installed)
+Step 1: Parameter fuzzing (x8 — auto-installed, `scripts/tools/param-x8.sh`; arjun — manual install)
 Step 2: HTTP method mutation (all verbs + override headers)
 Step 3: Content-Type switching (JSON/XML/form/multipart)
 Step 4: IDOR probes (numeric/UUID enumeration + swap IDs)

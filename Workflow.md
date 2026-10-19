@@ -74,7 +74,7 @@ ORCHESTRATOR(0) → SCOPE(1) → AUTH(2) → INTEL(3) → RECON(4) → SURFACE(5
 
 | Step | Action | What Happens |
 |------|--------|--------------|
-| 1 | `@recon` or `bash $HOME/openswarm/scripts/tools/phase-recon.sh <target>` | Full recon pipeline: subdomain-enum → dns-bruteforce → gospider/katana/waymore crawl → merge → param-extract → cariddi → vhost-fuzz → zone-transfer → github-dork → s3-buckets |
+| 1 | `@recon` or the individual module scripts per `prompts/phase4-ai-playbook.md` (`phase-recon.sh` is intentionally disabled) | Full recon pipeline: subdomain-enum → dns-bruteforce → gospider/katana/waymore crawl → merge → param-extract → cariddi → vhost-fuzz → zone-transfer → github-dork → s3-buckets. dns-bruteforce/vhost-fuzz stage hits in `subdomains/dns-vhost.txt`; ask the operator before merging into `alive-domains.txt` / `https-subs.txt` |
 | 2 | Rank + probe params | `url-rank.sh` (P1≥70 / P2 45-69 / P3) → `url-probe.sh` **once per engagement** → `params-rank.sh` → `params/ranked-<class>.probed.txt` |
 | 3 | Inspect results | Attack surface understood |
 | 4 | For deeper recon | `@web2-recon`, `@offensive-osint`, `@osint-methodology` |

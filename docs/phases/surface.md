@@ -50,8 +50,8 @@ If no deliverable exists, fall back to raw files at `engagements/recon/<domain>/
 - `crawl/merged-crawl.txt`
 - `params/paramurls.txt` + `gf_*.txt`
 - `cariddi/cariddi.txt`
-- `directories/interesting-surface.txt`
-- `directories/critical-exposure.txt`
+- `directories/interesting-surface.txt` (operator-managed; may be absent)
+- `directories/critical-exposure.txt` (operator-managed; may be absent)
 
 ---
 

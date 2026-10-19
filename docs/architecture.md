@@ -18,7 +18,7 @@ openswarm is a dual-interface security testing platform: an **MCP server** (99 t
 │  • Findings DB    │    │  • offensive-osint       │
 │  • Engagement     │    │  • m365-entra-attack     │
 │    management     │    │  • ... 120 more          │
-│  • Phase gates    │    │  • dirbrute              │
+│  • Phase gates    │    │  • content-discovery     │
 │  • Reporting      │    │  • deepthink            │
 │  • Reporting      │    │  • search               │
 │  • Knowledge      │    └──────────┬───────────────┘
@@ -75,7 +75,7 @@ Agents auto-load when you describe what you're testing. Each is a flat `.md` fil
 | Enterprise Identity & Cloud Attack | 4 | `cloud-iam-deep`, `m365-entra-attack`, `okta-attack`, `vmware-vcenter-attack` |
 | Infrastructure & Appliance Attack | 3 | `enterprise-vpn-attack`, `hunt-ntlm-info`, `hunt-sharepoint` |
 | Red Team Tradecraft | 8 | `apk-redteam-pipeline`, `bb-local-toolkit`, `bb-methodology`, `credential-attack`, `ios-redteam-pipeline`, `mid-engagement-ir-detection`, `redteam-mindset`, `supply-chain-attack-recon` |
-| Recon & OSINT | 5 | `analyze`, `offensive-osint`, `osint-methodology`, `web2-recon`, `dirbrute` |
+| Recon & OSINT | 5 | `analyze`, `offensive-osint`, `osint-methodology`, `web2-recon`, `content-discovery` |
 | Workflow & Validation | 4 | `bug-bounty`, `hunt-dispatch`, `security-arsenal`, `triage-validation` |
 | Reporting & Hygiene | 4 | `bugcrowd-reporting`, `evidence-hygiene`, `redteam-report-template`, `report-writing` |
 | Specialized | 2 | `meme-coin-audit`, `web3-audit` |

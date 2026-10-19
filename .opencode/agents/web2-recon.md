@@ -149,40 +149,40 @@ which subfinder httpx dnsx katana waybackurls gau ffuf anew gf interactsh-client
 ```bash
 TARGET="target.com"
 
-# Full auto-recon (Phase 0-3): subdomains → crawl → params → cariddi
-./scripts/tools/phase-recon.sh $TARGET
-
-# Or run individual phases:
-./scripts/tools/subdomain-enum.sh $TARGET    # Phase 0: passive subdomain enum
-./scripts/tools/phase-recon.sh $TARGET         # Phase 1: multi-engine crawl (or run individually: web-waymore.sh, web-gospider.sh, web-katana.sh)
-./scripts/tools/param-extract.sh $TARGET     # Phase 2: param URLs + GF filters
-./scripts/tools/cariddi-scan.sh $TARGET      # Phase 3: secrets + info disclosure
-
-# Skip slow steps:
-./scripts/tools/phase-recon.sh $TARGET --skip dns,github,vhost,dir,zone
+# NOTE: phase-recon.sh is intentionally DISABLED (monolithic runs block sessions).
+# Phase 4 = run the steps in prompts/phase4-ai-playbook.md individually:
+./scripts/tools/subdomain-enum.sh $TARGET    # 4a: passive subdomain enum
+./scripts/tools/dns-bruteforce.sh $TARGET    # 4a5: DNS bruteforce (stages subdomains/dns-vhost.txt)
+./scripts/tools/web-gospider.sh $TARGET      # 4b: crawl (run crawlers sequentially)
+./scripts/tools/web-katana.sh $TARGET
+./scripts/tools/web-waymore.sh $TARGET       # slowest — warn operator first
+./scripts/tools/param-extract.sh $TARGET     # 4e: param URLs + GF filters
+./scripts/tools/cariddi-scan.sh $TARGET      # 4d: secrets + info disclosure
+./scripts/tools/vhost-fuzz.sh $TARGET        # 4d: vhost fuzzing (stages subdomains/dns-vhost.txt)
+# After BOTH dns-bruteforce and vhost-fuzz: ASK the operator before merging:
+#   "Do you want to merge subdomains/dns-vhost.txt into alive-domains.txt and https-subs.txt?"
+#   yes → ./scripts/tools/merge-dns-vhost.sh $TARGET --yes
 ```
 
 ### Output structure (auto-managed)
 
 ```
 $RECON_BASE/$TARGET/
-├── subdomains/all_subdomains.txt       # all discovered subs
-├── subdomains/live_domains.txt         # httpx-probed domains
-├── subdomains/live_urls.txt            # full https:// URLs
-├── crawl/https-subs.txt                # https://sub.domain.com — full URL per line (httpx -probe output)
-├── crawl/alive-domains.txt             # sub.domain.com — domains only (extracted from https-subs, used by cariddi/vhost/dir)
-├── crawl/crawledurls.txt               # filtered live URLs from crawlers (katana+waymore+gau → filter.sh)
-├── params/param-urls.txt               # URLs with ? parameters
-├── params/gf-xss.txt                   # GF-filtered XSS candidates
-├── params/gf-sqli.txt                  # GF-filtered SQLi candidates
-├── params/gf-ssrf.txt                  # GF-filtered SSRF candidates
-├── params/gf-*.txt                     # other GF classes (full 125-pattern library)
-├── cariddi/cariddi.txt                 # secrets + info disclosure findings
-├── cariddi/cariddi.html               # findings in HTML
-├── dns/                                # puredns brute-force results
-├── dir/                                # ffuf directory discovery
-├── vhost/                              # ffuf vhost fuzzing
-└── dorks/                              # GitHub dork results
+├── subdomains/
+│   ├── alive-domains.txt        # live bare hosts (canonical host list)
+│   ├── https-subs.txt           # full https:// URLs
+│   ├── httpx-raw.txt            # httpx raw output (status + tech)
+│   ├── puredns-subdomains.txt   # dns-bruteforce.sh result
+│   └── dns-vhost.txt            # staged dns-bruteforce + vhost hits (operator-approved merge)
+├── crawl/
+│   ├── crawledurls.txt          # filtered live URLs from crawlers
+│   ├── allsubsurls.txt          # deduplicated static-filtered URLs
+│   └── alivesubsurls.txt        # httpx-verified subset
+├── params/                      # param-urls, api-candidates, idor-*, gf-*.txt
+├── cariddi/                     # cariddi.txt + cariddi.html
+├── vhost/                       # vhost-baseline.txt + vhost-mc-all.json + vhost-no403.json
+├── directories/                 # operator-managed dirbrute output (not imported by normalize-recon.sh)
+└── dorks/                       # GitHub dork results
 ```
 
 ### Extended hunt phases (auto-hunt.sh)
@@ -191,20 +191,19 @@ $RECON_BASE/$TARGET/
 |-------|--------|------|-------|
 | 4 | `auto-xss.sh` | automated XSS scanner | `params/gf-xss.txt` + `scripts/payloads/xss/payloads.txt` |
 | 5 | `auto-sqli.sh` | automated SQLi scanner | `params/gf-sqli.txt` |
-
 | 7 | `auto-secrets.sh` | curl | `cariddi/cariddi.txt` |
 
-### How auto_recon maps to phases
+### How the recon phases map
 
 | Phase | Script | Tools Used | What You Get |
 |-------|--------|------------|--------------|
 | 0 | `subdomain-enum.sh` | subfinder + assetfinder + findomain → httpx | live subdomains |
-| 0 | `dns-bruteforce.sh` | puredns + massdns | DNS-resolved subs |
+| 0 | `dns-bruteforce.sh` | puredns + massdns | DNS-resolved subs + staged `subdomains/dns-vhost.txt` |
 | 0 | `zone-transfer.sh` | dig | AXFR test |
 | 0 | `github-dork.sh` | gh CLI | secret leaks |
-| 1 | `phase-recon.sh` | waymore + gospider + katana → uro | live crawled URLs |
+| 1 | `web-waymore.sh` + `web-gospider.sh` + `web-katana.sh` (`phase-recon.sh` intentionally disabled) | multi-engine crawl → uro merge | live crawled URLs |
 | 1 | `dir-bruteforce.sh` | ffuf | hidden directories |
-| 1 | `vhost-fuzz.sh` | ffuf | virtual hosts |
+| 1 | `vhost-fuzz.sh` | ffuf | virtual hosts (`vhost/` JSONs) + staged `subdomains/dns-vhost.txt` |
 | 2 | `param-extract.sh` | gf (125 patterns) | param URLs + classified vuln candidates |
 | 3 | `cariddi-scan.sh` | cariddi (2-pass) | secrets, info disclosure, high-value paths |
 
@@ -439,7 +438,7 @@ KNOWN="/tmp/$TARGET-subs-known.txt"
 
 # Use existing script — fresh full enumeration
 bash $HOME/openswarm/scripts/tools/subdomain-enum.sh $TARGET
-cat "$RECON_BASE/subdomains/all_subdomains.txt" > /tmp/$TARGET-subs-fresh.txt
+cat "$RECON_BASE/$TARGET/subdomains/alive-domains.txt" > /tmp/$TARGET-subs-fresh.txt
 
 # Diff against known
 NEW=$(comm -23 <(sort /tmp/$TARGET-subs-fresh.txt) <(sort $KNOWN 2>/dev/null))

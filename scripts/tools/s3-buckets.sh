@@ -48,8 +48,9 @@ run_cloud_enum() {
         return 1
     fi
 
-    local company_name
+    local company_name registrable
     company_name=$(unfurl format %r <<< "$TARGET" 2>/dev/null || echo "$TARGET" | awk -F. '{print $(NF-1)}')
+    registrable=$(unfurl format '%r.%t' <<< "$TARGET" 2>/dev/null || echo "$TARGET" | awk -F. '{ if (NF > 2) print $(NF-1) "." $NF; else print $0 }')
 
     local fuzz_file="$TOOLS_DIR/cloud_enum/enum_tools/fuzz.txt"
     local mutations="$fuzz_file"
@@ -59,14 +60,13 @@ run_cloud_enum() {
         brute="$cloud_enum_script"
     fi
 
-    log_info "Running cloud_enum with keywords: $company_name, $TARGET, ${TARGET%%.*}"
+    log_info "Running cloud_enum with keywords: $company_name, $registrable"
 
     (
         source "$cloud_enum_activate"
         PYTHONWARNINGS=ignore python3 "$cloud_enum_script" \
             -k "$company_name" \
-            -k "$TARGET" \
-            -k "${TARGET%%.*}" \
+            -k "$registrable" \
             -t 20 \
             -m "$mutations" \
             -b "$brute" \
@@ -109,10 +109,7 @@ run_s3scanner() {
 
     _have s3scanner || return 0
 
-    local subdomain_file="$SUBDOMAIN_DIR/all_subdomains.txt"
-    if [ ! -f "$subdomain_file" ]; then
-        subdomain_file="$SUBDOMAIN_DIR/subdomains.txt"
-    fi
+    local subdomain_file="$SUBDOMAIN_DIR/alive-domains.txt"
     if [ ! -f "$subdomain_file" ] || [ ! -s "$subdomain_file" ]; then
         log_warn "No subdomains found at $SUBDOMAIN_DIR — skipping s3scanner"
         return 0
@@ -146,7 +143,7 @@ run_trufflehog() {
             [[ "$bucket" == "Warning:"* ]] && continue
             log_info "Scanning S3 bucket: $bucket"
             trufflehog s3 --bucket="$bucket" -j 2>/dev/null | jq -c 2>/dev/null | anew -q "$CLOUD_DIR/s3_trufflehog.txt"
-            ((bucket_count++))
+            bucket_count=$((bucket_count + 1))
         done < "$CLOUD_DIR/s3buckets.txt"
         [ -s "$CLOUD_DIR/s3_trufflehog.txt" ] && log_ok "$(wc -l < "$CLOUD_DIR/s3_trufflehog.txt") secrets found in S3 buckets"
     fi

@@ -646,6 +646,33 @@ if [ -n "$_MISSING_LIBS" ]; then
   ok "Chromium libs resolved → $_CHROMIUM_LIBS ($(ls "$_CHROMIUM_LIBS"/*.so* 2>/dev/null | wc -l) files)"
 fi
 
+# wappalyzer-next (Phase 2 tech fingerprinting — Wappalyzer in headless Chromium)
+if command -v wappalyzer &>/dev/null; then
+  ok "wappalyzer — already installed"
+else
+  if command -v pipx &>/dev/null; then
+    info "Installing wappalyzer via pipx..."
+    if pipx install wappalyzer 2>/dev/null; then
+      ok "wappalyzer installed"
+    else
+      warn "wappalyzer install failed (manual: pipx install wappalyzer && pipx run --spec playwright playwright install chromium)"
+    fi
+  else
+    warn "pipx not available — install manually: pipx install wappalyzer"
+  fi
+fi
+
+# wappalyzer's Playwright needs Chromium in the shared browser cache — ensure it
+# whenever wappalyzer is present (also repairs partial installs / cleared cache).
+if command -v wappalyzer &>/dev/null && command -v pipx &>/dev/null; then
+  info "Ensuring Chromium for wappalyzer's Playwright..."
+  if pipx run --spec playwright playwright install chromium 2>&1 | tail -3; then
+    ok "wappalyzer Chromium — ready"
+  else
+    warn "wappalyzer Chromium install failed (manual: pipx run --spec playwright playwright install chromium)"
+  fi
+fi
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # PHASE 7: Swarm MCP server — Python venv
 # ═══════════════════════════════════════════════════════════════════════════════

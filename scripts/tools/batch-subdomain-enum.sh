@@ -79,9 +79,10 @@ run_enum() {
   local exit_code=$?
 
   if [ $exit_code -eq 0 ]; then
-    if [ -f "${RECON_BASE}/$domain/subdomains/https-subs.txt" ]; then
+    local subs_file="${RECON_BASE}/$domain/subdomains/https-subs.txt"
+    if [ -f "$subs_file" ]; then
       local count
-      count=$(wc -l < "${RECON_BASE}/$domain/subdomains/https-subs.txt" | tr -d ' ')
+      count=$(wc -l < "$subs_file" | tr -d ' ')
       echo "done:$count" > "$out_file"
       echo "[$idx/$TOTAL] $domain — OK ($count live URLs)"
     else

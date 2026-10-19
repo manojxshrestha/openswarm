@@ -16,6 +16,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 BASE_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 TARGET="${1:?Usage: $0 <domain>}"
+_scope_guard "$TARGET"
 
 OUT_DIR="${RECON_BASE}/$TARGET/crawl"
 mkdir -p "$OUT_DIR"
@@ -47,13 +48,8 @@ log_info "Deduping waymore URLs with uro ..."
 if command -v uro &>/dev/null; then
   uro < "$OUT_DIR/wayurls.txt" 2>/dev/null | sort -u > "$OUT_DIR/waygauurls.txt"
 else
-  log_info "uro not found — installing via pipx..."
-  pipx install uro 2>/dev/null && {
-    uro < "$OUT_DIR/wayurls.txt" 2>/dev/null | sort -u > "$OUT_DIR/waygauurls.txt"
-  } || {
-    log_warn "uro not available — using sort -u"
-    sort -u "$OUT_DIR/wayurls.txt" > "$OUT_DIR/waygauurls.txt"
-  }
+  log_warn "uro not found — using sort -u (install uro via scripts/setup/install.sh)"
+  sort -u "$OUT_DIR/wayurls.txt" > "$OUT_DIR/waygauurls.txt"
 fi
 NWAYGAU=$(wc -l < "$OUT_DIR/waygauurls.txt" 2>/dev/null | tr -d ' ')
 NWAYGAU=${NWAYGAU:-0}

@@ -61,7 +61,7 @@ log_info "  Script:   scripts/tools/subdomain_enum.sh"
 
 if [ "$ROOT_ONLY" = true ]; then
   log_info "  Root-only mode — seeding with root domain"
-  echo "https://$TARGET" > "$OUT_DIR/subdomains/live_urls.txt"
+  echo "https://$TARGET" > "$OUT_DIR/subdomains/https-subs.txt"
 elif [ -f "$SCRIPT_DIR/subdomain_enum.sh" ]; then
   if _skip_check "subdomain_enum"; then
     log_info "  ⏭  Skipped (--skip subdomain_enum)"
@@ -76,16 +76,14 @@ else
 fi
 
 # Validate subdomain output — seed with root domain if missing
-if [ ! -s "$OUT_DIR/subdomains/live_urls.txt" ]; then
-  log_warn "  live_urls.txt empty or missing — seeding with root domain"
-  echo "https://$TARGET" > "$OUT_DIR/subdomains/live_urls.txt"
+if [ ! -s "$OUT_DIR/subdomains/https-subs.txt" ]; then
+  log_warn "  https-subs.txt empty or missing — seeding with root domain"
+  echo "https://$TARGET" > "$OUT_DIR/subdomains/https-subs.txt"
 fi
-N_SUBS=$(wc -l < "$OUT_DIR/subdomains/live_urls.txt" | tr -d ' ')
-N_ALL=$(wc -l < "$OUT_DIR/subdomains/all_subdomains.txt" 2>/dev/null | tr -d ' ')
+N_SUBS=$(wc -l < "$OUT_DIR/subdomains/https-subs.txt" | tr -d ' ')
 N_ALIVE=$(wc -l < "$OUT_DIR/subdomains/alive-domains.txt" 2>/dev/null | tr -d ' ')
 log_ok "  Output:"
-log_ok "    subdomains/live_urls.txt       — $N_SUBS live HTTPS URLs"
-log_ok "    subdomains/all_subdomains.txt  — ${N_ALL:-0} subdomains"
+log_ok "    subdomains/https-subs.txt      — $N_SUBS live HTTPS URLs"
 log_ok "    subdomains/alive-domains.txt   — ${N_ALIVE:-0} alive hosts"
 log_info ""
 

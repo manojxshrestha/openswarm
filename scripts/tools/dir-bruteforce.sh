@@ -24,6 +24,29 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$SCRIPT_DIR/_env.sh"
 
+# Ctrl+C must always tear the whole run down. GNU timeout launches ffuf in its
+# own process group, so terminal SIGINT reaches only this shell + timeout;
+# if the child chain lingers, bash keeps waiting and the script never quits.
+# INT -> TERM -> KILL escalation guarantees termination either way.
+on_interrupt() {
+  trap - INT TERM
+  printf '\n' >&2
+  log_warn "Interrupted (Ctrl+C) — terminating child processes..."
+  if [ "$(ps -o pgid= -p $$ 2>/dev/null | tr -d ' ')" = "$$" ]; then
+    kill -INT -$$ 2>/dev/null || true
+  fi
+  pkill -INT -P $$ 2>/dev/null || true
+  sleep 1
+  kill -TERM -$$ 2>/dev/null || true
+  pkill -TERM -P $$ 2>/dev/null || true
+  sleep 1
+  kill -KILL -$$ 2>/dev/null || true
+  pkill -KILL -P $$ 2>/dev/null || true
+  exit 130
+}
+trap on_interrupt INT
+trap on_interrupt TERM
+
 BASE_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 WL_DIR="$BASE_DIR/wordlists/dirbrute"
 EVIDENCE_BASE=""  # set per-host during execution
@@ -76,7 +99,7 @@ Options (with --url):
   --report-only         Regenerate reports from existing evidence, no scan
   --engagement <id>     Engagement ID for tracking
 EOF
-  exit 0
+  exit "${1:-0}"
 }
 
 # ── Logging ───────────────────────────────────────────────────────────────
@@ -148,7 +171,8 @@ host_preflight() {
   fi
 
   local code
-  code=$(curl -s -o /dev/null -w "%{http_code}" -m 10 "$host" 2>/dev/null || echo "000")
+  code=$(curl -s -o /dev/null -w "%{http_code}" -m 10 "$host" 2>/dev/null || true)
+  code="${code:-000}"
   if [ "$code" = "000" ]; then
     log_err "  $host_domain unreachable (no HTTP response), skipping"
     return 1
@@ -188,7 +212,8 @@ check_waf() {
 
   # Fallback: status-code heuristic on root
   local code
-  code=$(curl -sI -o /dev/null -w "%{http_code}" "$url" 2>/dev/null || echo "000")
+  code=$(curl -sI -m 10 -o /dev/null -w "%{http_code}" "$url" 2>/dev/null || true)
+  code="${code:-000}"
   if [ "$code" = "403" ] || [ "$code" = "503" ]; then
     echo "block_${code}"
     return 0
@@ -200,10 +225,10 @@ check_waf() {
 fingerprint_entry() {
   local json="$1"
   # Use (status, words, lines, length) as composite fingerprint
-  python3 -c "
+  python3 - "$json" <<'PY'
 import json, sys
 try:
-    with open('$json') as f:
+    with open(sys.argv[1]) as f:
         data = json.load(f)
     results = data.get('results', [])
     for r in results:
@@ -213,12 +238,12 @@ try:
             'words': r.get('words', 0),
             'lines': r.get('lines', 0),
             'length': r.get('length', 0),
-            'path': r.get('input', {}).get('FUZZ', ''),
+            'path': ('/' + r.get('input', {}).get('FUZZ', '').lstrip('/')) if r.get('input', {}).get('FUZZ') else '',
         }
         print(json.dumps(fp))
 except Exception as e:
     print(json.dumps({'error': str(e)}), file=sys.stderr)
-"
+PY
 }
 
 # ── Check if path matches critical or interesting patterns ────────────
@@ -241,11 +266,7 @@ classify_path() {
 # ── Scan a single host ─────────────────────────────────────────────────
 scan_host() {
   local host="$1"
-  # C1: skip out-of-scope hosts (subshell so batch mode skips, not dies)
-  if ! ( _scope_guard "$host" ) 2>/dev/null; then
-    log_warn "skipping out-of-scope host: $host"
-    return 1
-  fi
+  host="${host%/}"
   local intent="$2"
   local profile="$3"
   local ext_profile="$4"
@@ -253,8 +274,16 @@ scan_host() {
   local dry_run="$6"
   local run_id="$7"
   local threads="$8"
+
+  # Normalize once — the scope guard expects a domain, not a URL
   local host_domain
   host_domain=$(echo "$host" | sed -E 's|https?://||' | sed 's|/.*$||')
+
+  # C1: skip out-of-scope hosts (subshell so batch mode skips, not dies)
+  if ! ( _scope_guard "$host_domain" ) 2>/dev/null; then
+    log_warn "skipping out-of-scope host: $host_domain"
+    return 1
+  fi
 
   # Pre-flight: skip dead hosts before spending any budget
   if ! host_preflight "$host"; then
@@ -311,10 +340,11 @@ scan_host() {
   log_info "  Checking robots.txt + sitemap.xml..."
   for doc_path in robots.txt sitemap.xml sitemap-index.xml sitemap_index.xml sitemapindex.xml; do
     local code
-    code=$(curl -s -o /dev/null -w "%{http_code}" "$host/$doc_path" 2>/dev/null || echo "000")
+    code=$(curl -s -m 10 -o /dev/null -w "%{http_code}" "$host/$doc_path" 2>/dev/null || true)
+    code="${code:-000}"
     if [ "$code" != "404" ] && [ "$code" != "000" ]; then
       local content
-      content=$(curl -s "$host/$doc_path" 2>/dev/null || true)
+      content=$(curl -s -m 15 "$host/$doc_path" 2>/dev/null || true)
       echo "--- $doc_path ($code) ---" >> "$robots_file"
       echo "$content" >> "$robots_file"
       echo "" >> "$robots_file"
@@ -362,27 +392,36 @@ scan_host() {
 
     log_info "  ffuf: $wl_name (${use_count} entries)..."
 
-    # Clean wordlist — strip comments/blanks, truncate to budget
+    # Clean wordlist — strip comments/blanks/leading slashes (avoid //FUZZ), truncate to budget
     local clean_wl
     clean_wl=$(mktemp /tmp/dirbust_XXXXXX.txt)
-    grep -vE '^\s*(#|$)' "$wl_file" | head -"$use_count" > "$clean_wl"
+    grep -vE '^\s*(#|$)' "$wl_file" | sed 's|^/||' | head -"$use_count" > "$clean_wl"
 
-    timeout 120 ffuf -u "$host/FUZZ" -w "$clean_wl" \
-      -ac -o "$ffuf_out" -of json -noninteractive -timeout 20 "${rate_flag[@]}" "${thread_flag[@]}" || true
+    # Dynamic timeout: 3x the expected duration at the configured rate + 300s overhead
+    local rps_est=${req_per_sec:-0}
+    [ "$rps_est" -le 0 ] && rps_est=500
+    local ffuf_timeout=$(( use_count * 3 / rps_est + 300 ))
+    rm -f "$ffuf_out"
+    timeout --foreground "$ffuf_timeout" ffuf -u "${host%/}/FUZZ" -w "$clean_wl" \
+      -ac -mc 200-299,301,302,307,401,403,405,429,500,502,503 -o "$ffuf_out" -of json -noninteractive -timeout 20 "${rate_flag[@]}" "${thread_flag[@]}" || true
 
     rm -f "$clean_wl"
 
     # Parse results
     local result_count=0
+    local run_ok=0
     if [ -s "$ffuf_out" ]; then
+      run_ok=1
+      local run_429_before=$total_429
       while IFS= read -r line; do
         [ -z "$line" ] && continue
         local entry_status
         entry_status=$(echo "$line" | python3 -c "import json,sys; print(json.load(sys.stdin).get('status',0))" 2>/dev/null || echo "0")
         if [ "$entry_status" = "429" ]; then
           total_429=$((total_429 + 1))
+        else
+          all_results+=("$line")
         fi
-        all_results+=("$line")
       done < <(fingerprint_entry "$ffuf_out")
 
       result_count=$(python3 - "$ffuf_out" 2>/dev/null <<'PY'
@@ -391,9 +430,13 @@ d = json.load(open(sys.argv[1]))
 print(len(d.get('results', [])))
 PY
 ) || result_count="0"
-      total_requests=$((total_requests + use_count))
+      result_count=$(( result_count - (total_429 - run_429_before) ))
+      [ "$result_count" -lt 0 ] && result_count=0
       log_ok "    → $result_count hits (${total_429} rate-limited)"
+    else
+      log_warn "    → ffuf produced no output (killed/failed) — budget still consumed, ignored for WAF-wall"
     fi
+    total_requests=$((total_requests + use_count))
 
     # Check stop conditions
     if [ "$total_requests" -gt 0 ] && [ "$total_429" -gt 0 ]; then
@@ -408,10 +451,12 @@ PY
     # WAF-wall detection: WAF suspected AND 2+ consecutive wordlists yield 0 hits
     # with 0 rate-limited → all traffic is hitting the same challenge/block page.
     if [ -n "$waf_result" ]; then
-      if [ "$result_count" -eq 0 ] && [ "$total_429" -eq 0 ]; then
-        waf_zero_streak=$((waf_zero_streak + 1))
-      else
-        waf_zero_streak=0
+      if [ "$run_ok" -eq 1 ]; then
+        if [ "$result_count" -eq 0 ] && [ "$total_429" -eq 0 ]; then
+          waf_zero_streak=$((waf_zero_streak + 1))
+        else
+          waf_zero_streak=0
+        fi
       fi
       if [ "$waf_zero_streak" -ge 2 ]; then
         log_warn "  ${waf_zero_streak} consecutive zero-hit wordlists under suspected $waf_result — WAF wall, stopping"
@@ -433,27 +478,46 @@ PY
     if [ -n "$exts" ]; then
       local ext_wl="$WL_DIR/raft-medium-files.txt"
       if [ -f "$ext_wl" ]; then
-        local ext_out="$evi_dir/ffuf-extensions.json"
-        log_info "  Extension scan: $ext_profile ($exts)..."
-        local clean_ext
-        clean_ext=$(mktemp /tmp/dirbust_ext_XXXXXX.txt)
-        grep -vE '^\s*(#|$)' "$ext_wl" > "$clean_ext"
-        timeout 120 ffuf -u "$host/FUZZ" -w "$clean_ext" -e "$exts" \
-          -ac -o "$ext_out" -of json -noninteractive -timeout 20 "${rate_flag[@]}" "${thread_flag[@]}" || true
-        rm -f "$clean_ext"
-        if [ -s "$ext_out" ]; then
-          while IFS= read -r line; do
-            [ -z "$line" ] && continue
-            ext_results+=("$line")
-          done < <(fingerprint_entry "$ext_out")
-          local ext_count
-          ext_count=$(python3 - "$ext_out" 2>/dev/null <<'PY'
+        local ext_remaining=$(( max_req - total_requests ))
+        if [ "$ext_remaining" -le 0 ]; then
+          log_warn "  Extension scan skipped — budget exhausted ($total_requests/$max_req)"
+        else
+          local ext_out="$evi_dir/ffuf-extensions.json"
+          log_info "  Extension scan: $ext_profile ($exts)..."
+          local clean_ext ext_use
+          clean_ext=$(mktemp /tmp/dirbust_ext_XXXXXX.txt)
+          ext_use=$(grep -vE '^\s*(#|$)' "$ext_wl" | wc -l)
+          ext_use=$((ext_use + 0))
+          [ "$ext_use" -gt "$ext_remaining" ] && ext_use=$ext_remaining
+          grep -vE '^\s*(#|$)' "$ext_wl" | sed 's|^/||' | head -"$ext_use" > "$clean_ext"
+          local rps_ext=${req_per_sec:-0}
+          [ "$rps_ext" -le 0 ] && rps_ext=500
+          local ext_timeout=$(( ext_use * 3 / rps_ext + 300 ))
+          rm -f "$ext_out"
+          timeout --foreground "$ext_timeout" ffuf -u "${host%/}/FUZZ" -w "$clean_ext" -e "$exts" \
+            -ac -mc 200-299,301,302,307,401,403,405,429,500,502,503 -o "$ext_out" -of json -noninteractive -timeout 20 "${rate_flag[@]}" "${thread_flag[@]}" || true
+          rm -f "$clean_ext"
+          total_requests=$((total_requests + ext_use))
+          if [ -s "$ext_out" ]; then
+            while IFS= read -r line; do
+              [ -z "$line" ] && continue
+              if echo "$line" | grep -qE '"status": *429'; then
+                total_429=$((total_429 + 1))
+              else
+                ext_results+=("$line")
+              fi
+            done < <(fingerprint_entry "$ext_out")
+            local ext_count
+            ext_count=$(python3 - "$ext_out" 2>/dev/null <<'PY'
 import json, sys
 d = json.load(open(sys.argv[1]))
 print(len(d.get('results', [])))
 PY
 ) || ext_count="0"
-          log_ok "    → $ext_count extension hits"
+            log_ok "    → $ext_count extension hits (${total_429} total rate-limited)"
+          else
+            log_warn "    → extension scan produced no output — budget still consumed"
+          fi
         fi
       fi
     fi
@@ -481,7 +545,7 @@ PY
   "finished": "$end_ts",
   "intent": "$intent",
   "profile": "$profile",
-  "ext_profile": ${ext_profile:-null},
+  "ext_profile": $( [ -n "$ext_profile" ] && printf '"%s"' "${ext_profile//[^a-zA-Z0-9_-]/}" || printf 'null' ),
   "wordlists": $wl_json,
   "request_count": $total_requests,
   "max_requests": $max_req,
@@ -504,6 +568,9 @@ METAEOF
     echo ']'
   } > "$results_file"
 
+  # Reset per-status JSONL from any prior run (appends would duplicate)
+  find "$evi_dir" -name 'entries.json' -type f -delete 2>/dev/null || true
+
   # Also write per-status files
   for entry in "${all_results[@]}" "${ext_results[@]}"; do
     local status url path
@@ -515,10 +582,12 @@ METAEOF
 
   log_ok "  Results: $results_file"
 
-  # Signal active param discovery if new paths found
-  local trigger_file="${RECON_BASE}/${host_domain}/.run_active_param"
-  touch "$trigger_file"
-  log_info "Trigger created: $trigger_file (active param discovery will run if enabled)"
+  # Signal active param discovery only if new paths were found
+  if [ ${#all_results[@]} -gt 0 ] || [ ${#ext_results[@]} -gt 0 ]; then
+    local trigger_file="${RECON_BASE}/${host_domain}/.run_active_param"
+    touch "$trigger_file"
+    log_info "Trigger created: $trigger_file (active param discovery will run if enabled)"
+  fi
 }
 
 # ── Generate aggregate reports ──────────────────────────────────────────
@@ -538,7 +607,7 @@ generate_reports() {
 
   # Classify and write critical/interesting
   # entries.json files are JSONL (one object per line) — parse line-by-line.
-  python3 <<PYEOF 2>/dev/null || true
+  python3 <<PYEOF 2>/dev/null || log_warn "Report classifier python failed — reports may be incomplete"
 import json
 import glob
 import os
@@ -583,23 +652,24 @@ if not entries:
 # Defense: random-path control probe per host + identical-signature clustering.
 import re, urllib.request, uuid
 
-hosts = sorted({re.match(r"https?://([^/]+)", e.get("url","")).group(1)
-                for e in entries if re.match(r"https?://", e.get("url",""))})
+bases = sorted({m.group(0).rstrip('/')
+                for m in (re.match(r"https?://[^/\s]+", e.get("url","")) for e in entries)
+                if m})
 controls = {}
-for h in hosts:
+for b in bases:
     try:
         req = urllib.request.Request(
-            "https://" + h + "/fp-control-" + uuid.uuid4().hex + "/",
-            headers={"User-Agent": "dirbrute-fpcheck"})
+            b + "/fp-control-" + uuid.uuid4().hex + "/",
+            headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0"})
         with urllib.request.urlopen(req, timeout=8) as resp:
-            controls[h] = [resp.status, len(resp.read())]
+            controls[b] = [resp.status, len(resp.read())]
     except Exception:
-        controls[h] = None
+        controls[b] = None
 
 shell_counts = {}
 for e in entries:
-    mu = re.match(r"https?://([^/]+)", e.get("url",""))
-    hk = mu.group(1) if mu else ""
+    mu = re.match(r"https?://[^/\s]+", e.get("url",""))
+    hk = mu.group(0) if mu else ""
     ln_ = e.get("length", 0)
     # coarse length bucket for large pages: shells vary by nonces/dynamic
     # content between requests, so exact-byte equality misses them
@@ -618,6 +688,8 @@ seen = set()
 
 for e in entries:
     path = e.get("path", "")
+    if path and not path.startswith("/"):
+        path = "/" + path.lstrip("/")
     status = e.get("status", 0)
     url = e.get("url", "")
     words = e.get("words", 0)
@@ -627,10 +699,10 @@ for e in entries:
     if url in seen:
         continue
     seen.add(url)
-    mu = re.match(r"https?://([^/]+)", url)
-    hkey = mu.group(1) if mu else ""
+    mu = re.match(r"https?://[^/\s]+", url)
+    hkey = mu.group(0) if mu else ""
     ctl = controls.get(hkey)
-    if ctl and status == ctl[0] and abs(length - ctl[1]) <= max(256, int(ctl[1] * 0.02)):
+    if ctl and status == ctl[0] and abs(length - ctl[1]) <= (64 if ctl[1] < 2048 else max(256, int(ctl[1] * 0.02))):
         fp_dropped_control += 1
         continue
     qlen = ("big" + str(length // 100000)) if length >= 50000 else str(length)
@@ -650,7 +722,7 @@ for e in entries:
 
     import re
     critical_pat = r'\.git/|\.env|heapdump|backup\.zip|backup\.tar|dump\.sql|database\.sql|web\.config|app\.config|settings\.py|\.svn/|\.hg/config|phpinfo\.php|id_rsa|\.aws/credentials|\.npmrc|\.dockercfg|\.env\.production'
-    interesting_pat = r'/admin|/graphql|/graphiql|/swagger|/api-docs|/actuator|/manager/html|/jmx-console|/server-status|/server-info|/oauth/|/login|/wp-admin|/wp-login|/api/|/console|\.well-known'
+    interesting_pat = r'/admin|/graphql|/graphiql|/swagger|/api-docs|/actuator|/manager/html|/jmx-console|/server-status|/server-info|/oauth/|/login|/wp-admin|/wp-login|/api/|/console|\.well-known|/signup|/sign-up|/sign-up_|/signin|/sign-in|/register|/registration|/auth/|/authenticate|/create-account|/forgot-password|/reset-password|/password-reset'
 
     if re.search(critical_pat, path, re.IGNORECASE):
         critical.append(line)
@@ -725,9 +797,9 @@ aggregate_to_target() {
   [ ! -d "$src_dir" ] && return 0
   mkdir -p "$dst_dir"
 
-  # Fresh-aggregate: truncate target files once per batch (sentinel in /tmp)
+  # Fresh-aggregate: truncate target files once per batch (sentinel keyed by run id)
   if [ "$FRESH_AGGREGATE" = "true" ]; then
-    local sentinel="/tmp/.dirbrute-agg-${target}"
+    local sentinel="/tmp/.dirbrute-agg-${target}-${RUN_ID:-unknown}"
     if [ ! -f "$sentinel" ]; then
       : > "${dst_dir}/interesting-surface.txt"
       : > "${dst_dir}/critical-exposure.txt"
@@ -746,7 +818,7 @@ aggregate_to_target() {
       nlines=$(grep -cve '^\s*\(#\|$\)' "$src" 2>/dev/null || true)
       [ -z "$nlines" ] && nlines=0
       if [ ! -f "$dst" ]; then
-        cp "$src" "$dst"
+        cp "$src" "$dst" || { log_warn "cp failed — $f not aggregated"; continue; }
       elif [ "$nlines" -gt 0 ]; then
         { echo "# source: ${host_domain}"
           grep -vE '^\s*#' "$src" | sed '/^[[:space:]]*$/d'
@@ -797,13 +869,13 @@ while [ $# -gt 0 ]; do
     --fresh-aggregate) FRESH_AGGREGATE="true" ;;
     --engagement) shift; ENGAGEMENT="$1" ;;
     --help|-h)    usage ;;
-    *) log_err "Unknown option: $1"; usage ;;
+    *) log_err "Unknown option: $1"; usage 1 ;;
   esac
   shift
 done
 
 if [ -z "$MODE" ]; then
-  log_err "Missing --plan or --url"; usage
+  log_err "Missing --plan or --url"; usage 1
 fi
 
 # Check ffuf
@@ -821,6 +893,9 @@ RUN_ID=$(date -u +"%Y%m%d-%H%M%S")-$(openssl rand -hex 3 2>/dev/null || echo "00
 # Post-parse defaults — subenum parity (500 threads / ~500 req/s)
 THREADS="${THREADS:-500}"
 RATE_MS="${RATE_MS:-2}"
+case "$RATE_MS" in
+  ''|*[!0-9]*) log_warn "--rate must be a non-negative integer ms (got: '$RATE_MS') — using 2ms"; RATE_MS=2 ;;
+esac
 
 # ── --plan mode ─────────────────────────────────────────────────────
 if [ "$MODE" = "plan" ]; then
@@ -862,37 +937,21 @@ else:
         IFS='|' read -r host intent profile ext_prof <<< "$rest"
         if scan_host "$host" "$intent" "$profile" "$ext_prof" "$RATE_MS" "$DRY_RUN" "$RUN_ID" "$THREADS"; then
           host_domain=$(echo "$host" | sed -E 's|https?://||' | sed 's|/.*$||')
-          aggregate_to_target "$host_domain"
+          # Per-host: reports must exist before aggregation copies them target-side
+          if [ "$DRY_RUN" != "true" ]; then
+            generate_reports "$host_domain"
+            aggregate_to_target "$host_domain"
+          fi
         fi
         ;;
     esac
   done
-
-  # Generate aggregate reports — extract domain from plan
-  domain_from_plan=$(python3 -c "
-import json
-with open('$PLAN_FILE') as f:
-    data = json.load(f)
-plans = data.get('plans', [])
-for p in plans:
-    h = p.get('host', '')
-    if h:
-        import re
-        m = re.search(r'https?://([^/]+)', h)
-        if m:
-            print(m.group(1))
-            break
-" 2>/dev/null || echo "")
-
-  if [ -n "$domain_from_plan" ]; then
-    generate_reports "$domain_from_plan"
-  fi
 fi
 
 # ── --url mode ──────────────────────────────────────────────────────
 if [ "$MODE" = "url" ]; then
   if [ -z "$URL" ]; then
-    log_err "--url requires a URL"; usage
+    log_err "--url requires a URL"; usage 1
   fi
 
   # URL-format cleanup
@@ -900,6 +959,7 @@ if [ "$MODE" = "url" ]; then
     http://*|https://*) ;;
     *) URL="https://$URL" ;;
   esac
+  URL="${URL%/}"
 
   if [ "$DRY_RUN" = "true" ]; then
     host_domain=$(echo "$URL" | sed -E 's|https?://||' | sed 's|/.*$||')
@@ -920,7 +980,11 @@ if [ "$MODE" = "url" ]; then
     echo "Profile:  $PROFILE"
     echo "Ext:      ${EXT_PROFILE:-none}"
     echo "Threads:  $THREADS"
-    echo "Rate:     ~$((1000 / RATE_MS)) req/s (delay ${RATE_MS}ms)"
+    if [ "$RATE_MS" -gt 0 ]; then
+      echo "Rate:     ~$((1000 / RATE_MS)) req/s (delay ${RATE_MS}ms)"
+    else
+      echo "Rate:     unthrottled (delay 0ms)"
+    fi
     echo "Target:   ${TARGET_DOMAIN:-none (per-host output only)}"
     echo "Budget:   $budget requests"
     echo "Estimated: ~$est requests"
@@ -950,10 +1014,12 @@ if [ "$MODE" = "url" ]; then
     exit 0
   fi
 
-  scan_host "$URL" "$INTENT" "$PROFILE" "$EXT_PROFILE" "$RATE_MS" "$DRY_RUN" "$RUN_ID" "$THREADS"
-
-  generate_reports "$host_domain"
-  aggregate_to_target "$host_domain"
+  if scan_host "$URL" "$INTENT" "$PROFILE" "$EXT_PROFILE" "$RATE_MS" "$DRY_RUN" "$RUN_ID" "$THREADS"; then
+    generate_reports "$host_domain"
+    aggregate_to_target "$host_domain"
+  else
+    log_warn "Scan skipped (preflight/scope failure) — reports not generated"
+  fi
 fi
 
 log_ok "dir-bruteforce complete"

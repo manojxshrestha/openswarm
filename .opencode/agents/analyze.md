@@ -320,7 +320,7 @@ save_deliverable(eid, "auth_page_discovery", report, "analyze")
 | **Any site with crawl output** | read `crawl/*.txt` for real `/auth`, `/register`, `/signup` URLs | same | Phase 4 already discovered them — never re-guess |
 | **Site with visible nav/footer** | click the actual "Sign Up" / "Register" button on the live page | same | After visiting the target you can see everything — read the page |
 | **SSO / OIDC / SAML** | `/sso`, `/oauth`, redirect to IdP domain | same | Look for `authorize` + `client_id` in page redirects |
-| **Last resort (NO bundle/crawl)** | single `browser_analyze` on root; if no auth UI found → report `not_found` | same | Do NOT brute wordlists — that is dirbrute's job, not analyze's |
+| **Last resort (NO bundle/crawl)** | single `browser_analyze` on root; if no auth UI found → report `not_found` | same | Do NOT brute wordlists — that is content-discovery's job, not analyze's |
 
 #### Common Anti-Patterns
 

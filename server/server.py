@@ -2253,6 +2253,7 @@ def load_engagement_config(
     # (top-level focus:/avoid:, dict-shaped groups). Normalize all of them.
     def _normalize_rule_group(value, group_name):
         normalized = []
+        plain_strings = 0
         if value is None:
             return normalized
         if isinstance(value, list):
@@ -2261,7 +2262,7 @@ def load_engagement_config(
                     normalized.append(item)
                 elif isinstance(item, str):
                     normalized.append({"description": item})
-                    warnings.append(f"rules.{group_name}: plain string wrapped as {{'description': ...}}")
+                    plain_strings += 1
                 else:
                     raise TypeError(f"rules.{group_name} entries must be mappings or strings, got {type(item).__name__}")
         elif isinstance(value, dict):
@@ -2271,6 +2272,12 @@ def load_engagement_config(
             warnings.append(f"rules.{group_name}: dict form normalized to list of descriptions; " "prefer list of {'description': ..., 'type': ...}")
         else:
             raise TypeError(f"rules.{group_name} must be a list or dict, got {type(value).__name__}")
+        if plain_strings:
+            warnings.append(
+                f"rules.{group_name}: {plain_strings} plain-string "
+                f"entr{'y' if plain_strings == 1 else 'ies'} wrapped as "
+                "{'description': ...} (accepted; add 'type' for routing)"
+            )
         return normalized
 
     avoid_rules: list = []
@@ -2409,21 +2416,53 @@ def load_engagement_config(
     focus_count = len(rules.get("focus", []))
     login_type = auth.get("login_type", "none") if auth else "none"
 
-    # Pre-flight Python dependency check
+    # Pre-flight Python dependency check.
+    # playwright is NOT needed by this MCP server interpreter: the browser
+    # MCP tools use browser_use over CDP, and auto-auth.py (signup/login
+    # flows) resolves the project venv itself — browser_tools.py spawns it
+    # with .venv/bin/python, where install.sh PHASE 6 puts playwright. A
+    # plain __import__("playwright") here produced a false "browser auth
+    # will fail" warning whenever the server interpreter lacked the module.
+    def _playwright_present() -> bool:
+        try:
+            __import__("playwright")
+            return True
+        except ImportError:
+            pass
+        _repo_root = Path(__file__).resolve().parent.parent
+        for _cand in (str(_repo_root / ".venv" / "bin" / "python"),
+                      str(_repo_root / "server" / "venv" / "bin" / "python"),
+                      "python3", "python"):
+            try:
+                _probe = subprocess.run(
+                    [_cand, "-c", "import playwright"],
+                    capture_output=True, timeout=20)
+                if _probe.returncode == 0:
+                    return True
+            except (OSError, subprocess.SubprocessError):
+                continue
+        return False
+
     check_python_deps = [
-        ("playwright", "pip install playwright && python -m playwright install chromium"),
+        ("playwright", "run scripts/setup/install.sh (installs Playwright into .venv)"),
         ("requests", "pip install requests"),
         ("yaml", "pip install pyyaml"),
     ]
     missing_deps = []
     for mod, install_hint in check_python_deps:
+        if mod == "playwright":
+            if not _playwright_present():
+                missing_deps.append(
+                    f"  - playwright not importable from this interpreter or .venv; "
+                    f"browser signup flows (auto-auth.py) will fail. Run: {install_hint}")
+            continue
         try:
             __import__(mod)
         except ImportError:
             missing_deps.append(f"  - {mod} not found. Run: {install_hint}")
     if missing_deps:
         dep_warn = "\n".join(missing_deps)
-        warnings.append(f"Missing Python dependencies — browser auth will fail:\n{dep_warn}")
+        warnings.append(f"Missing Python dependencies:\n{dep_warn}")
 
     lines = [
         f"Config loaded for engagement: {engagement_id}",
@@ -2560,31 +2599,37 @@ def get_engagement_rules(engagement_id: str) -> str:
     if avoid:
         lines.append("## AVOID RULES — Do NOT test these endpoints/features")
         for r in avoid:
-            rtype = r.get("type", "?")
+            rtype = r.get("type", "")
             desc = r.get("description", "No description")
             path = r.get("url_path", "")
             method = r.get("method", "")
-            prefix = f"[{rtype}]"
+            parts = []
+            if rtype:
+                parts.append(f"[{rtype}]")
             if path:
-                prefix += f" {path}"
+                parts.append(path)
             if method:
-                prefix += f" ({method})"
-            lines.append(f"- {prefix} — {desc}")
+                parts.append(f"({method})")
+            prefix = " ".join(parts)
+            lines.append(f"- {prefix} — {desc}" if prefix else f"- {desc}")
         lines.append("")
 
     if focus:
         lines.append("## FOCUS RULES — Prioritize these (test first, more depth)")
         for r in focus:
-            rtype = r.get("type", "?")
+            rtype = r.get("type", "")
             desc = r.get("description", "No description")
             path = r.get("url_path", "")
             feature = r.get("feature", "")
-            prefix = f"[{rtype}]"
+            parts = []
+            if rtype:
+                parts.append(f"[{rtype}]")
             if path:
-                prefix += f" {path}"
+                parts.append(path)
             if feature:
-                prefix += f" {feature}"
-            lines.append(f"- {prefix} — {desc}")
+                parts.append(feature)
+            prefix = " ".join(parts)
+            lines.append(f"- {prefix} — {desc}" if prefix else f"- {desc}")
         lines.append("")
 
     lines.append("**Instructions**: Skip endpoints matching AVOID rules entirely " "(track as skipped with reason). Test FOCUS endpoints first with extra depth.")
@@ -5030,15 +5075,22 @@ def _generate_resume_prompt_content(engagement_id: str) -> str:
         avoid = rules.get("avoid", [])
         focus = rules.get("focus", [])
         if avoid or focus:
+            def _fmt_rule(r):
+                _t = r.get('type', '')
+                _p = r.get('url_path', '')
+                _d = r.get('description', '')
+                _pre = ' '.join(x for x in (f"[{_t}]" if _t else '', _p) if x)
+                return f"- {_pre} — {_d}" if _pre else f"- {_d}"
+
             rules_lines = []
             if avoid:
                 rules_lines.append("**Avoid rules (DO NOT test):**")
                 for r in avoid:
-                    rules_lines.append(f"- [{r.get('type', '?')}] {r.get('url_path', '')} — {r.get('description', '')}")
+                    rules_lines.append(_fmt_rule(r))
             if focus:
                 rules_lines.append("**Focus rules (PRIORITIZE):**")
                 for r in focus:
-                    rules_lines.append(f"- [{r.get('type', '?')}] {r.get('url_path', '')} — {r.get('description', '')}")
+                    rules_lines.append(_fmt_rule(r))
             rules_section = "\n".join(rules_lines)
 
     # ── Assemble the resume prompt ──
@@ -8940,7 +8992,7 @@ AGENT_TO_WSTG: dict[str, list[str]] = {
     # ── Information Gathering ──
     "hunt-subdomain": ["WSTG-CONF-10", "WSTG-INFO-03"],
     "hunt-ntlm-info": ["WSTG-INFO-06"],
-    "dirbrute": ["WSTG-INFO-04"],
+    "content-discovery": ["WSTG-INFO-04"],
     "analyze": ["WSTG-INFO-01", "WSTG-INFO-02"],
     "hunt-nodejs": ["WSTG-INPV-11", "WSTG-CLNT-14"],
     "hunt-grpc": ["WSTG-APIT-01"],

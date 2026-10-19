@@ -15,11 +15,11 @@ RULES for the agent:
   - Per-command timeout ~300s; never launch the whole chain unattended.
   - Scope guard (_scope_guard) aborts automatically if target unregistered.
   - Curated artifacts are authoritative: if params/param-urls.txt or
-    api-routes.txt already exist (operator pipeline), SKIP regeneration.
+    api-candidates.txt already exist (operator pipeline), SKIP regeneration.
   - Throttle: no parallel crawler storms unless operator approves.
 
 ## EXECUTION CONVENTION (token-saving protocol)
-Long-running / high-volume scans (dirbrute, crawlers, fuzzers — anything
+Long-running / high-volume scans (content-discovery, crawlers, fuzzers — anything
 >~30s or >1k requests):
   1. AGENT presents the exact copy-paste command block(s).
   2. OPERATOR runs them (parallel terminals welcome).
@@ -43,12 +43,14 @@ monolith pattern phase-recon.sh was disabled for.
 
 ## STEP 4a — Subdomain enumeration
   bash "$SW/scripts/tools/"subdomain-enum.sh <target>
-  → expect: subdomains/{live_urls.txt, all_subdomains.txt, alive-domains.txt}
-  Verify: wc -l "$TGT"/subdomains/*.txt   (live_urls empty? seed: echo https://<target> > live_urls.txt)
+  → expect: subdomains/{https-subs.txt, alive-domains.txt, httpx-raw.txt}
+  Verify: wc -l "$TGT"/subdomains/*.txt   (https-subs empty? seed: echo https://<target> > subdomains/https-subs.txt)
 
 ## STEP 4a5 — DNS bruteforce
   bash "$SW/scripts/tools/"dns-bruteforce.sh <target>
-  → appends discoveries to subdomains/; merge new hosts into live_urls via httpx probe if run.
+  → subdomains/puredns-subdomains.txt + stages hosts in subdomains/dns-vhost.txt
+    (live HTTPS URLs are staged too when httpx is available).
+  Does NOT merge into alive-domains.txt / https-subs.txt — see STEP 4d2.
 
 ## STEP 4b — Crawlers (pick one OR run sequentially; waymore is slowest)
   bash "$SW/scripts/tools/"web-gospider.sh <target>
@@ -71,6 +73,15 @@ monolith pattern phase-recon.sh was disabled for.
   bash "$SW/scripts/tools/"github-dork.sh <target>
   bash "$SW/scripts/tools/"s3-buckets.sh <target>
 
+## STEP 4d2 — dns-vhost merge gate (MANDATORY ASK)
+  After dns-bruteforce.sh AND vhost-fuzz.sh have run, both have staged discoveries
+  in "$TGT/subdomains/dns-vhost.txt". ASK the operator verbatim (resolved paths):
+    "Do you want to merge $TGT/subdomains/dns-vhost.txt into
+     $TGT/subdomains/alive-domains.txt and $TGT/subdomains/https-subs.txt?"
+  Yes → bash "$SW/scripts/tools/"merge-dns-vhost.sh <target> --yes
+  No  → leave $TGT/subdomains/dns-vhost.txt as a separate artifact; do not touch the alive lists.
+  Never merge without an explicit yes.
+
 ## STEP 4e — Params + gf evidence
   bash "$SW/scripts/tools/"param-extract.sh <target>
   → params/param-urls.txt (+ gf-*.txt). If operator-curated files already exist,
@@ -80,4 +91,5 @@ monolith pattern phase-recon.sh was disabled for.
   [ ] crawl/crawledurls.txt non-trivial (>100 urls for active programs)
   [ ] params/gf-idor.txt OR gf-authz-keywords.txt exists (else hunt dispatch fail-closes)
   [ ] host filter re-run clean
+  [ ] dns-vhost merge question asked (yes/no recorded)
 Hand off to Phase 5 (surface) afterwards.

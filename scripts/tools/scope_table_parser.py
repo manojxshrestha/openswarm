@@ -37,6 +37,34 @@ KNOWN_TLDS = {
     'ng', 'ke', 'ma', 'tz', 'ug',
 }
 
+# TLD allowlist for domains recovered from ARBITRARY text (tag rows,
+# concatenated framework names such as "BootstrapMoment.jsAngular" — the
+# naive structural regex accepts "jsAngular" because it is 2+ letters).
+# URLs and explicit asset columns are unaffected by this list; it only
+# guards the structural fallbacks. Missing an exotic TLD costs a rare
+# fallback drop (fail-closed) instead of minting a fake asset.
+_CC_TLDS = ("ac ad ae af ag ai al am ao as aw ax az ba bb bd bf bg bh bi bj bm "
+            "bn bo bs bt bw by bz cc cd cf cg ci ck cm cr cu cv cw cx cy cz dj "
+            "dm do dz ec ee er et eu fj fk fm fo ga gd ge gf gg gh gi gl gm gn "
+            "gp gq gr gs gt gu gw gy hm hn hr ht hu il im iq ir is je jm jo kg "
+            "kh ki km kn kw ky kz la lb lc li lk lr ls lt lu lv ly mc md me mg "
+            "mh mk ml mm mn mo mp mq mr ms mt mu mv mw mz na nc ne nf ni np nr "
+            "nu om pa pe pf pg pk pm pn pr ps pt pw py qa re ro rs rw sa sb sc "
+            "sd sh si sk sl sm sn so sr ss st sv sx sy sz tc td tf tg tj tk tl "
+            "tm tn to tr tt tv ua uy uz va vc ve vg vi vu wf ws ye yt zm zw")
+_GTLDS = ("app apps dev tech xyz info biz mobi name pro site online store shop "
+          "blog live link email group world life today space website fun icu "
+          "top vip cloud media news one page digital agency solutions services "
+          "systems network software studio design codes tools works zone city "
+          "team chat social")
+TLD_HINTS = frozenset(list(KNOWN_TLDS) + _CC_TLDS.split() + _GTLDS.split())
+
+
+def plausible_tld(token: str) -> bool:
+    """TLD sanity check for domains recovered from non-URL text."""
+    tld = token.rsplit('.', 1)[-1].split('/', 1)[0].strip().lower()
+    return tld in TLD_HINTS
+
 # Row-label prefixes seen in pasted briefs ("Name/Location: foo.com | URL: ...").
 # Stripped before asset extraction so the asset token is at string start.
 LABEL_PREFIXES = [
@@ -50,6 +78,14 @@ METADATA_KEYS = {
     'focus', 'focus areas', 'note', 'notes', 'tags', 'description',
     'instructions', 'constraint', 'constraints', 'rewards', 'reward',
     'out of scope', 'example', 'examples', 'caution', 'important',
+}
+
+# Exact row-label cells that are table headers, never assets. Without this a
+# stray/second "Name / Location" header row gets swallowed as a bogus entry.
+HEADER_LABEL_CELLS = {
+    'name / location', 'name/location', 'name', 'location', 'asset',
+    'asset name', 'target', 'application', 'domain', 'hostname', 'url',
+    'type', 'scope', 'details', 'notes', 'tags',
 }
 
 GROUP_PREFIX_RE = re.compile(r'^(group|target group|category)\s*[:\-]\s*', re.IGNORECASE)
@@ -243,19 +279,24 @@ def looks_like_asset(token: str) -> bool:
     token = token.strip()
     if not token:
         return False
+    # Named asset with parenthesized URL: "www.foo.com (https://www.foo.com)"
+    # — Bugcrowd briefs render "Name (URL)" pairs in a single cell.
+    if re.match(r'^[^(]+?\((https?://[^)\s]+)\)\s*$', token):
+        return True
     # URL
     if URL_RE.match(token):
         return True
     # Wildcard
     if token.startswith('*.') or token.startswith('*-'):
         return True
-    # Domain
-    if DOMAIN_RE.match(token):
+    # Domain — structural shape AND a plausible TLD. Structural-only
+    # matching minted garbage from tag text ("BootstrapMoment.jsAngular").
+    if DOMAIN_RE.match(token) and plausible_tld(token):
         return True
     # Domain with path (API endpoint)
     if '/' in token:
         domain_part = token.split('/')[0]
-        if DOMAIN_RE.match(domain_part):
+        if DOMAIN_RE.match(domain_part) and plausible_tld(domain_part):
             return True
     # Android package (com.example.app)
     if ANDROID_PACKAGE_RE.match(token) and token.count('.') >= 2:
@@ -389,11 +430,39 @@ def extract_asset_name(raw: str) -> tuple[str, str]:
         parts = raw.split(' ‖ ', 1)
         return parts[0].strip(), parts[1].strip()
 
+    # Named asset with parenthesized URL: "Label (https://host/path)".
+    # App-store URLs carry the identifier (App Store /idNNN..., Play ?id=pkg).
+    paren_match = re.match(r'^([^(]+?)\s*\((https?://[^)\s]+)\)\s*$', raw)
+    if paren_match:
+        label = paren_match.group(1).strip()
+        purl = paren_match.group(2)
+        ios_m = re.search(r'/id(\d{6,})(?:[/?#]|$)', purl)
+        if 'apps.apple.com' in purl and ios_m:
+            return ios_m.group(1), label
+        if 'play.google.com' in purl:
+            play_m = re.search(
+                r'[?&]id=([A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+)', purl)
+            if play_m:
+                return play_m.group(1), label
+        host = (urlparse(purl).hostname or '').lower()
+        if host:
+            desc = '' if label.lower() == host else label
+            return host, desc
+
     # Try to extract URL at start
     url_match = re.match(r'(https?://\S+)', raw)
     if url_match:
         url = url_match.group(1)
         rest = raw[url_match.end():].strip()
+        # App-store URLs: the store identifier IS the asset.
+        ios_m = re.search(r'/id(\d{6,})(?:[/?#]|$)', url)
+        if 'apps.apple.com' in url and ios_m:
+            return ios_m.group(1), rest
+        if 'play.google.com' in url:
+            play_m = re.search(
+                r'[?&]id=([A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+)', url)
+            if play_m:
+                return play_m.group(1), rest
         return normalize_domain(url), rest
 
     # Try to extract wildcard at start
@@ -410,8 +479,13 @@ def extract_asset_name(raw: str) -> tuple[str, str]:
     )
     if domain_match:
         domain = domain_match.group(1)
-        rest = raw[domain_match.end():].strip()
-        return domain, rest
+        if plausible_tld(domain.split('/', 1)[0]):
+            rest = raw[domain_match.end():].strip()
+            return domain, rest
+        # Implausible TLD (concatenated tag text like "BootstrapMoment.jsAngular"
+        # yields TLD "jsAngular") — fall through; the caller fail-closes on ''.
+        # NOTE: bare 2-segment package names ("fr.example") are also not
+        # recovered here; in real briefs they arrive via their store URL.
 
     # Try to extract Android package at start
     pkg_match = re.match(r'([a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){2,})', raw)
@@ -447,7 +521,9 @@ def _normalize_table_text(text: str) -> str:
         if re.match(r"^[|\s\-=]+$", stripped) and "|" in stripped:
             continue
         if "|" in stripped:
-            parts = [p.strip() for p in stripped.strip("|").split("|") if p.strip()]
+            # Preserve EMPTY cells: dropping them shifted columns left and
+            # mangled notes/merge alignment for sparse tables.
+            parts = [p.strip() for p in stripped.strip("|").split("|")]
             out.append("\t".join(parts))
             continue
         if stripped.startswith(("- ", "* ")):
@@ -580,6 +656,11 @@ def parse_scope_table(text: str) -> list[dict]:
         if any(kw in low0 for kw in ('out of scope', 'scope exclusions')):
             continue
 
+        # Stray header-label rows are never assets.
+        if low0 in HEADER_LABEL_CELLS and not any(
+                looks_like_asset(str(c)) for c in row):
+            continue
+
         is_entry = False
         if cell0 and looks_like_asset(cell0):
             is_entry = True
@@ -588,6 +669,12 @@ def parse_scope_table(text: str) -> list[dict]:
             if not sentence_like(candidate):
                 is_entry = True
         elif len([c for c in row if c.strip()]) >= 2 and not sentence_like(cell0):
+            is_entry = True
+        elif extract_asset_name(cell0)[0] and not sentence_like(cell0):
+            # Single-cell row starting with a recognizable asset
+            # ("www.foo.com — https://foo.com — tags"). Separator-joined
+            # cells fail the strict anchors of looks_like_asset(), but the
+            # leading token is a real asset.
             is_entry = True
         else:
             label_word = low0.split(':', 1)[0].strip()
@@ -615,14 +702,13 @@ def parse_scope_table(text: str) -> list[dict]:
             raw_cell0 = str(row[0]).strip()
             cell0 = strip_label_prefix(raw_cell0)
 
-            if looks_like_asset(cell0):
-                asset, extracted_desc = extract_asset_name(cell0)
-                if not asset:
-                    ignored_lines += 1
-                    continue
-            else:
-                asset = extract_asset_name(cell0)[0] or cell0
-                extracted_desc = ''
+            asset, extracted_desc = extract_asset_name(cell0)
+            if not asset:
+                # FAIL CLOSED — unrecognized text must never become a scope
+                # entry (the old fallback used the raw cell, minting garbage
+                # "assets" out of header/tag rows).
+                ignored_lines += 1
+                continue
 
             type_hint = ''
             if 'type' in cols and cols['type'] < len(row):
@@ -682,6 +768,18 @@ def parse_scope_table(text: str) -> list[dict]:
                 entry['bounty_max'] = bounty_max
 
             entries.append(entry)
+
+    # Deduplicate — multi-line merge can surface both "www.foo.com" and
+    # "https://www.foo.com" lines; they must yield ONE scope entry.
+    deduped: list[dict] = []
+    seen_keys: set = set()
+    for e in entries:
+        key = (str(e.get('domain', '')).lower(), str(e.get('domain_type', '')))
+        if key in seen_keys:
+            continue
+        seen_keys.add(key)
+        deduped.append(e)
+    entries = deduped
 
     if not entries:
         raise ValueError(

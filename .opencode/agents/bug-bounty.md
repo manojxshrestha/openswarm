@@ -200,7 +200,7 @@ When a user asks about a specific vulnerability class or phase, dispatch to the 
 | 1 | SCOPE | Register domains, load config, init findings DB | `scope` |
 | 2 | AUTH | Obtain credentials, WAF fingerprint | `auth` / `browser-auth` |
 | 3 | INTEL | WHOIS, M365/SPF, cloud buckets | `pintel` / `osint` |
-| 4 | RECON | Subdomain enum, crawl, param discovery | `recon` / `web2-recon` / `dirbrute` |
+| 4 | RECON | Subdomain enum, crawl, param discovery | `recon` / `web2-recon` / `content-discovery` |
 | 5 | SURFACE | Classify endpoints, prioritize, rank | `surface` |
 | 6 | HUNT | Per-class vuln testing via hunt-* agents | See dispatch table above |
 | 7 | DEEPTHINK | Gap analysis when hunt yields zero | `deepthink` |
