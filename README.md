@@ -33,7 +33,7 @@
 </p>
 ---
 
-**Quick links:** [Quick Install](#quick-install-3-commands) · [Prerequisites](#prerequisites) · [Verify](#post-install-verification) · [Troubleshooting](#common-issues)
+**Quick links:** [Quick Install](#quick-install-3-commands) · [Prerequisites](#prerequisites) · [Verify](#post-install-verification) · [Troubleshooting](#common-issues) · [Engagement Flow](#engagement-flow) · [First Hunt](#your-first-hunt) · [Agent Index](#agent-index) · [WSTG Categories](#wstg-categories) · [MCP Tools](#mcp-tools-99-total) · [Documentation](#documentation) · [Authorization](#authorization)
 
 ---
 
