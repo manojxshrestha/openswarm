@@ -2273,11 +2273,7 @@ def load_engagement_config(
         else:
             raise TypeError(f"rules.{group_name} must be a list or dict, got {type(value).__name__}")
         if plain_strings:
-            warnings.append(
-                f"rules.{group_name}: {plain_strings} plain-string "
-                f"entr{'y' if plain_strings == 1 else 'ies'} wrapped as "
-                "{'description': ...} (accepted; add 'type' for routing)"
-            )
+            warnings.append(f"rules.{group_name}: {plain_strings} plain-string " f"entr{'y' if plain_strings == 1 else 'ies'} wrapped as " "{'description': ...} (accepted; add 'type' for routing)")
         return normalized
 
     avoid_rules: list = []
@@ -2430,13 +2426,9 @@ def load_engagement_config(
         except ImportError:
             pass
         _repo_root = Path(__file__).resolve().parent.parent
-        for _cand in (str(_repo_root / ".venv" / "bin" / "python"),
-                      str(_repo_root / "server" / "venv" / "bin" / "python"),
-                      "python3", "python"):
+        for _cand in (str(_repo_root / ".venv" / "bin" / "python"), str(_repo_root / "server" / "venv" / "bin" / "python"), "python3", "python"):
             try:
-                _probe = subprocess.run(
-                    [_cand, "-c", "import playwright"],
-                    capture_output=True, timeout=20)
+                _probe = subprocess.run([_cand, "-c", "import playwright"], capture_output=True, timeout=20)
                 if _probe.returncode == 0:
                     return True
             except (OSError, subprocess.SubprocessError):
@@ -2452,9 +2444,7 @@ def load_engagement_config(
     for mod, install_hint in check_python_deps:
         if mod == "playwright":
             if not _playwright_present():
-                missing_deps.append(
-                    f"  - playwright not importable from this interpreter or .venv; "
-                    f"browser signup flows (auto-auth.py) will fail. Run: {install_hint}")
+                missing_deps.append(f"  - playwright not importable from this interpreter or .venv; " f"browser signup flows (auto-auth.py) will fail. Run: {install_hint}")
             continue
         try:
             __import__(mod)
@@ -5075,11 +5065,12 @@ def _generate_resume_prompt_content(engagement_id: str) -> str:
         avoid = rules.get("avoid", [])
         focus = rules.get("focus", [])
         if avoid or focus:
+
             def _fmt_rule(r):
-                _t = r.get('type', '')
-                _p = r.get('url_path', '')
-                _d = r.get('description', '')
-                _pre = ' '.join(x for x in (f"[{_t}]" if _t else '', _p) if x)
+                _t = r.get("type", "")
+                _p = r.get("url_path", "")
+                _d = r.get("description", "")
+                _pre = " ".join(x for x in (f"[{_t}]" if _t else "", _p) if x)
                 return f"- {_pre} — {_d}" if _pre else f"- {_d}"
 
             rules_lines = []
