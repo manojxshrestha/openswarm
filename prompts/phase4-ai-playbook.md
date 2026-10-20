@@ -84,8 +84,14 @@ monolith pattern phase-recon.sh was disabled for.
 
 ## STEP 4e — Params + gf evidence
   bash "$SW/scripts/tools/"param-extract.sh <target>
-  → params/param-urls.txt (+ gf-*.txt). If operator-curated files already exist,
-    this runs in curation-respect mode (see header notice in the script).
+  → params/param-urls.txt, api-candidates.txt, idor-candidates.txt,
+    api-param-candidates.txt, idor-param-candidates.txt (+ gf-*.txt).
+  If operator-curated files already exist, this runs in curation-respect mode.
+
+  # Optional filter.sh parity (SENDS TARGET TRAFFIC; OVERWRITES curated outputs):
+  # rebuild crawledurls.txt from crawl/merged-crawl.txt via scope filter + httpx
+  # liveness (404/000 dropped), then extract. Use when crawledurls.txt was never built.
+  bash "$SW/scripts/tools/"param-extract.sh <target> --prepare
 
 ## STEP 4f — Done criteria (all must hold)
   [ ] crawl/crawledurls.txt non-trivial (>100 urls for active programs)

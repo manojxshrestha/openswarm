@@ -89,6 +89,7 @@ Some recon tools create their own venvs under `$HOME/.local/bin/` (installed by 
 | `Spoofy` | `$HOME/.local/bin/Spoofy/venv/` | `source "$venv/bin/activate" && python3 ...` |
 | `cloud_enum` | `$HOME/.local/bin/cloud_enum/venv/` | `source "$venv/bin/activate" && python3 ...` |
 | `waymore` | `$HOME/.local/bin/waymore/venv/` | N/A (used by `install.sh` only) |
+| `LinkFinder` | `$HOME/.local/bin/LinkFinder/venv/` | Auto-activated by `scripts/tools/linkfinder.sh` |
 
 `phase-intel.sh` uses `_run_with_timeout_in_venv()` which calls `source "$venv/bin/activate"` before executing each tool — no manual activation needed.
 

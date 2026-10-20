@@ -206,6 +206,10 @@ cat "$RECON_BASE/$DOMAIN/params/gf-<class>.txt" | bash "$OPENSWARM_HOME/scripts/
 Options: `--class <sqli|xss|ssrf|cmdi|lfi|idor|...>` (gf-class match bonus),
 `--p1-only`, `--limit N`, `--json`.
 
+Route-queue classes (`api-candidates`, `idor-candidates`, `api-param-candidates`,
+`idor-param-candidates`) have no `gf-*` fallback: if the `.probed` file is missing,
+use the raw `params/<name>.txt` directly.
+
 **Scoring model (0-100 = Attack Surface Exposure + Interest Level, per Burp Scanner / OWASP Risk Rating):**
 - Exposure (0-50): endpoint depth/category (+25), param count & injectability (+15), HTTP method (+10), content type (+10)
 - Interest (0-50): auth/session indicators (+15), data sensitivity PII/fin/admin (+15), injection-likelihood param names (+15), reflection hints (+10), gf-class match bonus (+15)

@@ -53,6 +53,11 @@ bash "$HOME/openswarm/scripts/tools/web-waymore.sh" <target>
 bash "$HOME/openswarm/scripts/tools/web-gospider.sh" <target>
 bash "$HOME/openswarm/scripts/tools/web-katana.sh" <target>
 bash "$HOME/openswarm/scripts/tools/param-extract.sh" <target>
+
+# Optional filter.sh parity (sends target traffic and regenerates outputs):
+# build crawledurls.txt from crawl/merged-crawl.txt with scope filter + httpx
+# liveness, then extract. Curated param/API/IDOR files are overwritten.
+bash "$HOME/openswarm/scripts/tools/param-extract.sh" <target> --prepare
 ```
 
 | Script | Tool | What it finds |
@@ -60,7 +65,7 @@ bash "$HOME/openswarm/scripts/tools/param-extract.sh" <target>
 | `web-waymore.sh` | waymore (venv) | Passive URLs from Wayback Machine + AlienVault |
 | `web-gospider.sh` | gospider | Active crawl — spider finds links from live pages |
 | `web-katana.sh` | katana | Active crawl — headless browser + URL extraction |
-| `param-extract.sh` | gf + sort/uniq | Extracts URLs with query parameters, classified by GF patterns (xss, sqli, ssrf, etc.). Also writes `api-candidates.txt` (path-parameterized API routes) + `idor-candidates.txt` (object-reference routes) and auto-calls `bridge-runtime-params.sh` so agents' convention path `engagements/runtime/<eid>/recon/<domain>/params` resolves here |
+| `param-extract.sh` | gf + sort/uniq | Extracts URLs with query parameters, classified by GF patterns (xss, sqli, ssrf, etc.). Also writes `api-candidates.txt` (path-parameterized API routes), `idor-candidates.txt` (object-reference routes), and `api-param-candidates.txt` / `idor-param-candidates.txt` (their query-bearing forms); auto-calls `bridge-runtime-params.sh` so agents' convention path `engagements/runtime/<eid>/recon/<domain>/params` resolves here |
 
 **Output:** `crawl/` directory with merged URL lists, `params/` with GF-filtered candidates.
 
@@ -72,7 +77,40 @@ bash "$HOME/openswarm/scripts/tools/url-probe.sh" <target>                   # o
 bash "$HOME/openswarm/scripts/tools/params-rank.sh" <target> --max 60        # → ranked-<class>.probed.txt
 ```
 
-`phase-hunt.sh` chains `params-rank.sh` after `param-extract.sh` automatically (and re-runs it if ranked output is missing). Hunt agents consume `ranked-<class>.probed.txt` first (fallback `gf-<class>.txt`).
+`phase-hunt.sh` chains `params-rank.sh` after `param-extract.sh` automatically (and re-runs it if ranked output is missing). `params-rank.sh` also ranks the route queues into `ranked-api-candidates.txt`, `ranked-idor-candidates.txt`, `ranked-api-param-candidates.txt`, and `ranked-idor-param-candidates.txt` (plus `.probed` variants), and selects P1/P2 for probing by score across all classes. Hunt agents consume `ranked-<class>.probed.txt` first (fallback `gf-<class>.txt`; route-queue classes fall back to their raw candidate file).
+
+### Step 2b: Live JavaScript Collection (gated)
+
+After the **exact** engagement permission gate, collect and statically review first-party
+JavaScript. The wrapper filters every URL against the engagement scope file, enforces
+redirect/body limits, and records a manifest. It auto-discovers `urls/livejslinks.txt`,
+`crawl/livejslinks.txt`, or `$HOME/<target>/check/livejslinks.txt`; scope defaults to
+`scope/scope-engagement.txt` then `scope/scope.txt`.
+
+```bash
+# No traffic: counts/lists only
+bash "$HOME/openswarm/scripts/tools/live-js.sh" <target> --dry-run
+
+# After the gate
+bash "$HOME/openswarm/scripts/tools/live-js.sh" <target>
+bash "$HOME/openswarm/scripts/tools/live-js.sh" <target> --input /path/to/livejslinks.txt --scope-file /path/to/scope.txt
+```
+
+**Output:** `js_files/` (`files/`, `manifest.tsv`, `in-scope.txt`, `dropped.txt`,
+`analysis.md`) plus `urls/js_files.txt` (URLs) and `urls/js_files_local.txt` (local
+paths). `secrets-hunter.sh --js-bundle <target>` scans the local `js_files/files`
+directory when present and does not re-download.
+
+Optional corroboration over the downloaded files:
+
+```bash
+bash "$HOME/openswarm/scripts/tools/linkfinder.sh" -i "$RECON_BASE/<target>/js_files/files"
+```
+
+`linkfinder.sh` activates its own venv and defaults to `-o cli`; it does not
+fetch URLs unless `LINKFINDER_ALLOW_NETWORK=1` is set after the gate.
+
+---
 
 ### Step 3: URL Extraction + Alive Probing
 
@@ -223,15 +261,28 @@ $RECON_BASE/<target>/
 │   ├── extracturls.log            # extracturls.sh run log
 │   ├── allsubsurls.txt            # static-filtered scoped URLs (extracturls.sh)
 │   └── alivesubsurls.txt          # httpx-verified alive URLs (extracturls.sh)
+├── urls/
+│   ├── livejslinks.txt            # imported live JS URL list (normalize-recon.sh)
+│   ├── js_files.txt               # successfully downloaded JS URLs (live-js.sh)
+│   └── js_files_local.txt         # absolute local JS paths for scanners
+├── js_files/
+│   ├── files/                     # scope-filtered JS bodies
+│   ├── manifest.tsv               # URL/status/bytes/sha256/path ledger
+│   ├── in-scope.txt               # URLs kept by scope filtering
+│   ├── dropped.txt                # URLs dropped (scope/challenge/deny)
+│   └── analysis.md                # offline static lead report
 ├── params/
-│   ├── paramurls.txt              # URLs with query params
+│   ├── param-urls.txt             # URLs with query params
 │   ├── gf-xss.txt                 # XSS candidates
 │   ├── gf-sqli.txt                # SQLi candidates
 │   ├── gf-ssrf.txt                # SSRF candidates
 │   ├── api-candidates.txt         # path-parameterized API routes (param-extract.sh)
 │   ├── idor-candidates.txt        # object-reference routes (param-extract.sh)
+│   ├── api-param-candidates.txt   # API routes with query params (param-extract.sh)
+│   ├── idor-param-candidates.txt  # IDOR routes with query params (param-extract.sh)
 │   ├── ranked-<class>.txt         # url-rank.sh output (P1/P2/P3 bands)
 │   ├── ranked-<class>.probed.txt  # params-rank.sh merged output (probe deltas applied)
+│   ├── ranked-*-candidates*.txt   # route-queue rankings (api/idor ± params)
 │   └── probe.tsv                  # url-probe.sh results (one per engagement)
 ├── cariddi/
 │   └── cariddi.txt                # secrets + interesting paths

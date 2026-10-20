@@ -11,7 +11,7 @@
 # Usage:
 #   ./tools/secrets-hunter.sh --filesystem <dir>
 #   ./tools/secrets-hunter.sh --git <repo-path-or-url>
-#   ./tools/secrets-hunter.sh --js-bundle <recon-dir>     # scans recon/<t>/js/
+#   ./tools/secrets-hunter.sh --js-bundle <recon-dir>     # local js_files/, else urls/js_files.txt
 #   ./tools/secrets-hunter.sh --github-org <org>          # needs trufflehog+token
 # =============================================================================
 
@@ -101,15 +101,21 @@ case "$MODE" in
     ;;
   js)
     JS_LIST="$TARGET/urls/js_files.txt"
-    [ -s "$JS_LIST" ] || { err "no js_files.txt under $TARGET"; exit 1; }
-    JS_DIR="$OUT_DIR/js_bundles"
-    mkdir -p "$JS_DIR"
-    log "Downloading top 100 JS bundles for offline scanning..."
-    head -100 "$JS_LIST" | while IFS= read -r url; do
-      [ -z "$url" ] && continue
-      fname=$(echo "$url" | tr '/?:&=#' '_' | head -c 200)
-      curl -sk --max-time 10 "$url" -o "$JS_DIR/$fname.js" 2>/dev/null || true
-    done
+    LOCAL_JS="$TARGET/js_files/files"
+    if [ -d "$LOCAL_JS" ] && [ -n "$(find "$LOCAL_JS" -type f -print -quit 2>/dev/null)" ]; then
+      JS_DIR="$LOCAL_JS"
+      log "Scanning local JS bundles in $JS_DIR (no re-download)"
+    else
+      [ -s "$JS_LIST" ] || { err "no local js_files/ and no urls/js_files.txt under $TARGET"; exit 1; }
+      JS_DIR="$OUT_DIR/js_bundles"
+      mkdir -p "$JS_DIR"
+      log "Downloading top 100 JS bundles for offline scanning..."
+      head -100 "$JS_LIST" | while IFS= read -r url; do
+        [ -z "$url" ] && continue
+        fname=$(echo "$url" | tr '/?:&=#' '_' | head -c 200)
+        curl -sk --max-time 10 "$url" -o "$JS_DIR/$fname.js" 2>/dev/null || true
+      done
+    fi
     _have trufflehog  && _run_trufflehog  "$JS_DIR" filesystem
     _have noseyparker && _run_noseyparker "$JS_DIR"
     log "Regex fallback grep over downloaded JS..."

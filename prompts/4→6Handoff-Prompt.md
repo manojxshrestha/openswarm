@@ -43,6 +43,8 @@ $TGT/crawl/       — merged-crawl, crawledurls, cleaned katana urls, waygau url
 $TGT/subdomains/  — https-subs.txt, alive-domains.txt, httpx-raw.txt,
                       puredns-subdomains.txt, dns-vhost.txt (Phase 4; merge needs operator yes)
 $TGT/params/      — param-urls, api-candidates, idor-*, gf-*.txt (Phase 4→6 evidence)
+$TGT/urls/        — livejslinks.txt, js_files.txt, js_files_local.txt (gated JS)
+$TGT/js_files/    — files/, manifest.tsv, in-scope.txt, dropped.txt, analysis.md
 $TGT/surface/     — endpoint_map_ranked.txt, tier files (Phase 5)
 $TGT/directories/ — ffuf-manual/, content-discovery merges (Phase 4→6)
 $TGT/evidence/    — per-finding folders (Phase 10), screenshots/ alongside
@@ -80,12 +82,18 @@ Skip this if the manual gf-*.txt above were copied; otherwise run it to regenera
 bash $HOME/openswarm/scripts/tools/param-extract.sh <target>
 ```
 
-- params/param-urls.txt already exists → used AS the gf corpus, never regenerated (L48-51, 66-68).
-- curated params/api-candidates.txt + idor-candidates.txt → respected as-is (L104-115);
-  api-candidates.txt IS check/api-candidates.txt under its pipeline name.
+- params/param-urls.txt already exists → used AS the gf corpus, never regenerated.
+- curated params/api-candidates.txt + idor-candidates.txt + api/idor-param-candidates.txt
+  → respected as-is; api-candidates.txt IS check/api-candidates.txt under its pipeline name.
 - Pass --crawled <file> ONLY to force regeneration from a specific source (overwrites
   api-candidates.txt in place).
-- gf-*.txt are ALWAYS regenerated from params/param-urls.txt when the script runs (L192-211).
+- `--prepare` adds filter.sh parity: rebuild `crawl/crawledurls.txt` from
+  `crawl/merged-crawl.txt` (scope filter + httpx liveness; sends target traffic),
+  then extract. It overwrites curated param/API/IDOR outputs. Without it the script
+  stays offline.
+- Outputs also include `params/api-param-candidates.txt` and
+  `params/idor-param-candidates.txt` (query-bearing API/IDOR URLs).
+- gf-*.txt are ALWAYS regenerated from params/param-urls.txt when the script runs.
 
 ## Sanity-check before Phase 5
 
@@ -126,7 +134,7 @@ result dir to `$TGT/directories/ffuf-manual/` and merge only notable paths into
 ## Real surface analysis
 
 Then do the real surface analysis with task() (subagent_type="surface") on the param URLs
-AND api-candidates — ranked P1/P2/P3 by attack surface.
+AND api/idor candidate files (prefer ranked-api-candidates.probed.txt / ranked-idor-candidates.probed.txt if present) — ranked P1/P2/P3 by attack surface.
 
 STOP AFTER Phase 5. Do NOT proceed to Phase 6 (hunting) automatically.
 
@@ -148,7 +156,12 @@ bruteforcing runs BEFORE hunting — its output enriches the endpoint map that h
 
 I will reply with ONE of:
 - "PERMISSION CONTENT DISCOVERY"  → run the content-discovery agent ONCE over the suggested thin hosts
-  (~25-30K throttled requests, probe-first, PII stop-rule). Merge its notable paths into
+  (~25-30K throttled requests, probe-first, PII stop-rule). If `$TGT/urls/livejslinks.txt`
+  (or `$HOME/<target>/check/livejslinks.txt`) exists, also run
+  `bash "$HOME/openswarm/scripts/tools/live-js.sh" <target>` once; it is scope-filtered
+  and writes `js_files/` + `urls/js_files*.txt`. Optional corroboration:
+  `bash "$HOME/openswarm/scripts/tools/linkfinder.sh" -i "$TGT/js_files/files"`.
+  Merge its notable paths into
   `$TGT/directories/` and append a summary section to the ranked map, then present a short
   delta summary and WAIT again for "PERMISSION TO CONTINUE" before any hunt dispatches.
 - "PERMISSION TO CONTINUE" → skip content-discovery, proceed to **Phase 6 below**: run the

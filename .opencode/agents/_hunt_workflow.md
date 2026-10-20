@@ -138,6 +138,9 @@ bumped by delta, `:80`/fragment variants deduplicated. Test top-down.
 cat "$RECON_BASE/$DOMAIN/params/gf-<class>.txt" | bash "$OPENSWARM_HOME/scripts/tools/url-rank.sh" --class <class>
 ```
 
+Route-queue classes (`api-candidates`, `idor-candidates`, `api-param-candidates`,
+`idor-param-candidates`) have no `gf-*` fallback; use the raw `params/<name>.txt`.
+
 **Options:** `--class <class>` (gf-class match bonus), `--p1-only`, `--limit N`, `--json`
 
 **Rule:** Start with P1. Move to P2 only if budget allows. Never test P3 unless nothing else exists. Probe results are engagement-level — do NOT re-probe per agent; the 35-request budget is for payload testing only.

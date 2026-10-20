@@ -87,7 +87,12 @@ bash $HOME/openswarm/scripts/tools/param-extract.sh <target>
  respected as-is — no regeneration happens when both are already copied above
  (api-candidates.txt IS check/api-candidates.txt under its pipeline name).
  Pass --crawled <file> explicitly ONLY to force regeneration from a specific
- source, which overwrites api-candidates.txt in place.)
+ source, which overwrites api-candidates.txt in place. Add --prepare for
+ filter.sh parity: rebuild crawl/crawledurls.txt from crawl/merged-crawl.txt
+ (scope filter + httpx liveness; sends target traffic and overwrites curated
+ outputs) before extraction.
+ Outputs also include params/api-param-candidates.txt and
+ params/idor-param-candidates.txt.)
 
 ## Sanity-check before Phase 5
 
@@ -140,7 +145,7 @@ for token/localStorage SPAs):
   and ask me to re-authenticate instead of hunting anonymous.
 
 Then do the real surface analysis with task() (subagent_type="surface") on the
-param URLs AND api-candidates — ranked P1/P2/P3 by attack surface.
+param URLs AND api/idor candidate files (prefer ranked-api-candidates.probed.txt / ranked-idor-candidates.probed.txt if present) — ranked P1/P2/P3 by attack surface.
 
 STOP AFTER Phase 5. Do NOT proceed to Phase 6 (hunting) automatically.
 

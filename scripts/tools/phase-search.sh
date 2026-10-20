@@ -10,7 +10,6 @@
 set -euo pipefail
 source "$(dirname "$0")/_env.sh"
 
-_scope_guard "$TARGET"   # Phase 6: abort if target is out of scope
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 FINDINGS_CLI="$SCRIPT_DIR/../findings.sh"
 
@@ -24,6 +23,8 @@ else
   ENGAGEMENT_ID="$TARGET"
   OUT_DIR="${2:-${RECON_BASE}/${TARGET}}"
 fi
+
+_scope_guard "$TARGET"   # Phase 6: abort if target is out of scope (after TARGET is set)
 
 SEARCH_DIR="$OUT_DIR/search"
 mkdir -p "$SEARCH_DIR"

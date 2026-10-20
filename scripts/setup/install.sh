@@ -451,7 +451,7 @@ with zipfile.ZipFile('/tmp/findomain.zip', 'r') as z:
 fi # end if ! $QUICK
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# PHASE 5e: Python reconnaissance tools (Spoofy, cloud_enum, msftrecon, Scopify, waymore)
+# PHASE 5e: Python reconnaissance tools (Spoofy, cloud_enum, msftrecon, Scopify, waymore, LinkFinder)
 # ═══════════════════════════════════════════════════════════════════════════════
 if ! $QUICK; then
   header "Phase 5e: Python recon tools"
@@ -554,6 +554,43 @@ if ! $QUICK; then
       ok "ds-store installed"
     else
       warn "ds-store install failed (manual: cd $DSSTORE_DIR && uv venv && source venv/bin/activate && pip install ds-store)"
+    fi
+  fi
+
+  # LinkFinder (JavaScript endpoint extraction — venv wrapper)
+  LINKFINDER_DIR="$TOOLS_DIR/LinkFinder"
+  if [ -f "$LINKFINDER_DIR/linkfinder.py" ] && \
+     [ -f "$LINKFINDER_DIR/venv/bin/python" ] && \
+     "$LINKFINDER_DIR/venv/bin/python" -c "import jsbeautifier" 2>/dev/null; then
+    ok "LinkFinder — already installed"
+  else
+    info "Installing LinkFinder..."
+    if [ ! -d "$LINKFINDER_DIR/.git" ]; then
+      rm -rf "$LINKFINDER_DIR"
+      git clone --depth 1 https://github.com/GerbenJavado/LinkFinder.git "$LINKFINDER_DIR" 2>/dev/null || {
+        warn "LinkFinder — git clone failed"
+      }
+    fi
+    if [ -f "$LINKFINDER_DIR/linkfinder.py" ]; then
+      if [ ! -f "$LINKFINDER_DIR/venv/bin/python" ]; then
+        uv venv "$LINKFINDER_DIR/venv" 2>/dev/null || \
+          python3 -m venv "$LINKFINDER_DIR/venv" 2>/dev/null || true
+      fi
+      if [ -f "$LINKFINDER_DIR/venv/bin/python" ]; then
+        if [ -f "$LINKFINDER_DIR/requirements.txt" ]; then
+          uv pip install --python "$LINKFINDER_DIR/venv/bin/python" \
+            -r "$LINKFINDER_DIR/requirements.txt" 2>/dev/null || \
+          "$LINKFINDER_DIR/venv/bin/python" -m pip install \
+            -r "$LINKFINDER_DIR/requirements.txt" 2>/dev/null || true
+        fi
+        if "$LINKFINDER_DIR/venv/bin/python" -c "import jsbeautifier" 2>/dev/null; then
+          ok "LinkFinder installed"
+        else
+          warn "LinkFinder install incomplete (manual: cd $LINKFINDER_DIR && uv venv venv && uv pip install -r requirements.txt)"
+        fi
+      else
+        warn "LinkFinder venv missing (manual: cd $LINKFINDER_DIR && uv venv venv && uv pip install -r requirements.txt)"
+      fi
     fi
   fi
 
@@ -943,6 +980,15 @@ if ! $QUICK; then
     ok "ds-store — found (venv)"
   else
     warn "ds-store — not installed"
+  fi
+  if [ -f "$TOOLS_DIR/LinkFinder/linkfinder.py" ] && \
+     [ -f "$TOOLS_DIR/LinkFinder/venv/bin/python" ] && \
+     "$TOOLS_DIR/LinkFinder/venv/bin/python" -c "import jsbeautifier" 2>/dev/null; then
+    ok "LinkFinder — found (venv)"
+  elif [ -f "$HOME/LinkFinder/linkfinder.py" ]; then
+    ok "LinkFinder — found (manual $HOME/LinkFinder)"
+  else
+    warn "LinkFinder — not installed"
   fi
 fi
 

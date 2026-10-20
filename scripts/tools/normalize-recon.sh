@@ -16,6 +16,7 @@
 #                       crawledurls,cleansubskatanaurls,waygauurls,alivesubsurls}.txt
 #   phase-hunt.sh     — crawl/crawledurls.txt (x8 -l)
 #   param-x8.sh       — crawl/crawledurls.txt (--domain)
+#   live-js.sh        — urls/livejslinks.txt (or target/check fallback)
 #   cariddi-scan.sh   — subdomains/alive-domains.txt (fallback https-subs.txt)
 #   s3-buckets.sh / takeover-scanner.sh — subdomains/alive-domains.txt
 #
@@ -140,6 +141,7 @@ copy_pair "check/api-candidates.txt"          "params/api-candidates.txt"
 copy_pair "check/idor-candidates.txt"         "params/idor-candidates.txt"
 copy_pair "check/api-param-candidates.txt"    "params/api-param-candidates.txt"
 copy_pair "check/idor-param-candidates.txt"   "params/idor-param-candidates.txt"
+copy_pair "check/livejslinks.txt"             "urls/livejslinks.txt"
 
 # Legacy source names → canonical, only when the canonical target is empty
 # (--force must never replace a canonical file with a legacy-named source).
@@ -237,7 +239,8 @@ for rel in \
   crawl/merged-crawl.txt crawl/crawledurls.txt crawl/cleansubskatanaurls.txt \
   crawl/waygauurls.txt crawl/alivesubsurls.txt crawl/wayurls.txt crawl/gauurls.txt \
   crawl/hakcrawlurls.txt params/param-urls.txt params/api-candidates.txt \
-  params/idor-candidates.txt params/api-param-candidates.txt params/idor-param-candidates.txt ; do
+  params/idor-candidates.txt params/api-param-candidates.txt params/idor-param-candidates.txt \
+  urls/livejslinks.txt urls/js_files.txt ; do
   if [ -s "$TGT/$rel" ]; then
     say "  PRESENT  $rel  ($(wc -l < "$TGT/$rel" | tr -d ' ') lines)"
   else

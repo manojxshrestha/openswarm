@@ -6,6 +6,8 @@
 # ranked candidate files that hunt agents consume instead of raw gf-*.txt.
 #
 #   gf-<class>.txt ──url-rank──▶ ranked-<class>.txt          (static score)
+#   api-candidates.txt / idor-candidates.txt / *-param-candidates.txt
+#                ──url-rank──▶ ranked-<candidate-file>.txt
 #   union(P1,P2)  ──url-probe─▶ probe.tsv                    (HTTP verdicts)
 #   ranked-<class>.txt + probe.tsv ──merge──▶ ranked-<class>.probed.txt
 #
@@ -24,7 +26,7 @@
 # Notes:
 #   - Probe runs once per engagement: shared probe.tsv across ALL classes.
 #   - Idempotent: re-run skips classes whose ranked-<class>.probed.txt is
-#     newer than gf-<class>.txt unless --force.
+#     newer than the source candidate file unless --force.
 #   - No tool auto-install: curl missing → rank-only with a warning.
 # =============================================================================
 
@@ -43,7 +45,7 @@ while [ $# -gt 0 ]; do
     --no-probe) PROBE=false; shift ;;
     --no-soft404) SOFT404=false; shift ;;
     --force) FORCE=true; shift ;;
-    -h|--help) sed -n '4,28p' "$0"; exit 0 ;;
+    -h|--help) sed -n '4,30p' "$0"; exit 0 ;;
     -*) echo "Unknown option: $1" >&2; exit 1 ;;
     *) TARGET="$1"; shift ;;
   esac
@@ -78,25 +80,51 @@ MERGE="$SCRIPT_DIR/url-probe-merge.sh"
 
 # ── Stage 1: static ranking per class ─────────────────────────────────
 RANKED=()
+
+rank_candidate() {
+  local input="$1" label="$2" rank_class="$3"
+  local out="$OUT_DIR/ranked-$label.txt"
+  if $FORCE || [ ! -f "$out" ] || [ "$input" -nt "$out" ]; then
+    bash "$RANK" --class "$rank_class" "$input" 2>/dev/null > "$out" || true
+    local n; n=$(wc -l < "$out" | tr -d ' ')
+    echo -e "${GREEN}[rank]${NC} ranked-$label.txt ($n urls)"
+  else
+    echo -e "${CYAN}[rank]${NC} ranked-$label.txt up-to-date — skipping"
+  fi
+  RANKED+=("$label")
+}
+
 for gf in "$OUT_DIR"/gf-*.txt; do
   [ -f "$gf" ] || continue
   cls=$(basename "$gf"); cls="${cls#gf-}"; cls="${cls%.txt}"
-  out="$OUT_DIR/ranked-$cls.txt"
-  if $FORCE || [ ! -f "$out" ] || [ "$gf" -nt "$out" ]; then
-    bash "$RANK" --class "$cls" "$gf" 2>/dev/null > "$out" || true
-    n=$(wc -l < "$out" | tr -d ' ')
-    echo -e "${GREEN}[rank]${NC} ranked-$cls.txt ($n urls)"
-  else
-    echo -e "${CYAN}[rank]${NC} ranked-$cls.txt up-to-date — skipping"
-  fi
-  RANKED+=("$cls")
+  rank_candidate "$gf" "$cls" "$cls"
 done
 
-[ ${#RANKED[@]} -gt 0 ] || { echo "[!] No gf-*.txt files in $OUT_DIR" >&2; exit 1; }
+# Route queues emitted by param-extract.sh. Rank them as separate classes so
+# hunt agents can consume them without re-parsing the raw candidate lists.
+for spec in \
+  "api-candidates:api" \
+  "idor-candidates:idor" \
+  "api-param-candidates:api" \
+  "idor-param-candidates:idor"; do
+  name="${spec%%:*}"; rank_class="${spec##*:}"
+  input="$OUT_DIR/$name.txt"
+  [ -s "$input" ] || continue
+  rank_candidate "$input" "$name" "$rank_class"
+done
 
-# ── Stage 2: select P1/P2 union (probe candidates, capped) ────────────
+[ ${#RANKED[@]} -gt 0 ] || { echo "[!] No gf-*.txt or *-candidates.txt files in $OUT_DIR" >&2; exit 1; }
+
+# ── Stage 2: select P1/P2 union (score-first, capped) ─────────────────
 CAND="$OUT_DIR/probe-candidates.txt"
-awk '$2=="P1" || $2=="P2" {print $4}' "$OUT_DIR"/ranked-*.txt 2>/dev/null |
+RANKED_FILES=()
+for f in "$OUT_DIR"/ranked-*.txt; do
+  case "$f" in *.probed.txt) continue ;; esac
+  [ -f "$f" ] && RANKED_FILES+=("$f")
+done
+awk '$2=="P1" || $2=="P2" {print $1 " " $4}' "${RANKED_FILES[@]}" 2>/dev/null |
+  sort -rn -k1,1 |
+  awk '{print $2}' |
   awk '!seen[$0]++' | head -n "$MAX" > "$CAND" || true
 NCAND=$(wc -l < "$CAND" | tr -d ' ')
 echo -e "${GREEN}[select]${NC} $NCAND P1/P2 candidates (cap $MAX)"
@@ -139,4 +167,4 @@ for cls in "${RANKED[@]}"; do
   fi
 done
 
-echo -e "${GREEN}[done]${NC} hunt agents should consume ranked-<class>.probed.txt (falls back to gf-<class>.txt)"
+echo -e "${GREEN}[done]${NC} hunt agents should consume ranked-<class>.probed.txt (gf-* fallback where available)"

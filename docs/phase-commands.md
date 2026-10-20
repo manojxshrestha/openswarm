@@ -308,6 +308,7 @@ bridge-runtime-params.sh (auto), then url-rank.sh → url-probe.sh → params-ra
 | `trufflehog` | s3-buckets.sh |
 | `anew` | sub-tool dedup |
 | `cloud_enum` (venv) | s3-buckets.sh, cloud-recon.sh |
+| `LinkFinder` (venv) | linkfinder.sh |
 
 ### Command
 ```bash
@@ -965,8 +966,9 @@ Complete list of every tool in the project that depends on a Python virtual envi
 | 4 | cloud_enum | `$HOME/.local/bin/cloud_enum/venv/` | `source "$venv/bin/activate"` | `python3 $venv/../cloud_enum.py -k $keyword -t 20` | `PYTHONWARNINGS=ignore` | none | `phase-intel.sh`, `s3-buckets.sh`, `cloud-recon.sh` |
 | 5 | theHarvester | `$HOME/theHarvester/.venv/` | (direct binary) | `$venv/bin/theHarvester -d $TARGET -b $sources` | none | `$OSINT_DIR` | `phase-osint.sh` |
 | 6 | waymore | `$REPO_DIR/tools/waymore/venv/` | (direct binary) | `$venv/bin/waymore -i $TARGET -mode U` | none | none | `web-waymore.sh` |
-| 7 | Server Python | `$REPO_DIR/server/venv/` | `source "$venv/bin/activate"` | `$venv/bin/python3` (with `findings_db` module) | none | none | `findings.sh`, `handoff.sh`, `generate-poc-report.sh` |
-| 8 | openswarm Python | `$REPO_DIR/.venv/` | `source "$venv/bin/activate"` | `$venv/bin/python` (with Playwright) | none | none | `auto-auth.py`, `browser-driver.py` |
+| 7 | LinkFinder | `$HOME/.local/bin/LinkFinder/venv/` | `source "$venv/bin/activate"` | `python3 $venv/../linkfinder.py -i <input> -o cli` | `LINKFINDER_RAW`, `LINKFINDER_ALLOW_NETWORK` | none | `linkfinder.sh` |
+| 8 | Server Python | `$REPO_DIR/server/venv/` | `source "$venv/bin/activate"` | `$venv/bin/python3` (with `findings_db` module) | none | none | `findings.sh`, `handoff.sh`, `generate-poc-report.sh` |
+| 9 | openswarm Python | `$REPO_DIR/.venv/` | `source "$venv/bin/activate"` | `$venv/bin/python` (with Playwright) | none | none | `auto-auth.py`, `browser-driver.py` |
 
 ### Example: Full venv expansion (cloud_enum in s3-buckets.sh)
 
@@ -1019,6 +1021,7 @@ Every script in `scripts/` and `scripts/tools/` and how it executes external too
 | `web-gospider.sh` | 0 | 1 | 0 | 0 | `gospider` |
 | `web-katana.sh` | 0 | 1 | 0 | 0 | `katana` |
 | `web-waymore.sh` | 0 | 1 | **1** (waymore venv) | 0 | `waymore`, `uro` |
+| `linkfinder.sh` | 0 | 1 | **1** (LinkFinder venv) | 0 | `python3`, `grep`, `mktemp` |
 | `vhost-fuzz.sh` | 0 | 3 | 0 | 0 | `curl`, `ffuf`, `python3` |
 | `merge-dns-vhost.sh` | 0 | 0 | 0 | 0 | `grep`, `sort` |
 | `bypass-403.sh` | 0 | 4 | 0 | 0 | `curl`, `byp4xx` |

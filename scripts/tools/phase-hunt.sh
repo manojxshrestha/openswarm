@@ -115,7 +115,7 @@ if [ -f "$SCRIPT_DIR/secrets-hunter.sh" ]; then
     log_info "Skipping secrets-hunter (--skip)"
   else
     JS_LIST="$OUT_DIR/urls/js_files.txt"
-    if [ -s "$JS_LIST" ]; then
+    if [ -s "$JS_LIST" ] || [ -d "$OUT_DIR/js_files/files" ]; then
       nohup bash "$SCRIPT_DIR/secrets-hunter.sh" --js-bundle "$OUT_DIR" \
         > "$HUNT_DIR/secrets-hunter.log" 2>&1 &
     else

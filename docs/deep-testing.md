@@ -30,8 +30,8 @@ ffuf -u https://target.com/api/endpoint -X POST -d 'FUZZ=test' -H "Content-Type:
 
 ### GF patterns — grep for specific parameter names
 ```bash
-cat $OPENSWARM_ROOT/engagements/recon/<domain>/params/paramurls.txt | gf redirect | grep -oE '\w+=' | sort -u
-cat $OPENSWARM_ROOT/engagements/recon/<domain>/params/paramurls.txt | gf idor | grep -oE '(id|uid|user|account)=\w+' | sort -u
+cat $OPENSWARM_ROOT/engagements/recon/<domain>/params/param-urls.txt | gf redirect | grep -oE '\w+=' | sort -u
+cat $OPENSWARM_ROOT/engagements/recon/<domain>/params/param-urls.txt | gf idor | grep -oE '(id|uid|user|account)=\w+' | sort -u
 ```
 
 ### High-value parameter names to probe:

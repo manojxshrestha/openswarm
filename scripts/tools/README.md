@@ -94,7 +94,7 @@ graph TD
 
 | Script | Purpose | When | Input → Output |
 |--------|---------|------|----------------|
-| `param-extract.sh` | Extract URLs with `?` params + filter via gf patterns | After crawl | `crawledurls.txt` → `params/param-urls.txt`, `gf-*.txt` |
+| `param-extract.sh` | Extract URLs with `?` params, API/IDOR routes + filter via gf patterns. `--prepare` adds filter.sh parity (scope filter + httpx liveness; sends traffic and overwrites curated outputs) | After crawl | `crawledurls.txt` → `params/param-urls.txt`, `api-candidates.txt`, `idor-candidates.txt`, `api-param-candidates.txt`, `idor-param-candidates.txt`, `gf-*.txt` |
 
 **Vulnerability classes filtered by gf patterns:**
 
@@ -123,6 +123,67 @@ graph TD
 | `nosqli` | NoSQL injection operators (`$where`, `$regex`, `$ne`, mongoose/mongo) | `gf-nosqli.txt` | Test NoSQL injection |
 | `oauth` | OAuth/OIDC flows (`/authorize`, `/token`, `client_id`, `redirect_uri`) | `gf-oauth.txt` | Test OAuth misconfigurations |
 | `saml` | SAML SSO (`SAMLResponse`, `AssertionConsumer`, `/adfs/`, `shibboleth`) | `gf-saml.txt` | Test SAML injection/bypass |
+
+---
+
+## Phase 2b: Live JavaScript Collection & Analysis
+
+Only run the non-dry-run downloader after the engagement permission gate. It
+filters against the scope file before sending any request, drops
+`cdn-cgi/challenge-platform`, blocks cross-host/downgrade redirects, caps each
+body, and records a manifest. `live-js.sh` checks `<recon>/urls/`,
+`<recon>/crawl/`, and `$HOME/<target>/check/` for `livejslinks.txt`.
+
+| Script | Purpose | When | Input → Output |
+|--------|---------|------|----------------|
+| `live-js.sh` | Gated wrapper: download → URL/local lists → analyze | After gate | auto-discovers `livejslinks.txt`; writes `js_files/` + `urls/js_files*.txt` |
+| `downloadjs.py` | Scope-filtered live JS downloader (stdlib only; no prompt) | After gate | `livejslinks.txt` + `scope.txt` → `js_files/`, `manifest.tsv`, `in-scope.txt`, `dropped.txt` |
+| `analyzejs.py` | Offline static lead extraction from downloaded JS | After download | `js_files/` + manifest → `js_files/analysis.md` |
+| `linkfinder.sh` | Venv-activated LinkFinder wrapper (optional corroborator) | After download | `js_files/files/` → CLI endpoints; filters namespace noise |
+
+```bash
+# Wrapper defaults: <recon>/scope/scope-engagement.txt, then scope.txt
+bash scripts/tools/live-js.sh <target> --dry-run   # counts/lists only, no traffic
+bash scripts/tools/live-js.sh <target>             # after permission gate
+
+# Direct tools (generic paths; replace placeholders)
+python3 scripts/tools/downloadjs.py \
+  --input /path/to/livejslinks.txt --scope-file /path/to/scope.txt --dry-run
+python3 scripts/tools/downloadjs.py \
+  --input /path/to/livejslinks.txt --scope-file /path/to/scope.txt
+python3 scripts/tools/analyzejs.py \
+  --input /path/to/js_files --scope-file /path/to/scope.txt
+```
+
+`analyzejs.py` reports API hosts/paths, source/sink indicators, redirect and
+postMessage leads, prototype/path/auth/CORS patterns, source maps, and
+best-effort redacted secret-like strings. P1/P2/P3 are review priorities, not
+severity or proof. It accepts the downloader's `manifest.tsv` or a JSON
+manifest using `url`/`source_url` and `path`/`file`.
+
+Both tools default to the current directory and accept `JS_INPUT` / `JS_SCOPE`
+(downloader) or `JS_ANALYSIS_INPUT` / `JS_ANALYSIS_SCOPE` (analyzer) overrides.
+
+```bash
+# Optional corroboration: LinkFinder over already-downloaded local JS
+bash scripts/tools/linkfinder.sh -i /path/to/js_files/files
+
+# Raw output without namespace-noise filtering
+LINKFINDER_RAW=1 bash scripts/tools/linkfinder.sh -i /path/to/js_files/files
+```
+
+`linkfinder.sh` activates the LinkFinder venv automatically and defaults to
+`-o cli`. It scans local files by default; live URL input and `-d` require
+`LINKFINDER_ALLOW_NETWORK=1` after the engagement gate.
+
+Bare scope entries follow `scope-checker.py` semantics (host plus subdomains).
+Use `--exact-scope` when the program authorizes only exact hostnames; an
+`exact:` or `=` prefix on a scope line also forces an exact match. Use
+`--deny-host <host>` to exclude a host that technically matches scope but must
+not be tested. Every result is a lead requiring manual validation; the analyzer
+does not execute JavaScript or send requests. It scans `.js`/`.mjs`/`.cjs`
+(plus `.map` with `--include-maps`), skips files over the byte cap, and lists
+skipped files in the report.
 
 ---
 
@@ -199,6 +260,9 @@ When testing endpoints from `gf-xss.txt`, use payloads from `scripts/payloads/xs
 | `subdomain-enum.sh` | domain | `subdomains/alive-domains.txt`, `subdomains/https-subs.txt`, `subdomains/httpx-raw.txt` |
 | `auto_recon.sh` (crawl phase) | `subdomains/https-subs.txt` | `crawl/https-subs.txt` (copy), `crawl/crawledurls.txt`, `crawl/merged-crawl.txt` |
 | `param-extract.sh` | `crawledurls.txt` | `params/param-urls.txt`, `gf-*.txt` |
+| `live-js.sh` | in-scope `livejslinks.txt` + scope | `js_files/`, `urls/js_files*.txt` |
+| `downloadjs.py` | in-scope `livejslinks.txt` + `scope.txt` | `js_files/`, `manifest.tsv`, `in-scope.txt`, `dropped.txt` |
+| `analyzejs.py` | `js_files/` + scope + manifest | `js_files/analysis.md` |
 | `cariddi-scan.sh` | `alive-domains.txt` | `cariddi/cariddi.txt`, `cariddi.html` |
 | `dir-bruteforce.sh` | scan plan (AI-generated) | `directories/` output (evidence, reports) |
 | `vhost-fuzz.sh` | domain | `vhost/` output + staged `subdomains/dns-vhost.txt` |
@@ -235,6 +299,10 @@ engagements/recon/<domain>/
 │   └── alivesubsurls.txt    # httpx-verified alive URLs (extracturls.sh)
 ├── params/
 │   ├── param-urls.txt        # URLs with parameters
+│   ├── api-candidates.txt    # path-parameterized / API routes
+│   ├── idor-candidates.txt   # object-reference routes
+│   ├── api-param-candidates.txt   # API routes with query params
+│   ├── idor-param-candidates.txt  # IDOR routes with query params
 │   └── gf-*.txt             # gf-pattern-filtered candidates
 ├── cariddi/
 │   ├── cariddi.txt          # findings text

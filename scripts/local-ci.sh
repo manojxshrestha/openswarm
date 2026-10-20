@@ -28,6 +28,7 @@ P "OPENSWARM REGRESSION — tier: $([ "$FAST" = "1" ] && echo FAST || echo FULL)
 mark "SECTION 1: SYNTAX / COMPILE"
 for s in scripts/tools/phase-auth.sh scripts/tools/_env.sh scripts/tools/param-extract.sh \
          scripts/tools/extracturls.sh scripts/tools/dir-bruteforce.sh scripts/dispatch-hunt.sh \
+         scripts/tools/live-js.sh scripts/tools/linkfinder.sh \
          scripts/tools/capture-request.py scripts/tools/poc-from-request.py scripts/tools/scope_table_parser.py; do
   case "$s" in
     *.sh) bash -n "$s" 2>/dev/null && ok "syntax $s" || fail "syntax $s";;

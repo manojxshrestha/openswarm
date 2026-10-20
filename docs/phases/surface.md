@@ -48,7 +48,7 @@ get_deliverable(engagement_id, deliverable_type='endpoint_map')
 
 If no deliverable exists, fall back to raw files at `engagements/recon/<domain>/`:
 - `crawl/merged-crawl.txt`
-- `params/paramurls.txt` + `gf_*.txt`
+- `params/param-urls.txt` + `gf-*.txt`
 - `cariddi/cariddi.txt`
 - `directories/interesting-surface.txt` (operator-managed; may be absent)
 - `directories/critical-exposure.txt` (operator-managed; may be absent)

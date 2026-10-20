@@ -8,78 +8,90 @@ openswarm uses a **triage-first, reference-informed** testing strategy drawing f
 
 ---
 
-## 12-Phase Pipeline
+## Pipeline — Phases 0–12 (+ optional 2b/5b)
 
 ```
-SCOPE(1) → AUTH(2) → INTEL(3) → RECON(4) → SURFACE(5) → HUNT(6) → [DEEPTHINK(7)] → EXPLOIT(8) → [SEARCH(9)] → CAPTURE(10) → VALIDATE(11) → REPORT(12)
-                                                                      ├─ group-based testing (1-2 reps per functional group)
-                                                                      ├─ Ralph Wiggum loop: every endpoint covered before gate
+ORCHESTRATOR(0) → SCOPE(1) → AUTH(2) → [AUTH-B(2b)] → INTEL(3) → OSINT(3b) → RECON(4) → SURFACE(5) → [SURFACE-B(5b)] → HUNT(6) → [DEEPTHINK(7)] → EXPLOIT(8) → [SEARCH(9)] → CAPTURE(10) → VALIDATE(11) → REPORT(12)
+                                                                      ├─ evidence-first dispatch (top-3 ROI by default)
                                                                       ├─ (parallel) credential-attack
                                                                       └─ multi-auth-context probing (exploit: replay with all sessions)
 ```
+
+### Phase P0: ORCHESTRATOR / scaffold
+- `phase-orchestrator.sh <target>` creates the engagement scaffold, `scope/target.txt`, `scope/started.txt`, and an empty `scope/scope.txt`
+- Phase 1 (`phase-scope.sh`) creates the scaffold and `scope/started.txt` but does not write `scope.txt`
+- Populate `scope/scope.txt` from the engagement scope before scanning; scope checks fail closed on an unreadable/empty file
 
 ### Phase P1: SCOPE
 - Register target domains
 - Load engagement config
 - Create task tree
+- `bash scripts/tools/phase-scope.sh <target>`
 
 ### Phase P2: AUTH
-- Sign-up / credential validation
-- Fingerprint WAF via `identify_waf()` MCP tool
-- Look up vendor fingerprints in `knowledge/waf/waf-knowledge-base/02-waf-fingerprints/`
-- Apply stealth proxy (headed browser CF bypass) if Cloudflare detected
-- Save `auth_analysis` deliverable
+- `bash scripts/tools/phase-auth.sh <target>`
+- Fingerprint WAF from `curl -sIL --max-redirs 3` responses → `auth/waf_detection.txt`
+- Optional `wappalyzer` → `auth/technologies.json` / `.txt`
+- Provide a session via `BBHUNT_AUTH_HEADERS`, `BBHUNT_COOKIE`, `BBHUNT_BEARER`, or `auth/session.json`
+- Autonomous signup is opt-in only: `AUTO_AUTH=1` (many programs forbid bot signups)
+- Save `auth_analysis` deliverable via the agent
 
 ### Phase P3: INTEL (passive)
-- WHOIS lookup, M365/Azure tenant discovery (`whois` — msftrecon not auto-installed)
-- Scopify scope analysis from registered domain
-- SPF/DMARC spoofability check (`Spoofy — not auto-installed)`
-- Cloud storage bucket enumeration (manual — not auto-installed)
-- Runs via `scripts/tools/phase-intel.sh <domain>`
-- Output to `$RECON_BASE/<domain>/intel/`
-- Skipped: `ip_info` (requires `WHOISXML_API` key)
+- `bash scripts/tools/phase-intel.sh <target>`
+- WHOIS, M365/Azure tenant discovery (`msftrecon`), Scopify, Spoofy, cloud_enum, DNS records + per-IP WHOIS
+- `install.sh` installs `msftrecon`, `Scopify`, `Spoofy`, `cloud_enum`, and `theHarvester`; missing tools are skipped gracefully
+- Output: `intel/domain_info_general.txt`, `azure_tenant_domains.txt`, `scopify.txt`, `spoof.txt`, `cloud_enum.txt`, `dns_records.txt`
+- OSINT: `bash scripts/tools/phase-osint.sh <target>` → `osint/subdomains.txt`, `osint/emails.txt`
+- Optional `ip_info` is skipped unless `WHOISXML_API` is set
 
 ### Phase P4: RECON
-- Subdomain enumeration + DNS bruteforce
-- Web crawling, parameter extraction
-- Directory bruteforce, 403 bypass, vhost fuzzing
-- Zone transfer, takeover scanner, cloud recon
-- CVE scanning, secret discovery
-- Answer 3 triage questions per endpoint
-- Save `endpoint_map_raw` deliverable
+- Canonical sequence: `prompts/phase4-ai-playbook.md`; `phase-recon.sh` is intentionally disabled
+- `subdomain-enum.sh` → `subdomains/{https-subs,alive-domains,httpx-raw}.txt`
+- `dns-bruteforce.sh` → stages `subdomains/dns-vhost.txt` (never auto-merges)
+- Crawl with `web-gospider.sh` / `web-katana.sh` / `web-waymore.sh`, merge to `crawl/merged-crawl.txt`, copy to `crawl/crawledurls.txt`
+- `extracturls.sh` → `crawl/allsubsurls.txt` / `alivesubsurls.txt` (mandatory host filter)
+- Recon modules: `cariddi-scan.sh`, `vhost-fuzz.sh`, `zone-transfer.sh`, `github-dork.sh`, `s3-buckets.sh`
+- `param-extract.sh` → `params/param-urls.txt`, `api-candidates.txt`, `idor-candidates.txt`, `gf-*.txt`
+- Gated JS: `live-js.sh --dry-run`, then live collection only after exact permission; optional `linkfinder.sh -i "$TGT/js_files/files"`
+- Long scans are operator-run and verified from files; no `nohup`/`wait` chain in Phase 4
 
 ### Phase P5: SURFACE
-- Load `endpoint_map_raw` deliverable
-- Classify into Tiers (T0: public+input, T1: auth+input, T2: infra)
-- **Classify into functional groups** (auth, profile, api, admin, search, file, payment, infra) by path prefix — see [Group-Based Testing](#group-based-testing)
-- Risk-score each endpoint via `prioritize_endpoints()`
-- Save `endpoint_map_ranked` deliverable with group membership
+- `bash scripts/tools/phase-surface.sh <target>` → `surface/endpoint_map_ranked.txt`
+- Classify into Tiers (T0: static/config/JS → public review; T1: auth/admin/API keywords; T2: everything else, map truncated to 50)
+- Risk-score each endpoint via `prioritize_endpoints()` (optional)
+- **Group-based testing** is an agent-side methodology (auth, profile, api, admin, search, file, payment, infra), not a script classification
+- **Phase 5b catalog match** → `surface/technique-matches.md`
 
 ### Phase P6: HUNT
-- Load `endpoint_map_ranked` + `auth_analysis`
+- Pre-hunt collectors: `bash scripts/tools/phase-hunt.sh <target>` (background; returns immediately)
+- Dispatch: `bash scripts/dispatch-hunt.sh <target>` — evidence mode dispatches only the top-3 ROI agents; `--full` dispatches all matched agents; `--tech` / `--tech-only` focus by technology
+- Load `surface/endpoint_map_ranked.*` + `auth_analysis`
 - **Deep testing** — API fuzzing, method override, content-type switch, GraphQL probing, race conditions, UUID analysis, JWT manipulation
 - **Group-based testing** — For each functional group, pick 1-2 representative endpoints and test ALL applicable bug classes. If clean for a class, skip the whole group. If vulnerable, follow up on non-representative siblings.
 - **WAF handling** — apply vendor-specific bypass payloads from `get_waf_bypass()` + `knowledge/waf/`
-- **Parallel: credential-attack** — if login endpoint found and program permits, run `skill("credential-attack")`: wordlist-gen → breach-check → phase-osint → spray. See `scripts/tools/wordlist-engine.sh`, `breach-checker.py`, `scripts/tools/phase-osint.sh`, `spray-orchestrator.sh`.
-- **Ralph Wiggum loop** — Before passing the HUNT gate, cross-reference every endpoint in the ranked deliverable against `track_test()` calls. Any endpoint with zero coverage triggers a re-dispatch.
+- **Parallel: credential-attack** — if login endpoint found and program permits, run `skill("credential-attack")`: wordlist-gen → breach-check → phase-osint → spray.
+- **Phase 6 gate** — `phase-gate.sh 6 <target>` requires ≥90% of dispatched agents marked complete; it does not require every endpoint to have a `track_test()` row
 - For each endpoint tier, dispatch applicable `@hunt-*` agents:
   - Tier 0 endpoints → full battery (XSS, SSRF, SQLi, SSTI, CMDI, IDOR, CSRF, etc.)
   - Tier 1 endpoints → auth-dependent tests (ATO, IDOR, OAuth, JWT, business logic)
   - Tier 2 endpoints → infra tests (subdomain takeover, TLS, CORS, host header)
 - Validate PoC before logging: `validate_poc()`
-- Log findings: `log_finding()`, `track_test()`
+- Log findings: `findings_add_vuln()` / `log_finding()`, `track_test()`
 - Check chaining opportunities: `find_chains()`
 
 ### Phase P7: DEEPTHINK (conditional)
 
 **Activates when:** HUNT returns zero findings, missing tools, or knowledge gaps.
 
+- `bash scripts/tools/phase-deepthink.sh <engagement_id> <domain>` → `deepthink/gap_analysis.txt`
 - Analyzes what went wrong using first-principles reasoning
 - Creates issue.md for each gap in `engagements/<eid>/issues/`
 - Inventories tool/knowledge gaps, suggests WAF bypass or chain alternatives
+- Pipeline skips it when `params/` or `secrets/` contains non-empty files
 - Triggers automatically in `@autopilot`; asks for approval in `@consult`
 
 ### Phase P8: EXPLOIT
+- `bash scripts/tools/phase-exploit.sh <engagement_id> <domain>`
 - Load all findings via `findings_list_vulns()`
 - Classify each finding by vulnerability class (XSS, SQLi, SSRF, SSTI, CMDi, IDOR, etc.)
 - Load technique reference per class: `search_wstg()`
@@ -100,6 +112,7 @@ SCOPE(1) → AUTH(2) → INTEL(3) → RECON(4) → SURFACE(5) → HUNT(6) → [D
 
 **Activates when:** EXPLOIT hits stale CVEs, WAF bypass failures, or missing technique knowledge.
 
+- `bash scripts/tools/phase-search.sh <engagement_id> <domain>` → `search/research_context.txt`
 - Queries 13 resources across 4 tiers (HackTricks, PayloadsAllTheThings, PortSwigger Academy, Exploit-DB, CISA KEV, NVD, Rapid7 DB, H1 Hacktivity, BugBoard, Bounty Radar, Payload Playground, PayloadForge, BypassBurrito)
 - Cross-verifies source credibility
 - If new payloads found → re-dispatch Phase 8 EXPLOIT
@@ -107,6 +120,7 @@ SCOPE(1) → AUTH(2) → INTEL(3) → RECON(4) → SURFACE(5) → HUNT(6) → [D
 - Triggers automatically in `@autopilot`; asks for approval in `@consult`
 
 ### Phase P10: CAPTURE
+- `bash scripts/tools/phase-capture.sh <engagement_id> <domain>` → `evidence/finding-<ref>-<slug>/` (`evidence.md`, `request.txt`, `poc-report.md`)
 - Load confirmed findings via `get_findings()`
 - Load evidence-hygiene for redaction protocol
 - Capture raw HTTP + screenshot (headed browser) + collaborator (if OOB)
@@ -115,13 +129,22 @@ SCOPE(1) → AUTH(2) → INTEL(3) → RECON(4) → SURFACE(5) → HUNT(6) → [D
 - Save sanitized evidence
 
 ### Phase P11: VALIDATE
+- `bash scripts/tools/phase-validate.sh <domain>` → `validate/findings_for_validation.txt` (scans `secrets/`, `sqli/`, `xss/`, `params/`, `directories/`; this phase does not query SQLite)
 - Re-validate each PoC via `validate_poc()` or `validate_finding_poc()`
 - Cross-reference severity against MCP technique guides
-- Run the 11-Question Gate (real request? accepted impact? in scope? no privileged access? not known? provable? not never-submit?)
+- Run the 7-Question Gate (the `@triage-validation` skill extends this to 11 with identity, scope-chain, prompt-injection, and tool-efficacy checks):
+  1. Can I demonstrate this RIGHT NOW with a real HTTP request?
+  2. Is the impact on the program's accepted list?
+  3. Is the vulnerable asset in scope?
+  4. Does it work without admin/privileged access?
+  5. Is this not already known/documented behavior?
+  6. Can impact be proved beyond "technically possible"?
+  7. Is this NOT on the never-submit list?
 - Assign verdict: PASS / KILL / DOWNGRADE / CHAIN-REQUIRED
 - Update finding via `update_finding()`
 
 ### Phase P12: REPORT
+- `bash scripts/tools/phase-report.sh <engagement_id> <domain>` → `report/report_context.txt` (no scope guard)
 - Check WSTG coverage: `get_coverage()`
 - Check tool coverage: `get_tool_coverage()`
 - Gate check: `phase_gate_check(phase_completed=6)`
@@ -160,7 +183,7 @@ graph TD
     classDef op fill:#cce5ff,stroke:#333,stroke-width:2px,color:#000
     classDef decision fill:#ffe5cc,stroke:#333,stroke-width:2px,color:#000
 
-    A["Phase 2: identify_waf() MCP tool"]:::op --> B{WAF detected?}:::decision
+    A["Phase 2: phase-auth.sh curl signatures"]:::op --> B{WAF detected?}:::decision
     B -->|No| C["Phase 6: normal testing"]:::op
     B -->|Yes| D["Look up vendor: get_waf_bypass(vendor, class)"]:::op
     D --> E["Check knowledge/waf/ vendor KB"]:::op
@@ -175,7 +198,7 @@ graph TD
     L --> M["Note: finding exists behind WAF, document bypass attempts"]:::op
 ```
 
-If Cloudflare: redirect 80% of effort to API subdomain (api.*), use the headed browser.
+If Cloudflare: redirect most effort to a reachable API host if one exists, and use the headed browser only for authenticated flows.
 
 ---
 
@@ -196,6 +219,8 @@ If Cloudflare: redirect 80% of effort to API subdomain (api.*), use the headed b
 
 ## Agent Dispatch in Hunt Phase
 
+`dispatch-hunt.sh <target>` reads `agents/registry.yaml` and writes `dispatch_list.json`, `coverage-matrix.csv`, and `hunt_plan.md`. Default **evidence mode** dispatches only the top-3 ROI agents; `--full` dispatches all matched agents. The tier mapping below is the hunt taxonomy, not a literal restriction on registry dispatch.
+
 ```
 User describes target
     │
@@ -215,6 +240,7 @@ For each endpoint tier:
     │                   @hunt-prototype-pollution
     │
     ├── T1 → dispatch: @hunt-ato, @hunt-oauth, @hunt-jwt-confusion,
+    │                   @hunt-jwt-crypto, @hunt-forgot-password,
     │                   @hunt-session, @hunt-business-logic, @hunt-mfa-bypass,
     │                   @hunt-auth-bypass, @hunt-api-misconfig, @hunt-idor,
     │                   @hunt-brute-force, @hunt-aspnet, @hunt-laravel,
@@ -297,11 +323,11 @@ Every finding is replayed across ALL available sessions before being called "exp
 
 **Rule:** If a finding succeeds in one auth context but not another, that IS the finding — it proves an authorization boundary is broken. Document which sessions work and which don't.
 
-### 3. Ralph Wiggum Loop (Exhaustive Testing Gate)
+### 3. Ralph Wiggum Loop (Exhaustive Testing Discipline)
 
-Before any phase gate passes, every endpoint from the ranked deliverable must be accounted for:
+Agent-side coverage discipline: cross-reference every endpoint in the ranked deliverable against `track_test()` calls and re-dispatch any endpoint with zero coverage.
 
-- **HUNT gate:** Every endpoint must appear in at least one `track_test()` endpoints_tested field. Any untested endpoint triggers re-dispatch with explicit instructions to cover the gap.
-- **EXPLOIT gate:** Every confirmed finding must have either a validated PoC (exploited) or documented bypass exhaustion (potential). No finding is skipped.
+- **HUNT:** target every ranked endpoint with at least one applicable test. The automated `phase-gate.sh 6` threshold is ≥90% of dispatched agents marked complete, not per-endpoint coverage.
+- **EXPLOIT:** every confirmed finding must have either a validated PoC (exploited) or documented bypass exhaustion (potential). No finding is skipped.
 
 **Purpose:** Prevents the common failure mode where an agent stops testing early because it found a "good enough" finding on a popular endpoint, while other endpoints — potentially carrying higher-impact bugs — are never probed.

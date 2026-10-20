@@ -39,6 +39,10 @@
 
 ## Recent Updates
 
+- **Documentation accuracy pass**: `Working-Principle.md` rebuilt as an exact per-phase command reference; `Workflow.md` corrected to P0–P12 + optional 2b/3b/5b, all 75 hunt agents, real Phase 6 dispatch commands, and the 7/11-question gate distinction; `docs/testflow.md` aligned with the actual phase scripts, installs, and gates. README documentation index expanded to 30 entries.
+- **Gated live-JS collection + LinkFinder**: `live-js.sh` adds dry-run-first collection with scope/deny-host filtering, Cloudflare challenge dropping, and HTML guards; `downloadjs.py` downloads in-scope bundles, `analyzejs.py` produces offline lead manifests, and `linkfinder.sh` wraps LinkFinder with venv self-repair and namespace-noise filtering. `secrets-hunter.sh --js-bundle` consumes local JS artifacts; LinkFinder is installed by `install.sh`.
+- **`phase-search.sh` scope-guard fix**: moved `_scope_guard` after argument parsing so the documented two- and three-argument invocations no longer fail under `set -u`.
+- **Removed obsolete `docs/updatedswarm.md`** and corrected stale documentation counts/paths (75 `hunt-*.md` files vs 74 hunt entries in `agents/registry.yaml`).
 - **Research-driven URL ranking & probe triage**: `url-rank.sh` scores every discovered URL (Attack Surface Exposure + Interest Level → **P1/P2/P3** bands; `--class/--p1-only/--limit/--json`, network-free) → `url-probe.sh` probes a capped P1/P2 batch **once per engagement** (DROP only on 410/confirmed soft-404; 403=+10, 401=+5, 500=+5; redirects recorded, never followed) → `params-rank.sh` merges deltas into `ranked-<class>.probed.txt` (pid-locked, idempotent). Agents consume ranked lists first inside their 35-request budget.
 - **Runtime params bridge**: `bridge-runtime-params.sh` symlinks the agents' convention path `engagements/runtime/<eid>/recon/<domain>/params` to RECON_BASE truth (wired into `param-extract`, `params-rank`, `dispatch-hunt`, `wstg-track`) — no mass path rewrites in agent files.
 - **Ranked-first consumption in all 75 hunt agents**: every `## Consuming gf Pattern Outputs` section reads `ranked-<class>.probed.txt` with guarded fallback to `gf-<class>.txt`; enforced at dispatch by preamble §URL RANKING + workflow Step 3b.
@@ -1074,8 +1078,32 @@ The per-class `@hunt-*` agents address gap-zero (*"what should I look for in web
 | Doc | Contents |
 |---|---|
 | [`README.md`](README.md) | This file — capability map, structure, quick start |
-| [`docs/architecture.md`](docs/architecture.md) | 12-phase architecture · skill-to-phase mapping · engagement composition |
-| [`docs/pipeline.md`](docs/pipeline.md) | 12-phase pipeline · script-driven · Mermaid diagrams · WSTG walkthrough |
+| [`Workflow.md`](Workflow.md) | Operator workflow — P0–P12 commands, hunt dispatch, agent table, gates |
+| [`Working-Principle.md`](Working-Principle.md) | Exact per-phase command reference and script behavior |
+| [`docs/testflow.md`](docs/testflow.md) | Test strategy — triage, tiering, agent dispatch, gates, evidence flow |
+| [`docs/phase-commands.md`](docs/phase-commands.md) | Copy-paste command reference for every phase and helper script |
+| [`docs/methodology.md`](docs/methodology.md) | End-to-end bug-bounty methodology, validation gates, reporting discipline |
+| [`docs/architecture.md`](docs/architecture.md) | Phase architecture · skill-to-phase mapping · engagement composition |
+| [`docs/pipeline.md`](docs/pipeline.md) | Script-driven pipeline reference · Mermaid diagrams · WSTG walkthrough |
+| [`docs/summary.md`](docs/summary.md) | System summary, design rationale, and component overview |
+| [`docs/agents.md`](docs/agents.md) | Agent inventory, categories, and capability overview |
+| [`docs/agent-reference.md`](docs/agent-reference.md) | Agent-by-agent reference and usage notes |
+| [`docs/phases/`](docs/phases/) | Per-phase guides: scope, auth, intel, recon, surface, hunt, exploit, validate, report |
+| [`docs/autopilot-mode.md`](docs/autopilot-mode.md) | Fully autonomous pipeline behavior and decision flow |
+| [`docs/consult-mode.md`](docs/consult-mode.md) | Approval-gated pipeline behavior and phase transitions |
+| [`docs/burp-flow.md`](docs/burp-flow.md) | Burp MCP workflow and per-phase request-testing reference |
+| [`docs/deep-testing.md`](docs/deep-testing.md) | Per-class deep-testing playbooks and escalation guidance |
+| [`docs/api-security-testing.md`](docs/api-security-testing.md) | API-focused testing methodology and authorization checks |
+| [`docs/browser-testing.md`](docs/browser-testing.md) | Browser automation, authenticated flows, and screenshot evidence |
+| [`docs/reporting.md`](docs/reporting.md) | Report writing, CVSS severity, platform-specific formatting |
+| [`docs/enterprise.md`](docs/enterprise.md) | Enterprise perimeter, identity, and red-team engagement guidance |
+| [`docs/directory-bruteforce.md`](docs/directory-bruteforce.md) | Intent-based directory bruteforcing and wordlist selection |
+| [`docs/coverage-matrix.md`](docs/coverage-matrix.md) | Phase 6 dispatch coverage and agent tracking |
+| [`docs/hunt-agent-activation.md`](docs/hunt-agent-activation.md) | Hunt-agent inventory, mappings, and activation rules |
+| [`docs/gf-pattern-agent-matrix.md`](docs/gf-pattern-agent-matrix.md) | GF pattern-to-agent routing matrix |
+| [`docs/virtual-environments.md`](docs/virtual-environments.md) | Python venv/tool isolation and environment troubleshooting |
+| [`docs/fixes-and-workarounds.md`](docs/fixes-and-workarounds.md) | Known issues, fixes, and operational workarounds |
+| [`docs/verification/`](docs/verification/) | Lab verification reports and reproducible evidence packs |
 | [`docs/eval-harness-design.md`](docs/eval-harness-design.md) | Judge/reflection loop eval harness · baseline comparison · case format |
 | [`USAGE.md`](USAGE.md) | Full engagement walkthrough · hunt class table · openswarm-specific prompts |
 | [`SECURITY.md`](SECURITY.md) | Authorized-use posture · responsible disclosure · what's excluded |
@@ -1103,7 +1131,7 @@ OpenSwarm is a collection of bug hunting and GenAI security research workflows b
 - Tomnomnom stack — assetfinder · waybackurls · gf · anew · unfurl
 - Fuzzing & discovery — ffuf · gau · gospider · cariddi · puredns · dalfox · crlfuzz · subjack
 - Scanners — massdns · trufflehog · wafw00f · sqlmap · commix · sstimap · corscanner · smuggler
-- Recon — findomain · x8 · msftrecon · Scopify · Spoofy · cloud_enum · theHarvester · waymore · git-dumper · ds-store · uro
+- Recon — findomain · x8 · msftrecon · Scopify · Spoofy · cloud_enum · theHarvester · waymore · git-dumper · ds-store · LinkFinder · uro
 - Browser automation — Playwright (Chromium) · wscat
 
 **License:** Apache 2.0. See [LICENSE](LICENSE).
