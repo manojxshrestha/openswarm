@@ -2428,7 +2428,7 @@ def load_engagement_config(
         _repo_root = Path(__file__).resolve().parent.parent
         for _cand in (str(_repo_root / ".venv" / "bin" / "python"), str(_repo_root / "server" / "venv" / "bin" / "python"), "python3", "python"):
             try:
-                _probe = subprocess.run([_cand, "-c", "import playwright"], capture_output=True, timeout=20)
+                _probe = subprocess.run([_cand, "-c", "import playwright"], capture_output=True, timeout=20)  # nosec B603 - fixed argv, no shell
                 if _probe.returncode == 0:
                     return True
             except (OSError, subprocess.SubprocessError):
