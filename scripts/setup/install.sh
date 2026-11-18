@@ -1,21 +1,25 @@
 #!/usr/bin/env bash
 # =====================================================================
-# install.sh — Swarm: Offensive Security MCP — Complete Installer
+# install.sh — OpenSwarm: Offensive Security MCP — Complete Installer
 #
 # A single script to install everything:
-#   - System dependencies (libpcap, build-essential, etc.)
-#   - OpenCode agents, rules, skills
-#   - Go CLI security tools (subfinder, httpx, ffuf, gf, etc.)
-#   - GF patterns, SecLists wordlists
-#   - Playwright Chromium browser
-#   - Python virtual environment for the Swarm MCP server
-#   - Shell aliases
+#   - System dependencies (libpcap, build-essential, pkg-config, libssl-dev, etc.)
+#   - OpenCode agents (146), rules, MCP config
+#   - Go CLI security tools: subfinder, dnsx, httpx, katana, assetfinder, waybackurls,
+#     gf, anew, unfurl, ffuf, gau, gospider, cariddi, puredns, dalfox, crlfuzz, subjack,
+#     massdns (build), interactsh-client
+#   - Python tools: trufflehog (pinned), wafw00f, sqlmap, commix, sstimap, corscanner,
+#     smuggler, uro (pipx), wappalyzer (pipx), wscat (npm)
+#   - Rust/Cargo tools: findomain (pinned release v11.0.0), x8 (cargo build --release)
+#   - Playwright Chromium browser (in project venv)
+#   - Python virtual environment for the Swarm MCP server (99 tools)
+#   - GF patterns (127), wordlists, shell aliases
 #
 # Idempotent — safe to re-run. Existing config backed up before overwrite.
 #
 # Usage:
-#   bash scripts/install.sh              # Full install
-#   bash scripts/install.sh --quick      # Agents + config only, skip tools
+#   bash scripts/setup/install.sh              # Full install
+#   bash scripts/setup/install.sh --quick      # Agents + config only, skip tools
 # =====================================================================
 
 set -euo pipefail
@@ -53,6 +57,73 @@ command -v sudo &>/dev/null && HAS_SUDO=true
 sudo -n true 2>/dev/null && HAS_PASSWORDLESS_SUDO=true
 command -v brew &>/dev/null && HAS_BREW=true
 command -v cargo &>/dev/null && HAS_CARGO=true
+
+# ── Privilege escalation ────────────────────────────────────────────────────
+# The script tees stdout/stderr through `tee` (line above), so stdout is not a
+# TTY — but sudo reads the password from /dev/tty and writes its prompt to
+# stderr, which `tee` forwards to the terminal. So the prompt stays visible.
+# Prime the credential once and keep it alive, instead of every call site
+# silently doing `sudo ... 2>/dev/null` and hanging on an invisible prompt.
+SUDO_READY=false
+SUDO_DECLINED=false
+SUDO_KEEPALIVE_PID=""
+
+# Spinner for long-running silent commands
+spinner() {
+  local pid=$1
+  local msg=${2:-"Working..."}
+  local spin='⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'
+  local i=0
+  tput civis 2>/dev/null || true  # hide cursor
+  while kill -0 "$pid" 2>/dev/null; do
+    i=$(( (i+1) % 10 ))
+    printf "\r${C}[*]${N} %s %s" "$msg" "${spin:$i:1}"
+    sleep 0.1
+  done
+  wait "$pid" 2>/dev/null
+  local ret=$?
+  tput cnorm 2>/dev/null || true  # restore cursor
+  printf "\r\033[K"  # clear line
+  return $ret
+}
+
+ensure_sudo() {
+  if $SUDO_READY; then return 0; fi
+  if $SUDO_DECLINED; then return 1; fi
+
+  if ! $HAS_SUDO; then
+    warn "sudo not available — system packages must be installed manually"
+    SUDO_DECLINED=true
+    return 1
+  fi
+
+  # Already privileged (root or NOPASSWD) — nothing to ask for.
+  if sudo -n true 2>/dev/null; then
+    SUDO_READY=true
+    return 0
+  fi
+
+  # No terminal to type into (CI, cron, piped stdin) — do not hang.
+  if [ ! -t 0 ] && ! ( : </dev/tty ) 2>/dev/null; then
+    warn "no terminal available for a sudo password prompt — skipping privileged steps"
+    SUDO_DECLINED=true
+    return 1
+  fi
+
+  info "Administrative privileges required — enter your sudo password when prompted"
+  if sudo -v; then
+    SUDO_READY=true
+    # Refresh the sudo timestamp in the background so later phases don't re-prompt.
+    ( while kill -0 "$$" 2>/dev/null; do sudo -n true 2>/dev/null || exit 0; sleep 50; done ) &
+    SUDO_KEEPALIVE_PID=$!
+    ok "sudo access granted"
+    return 0
+  fi
+
+  warn "sudo password not accepted — system packages will be skipped"
+  SUDO_DECLINED=true
+  return 1
+}
 
 print_banner() {
     echo -e "${BOLD}${C}                                      
@@ -171,15 +242,19 @@ if ! $QUICK; then
   header "PHASE 1: System dependencies"
 
   if [ "$OS" = "Linux" ]; then
-    if $HAS_PASSWORDLESS_SUDO; then
+    if ensure_sudo; then
       info "Installing Linux system packages..."
-      sudo apt-get update -qq
+      info "Running apt-get update (this may take a moment)..."
+      sudo apt-get update -qq &
+      spinner $! "Updating package index"
+      info "Installing packages..."
       sudo apt-get install -y -qq \
         jq libpcap-dev libssl-dev build-essential pkg-config unzip \
-        ca-certificates curl gnupg ripgrep 2>/dev/null || true
+        ca-certificates curl gnupg ripgrep pipx 2>/dev/null &
+      spinner $! "Installing system packages"
       ok "System packages installed"
     else
-      warn "No passwordless sudo — install manually: jq libpcap-dev build-essential unzip ripgrep"
+      warn "System packages skipped — install manually: jq libpcap-dev build-essential unzip ripgrep pipx"
     fi
   elif [ "$OS" = "Darwin" ] && $HAS_BREW; then
     info "Installing macOS packages..."
@@ -211,6 +286,7 @@ if ! $QUICK; then
     "github.com/jaeles-project/gospider@latest"
     "github.com/edoardottt/cariddi/cmd/cariddi@latest"
     "github.com/d3mondev/puredns/v2@latest"
+    # Scanners
     "github.com/hahwul/dalfox/v2@latest"
     "github.com/dwisiswant0/crlfuzz/cmd/crlfuzz@latest"
     "github.com/haccer/subjack@latest"
@@ -241,7 +317,7 @@ if ! $QUICK; then
     trap 'rm -rf "$MASS_TMP"' EXIT
     git clone --depth 1 https://github.com/blechschmidt/massdns.git "$MASS_TMP" 2>/dev/null
     (cd "$MASS_TMP" && make 2>/dev/null)
-    if $HAS_PASSWORDLESS_SUDO; then
+    if ensure_sudo; then
       (cd "$MASS_TMP" && sudo make install 2>/dev/null) || \
         cp "$MASS_TMP/bin/massdns" "$HOME/go/bin/massdns" 2>/dev/null || true
     else
@@ -309,7 +385,7 @@ if ! $QUICK; then
     fi
   fi
 
-  # wafw00f
+  # wafw00f — WAF fingerprinting 
   WAFW00F_DIR="$TOOLS_DIR/wafw00f"
   if [ -d "$WAFW00F_DIR/.git" ]; then
     ok "wafw00f — already installed"
@@ -375,49 +451,62 @@ if ! $QUICK; then
   # PHASE 4: Cargo (Rust) tools
   # ═══════════════════════════════════════════════════════════════════════════
   header "PHASE 4: findomain (Rust)"
-  if command -v findomain &>/dev/null; then
-    ok "findomain — already installed"
-  elif command -v cargo &>/dev/null; then
-    info "Installing findomain (cargo)..."
-    if cargo install findomain 2>/dev/null; then ok "findomain installed"; else warn "findomain install failed (try: cargo install findomain)"; fi
-  elif command -v python3 &>/dev/null; then
-    info "Installing findomain (binary download)..."
-    fname=""
-    if [ "$OS" = "Linux" ]; then
-      fname="findomain-linux.zip"
-    elif [ "$OS" = "Darwin" ]; then
-      fname="findomain-macos.zip"
-    else
-      warn "Unsupported OS for findomain binary — install manually"
-      fname=""
-    fi
-    if [ -n "$fname" ]; then
-      # F014b fix: pin to release tag (was: releases/latest — silent updates)
-      # No upstream checksums published; cargo-from-crates.io is the safer primary.
-      warn "findomain binary downloads are unpinned upstream — prefer: cargo install findomain --version 10.0.1"
-      if curl -sL "https://github.com/findomain/findomain/releases/download/10.0.1/$fname" -o /tmp/findomain.zip && \
-         python3 -c "
-import zipfile, os
-with zipfile.ZipFile('/tmp/findomain.zip', 'r') as z:
-    z.extractall('/tmp/findomain')
-" && \
-         chmod +x /tmp/findomain/findomain && \
-         cp /tmp/findomain/findomain "$HOME/.local/bin/findomain" && \
-         rm -rf /tmp/findomain /tmp/findomain.zip; then
-        ok "findomain 10.0.1 installed (pinned release, no checksum available upstream)"
-        warn "findomain: verify provenance — no upstream checksums exist for this artifact"
-      else
-        warn "findomain download failed — manual: cargo install findomain --version 10.0.1"
-      fi
-    fi
+  # F014b fix: pin to release tag (was: releases/latest — silent updates)
+  # The crates.io crate is fully yanked (53/53 versions), so `cargo install findomain`
+  # fails with "could not be found in registry index" — never try cargo first.
+  # Release binaries are the only installable artifact and carry no upstream checksums.
+  FINDO_VER="11.0.0"
+  if command -v findomain &>/dev/null && findomain --version &>/dev/null; then
+    ok "findomain — already installed ($(findomain --version 2>/dev/null | head -1))"
   else
-    warn "cargo or python3 needed to install findomain"
+    fin_zip=""
+    case "$OS" in
+      Linux)  fin_zip="findomain-linux.zip" ;;
+      Darwin) if [ "$(uname -m)" = "arm64" ]; then fin_zip="findomain-osx-arm64.zip"
+              else fin_zip="findomain-osx-x86_64.zip"; fi ;;
+      *)      warn "findomain: unsupported OS ($OS) — install manually" ;;
+    esac
+    if [ -n "$fin_zip" ]; then
+      info "Installing findomain $FINDO_VER ($fin_zip)..."
+      fin_tmp="$(mktemp -d)"
+      # 11.x zips ship the binary as mode 0644 — the explicit 0755 below is required.
+      if curl -fsSL "https://github.com/findomain/findomain/releases/download/$FINDO_VER/$fin_zip" \
+             -o "$fin_tmp/findomain.zip" && \
+         python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' \
+             "$fin_tmp/findomain.zip" "$fin_tmp/x" 2>/dev/null && \
+         install -m 0755 "$fin_tmp/x/findomain" "$TOOLS_DIR/findomain" && \
+         "$TOOLS_DIR/findomain" --version &>/dev/null; then
+        ok "findomain $FINDO_VER installed -> $TOOLS_DIR/findomain"
+        warn "findomain: pinned tag, but upstream publishes no checksums — verify provenance"
+      else
+        warn "findomain install failed — manual download:"
+        warn "  https://github.com/findomain/findomain/releases/tag/$FINDO_VER ($fin_zip) -> $TOOLS_DIR/findomain"
+      fi
+      rm -rf "$fin_tmp"
+    fi
   fi
 
   # x8 — Rust-based parameter discovery (must be present for param-x8.sh)
   if command -v x8 &>/dev/null; then
     ok "x8 — already installed"
   elif command -v cargo &>/dev/null; then
+    # Ensure build dependencies: pkg-config, libssl-dev, build-essential
+    if [ "$OS" = "Linux" ]; then
+      if ! command -v pkg-config &>/dev/null || ! dpkg -l libssl-dev 2>/dev/null | grep -q '^ii'; then
+        info "x8 requires pkg-config and libssl-dev — installing build dependencies..."
+        if ensure_sudo; then
+          sudo apt-get update -qq &
+          spinner $! "Updating package index"
+          sudo apt-get install -y pkg-config libssl-dev build-essential 2>/dev/null &
+          spinner $! "Installing build dependencies"
+          ok "Build dependencies installed"
+        else
+          warn "Cannot install build deps without sudo — x8 build will likely fail"
+          warn "Run manually: sudo apt update && sudo apt install -y pkg-config libssl-dev build-essential"
+        fi
+      fi
+    fi
+
     info "Installing x8 (cargo build)..."
     X8_SRC="$TOOLS_DIR/x8-src"
     if [ -d "$X8_SRC/.git" ]; then
@@ -434,6 +523,7 @@ with zipfile.ZipFile('/tmp/findomain.zip', 'r') as z:
       fi
     else
       warn "x8 build failed — try: cargo build --release in $X8_SRC"
+      warn "If it fails on openssl-sys, ensure pkg-config and libssl-dev are installed"
     fi
   else
     warn "cargo needed to install x8 — install Rust toolchain first"
@@ -598,21 +688,31 @@ if ! $QUICK; then
   if command -v uro &>/dev/null; then
     ok "uro — already installed"
   else
-    # Ensure pipx is available
+    # Ensure pipx is available (apt — prompts for sudo if the credential isn't cached)
     if ! command -v pipx &>/dev/null; then
       info "pipx not found — installing..."
-      if command -v apt-get &>/dev/null && command -v sudo &>/dev/null; then
-        sudo apt-get install -y pipx 2>/dev/null || true
+      if ensure_sudo; then
+        sudo apt-get install -y pipx &
+        spinner $! "Installing pipx"
+        hash -r 2>/dev/null || true
+        if command -v pipx &>/dev/null; then
+          ok "pipx installed ($(pipx --version 2>/dev/null || echo 'unknown'))"
+        else
+          warn "pipx installed by apt but not on PATH — expected at /usr/bin/pipx"
+        fi
+      else
+        warn "pipx install failed — manual: sudo apt install pipx"
       fi
     fi
     if command -v pipx &>/dev/null; then
       info "Installing uro via pipx..."
       if pipx install uro 2>/dev/null; then
+        hash -r 2>/dev/null || true
         ok "uro installed"
       else
         warn "uro install failed (manual: pipx install uro)"
       fi
-else
+    else
       warn "pipx not available — install manually: sudo apt install pipx && pipx install uro"
     fi
   fi
