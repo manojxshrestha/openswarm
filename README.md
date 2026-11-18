@@ -35,30 +35,6 @@
 
 ---
 
-## Recent Updates
-
-- **Documentation accuracy pass**: `Working-Principle.md` rebuilt as an exact per-phase command reference; `Workflow.md` corrected to P0–P12 + optional 2b/3b/5b, all 75 hunt agents, real Phase 6 dispatch commands, and the 7/11-question gate distinction; `docs/testflow.md` aligned with the actual phase scripts, installs, and gates. README documentation index expanded to 30 entries.
-- **Gated live-JS collection + LinkFinder**: `live-js.sh` adds dry-run-first collection with scope/deny-host filtering, Cloudflare challenge dropping, and HTML guards; `downloadjs.py` downloads in-scope bundles, `analyzejs.py` produces offline lead manifests, and `linkfinder.sh` wraps LinkFinder with venv self-repair and namespace-noise filtering. `secrets-hunter.sh --js-bundle` consumes local JS artifacts; LinkFinder is installed by `install.sh`.
-- **`phase-search.sh` scope-guard fix**: moved `_scope_guard` after argument parsing so the documented two- and three-argument invocations no longer fail under `set -u`.
-- **Removed obsolete `docs/updatedswarm.md`** and corrected stale documentation counts/paths (75 `hunt-*.md` files vs 74 hunt entries in `agents/registry.yaml`).
-- **Research-driven URL ranking & probe triage**: `url-rank.sh` scores every discovered URL (Attack Surface Exposure + Interest Level → **P1/P2/P3** bands; `--class/--p1-only/--limit/--json`, network-free) → `url-probe.sh` probes a capped P1/P2 batch **once per engagement** (DROP only on 410/confirmed soft-404; 403=+10, 401=+5, 500=+5; redirects recorded, never followed) → `params-rank.sh` merges deltas into `ranked-<class>.probed.txt` (pid-locked, idempotent). Agents consume ranked lists first inside their 35-request budget.
-- **Runtime params bridge**: `bridge-runtime-params.sh` symlinks the agents' convention path `engagements/runtime/<eid>/recon/<domain>/params` to RECON_BASE truth (wired into `param-extract`, `params-rank`, `dispatch-hunt`, `wstg-track`) — no mass path rewrites in agent files.
-- **Ranked-first consumption in all 75 hunt agents**: every `## Consuming gf Pattern Outputs` section reads `ranked-<class>.probed.txt` with guarded fallback to `gf-<class>.txt`; enforced at dispatch by preamble §URL RANKING + workflow Step 3b.
-- **HackerOne report fetch by cited ID**: `fetch-h1-report.py <id>` pulls the cited `H1 #id` directly from `hackerone.com/reports/<id>.json` (full `vulnerability_information` body + severity/weakness/votes metadata, anonymous); never-disclosed IDs exit 1 honestly → agent falls back to the distilled teaching. Dispatch tells agents to fetch a relevant cited report and apply its PoC methodology to the live hunt.
-- **Full-file read integrity**: END-OF-SKILL marker is the last line of all 75 hunt files; preamble §ATTENTION/§INTEGRITY checks force the agent to show it in context or STOP for a bounded offset/limit rescue — no truncated-context hunts.
-- **Catalog pointer repairs**: 6 broken `techniques.md → agent-section` rows repaired — all **2672/2672** catalog pointers resolve to a real heading.
-- **`_ensure_tool()` self-check**: New helper in `_env.sh` lets agents verify tool availability. If a tool is missing, it reports and instructs to re-run `install.sh` — no auto-install. All pipeline agents (autopilot, consult, hunt, surface, recon, pintel, osint) updated with this pattern.
-- **Technique catalog dispatch**: `techniques.md` (74 class tables) routes Phase 5 surface output to specialized hunt techniques. Main agent runs a catalog-match step (Phase 5b) after surface analysis, writes `technique-matches.md`, and injects matched titles as a named checklist into each hunt agent's dispatch prompt. Each agent works its full skeleton but focuses on the checklist first.
-- **Evidence-first dispatch**: `dispatch-hunt.sh` auto-selects ROI top-3 hunt agents from gf pattern evidence. No more spray-and-pray.
-- **FP-kill layer in dir-bruteforce.sh**: SPA soft-shell and WAF block-page false positives auto-eliminated via control probes and signature clustering.
-- **`poc-from-request.py`**: Replay raw captured HTTP requests with payload injection at any position (query, header, nested JSON body).
-- **`capture-request.py`**: Self-capture live requests from CDP browser session — no manual pasting.
-- **api-candidates.txt**: param-extract now extracts path-parameterized API routes (numeric IDs, hex tokens, version segments).
-- **Scope-guard self-heal**: `_env.sh` auto-syncs scope from MCP registrations; `STRICT_SCOPE=1` works out of the box.
-- **Zero-redaction validate_poc**: Full request/response capture with wire-format HTTP rendering for Burp Repeater.
-- **Pre-push CI hook**: `scripts/local-ci.sh` runs regression suite before every push (`SKIP_LOCAL_CI=1` to bypass).
-
-
 ## What is this?
 
 OpenSwarm is an **LLM-agnostic, MCP-powered autonomous security-testing system** — built from real-world bug bounty and red-team experience. It provides the complete OWASP Web Security Testing Guide methodology + OWASP Top 10 · OWASP API Security Top 10 · OWASP ASI · WAF/CRS bypass · CWE · MITRE ATT&CK · CVSS as an MCP server — 109 WSTG test cases across 12 categories, payload libraries, and the full pentest lifecycle. It pairs with Burp Suite's MCP server for request execution, or runs standalone as a reference knowledge base.
