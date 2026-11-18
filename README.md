@@ -125,7 +125,7 @@ opencode
 # @autopilot example.com
 ```
 
-Expected: OpenCode loads with 146 agents available. Type `@` to see auto-complete.
+Expected: OpenCode loads with 169 agents available (146 bundle + 23 built-in). Type `@` to see auto-complete.
 
 ---
 
@@ -259,9 +259,9 @@ The **methodology engine** — a persistent, stateful MCP server (`server/server
 
 ## Capability Map
 
-146 agents group into 18 pipeline agents + *@hunt-*` + 53 specialty (enterprise attack, OSINT, red-team ops, reporting, WAF bypass, auth-session, browser). Agents auto-load when their description keywords match what you're describing to OpenCode.
+146 agents group into 18 pipeline agents + *@hunt-*` + 53 specialty (enterprise attack, OSINT, red-team ops, reporting, WAF bypass, auth-session, browser). **Plus 23 OpenCode built-ins** (5 primary + 18 mode=all). Agents auto-load when their description keywords match what you're describing to OpenCode.
 
-> **OpenCode vs openswarm:** OpenCode ships two built-in primary agents, `build` and `plan` — switch between them with **Shift+Tab**, or `Ctrl+X` then `A` (`/agents`); `/plan` and `/build` above are thin wrappers that switch the agent for you. openswarm adds 12 pipeline phases below — invoke via `@agent-name` or let `@autopilot`/`@consult` run them sequentially.
+> **OpenCode vs openswarm:** OpenCode ships **23 built-in agents** (5 primary: `build`, `plan`, `compaction`, `title`, `summary` + 18 mode=all: `analyze`, `auth`, `autopilot`, `browser-auth`, `capture`, `consult`, `deepthink`, `exploit`, `hunt`, `osint`, `pintel`, `recon`, `report`, `scope`, `search`, `surface`, `validate`, `web2-vuln-classes`). Switch primary agents with **Shift+Tab**, or `Ctrl+X` then `A` (`/agents`); `/plan` and `/build` are thin wrappers. openswarm adds 146 agents (18 pipeline + 75 `@hunt-*` + 53 specialty) — invoke via `@agent-name` or let `@autopilot`/`@consult` run them.
 
 | # | Phase | Agent | What it does |
 |---|-------|-------|-------------|
@@ -563,7 +563,7 @@ openswarm/
 
 ## Agent Index
 
-146 agents across 18 pipeline + *@hunt-*` + 53 specialty agents. **Agents auto-load by `@name`** — invoke the pipeline agents directly (`@scope` → `@recon` → ...) or describe what you're testing and the matching `@hunt-*` agent loads.
+146 agents across 18 pipeline + *@hunt-*` + 53 specialty agents. **Plus 23 OpenCode built-ins** (5 primary + 18 mode=all). **Agents auto-load by `@name`** — invoke the pipeline agents directly (`@scope` → `@recon` → ...) or describe what you're testing and the matching `@hunt-*` agent loads.
 
 ### Quick lookup — find an agent by what you're seeing
 
