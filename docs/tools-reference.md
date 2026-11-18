@@ -128,7 +128,7 @@ This document lists every tool installed by `scripts/setup/install.sh` with its 
 
 | Component | Source | Purpose |
 |-----------|--------|---------|
-| 146 agents | `.opencode/agents/*.md` | Auto-loading tradecraft modules (pipeline + hunt-* + specialty) |
+| 146 agents | `.opencode/agents/*.md` | Auto-loading tradecraft modules (pipeline + hunt-* + specialty) — +7 built-in |
 | Rules | `.opencode/rules/` | OpenCode behavior rules |
 | Aliases | `scripts/setup/setup.sh` | Shell aliases: `openswarm`, `openswarm-server`, `swarm-recon`, etc. |
 
