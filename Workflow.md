@@ -1,5 +1,8 @@
 # Work Flow — Mastering openswarm
 
+> **Audience:** Operators running engagements via `@agent-name` in OpenCode.
+> **See also:** [Working-Principle.md](Working-Principle.md) — for phase script internals, bash commands, and output paths.
+
 All interactions use `@agent-name` — no `/commands`. 18 pipeline agents on Tab: `@autopilot` → `@consult` → `@scope` → `@pintel` → `@recon` → `@surface` → `@hunt` → `@deepthink` → `@exploit` → `@search` → `@capture` → `@validate` → `@report` → `@auth` → `@browser-auth` → `@bug-bounty` → `@osint` → `@web2-vuln-classes`. 75 `@hunt-*` agents + 53 specialty agents (146 total) via `@`.
 
 ## Guided Flow

@@ -1,5 +1,8 @@
 # openswarm Working Principle
 
+> **Audience:** Script runners, debuggers, extenders — anyone invoking `phase-*.sh` directly.
+> **See also:** [Workflow.md](Workflow.md) — for agent-level engagement flow, approval gates, and `@agent` orchestration.
+
 ## Overview
 
 openswarm runs 13 numbered phases (0-12; Phase 2b is an optional browser-auth sub-phase) as standalone bash scripts under `scripts/tools/`. Each phase is invoked directly:
