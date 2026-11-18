@@ -28,7 +28,7 @@ run_hunt() { RECON_BASE="$1" bash "$HUNT" "$TARGET" "$1/$TARGET" 2>&1 || true; }
 O1="$WORK/o1"; mkdir -p "$O1/$TARGET"
 out1="$(run_hunt "$O1")"
 for tool in vhost-fuzz bypass-403; do
-  if echo "$out1" | grep -q "$tool: script not found"; then
+  if echo "$out1" | grep -q "$tool: script not found, skipped"; then
     echo "ok: $tool missing-script warning logged"
   else
     echo "FAIL: missing $tool not logged"; fail=1
