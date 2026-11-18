@@ -27,7 +27,7 @@ If stuck: just say *"What should I do next?"*
 ORCHESTRATOR(0) → SCOPE(1) → AUTH(2) → [AUTH-B(2b)] → INTEL(3) → OSINT(3b) → RECON(4) → SURFACE(5) → [SURFACE-B(5b)] → HUNT(6) → DEEPTHINK(7) → EXPLOIT(8) → SEARCH(9) → CAPTURE(10) → VALIDATE(11) → REPORT(12)
 ```
 
-**Note:** Phase 2b is optional browser auth; Phase 3b is optional OSINT; Phase 5b (SURFACE-B / Catalog Match) is a main-agent step that runs after Phase 5 and before Phase 6. It matches the surface deliverable against the `techniques.md` catalog and produces `technique-matches.md` for HUNT dispatch enrichment.
+**Note:** Phase 2b is optional browser auth; Phase 3b is optional OSINT; Phase 5b (SURFACE-B / Catalog Match) is a main-agent step that runs after Phase 5 and before Phase 6. It matches the surface deliverable against the `Techniques.md` catalog and produces `technique-matches.md` for HUNT dispatch enrichment.
 
 ### P0: ORCHESTRATOR — Create the Engagement Scaffold
 
@@ -113,13 +113,13 @@ ORCHESTRATOR(0) → SCOPE(1) → AUTH(2) → [AUTH-B(2b)] → INTEL(3) → OSINT
 | 2 | Tier classification | Tier 0 (public+input) / Tier 1 (auth+input) / Tier 2 (infra); tier 2 map is truncated to 50 |
 | 3 | Prioritize endpoints (optional) | `wstg_prioritize_endpoints()` risk scoring |
 | 4 | Save endpoint_map_ranked | `surface/endpoint_map_ranked.txt`, consumed by Phase 6 |
-| 5 | **Catalog Match (Phase 5b)** | Main agent reads surface + `techniques.md`, writes `technique-matches.md` to `$RECON_BASE/<domain>/surface/` |
+| 5 | **Catalog Match (Phase 5b)** | Main agent reads surface + `Techniques.md`, writes `technique-matches.md` to `$RECON_BASE/<domain>/surface/` |
 
 **Exact tier cases:** auth keywords (`login/signin/auth/oauth/saml/logout/register/signup`) and (`admin/api/graphql/swagger/v1/v2/rest`) → tier1; `.js/.json/.xml/.yaml/.conf/.bak/.old/robots.txt/sitemap.xml/.git/.env` → tier0; everything else → tier2.
 
 **→ Transition:** *"Surface ranked + catalog matched. Ready to hunt?"*
 
-**P5b note:** This is the technique catalog match. Main agent (not surface subagent) matches the attack surface against the `techniques.md` routing catalog (74 class tables) and produces `technique-matches.md` with matched techniques grouped by class. This artifact is consumed by Phase 6 to inject a `technique_checklist=` into hunt agent dispatch prompts (see `prompts/hunt-dispatch-preamble.md` → `## TECHNIQUE CHECKLIST`).
+**P5b note:** This is the technique catalog match. Main agent (not surface subagent) matches the attack surface against the `Techniques.md` routing catalog (74 class tables) and produces `technique-matches.md` with matched techniques grouped by class. This artifact is consumed by Phase 6 to inject a `technique_checklist=` into hunt agent dispatch prompts (see `prompts/hunt-dispatch-preamble.md` → `## TECHNIQUE CHECKLIST`).
 
 ---
 

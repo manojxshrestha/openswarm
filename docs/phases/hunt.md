@@ -115,7 +115,7 @@ python3 "$HOME/openswarm/scripts/tools/fetch-h1-report.py" <id>
 
 ## Consume Technique Matches (Phase 5b Catalog Match)
 
-Phase 5b produces `technique-matches.md` under `$RECON_BASE/<domain>/surface/`. This is a **routing artifact** that maps the attack surface to specialized hunt techniques from `techniques.md` catalog.
+Phase 5b produces `technique-matches.md` under `$RECON_BASE/<domain>/surface/`. This is a **routing artifact** that maps the attack surface to specialized hunt techniques from `Techniques.md` catalog.
 
 **Location:** `$RECON_BASE/<domain>/surface/technique-matches.md`
 
@@ -759,7 +759,7 @@ When any `@hunt-*` agent encounters a blocker:
                                ▼
 ┌──────────────────────────────────────────────────────────────────┐
 │ PHASE 5b — CATALOG MATCH (main agent)                            │
-│   techniques.md catalog → technique-matches.md                   │
+│   Techniques.md catalog → technique-matches.md                   │
 │   Matched techniques grouped by bug class with live ranges       │
 └──────────────────────────────────────────────────────────────────┘
                                │
@@ -892,7 +892,7 @@ From `hunt-dispatch.md` — applies to all dispatched agents:
 - Platform agents: `okta-attack.md`, `m365-entra-attack.md`, `enterprise-vpn-attack.md`, `vmware-vcenter-attack.md`, `cloud-iam-deep.md`, `supply-chain-attack-recon.md`, `apk-redteam-pipeline.md`, `ios-redteam-pipeline.md`
 
 ### Technique Catalog & Dispatch (NEW)
-- `techniques.md` — 74-class technique routing catalog (~3163 lines)
+- `Techniques.md` — 74-class technique routing catalog (~3163 lines)
 - `$RECON_BASE/<domain>/surface/technique-matches.md` — Phase 5b catalog match artifact (generated per engagement)
 - `prompts/hunt-dispatch-preamble.md` — Full dispatch preamble (includes `## TECHNIQUE CHECKLIST` section L125, `## URL RANKING` L162)
 - `agentharnessplan.md` — Governing plan for catalog match workflow

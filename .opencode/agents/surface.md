@@ -185,7 +185,7 @@ save_deliverable(
 ## Step 5b: Catalog Match (after surface analysis — main agent, not surface subagent)
 
 After Phase 5 returns to the main agent, the main agent evaluates the technique catalog
-(`techniques.md`) against the Phase 5 output and writes the matched-technique artifact
+(`Techniques.md`) against the Phase 5 output and writes the matched-technique artifact
 that Phase 6 dispatch consumes.
 
 **Inputs:**
@@ -193,10 +193,10 @@ that Phase 6 dispatch consumes.
 - Tech fingerprint (frameworks, middleware, CDN, auth type, webmail, JS framework, cache
   layer, queues — from Phase 2/4/5 recon)
 - gf hit files (`gf-*.txt` if present)
-- `techniques.md` at workspace root
+- `Techniques.md` at workspace root
 
 **Procedure:**
-1. Read `techniques.md`.
+1. Read `Techniques.md`.
 2. For each class section, evaluate each row's `Applies-when` column against the Phase 5
    evidence. A row matches only when there is a concrete, citable Phase 5 observation
    that satisfies its trigger.

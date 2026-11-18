@@ -18,7 +18,7 @@ Every hunt agent needs entries in **four** places:
 1. Agent file        → .opencode/agents/hunt-<name>.md    (agent definition + inlined methodology)
 2. Server mappings   → server/server.py                   (WSTG, sinks, payloads, WAF)
 3. GF pattern map    → docs/gf-pattern-agent-matrix.md    (which gf patterns to consume)
-4. Technique catalog → techniques.md                      (Phase 5b catalog match routing)
+4. Technique catalog → Techniques.md                      (Phase 5b catalog match routing)
 ```
 
 (The old `agents/registry.yaml` dispatch registry is retained where it exists,
@@ -93,9 +93,9 @@ Then add the full methodology sections (Crown Jewel Targets, Attack Surface Sign
 
 Add the agent to `docs/gf-pattern-agent-matrix.md` with its primary and secondary gf patterns.
 
-### 3. Add Technique Catalog Entry in `techniques.md`
+### 3. Add Technique Catalog Entry in `Techniques.md`
 
-Add a class table to `techniques.md` (the 74-class technique routing catalog). Each table routes Phase 5 surface output to your new hunt agent via the Phase 5b catalog match.
+Add a class table to `Techniques.md` (the 74-class technique routing catalog). Each table routes Phase 5 surface output to your new hunt agent via the Phase 5b catalog match.
 
 **Format (per technique row):**
 
@@ -215,8 +215,8 @@ vim .opencode/agents/hunt-<name>.md
 # 2. Add to GF pattern matrix
 vim docs/gf-pattern-agent-matrix.md
 
-# 3. Add technique catalog entry (techniques.md) + registry id (agents/registry.yaml)
-vim techniques.md
+# 3. Add technique catalog entry (Techniques.md) + registry id (agents/registry.yaml)
+vim Techniques.md
 vim agents/registry.yaml
 
 # 4. Update server.py mappings (4 dicts)
@@ -240,7 +240,7 @@ ruff check server/server.py
 | Purpose | File |
 |---------|------|
 | Agent definition + inlined methodology | `.opencode/agents/hunt-<name>.md` |
-| Technique catalog entry | `techniques.md` |
+| Technique catalog entry | `Techniques.md` |
 | Registry id | `agents/registry.yaml` |
 | GF pattern mapping | `docs/gf-pattern-agent-matrix.md` |
 | WSTG test mapping | `server/server.py` → `AGENT_TO_WSTG` |

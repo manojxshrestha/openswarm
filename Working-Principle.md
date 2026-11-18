@@ -393,13 +393,13 @@ bash "$OPENSWARM_ROOT/scripts/tools/phase-surface.sh" <domain> [output_dir]
 
 **What it does:**
 - Main agent reads the Phase 5 surface deliverable
-- Matches attack surface against the `techniques.md` catalog (74 class tables)
+- Matches attack surface against the `Techniques.md` catalog (74 class tables)
 - Writes `technique-matches.md` to `$RECON_BASE/<domain>/surface/`
 - Produces `technique_checklist=` entries (titles + live line ranges) for Phase 6 dispatch
 
 **Procedure:**
 1. Read the `endpoint_map` deliverable (tiered endpoints + tech signals)
-2. Read `techniques.md` at the repository root
+2. Read `Techniques.md` at the repository root
 3. Match tech stack, endpoint patterns, and input types against row `Applies-when` conditions
 4. Compute live line ranges for each matched section pointer
 5. Write `surface/technique-matches.md` grouped by bug class

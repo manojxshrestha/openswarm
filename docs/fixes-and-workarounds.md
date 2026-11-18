@@ -529,5 +529,5 @@ This runs `param-extract.sh`, `phase-hunt.sh`, and `phase-surface.sh` depend on 
 | Ranked-first dispatch: preamble §URL RANKING + `_hunt_workflow.md` Step 3b — all 75 hunt agents start from `ranked-<class>.probed.txt` (fallback gf) inside ≤35-request budget | `prompts/hunt-dispatch-preamble.md`, `_hunt_workflow.md` | — (uncommitted) |
 | HackerOne fetch-by-cited-ID: direct `hackerone.com/reports/<id>.json` (full body), honest exit 1 when undisclosed; ajaysenr corpus/mirrors/search removed | `scripts/tools/fetch-h1-report.py` + dispatch prompts | — (uncommitted) |
 | Full-file read integrity: END-OF-SKILL markers on all 75 hunt files + bounded offset/limit rescue in preamble | 75 `.opencode/agents/hunt-*.md`, preamble | — (uncommitted) |
-| techniques.md pointer sweep: 2672/2672 hunt-file→section pointers resolve (6 manual repairs) | `techniques.md` | — (uncommitted) |
+| Techniques.md pointer sweep: 2672/2672 hunt-file→section pointers resolve (6 manual repairs) | `Techniques.md` | — (uncommitted) |
 | Docs refresh: Working-Principle/Workflow/pipeline/phase-commands/phases/* + dispatch-template accuracy (stale "byte-identical" claim fixed) | root + `docs/*.md` | — (uncommitted) |

@@ -142,7 +142,7 @@ Result: **8 HTTP-live hosts** in **14 seconds**:
 
 2. **Freshdesk OAuth flow on `support.hackerone.com`.** The redirect to `h1-helpdesk.myfreshworks.com/oauth/authorize?...` is a textbook OAuth surface from `hunt-oauth`. Worth probing for `redirect_uri` validation laxness, `state` parameter absence, or PKCE downgrades — though this is HackerOne's own VDP and they likely have all of that locked down.
 
-3. **CDN fingerprint = Cloudflare (104.18.x.x, 162.159.x.x, 172.64.x.x, 172.66.x.x).** Cloudflare front for the main hosts. Origin discovery is a known recon pattern in `offensive-osint/references/recon-techniques.md` (e.g., Censys SSL cert match for the origin IP behind the CDN).
+3. **CDN fingerprint = Cloudflare (104.18.x.x, 162.159.x.x, 172.64.x.x, 172.66.x.x).** Cloudflare front for the main hosts. Origin discovery is a known recon pattern in `offensive-osint/references/recon-Techniques.md` (e.g., Censys SSL cert match for the origin IP behind the CDN).
 
 4. **NS records for hackerone.com point to Cloudflare-managed nameservers** (a.ns/b.ns/ns.hackerone.com → 162.159.x.x). Standard pattern. No exposed BIND.
 

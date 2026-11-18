@@ -78,7 +78,7 @@ Phase 12 (REPORT)     → suggest next → ask user → advance on approval
 | AUTH | Auth method documented, token saved | "Run passive intel (OSINT)" | "Skip intel, go straight to recon" |
 | INTEL | WHOIS, cloud buckets, spoof check | "Run full recon — 17 tools" | "Quick recon or skip to surface" |
 | RECON | Live hosts, endpoints, secrets found | "Rank attack surface into tiers" | "Start hunting Tier 0 immediately" |
-| SURFACE | Tier 0/1/2 list built | "Catalog match against techniques.md" | "Skip catalog match, start hunting" |
+| SURFACE | Tier 0/1/2 list built | "Catalog match against Techniques.md" | "Skip catalog match, start hunting" |
 | SURFACE-B (5b) | technique-matches.md written | "Start hunting — dispatch with technique_checklist" | "Focus on specific class, or run all" |
 | HUNT | Findings by severity | "Run gap analysis if zero findings" | "Skip to exploitation" |
 | DEEPTHINK | Gaps identified, chains analyzed | "Re-run Phase 6 for under-tested classes" | "Skip to exploitation" |

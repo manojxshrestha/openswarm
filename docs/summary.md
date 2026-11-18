@@ -92,7 +92,7 @@ Layer 4: Validation + Reporting      — how to ship it (11-Question Gate, VRT, 
 | 3  INTEL     | phase-intel.sh | WHOIS, M365/Azure, spoof check, cloud bucket enum | — |
 | 4  RECON     | recon.md      | Subdomain enum, DNS, crawl, params, secrets | phase_completed=4 |
 | 5  SURFACE   | surface.md    | Prioritize endpoints, rank attack surface | phase_completed=5 |
-| 5b CATALOG   | (main agent)  | Match surface to techniques.md, write technique-matches.md | — |
+| 5b CATALOG   | (main agent)  | Match surface to Techniques.md, write technique-matches.md | — |
 | 6  HUNT      | hunt.md       | Dispatch 75 hunt-* sub-agents, test all bug classes | phase_completed=6 |
 | 7  DEEPTHINK | deepthink.md | (conditional) First-principles gap analysis when HUNT yields zero | — |
 | 8  EXPLOIT   | exploit.md    | Second-wave exploitation: PoC all findings, WAF bypass, chaining | — |
@@ -101,7 +101,7 @@ Layer 4: Validation + Reporting      — how to ship it (11-Question Gate, VRT, 
 | 11 VALIDATE  | validate.md   | Re-validate PoCs, 11-Question Gate, severity | phase_completed=5 |
 | 12 REPORT    | report.md     | Coverage check, generate report | phase_completed=5 |
 
-**Phase 5b note:** Catalog Match is a main-agent (orchestrator) step, NOT a bash script. Main agent matches the Phase 5 surface deliverable against `techniques.md` catalog (74 class tables) and writes `technique-matches.md` for Phase 6 dispatch enrichment (hunt agents receive `technique_checklist=` parameter).
+**Phase 5b note:** Catalog Match is a main-agent (orchestrator) step, NOT a bash script. Main agent matches the Phase 5 surface deliverable against `Techniques.md` catalog (74 class tables) and writes `technique-matches.md` for Phase 6 dispatch enrichment (hunt agents receive `technique_checklist=` parameter).
 
 Autopilot is a thin orchestrator (248 lines) — phases 4-12 are dispatched via `task()` to specialized sub-agents to avoid context exhaustion.
 

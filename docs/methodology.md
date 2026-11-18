@@ -307,7 +307,7 @@ cat $RECON_BASE/TARGET/urls.txt | grep "\.js$" | sort -u > /tmp/jsfiles.txt
 Load recon output, classify into functional groups (auth, api, admin, etc.), prioritize endpoints, save ranked deliverable.
 
 ## Phase 5b: Catalog Match (Main Agent)
-Match surface deliverable against `techniques.md` catalog (74 class tables). Write `technique-matches.md` to `$RECON_BASE/<domain>/surface/`. This artifact is consumed by Phase 6 dispatch to inject `technique_checklist=` into hunt agent prompts.
+Match surface deliverable against `Techniques.md` catalog (74 class tables). Write `technique-matches.md` to `$RECON_BASE/<domain>/surface/`. This artifact is consumed by Phase 6 dispatch to inject `technique_checklist=` into hunt agent prompts.
 
 ## Phase 6: HUNT
 Per-class vulnerability testing using `hunt-*` agents. Group-based testing: 1-2 reps per functional group.

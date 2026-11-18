@@ -419,7 +419,7 @@ None — pure AI analysis.
 
 ### Procedure (main agent)
 1. Read `endpoint_map` deliverable from Phase 5
-2. Read `techniques.md` catalog at repository root
+2. Read `Techniques.md` catalog at repository root
 3. Match attack surface against catalog rows (tech stack, endpoint patterns, input types)
 4. Compute live line ranges for matched `Hunt file → section` pointers
 5. Write `technique-matches.md` to `$RECON_BASE/<domain>/surface/`
@@ -434,7 +434,7 @@ None — pure AI analysis.
 `$RECON_BASE/<domain>/surface/technique-matches.md` — matched techniques grouped by bug class with live line ranges.
 
 ### What it does
-Matches the Phase 5 surface deliverable against the `techniques.md` technique routing catalog (74 class tables). Produces a focused checklist for hunt agents to work through during Phase 6 dispatch via the `technique_checklist=` parameter.
+Matches the Phase 5 surface deliverable against the `Techniques.md` technique routing catalog (74 class tables). Produces a focused checklist for hunt agents to work through during Phase 6 dispatch via the `technique_checklist=` parameter.
 
 ---
 

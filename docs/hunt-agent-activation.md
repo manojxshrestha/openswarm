@@ -212,5 +212,5 @@ Gate 0 + never-submit → only valid findings logged
 | `.opencode/agents/hunt-<id>.md` | the agent's brain (full methodology) |
 | `.opencode/agents/_hunt_workflow.md` | shared payload/WAF-bypass workflow, Step 0 = END-OF-SKILL check |
 | `.opencode/agents/validate.md` | 11-Question Gate, never-submit list |
-| `techniques.md` | 74-class technique routing catalog |
+| `Techniques.md` | 74-class technique routing catalog |
 | `$RECON_BASE/<domain>/surface/technique-matches.md` | Phase 5b catalog match output (consumed by dispatcher) |

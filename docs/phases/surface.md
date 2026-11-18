@@ -12,11 +12,11 @@ Step 2: load deliverable        — get_deliverable('endpoint_map') from Phase 4
 Step 3: classify by tier        — T0 (public+input), T1 (auth+input), T2 (infra)
 Step 4: prioritize              — prioritize_endpoints() scoring engine
 Step 5: save deliverable        — save_deliverable('endpoint_map') for Phase 6
-Step 5b: catalog match          — match surface to techniques.md (main agent, NOT surface subagent)
+Step 5b: catalog match          — match surface to Techniques.md (main agent, NOT surface subagent)
 Step 6: gate check              — phase_gate_check(phase_completed=5)
 ```
 
-**Step 5b note:** This is the Phase 5b catalog match. It is performed by the **main agent** (orchestrator), not the surface subagent. The main agent reads the surface deliverable + techniques.md catalog, identifies matching technique rows, and writes `technique-matches.md` under `$RECON_BASE/<domain>/surface/`. This artifact is consumed by Phase 6 (HUNT) to inject a technique checklist into hunt agent dispatch prompts.
+**Step 5b note:** This is the Phase 5b catalog match. It is performed by the **main agent** (orchestrator), not the surface subagent. The main agent reads the surface deliverable + Techniques.md catalog, identifies matching technique rows, and writes `technique-matches.md` under `$RECON_BASE/<domain>/surface/`. This artifact is consumed by Phase 6 (HUNT) to inject a technique checklist into hunt agent dispatch prompts.
 
 ---
 
@@ -143,9 +143,9 @@ Consumed by Phase 6 (HUNT) via `get_deliverable('endpoint_map')`.
 
 ## Step 5b: Catalog Match (Main Agent — NOT Surface Subagent)
 
-After Step 5 completes, the **main agent** (not the surface subagent) performs a catalog match between the surface deliverable and the `techniques.md` technique catalog.
+After Step 5 completes, the **main agent** (not the surface subagent) performs a catalog match between the surface deliverable and the `Techniques.md` technique catalog.
 
-### What is `techniques.md`?
+### What is `Techniques.md`?
 
 A thin routing catalog with 74 class tables (one per bug class). Each table contains rows with columns:
 - **Technique** — specific technique name (e.g., "ViewState MAC bypass", "machineKey recovery")
@@ -158,7 +158,7 @@ The catalog routes to specialized hunt agents without teaching mechanics. Hunt a
 ### Catalog Match Procedure (Main Agent)
 
 1. **Read surface deliverable** from Step 5 (tiered endpoint list with tech stack signals)
-2. **Read techniques.md catalog** at repository root (`/home/pwn/openswarm/techniques.md`)
+2. **Read Techniques.md catalog** at repository root (`/home/pwn/openswarm/Techniques.md`)
 3. **For each bug class** that matches the target's attack surface:
    - Match tech stack signals, endpoint patterns, and input types against catalog row triggers
    - Select technique rows with distinct `Applies-when` conditions that match the surface
@@ -199,7 +199,7 @@ The catalog routes to specialized hunt agents without teaching mechanics. Hunt a
 
 When new sources reveal a technique:
 1. Add mechanics to the relevant hunt agent file's section
-2. Add a catalog row to `techniques.md`
+2. Add a catalog row to `Techniques.md`
 3. Verify the `Hunt file → section` pointer resolves correctly
 4. Re-read `agentharnessplan.md` for any workflow updates
 
@@ -234,7 +234,7 @@ Passes when:
 
 | Item | Location | Notes |
 |------|----------|-------|
-| Technique catalog | `techniques.md` | 74 class tables, ~3163 lines, routes surface to hunt techniques |
+| Technique catalog | `Techniques.md` | 74 class tables, ~3163 lines, routes surface to hunt techniques |
 | Catalog match artifact | `$RECON_BASE/<domain>/surface/technique-matches.md` | Generated in Step 5b, consumed by Phase 6 dispatch |
 | Hunt dispatch preamble | `prompts/hunt-dispatch-preamble.md` | Contains `## TECHNIQUE CHECKLIST` section (L125) |
 | Agent: `.opencode/agents/surface.md` | Surface subagent | Performs Steps 1-5 (NOT Step 5b) |

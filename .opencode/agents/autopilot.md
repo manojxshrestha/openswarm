@@ -70,7 +70,7 @@ todowrite(todos=[
   {content: "Phase 3: Passive Intel", status: "pending", priority: "high"},
   {content: "Phase 4: Reconnaissance", status: "pending", priority: "high"},
   {content: "Phase 5: Surface Analysis", status: "pending", priority: "high"},
-  {content: "Phase 5b: Catalog Match (techniques.md)", status: "pending", priority: "high"},
+  {content: "Phase 5b: Catalog Match (Techniques.md)", status: "pending", priority: "high"},
   {content: "Phase 6: Vulnerability Hunting", status: "pending", priority: "high"},
   {content: "Phase 7: DeepThink Gap Analysis (conditional)", status: "pending", priority: "medium"},
   {content: "Phase 8: Exploitation", status: "pending", priority: "high"},
@@ -197,7 +197,7 @@ After surface completes, read the tech stack from `$RECON_BASE/<domain>/surface/
 
 After Phase 5 returns, the **main agent** (you) runs the technique-catalog match:
 
-1. Read `techniques.md` (workspace root).
+1. Read `Techniques.md` (workspace root).
 2. For each class section, evaluate each row's `Applies-when` against the Phase 5 endpoint
    map + tech fingerprint + gf hits. A row matches only when there is a concrete, citable
    Phase 5 observation that satisfies its trigger.

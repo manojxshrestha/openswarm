@@ -71,7 +71,7 @@ Phase 2:   AUTH        → test credentials, detect WAF, save auth deliverable
 Phase 3:   INTEL       → passive OSINT: WHOIS, M365, cloud, spoof check
 Phase 4:   RECON       → subdomain enum, crawl, params, secrets
 Phase 5:   SURFACE     → load recon, classify tiers + functional groups, prioritize endpoints
-Phase 5b:  CATALOG     → match surface to techniques.md, write technique-matches.md (main agent)
+Phase 5b:  CATALOG     → match surface to Techniques.md, write technique-matches.md (main agent)
 Phase 6:   HUNT        → test all bug classes via 75 hunt-* sub-agents
                         ├── group-based testing (1-2 reps per functional group)
                         ├── Ralph Wiggum loop: every endpoint must be covered before gate
@@ -215,7 +215,7 @@ flowchart LR
 | Step | Action | Tool |
 |------|--------|------|
 | 1 | Read surface deliverable from Phase 5 | main agent |
-| 2 | Read `techniques.md` catalog (74 class tables) | main agent |
+| 2 | Read `Techniques.md` catalog (74 class tables) | main agent |
 | 3 | Match attack surface against catalog rows | main agent |
 | 4 | Compute live line ranges for matched sections | main agent |
 | 5 | Write `technique-matches.md` | main agent → `$RECON_BASE/<domain>/surface/` |
