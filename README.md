@@ -1139,7 +1139,7 @@ The per-class `@hunt-*` agents address gap-zero (*"what should I look for in web
 | [`docs/gf-pattern-agent-matrix.md`](docs/gf-pattern-agent-matrix.md) | GF pattern-to-agent routing matrix |
 | [`docs/virtual-environments.md`](docs/virtual-environments.md) | Python venv/tool isolation and environment troubleshooting |
 | [`docs/fixes-and-workarounds.md`](docs/fixes-and-workarounds.md) | Known issues, fixes, and operational workarounds |
-| [`docs/verification/`](docs/verification/) | Lab verification reports and reproducible evidence packs |
+| [`docs/verification.md`](docs/verification.md) | **Lab verification** — runnable lab fixtures + evidence packs for each vuln class |
 | [`docs/eval-harness-design.md`](docs/eval-harness-design.md) | Judge/reflection loop eval harness · baseline comparison · case format |
 | [`docs/tools-reference.md`](docs/tools-reference.md) | **Complete tool inventory** — every tool from install.sh with purpose, category, and agent mapping |
 | [`USAGE.md`](USAGE.md) | Full engagement walkthrough · hunt class table · openswarm-specific prompts |
