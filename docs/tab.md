@@ -1,10 +1,15 @@
 # Tab Mode — Agent Switching
 
-In OpenCode, pressing **Tab** cycles through **primary agents**. Only agents with `mode: all` or `mode: primary` appear in the Tab switcher.
+In OpenCode V2, pressing **Shift+Tab** cycles through **primary agents** (`agent.cycle`, default `shift+tab`). `Ctrl+X`
+then `A` (`agent.list`) opens the full list, as does `/agents`. Only agents with `mode: all` or `mode: primary` appear in
+that switcher.
+
+Plain **Tab** is not the agent switcher in V2 — it completes autocomplete (`prompt.autocomplete.complete`), and
+**Ctrl+Tab** / **Ctrl+Shift+Tab** move between session tabs. V1 used Tab for agents; V2 moved it to Shift+Tab.
 
 ## The Problem
 
-18 pipeline agents now have `mode: all`, which makes them visible in Tab. The 74 `@hunt-*` agents remain `mode: subagent` (Tab-hidden, accessible via `@`).
+18 pipeline agents now have `mode: all`, which makes them visible in the agent switcher (Shift+Tab). The 74 `@hunt-*` agents in `agents/registry.yaml` remain `mode: subagent` (hidden from the switcher, accessible via `@`).
 
 ## The Fix
 
@@ -31,12 +36,13 @@ If no `mode` is specified, OpenCode defaults to `all`.
 | autopilot | `.opencode/agents/autopilot.md` | `subagent` → `all` |
 | consult | `.opencode/agents/consult.md` | `subagent` → `all` |
 
-## How Tab Works
+## How Agent Switching Works
 
-- **Tab** cycles through agents with `mode: all` or `mode: primary`
+- **Shift+Tab** cycles agents with `mode: all` or `mode: primary` (`agent.cycle`)
+- **Ctrl+X then A** (`agent.list`) or **`/agents`** opens the full agent list
 - **@name** invokes any agent (including `mode: subagent`)
-- `mode: all` = shows in **both** Tab and @-mention
-- `mode: subagent` = @-mention only (hidden from Tab)
-- `mode: primary` = Tab only
+- `mode: all` = appears in **both** the switcher and @-mention
+- `mode: subagent` = @-mention only (hidden from the switcher)
+- `mode: primary` = switcher only
 
-Specialized hunt agents (xss-hunter, sqli-hunter, etc.) remain `mode: subagent` — they're invoked automatically by pipeline agents or with `@name`, not cycled in Tab.
+Specialized hunt agents (`hunt-xss`, `hunt-sqli`, etc.) remain `mode: subagent` — they're invoked automatically by pipeline agents or with `@name`, not cycled in the agent switcher.

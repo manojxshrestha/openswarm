@@ -6,7 +6,7 @@
   <br>
 </h1>
 
-<h4 align="center">Offensive security — OWASP WSTG · OWASP Top 10 · OWASP API Top 10 · OWASP ASI · WAF/CRS · CWE · MITRE ATT&CK · CVSS — as an MCP server + 146 vulnerability hunting agents</h4>
+<h4 align="center">An LLM-agnostic, MCP-powered autonomous security-testing system with specialized agents, evidence-driven execution, persistent engagement intelligence, and human-controlled security boundaries.</h4>
 
 <p align="center">
   <img src="https://img.shields.io/badge/python-3.11%2B-blue" alt="Python 3.11+">
@@ -22,14 +22,12 @@
 </p>
 
 <p align="center">
-  OpenSwarm is a self-contained OpenCode agent bundle + MCP server for bug hunting,
-  external red-team work, and authorized pentests — <b>146 agents</b> · <b>99 MCP tools</b> ·
-  OWASP WSTG v4.2 · OWASP Top 10 · OWASP API Security Top 10 · OWASP ASI ·
-  OWASP CRS/WAF bypass · CWE · MITRE ATT&CK · CVSS ·
-  custom payload libraries ·
-  enterprise identity + infrastructure attack matrices ·
-  engagement management · Burp MCP integration ·
-  <b>127 GF patterns</b> for parameter discovery.
+  <b>AI-assisted bug bounty & offensive-security pipeline</b> — 146 specialized agents, 99 MCP tools, full OWASP WSTG coverage.
+  <br>From bare URL to submission-ready report. BYO model.
+  <br><br>
+  <code>@autopilot</code> (fully autonomous) and <code>@consult</code> (human approval at every gate) — you choose the autonomy boundary.
+  <br>
+  Persistent engagement intelligence (SQLite findings DB, task trees, knowledge graphs) · Burp MCP integration · 127 GF patterns.
 </p>
 ---
 
@@ -63,7 +61,13 @@
 
 ## What is this?
 
-OpenSwarm is an OpenCode agent bundle + MCP server for offensive security testing, built from real-world bug bounty and red-team experience. It provides the complete OWASP Web Security Testing Guide methodology + OWASP Top 10 · OWASP API Security Top 10 · OWASP ASI · WAF/CRS bypass · CWE · MITRE ATT&CK · CVSS as an MCP server — 109 WSTG test cases across 12 categories, payload libraries, and the full pentest lifecycle. It pairs with Burp Suite's MCP server for request execution, or runs standalone as a reference knowledge base.
+OpenSwarm is an **LLM-agnostic, MCP-powered autonomous security-testing system** — built from real-world bug bounty and red-team experience. It provides the complete OWASP Web Security Testing Guide methodology + OWASP Top 10 · OWASP API Security Top 10 · OWASP ASI · WAF/CRS bypass · CWE · MITRE ATT&CK · CVSS as an MCP server — 109 WSTG test cases across 12 categories, payload libraries, and the full pentest lifecycle. It pairs with Burp Suite's MCP server for request execution, or runs standalone as a reference knowledge base.
+
+**Current architecture:** OpenCode agent bundle + MCP server. The next architectural question — whether OpenSwarm should remain an OpenCode-based bundle or evolve into its own independent agent execution platform — will be decided based on actual limitations encountered, not because building a custom runtime sounds appealing.
+
+**Goal:** An AI-assisted bug bounty platform that **consistently finds real vulnerabilities, proves them, and produces high-quality reports with minimal human intervention**.
+
+**AI-assisted ≠ fully autonomous.** `@autopilot` (full autonomous Phase 1→12) and `@consult` (human approval at every gate) represent different levels of operator control — you choose the boundary.
 
 If you're looking for the **openswarm CLI** (Bun/Node frontend that routes through 9Router), see [github.com/manojxshrestha/swarm](https://github.com/manojxshrestha/swarm).
 
@@ -221,11 +225,67 @@ If you're running an internal red team that includes domain-takeover chains via 
 
 ---
 
+## Architecture: Agent Harness + Orchestrator
+
+OpenSwarm's power comes from two interlocking components:
+
+### Agent Harness (146 specialized agents)
+
+A **flat-file agent bundle** for OpenCode — 146 `.md` agents in `.opencode/agents/` with YAML frontmatter + inlined methodology. Each agent is a self-contained tradecraft module:
+
+| Property | Implementation |
+|----------|----------------|
+| **Auto-trigger** | OpenCode scans `description` frontmatter against your prompt — no manual invocation |
+| **Methodology inlined** | Full skill body (`## Skill Methodology (Inlined)` → `END-OF-SKILL`) embedded in every `hunt-*` agent |
+| **Specialization** | 75 `hunt-*` (per vuln class), 18 pipeline, 53 specialty (enterprise, red-team, WAF, reporting) |
+| **Permissions** | Per-agent `permission` block (`read: allow`, `bash: deny`, `edit: deny`, `grep: allow`) |
+| **Registry** | `agents/registry.yaml` — single source of truth for Phase 6 dispatch (priority: `mandatory` / `tech-stack-match` / `recommended`) |
+| **Dispatch** | `dispatch-hunt.sh` reads registry, matches tech stack from Phase 5 surface, injects `technique_checklist=` from `technique-matches.md` |
+
+**Agent categories:**
+- **Pipeline (18)** — `@autopilot` (full autonomous), `@consult` (interactive), `@scope` → `@recon` → `@surface` → `@hunt` → `@exploit` → `@validate` → `@report` + orchestrator (`@bug-bounty`, `@hunt-dispatch`)
+- **Web App Hunting (75 `@hunt-*`)** — every OWASP class: XSS, SQLi, SSRF, IDOR, RCE, SSTI, GraphQL, race conditions, deserialization, HTTP smuggling, cache poisoning, JWT, prototype pollution, XXE, WebSocket, CORS, CSRF, file upload, SAML, OAuth, NoSQLi, ATO, MFA bypass, business logic, source leak, framework-specific (Laravel, Spring Boot, Next.js, ASP.NET, Node.js)
+- **Auth & Identity (13)** — `@hunt-ato`, `@hunt-auth-bypass`, `@hunt-mfa-bypass`, `@hunt-oauth`, `@hunt-saml`, `@hunt-jwt-*`, `@hunt-session`, `@hunt-cookie-tossing`, `@hunt-forgot-password`, `@hunt-brute-force`, `@hunt-captcha-bypass`, `@hunt-otp-flooding`, `@hunt-type-juggling`
+- **API & Infra (26)** — `@hunt-api-misconfig`, `@hunt-authorization`, `@hunt-graphql`, `@hunt-cors`, `@hunt-cicd`, `@hunt-cloud-misconfig`, `@hunt-k8s`, `@hunt-grpc`, `@hunt-ldap`, `@hunt-dependency-confusion`, `@hunt-deserialization`, `@hunt-shadow-api`, `@hunt-spa-api`, `@hunt-subdomain`, `@hunt-tls-network`, `@hunt-websocket`, `@hunt-http-smuggling`, `@hunt-cache-poison`, `@hunt-host-header`, `@hunt-http-param-pollution`, `@hunt-crlf`, `@hunt-xxe`, `@hunt-soap`, `@hunt-insecure-cache-store`, `@hunt-dns-rebinding`, `@hunt-source-leak`, `@hunt-service-worker`
+- **Advanced & Concurrency (7)** — `@hunt-business-logic`, `@hunt-race-condition`, `@hunt-llm-ai`, `@hunt-misc`, `@hunt-redos`, `@hunt-markup-injection`, `@hunt-exceptional-conditions`
+- **AI/Vector (1)** — `@hunt-rag-vector` (OWASP LLM08)
+- **Framework (4)** — `@hunt-laravel`, `@hunt-nextjs`, `@hunt-nodejs`, `@hunt-springboot`
+- **Enterprise Identity & Cloud (4)** — `@cloud-iam-deep`, `@m365-entra-attack`, `@okta-attack`, `@vmware-vcenter-attack`
+- **Infra & Appliance (3)** — `@enterprise-vpn-attack`, `@hunt-ntlm-info`, `@hunt-sharepoint`
+- **Red Team Tradecraft (8)** — `@apk-redteam-pipeline`, `@bb-local-toolkit`, `@bb-methodology`, `@credential-attack`, `@ios-redteam-pipeline`, `@mid-engagement-ir-detection`, `@redteam-mindset`, `@supply-chain-attack-recon`
+- **Recon & OSINT (5)** — `@analyze`, `@offensive-osint`, `@osint-methodology`, `@web2-recon`, `@content-discovery`
+- **Workflow & Validation (4)** — `@bug-bounty`, `@hunt-dispatch`, `@security-arsenal`, `@triage-validation`
+- **Reporting & Hygiene (4)** — `@report-writing`, `@bugcrowd-reporting`, `@evidence-hygiene`, `@redteam-report-template`
+- **WAF Bypass & Evasion (26)** — vendor-specific (`waf-bypass-cloudflare`, `waf-bypass-aws`, `waf-bypass-akamai`, etc.) + cross-cutting (`waf-encoding-obfuscation`, `waf-modern-evasions`, `waf-protocol-evasion`, `waf-hpp-hpf`, `waf-regex-reversing`)
+- **Specialized (2)** — `@meme-coin-audit`, `@web3-audit`
+
+---
+
+### Orchestrator (MCP Server + Phase Pipeline)
+
+The **methodology engine** — a persistent, stateful MCP server (`server/server.py`) with 99 tools across 12 categories, plus the 12-phase engagement pipeline:
+
+| Component | Purpose |
+|-----------|---------|
+| **MCP Server (99 tools)** | WSTG test cases, findings DB (SQLite), engagement config, phase gates, task tree, knowledge graph, endpoint prioritization, exploitation queues, WAF fingerprint/bypass, browser automation, code analysis, checkpointing, reporting |
+| **Findings Database** | 7-table SQLite schema (`engagements → hosts → services/vulns/credentials/chains/session_log`) with cross-process locking, WAL mode, migrations, encrypted credentials |
+| **Task Tree** | Hierarchical PentestGPT-style planning — phases as branches, tests/endpoints as leaves, survives context loss |
+| **Knowledge Graph** | Cross-phase chaining — nodes (endpoints, params, tech, findings, roles) + edges (authenticates_to, reflects_in, redirects_to, trusts_origin, chains_to, bypasses) with predefined patterns (XSS→session theft, SSRF→cloud metadata, IDOR→admin, open redirect→OAuth theft) |
+| **Endpoint Prioritization** | Risk-weighted scoring (params × tech risk × taint chain × tool convergence × auth state × HTTP method × high-value paths) |
+| **Phase Pipeline (12 phases)** | `ORCHESTRATOR(0) → SCOPE(1) → AUTH(2) → [AUTH-B(2b)] → INTEL(3) → OSINT(3b) → RECON(4) → SURFACE(5) → [SURFACE-B(5b)] → HUNT(6) → DEEPTHINK(7) → EXPLOIT(8) → SEARCH(9) → CAPTURE(10) → VALIDATE(11) → REPORT(12)` |
+| **Validation Gates** | 7-Question Gate (`@validate`) + 11-Question Gate (`@triage-validation`) — verdicts: PASS / KILL / DOWNGRADE / CHAIN REQUIRED |
+| **Evidence Hygiene** | Cookie/PII redaction, HAR sanitization, screenshot metadata stripping, chain of custody |
+| **Autopilot / Consult** | `@autopilot` = fully autonomous Phase 1→12; `@consult` = same pipeline with human approval at every gate |
+
+**Execution layer:** Burp Suite MCP (Unrestricted fork) for HTTP execution + `browser-use` on CDP port 9222 for auth flows/screenshots.
+
+---
+
 ## Capability Map
 
 146 agents group into 18 pipeline agents + *@hunt-*` + 53 specialty (enterprise attack, OSINT, red-team ops, reporting, WAF bypass, auth-session, browser). Agents auto-load when their description keywords match what you're describing to OpenCode.
 
-> **OpenCode vs openswarm:** `/plan` and `/build` are OpenCode's built-in modes. openswarm adds 12 pipeline phases below — invoke via `@agent-name` or let `@autopilot`/`@consult` run them sequentially.
+> **OpenCode vs openswarm:** OpenCode ships two built-in primary agents, `build` and `plan` — switch between them with **Shift+Tab**, or `Ctrl+X` then `A` (`/agents`); `/plan` and `/build` above are thin wrappers that switch the agent for you. openswarm adds 12 pipeline phases below — invoke via `@agent-name` or let `@autopilot`/`@consult` run them sequentially.
 
 | # | Phase | Agent | What it does |
 |---|-------|-------|-------------|
@@ -1105,6 +1165,7 @@ The per-class `@hunt-*` agents address gap-zero (*"what should I look for in web
 | [`docs/fixes-and-workarounds.md`](docs/fixes-and-workarounds.md) | Known issues, fixes, and operational workarounds |
 | [`docs/verification/`](docs/verification/) | Lab verification reports and reproducible evidence packs |
 | [`docs/eval-harness-design.md`](docs/eval-harness-design.md) | Judge/reflection loop eval harness · baseline comparison · case format |
+| [`docs/tools-reference.md`](docs/tools-reference.md) | **Complete tool inventory** — every tool from install.sh with purpose, category, and agent mapping |
 | [`USAGE.md`](USAGE.md) | Full engagement walkthrough · hunt class table · openswarm-specific prompts |
 | [`SECURITY.md`](SECURITY.md) | Authorized-use posture · responsible disclosure · what's excluded |
 
