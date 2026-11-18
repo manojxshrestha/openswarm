@@ -39,10 +39,12 @@ Same Phase1–Phase12 pipeline as autopilot, but **you ask the user for approval
 2. **Analysis via task() only.** Dispatch analysis agents for phases 6-12.
 3. **NO skipping phases.** Run phases in order.
 4. **NEVER install tools.** All tools are pre-installed via `install.sh`. If a tool is missing, the agent should use `_ensure_tool` from `scripts/tools/_env.sh` to check and report — it will tell the user to re-run `install.sh`. Never run package managers.
-5. **Phase 6: You MUST dispatch EVERY agent in the dispatch list.** No exceptions.
+5. **Phase 6 dispatch mode:** `dispatch-hunt.sh` defaults to **evidence-first (TOP-3 agents)**. Use `--full` only when coverage demands it. Ask user before dispatching additional agents.
 6. **Show a live todo list to the user before each phase transition.**
 7. **If a phase script fails, stop and investigate.** Never skip it and jump to AI dispatch. An exit code != 0 means context wasn't prepared — proceeding breaks downstream phases.
 8. **Honesty about agent brains.** NEVER claim a hunt subagent's full methodology is "loaded" without proof. You must either (a) prepend the full `prompts/hunt-dispatch-preamble.md` and get the subagent's END-OF-SKILL confirmation, or (b) explicitly say you are delegating the read to the subagent and did not verify it yourself. If you did neither, say so — never state "full brain loaded" as a fact you did not establish.
+9. **TOKEN SAVING — Log Reading Hygiene:** After each phase, read ONLY summaries (`tail -20`, `grep -E 'Summary|Error|hit'`). NEVER `cat` multi-MB logs.
+10. **TOKEN SAVING — Long-Running Scans:** Phase 4 & 6 run steps individually. Phase 6 `phase-hunt.sh` returns immediately — wait for background jobs before dispatching agents.
 
 ## Task Tracking
 
@@ -144,51 +146,61 @@ track_tool(tool_name='catalog_match', status='run',
 This artifact (`technique-matches.md`) is the input Phase 6 dispatch uses to inject the
 named-technique checklist into each hunt agent's prompt.
 
-### Phase 6: Hunt — Full Agent Dispatch (tools + ALL agents)
+### Phase 6: Hunt — Evidence-First Dispatch (TOP-3 by default)
 
-Phase 6 has TWO parts: bash tool scanning + AI agent dispatch. BOTH are mandatory.
+Phase 6 has TWO parts: bash tool scanning (background) + AI agent dispatch (ROI order).
 
-1. **Explain**: "Phase 6: Vulnerability hunting — param fuzzing, SQLi, XSS scanners + ALL 75 hunting agents"
+1. **Explain**: "Phase 6: Vulnerability hunting — evidence-first mode dispatches TOP-3 agents by ROI; use --full if needed"
 2. **Show todo**: current progress
 3. **Ask approval**
-4. **Run tools**: `bash $HOME/openswarm/scripts/tools/phase-hunt.sh <domain>`
-5. **Detect tech stack** from `$RECON_BASE/<domain>/surface/` output
-6. **Run dispatch generator**: `bash $HOME/openswarm/scripts/dispatch-hunt.sh <domain> --tech <detected_tech>`
-7. **Read dispatch list** from `$RECON_BASE/<domain>/hunt/dispatch_list.json`
-8. **Read technique-matches** from `$RECON_BASE/<domain>/surface/technique-matches.md`
-   (if it exists — generated in Phase 5b). For each dispatched agent, look up its
-   matched technique titles and live line ranges from this artifact. If a class has
-   matched techniques, inject them as a named checklist into that agent's prompt.
-9. **Show the user** the total agent count and categories to dispatch
-10. **Ask approval**: "Dispatch N hunting agents across X categories?"
-11. **Dispatch EVERY agent — NO EXCEPTIONS:**
-     Loop through `agents[]` in dispatch_list.json and for EACH:
+4. **Run tools (returns immediately — launches background jobs):**
+   ```bash
+   bash $HOME/openswarm/scripts/tools/phase-hunt.sh <domain>
+   ```
+   Background jobs launched:
+   - `param-extract.sh + params-rank.sh` → `hunt/param-extract.log`
+   - `params-rank.sh` → `hunt/params-rank.log`
+   - `param-x8.sh` (active param) → `hunt/param-x8.log`
+   - `secrets-hunter.sh` → `hunt/secrets-hunter.log`
+   - `dir-bruteforce.sh` (dirbrute) → `hunt/dirbrute.log`
+   - `bypass-403.sh` → `hunt/bypass-403.log`
 
-     Before dispatch, load the agent's WSTG and sink context resources:
-     - Read `wstg://agent/<id>` for WSTG test IDs
-     - Read `sink://agent/<id>` for sink contexts
+5. **WAIT PROTOCOL** (MANDATORY before dispatch):
+   ```bash
+   while pgrep -f "param-x8.sh\|secrets-hunter\|dirbrute\|bypass-403" >/dev/null; do sleep 30; done
+   grep -E 'Summary|FULL_RUN_EXIT|hit|found|complete' hunt/*.log
+   ```
 
-     **MANDATORY — prepend the dispatch preamble to EVERY task() prompt:**
-     - Read `prompts/hunt-dispatch-preamble.md` and prepend its FULL text (do not
-       paraphrase). It enforces the ATTENTION CHECK (cite sections before testing)
-       and INTEGRITY CHECK (confirm the `<!-- END-OF-SKILL -->` marker is visible).
-     - If the subagent reports it CANNOT see the END-OF-SKILL marker, treat the
-       dispatch as FAILED — do NOT let it test on a partial brain. Report the
-       initialization error and stop that agent.
-     - Record the END-OF-SKILL confirmation in the coverage matrix before crediting
-       coverage.
+6. **Detect tech stack** from `$RECON_BASE/<domain>/surface/` output
+7. **Run dispatch generator (evidence-first DEFAULT = TOP-3):**
+   ```bash
+   bash $HOME/openswarm/scripts/dispatch-hunt.sh <domain> --tech <detected_tech>
+   ```
+   Use `--full` ONLY if user requests or gate fails.
+8. **Read dispatch list** from `$RECON_BASE/<domain>/hunt/dispatch_list.json`
+   - Agents ordered by ROI (STRONG → WEAK → ZERO-DISCRIMINATION)
+   - `verdict` field: `DISPATCH` / `BENCH` / `SKIP`
+9. **Read technique-matches** from `$RECON_BASE/<domain>/surface/technique-matches.md`
+10. **Show the user**: "Evidence-first mode: TOP-3 agents (DISPATCH). Remaining BENCH/SKIP. Use --full to dispatch all?"
+11. **Ask approval**: "Dispatch N agents (DISPATCH verdict)?"
+12. **Dispatch in ROI order until gate passes:**
+    For each agent with `verdict == "DISPATCH"`:
+    - Load WSTG/sink context: `wstg://agent/<id>`, `sink://agent/<id>`
+    - Prepend FULL `prompts/hunt-dispatch-preamble.md` to task()
+    - Include `technique_checklist=<matched titles + live line ranges>`
+    - After completion, update coverage matrix and run gate check
+    - If gate passes (≥90%), STOP. Remaining agents stay BENCH.
+    - If all DISPATCH complete and gate fails → ask about `--full`
 
-     ```
-      task(description="Phase 6: <id> on <domain>", subagent_type="<id>",
-        prompt="<FULL hunt-dispatch-preamble.md text>\n\nengagement_id=<eid>; wstg=<from wstg://agent/<id>>; sinks=<from sink://agent/<id>>; payloads=payloads://agent/<id>; workflow=_hunt_workflow.md (Step 4 for browser decision tree); browser=see agent file's browser section for tier-specific guidance; waf_bypass=identify_waf()→get_waf_bypass(); technique_checklist=<matched titles + live line ranges from technique-matches.md, if present>")
-     ```
-12. **After each agent completes**, update the coverage matrix:
-    - Change `pending` → `complete` in the status column
-    - Record findings count in the findings column
-13. **Show**: findings by severity, bug classes tested, dispatch completion %
-14. **Gate check** passes when >= 90% of agents show `complete`
-15. **Mark complete**: Phase 6 done, Phase 7 or 8 in_progress depending on triggers
+13. **Agents with `verdict == "BENCH"` or `"SKIP"`** — do not dispatch. Record as `skipped`.
+
+14. **Show**: findings by severity, bug classes tested, dispatch completion %
+14. **Gate check** passes when >= 90% of DISPATCHED agents show `complete`
+15. **Mark complete**: Phase 6 done, Phase 7 or 8 in_progress
 16. **Ask**: "Continue to Phase 7? (Coverage: X/Y agents complete)"
+
+**TOKEN SAVING:** After each agent, read ONLY `tail -20` or `grep -E 'Summary|Error|hit'`. NEVER `cat` full logs.
+
 
 ### Phase 7: DeepThink (conditional — widened triggers)
 

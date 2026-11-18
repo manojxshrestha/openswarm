@@ -39,7 +39,7 @@ You orchestrate the full 12-phase pipeline by running each phase's script direct
 2. **Analysis via task() only.** Never analyze raw tool output inline — dispatch specialized agents.
 3. **NO skipping.** Run phases in order (scope → … → report). Each phase script consumes the previous phase's output, so order matters. Never jump ahead.
 4. **NEVER install tools.** All tools are pre-installed via `install.sh`. If a tool is missing, the agent should use `_ensure_tool` from `scripts/tools/_env.sh` to check and report — it will tell the user to re-run `install.sh`. Never run package managers.
-5. **Phase 6: You MUST dispatch EVERY agent in the dispatch list.** No exceptions. No skipping.
+5. **Phase 6 dispatch mode:** `dispatch-hunt.sh` defaults to **evidence-first (TOP-3 agents)**. Use `--full` only when coverage demands it. The dispatch list contains agents ranked by ROI; dispatch in order until gate passes.
 6. **Phase gate must pass before proceeding.** If phase-gate.sh exits with error, do NOT continue.
 7. **Use browser** for auth, OAuth flows, SPA testing, and PoC evidence. See [Browser Testing](../docs/browser-flow.md).
 8. **Track every phase with todowrite.** Create a todo list at startup, update after each phase.
@@ -47,6 +47,15 @@ You orchestrate the full 12-phase pipeline by running each phase's script direct
 10. **Session isolation:** One target per OpenCode session. Never mix targets in the same session.
 11. **Run each phase's script before dispatching its AI agent.** Run `bash $HOME/openswarm/scripts/tools/phase-<name>.sh <domain>` first — it sets up directories, compiles context, and prepares the data the agent consumes. If a phase script fails, investigate the error and fix it before proceeding. Phase methodology references are in `docs/phases/`.
 12. **Honesty about agent brains.** NEVER claim a hunt subagent's full methodology is "loaded" without proof. You must either (a) prepend the full `prompts/hunt-dispatch-preamble.md` and get the subagent's END-OF-SKILL confirmation, or (b) explicitly say you are delegating the read to the subagent and did not verify it yourself. If you did neither, say so — never state "full brain loaded" as a fact you did not establish.
+13. **TOKEN SAVING — Log Reading Hygiene:** After each phase, read ONLY summaries:
+    - `tail -20 <log>` or `grep -E 'Summary|Error|FULL_RUN_EXIT|hit|found' <log>`
+    - NEVER `cat` multi-MB logs. Use `wc -l`, `head`, `tail`, `grep` instead.
+    - Background jobs write to files; read result files, not raw stdout.
+14. **TOKEN SAVING — Long-Running Scans (Phase 4 Recon, Phase 6 Hunt):**
+    - Phase 4: Run steps individually per `prompts/phase4-ai-playbook.md`. Do NOT run the whole chain unattended.
+    - Phase 6: `phase-hunt.sh` launches background jobs and RETURNS IMMEDIATELY. You MUST wait for background jobs to complete before dispatching agents.
+    - Wait protocol: `while pgrep -f "param-x8.sh\|secrets-hunter\|dirbrute\|bypass-403" >/dev/null; do sleep 30; done`
+    - Then verify: `grep -E 'Summary|FULL_RUN_EXIT|hit' hunt/*.log`
 
 ## Task Tracking
 
@@ -123,13 +132,56 @@ bash $HOME/openswarm/scripts/tools/phase-intel.sh <domain>
 ```
 → Mark Phase 3 complete, Phase 4 in_progress.
 
-### Phase 4: Reconnaissance
+### Phase 4: Reconnaissance — Token-Saving Protocol
+
+**phase-recon.sh is DISABLED** (monolith blocks sessions). Run steps individually per `prompts/phase4-ai-playbook.md`:
 
 ```bash
-# phase-recon.sh removed — run individual scripts: subdomain-enum.sh, web-waymore.sh, etc.
-# dns-bruteforce.sh + vhost-fuzz.sh stage hits in subdomains/dns-vhost.txt.
-# ASK the operator before running merge-dns-vhost.sh --yes; never merge silently.
+# 4a — Subdomain enumeration
+bash $HOME/openswarm/scripts/tools/subdomain-enum.sh <domain>
+# Verify: wc -l $RECON_BASE/<domain>/subdomains/*.txt
+
+# 4a5 — DNS bruteforce (stages to dns-vhost.txt, does NOT merge)
+bash $HOME/openswarm/scripts/tools/dns-bruteforce.sh <domain>
+
+# 4b — Crawlers (pick one or run sequentially; waymore is slowest)
+bash $HOME/openswarm/scripts/tools/web-gospider.sh <domain>
+bash $HOME/openswarm/scripts/tools/web-katana.sh <domain>
+# bash $HOME/openswarm/scripts/tools/web-waymore.sh <domain>  # warn operator first
+
+# Merge crawls → crawledurls.txt
+{ find $RECON_BASE/<domain>/crawl/gooutput -type f -exec cat {} + ;
+  find $RECON_BASE/<domain>/crawl -maxdepth 2 \( -name '*.txt' -o -name '*.json' \) -type f -exec cat {} + ; } \
+  | grep -hoE 'https?://[^"<> ]+' | sort -u > $RECON_BASE/<domain>/crawl/merged-crawl.txt
+cp $RECON_BASE/<domain>/crawl/merged-crawl.txt $RECON_BASE/<domain>/crawl/crawledurls.txt
+
+# 4c — Host filter (MANDATORY)
+bash $HOME/openswarm/scripts/tools/extracturls.sh -f $RECON_BASE/<domain>/crawl -d <domain>
+# Re-verify: every URL host endswith in-scope suffix
+
+# 4d — Recon modules (each standalone)
+bash $HOME/openswarm/scripts/tools/cariddi-scan.sh <domain>
+bash $HOME/openswarm/scripts/tools/vhost-fuzz.sh <domain>
+bash $HOME/openswarm/scripts/tools/zone-transfer.sh <domain>
+bash $HOME/openswarm/scripts/tools/github-dork.sh <domain>
+bash $HOME/openswarm/scripts/tools/s3-buckets.sh <domain>
+
+# 4d2 — dns-vhost merge gate (MANDATORY ASK)
+# After dns-bruteforce + vhost-fuzz: both staged to subdomains/dns-vhost.txt
+# ASK operator: "Merge dns-vhost.txt into alive-domains.txt and https-subs.txt?"
+# If yes: bash $HOME/openswarm/scripts/tools/merge-dns-vhost.sh <domain> --yes
+
+# 4e — Param extraction + GF patterns
+bash $HOME/openswarm/scripts/tools/param-extract.sh <domain>
+# → params/param-urls.txt, gf-*.txt, api-candidates.txt, idor-candidates.txt
 ```
+
+**TOKEN SAVING:**
+- One shell call per step (not the whole chain)
+- After each step: `tail -20 <log>` or `grep -E 'Summary|Error|hit' <log>`
+- Long steps (crawlers, waymore): present command block, operator runs in parallel terminal
+- Agent verifies by READING RESULT FILES ON DISK — never paste raw scan output
+
 → Mark Phase 4 complete, Phase 5 in_progress.
 
 ### Phase 5: Surface Analysis
@@ -174,69 +226,73 @@ track_tool(tool_name='catalog_match', status='run',
 This artifact (`technique-matches.md`) is the input Phase 6 dispatch uses to inject the
 named-technique checklist into each hunt agent's prompt.
 
-### Phase 6: Vulnerability Hunting — Full Agent Dispatch
+### Phase 6: Vulnerability Hunting — Evidence-First Dispatch
 
 Phase 6 has TWO mandatory parts: bash tool scanning + AI agent dispatch.
 
-**Part A — Bash tools:**
+**Part A — Bash tools (background jobs, returns immediately):**
 ```bash
 bash $HOME/openswarm/scripts/tools/phase-hunt.sh <domain>
 ```
-→ After Phase 6 dispatching completes, mark Phase 6 complete, Phase 7 or 8 in_progress depending on triggers.
-This runs param extraction, secrets hunting, SQLi/XSS scanners, etc.
+This launches 5–6 background jobs and RETURNS IMMEDIATELY:
+- `param-extract.sh + params-rank.sh` → `hunt/param-extract.log`
+- `params-rank.sh` → `hunt/params-rank.log`
+- `param-x8.sh` (active param discovery) → `hunt/param-x8.log`
+- `secrets-hunter.sh` → `hunt/secrets-hunter.log`
+- `dir-bruteforce.sh` (dirbrute) → `hunt/dirbrute.log`
+- `bypass-403.sh` → `hunt/bypass-403.log`
 
-**Part B — AI agent dispatch (after pipeline completes):**
+**WAIT PROTOCOL — MANDATORY before Part B:**
+```bash
+# Wait for all background jobs to complete
+while pgrep -f "param-x8.sh\|secrets-hunter\|dirbrute\|bypass-403" >/dev/null; do
+  sleep 30
+done
+# Verify completion via summaries (token-saving: no full log reads)
+grep -E 'Summary|FULL_RUN_EXIT|hit|found|complete' hunt/*.log
+```
+
+**Part B — AI agent dispatch (evidence-first, ROI order):**
 
 1. **Read tech stack** from `$RECON_BASE/<domain>/surface/` output
-2. **Run dispatch generator:**
+2. **Run dispatch generator (evidence-first DEFAULT = TOP-3):**
    ```bash
    bash $HOME/openswarm/scripts/dispatch-hunt.sh <domain> --tech <detected_tech>
    ```
+   Use `--full` ONLY if gate fails with evidence-first.
 3. **Generate coverage matrix:**
    ```bash
    bash $HOME/openswarm/scripts/coverage-matrix.sh generate <domain>
    ```
 4. **Read dispatch list** from `$RECON_BASE/<domain>/hunt/dispatch_list.json`
+   - Agents are ordered by ROI (STRONG gf hits → WEAK → ZERO-DISCRIMINATION)
+   - `evidence` field shows hit counts; `verdict` is `DISPATCH` / `BENCH` / `SKIP`
 5. **Read technique-matches** from `$RECON_BASE/<domain>/surface/technique-matches.md`
-   (if it exists — generated in Phase 5b). For each dispatched agent, look up its
-   matched technique titles and live line ranges from this artifact. If a class has
-   matched techniques, inject them as a named checklist into that agent's prompt.
+   (if it exists — generated in Phase 5b). Inject matched titles + live line ranges.
 6. **Load per-agent methodology resources:**
-   For each `<id>` in `agents[]`, read:
+   For each `<id>` in `agents[]` (in order, stop when gate passes):
    - `wstg://agent/<id>` — WSTG test IDs for this agent
    - `sink://agent/<id>` — sink contexts for this agent
    - `payloads://agent/<id>` — PayloadsAllTheThings content
-7. **Dispatch EVERY agent — NO EXCEPTIONS:**
-   Loop through `agents[]` in dispatch_list.json and for EACH:
+7. **Dispatch in ROI order until gate passes:**
+   For each agent with `verdict == "DISPATCH"`:
+   - Prepend FULL `prompts/hunt-dispatch-preamble.md` to task() prompt
+   - Include `technique_checklist=<matched titles + live line ranges>`
+   - After completion, update coverage matrix:
+     ```bash
+     bash $HOME/openswarm/scripts/coverage-matrix.sh update <domain> <agent-id> complete --findings <N> --targets <N>
+     ```
+   - Run gate check after each agent:
+     ```bash
+     bash $HOME/openswarm/scripts/coverage-matrix.sh gate <domain>
+     ```
+   - If gate passes (coverage ≥ 90%), STOP dispatching. Remaining agents stay `BENCH`.
+   - If all `DISPATCH` agents complete and gate fails → run with `--full` and continue.
+8. **Agents with `verdict == "BENCH"` or `"SKIP"`** — do not dispatch. Record as `skipped` in coverage matrix.
 
-   **MANDATORY — prepend the dispatch preamble to EVERY task() prompt:**
-   - Read `prompts/hunt-dispatch-preamble.md` and prepend its FULL text (do not
-     paraphrase). It enforces the ATTENTION CHECK (cite sections before testing)
-     and INTEGRITY CHECK (confirm the `<!-- END-OF-SKILL -->` marker is visible).
-   - If the subagent reports it CANNOT see the END-OF-SKILL marker, treat the
-     dispatch as FAILED — do NOT let it test on a partial brain. Report the
-     initialization error and stop that agent.
-   - Record the END-OF-SKILL confirmation in the coverage matrix before crediting
-     coverage.
-
-   ```
-    task(description="Phase 6: <id> on <domain>", subagent_type="<id>",
-      prompt="<FULL hunt-dispatch-preamble.md text>\n\nengagement_id=<eid>; wstg=<from wstg://agent/<id>>; sinks=<from sink://agent/<id>>; payloads=payloads://agent/<id>; workflow=_hunt_workflow.md (Step 4 for browser decision tree); browser=see agent file's browser section for tier-specific guidance; waf_bypass=identify_waf()→get_waf_bypass(); technique_checklist=<matched titles + live line ranges from technique-matches.md, if present>")
-   ```
-8. **After each agent completes**, update the coverage matrix:
-   ```bash
-   bash $HOME/openswarm/scripts/coverage-matrix.sh update <domain> <agent-id> complete --findings <N> --targets <N>
-   ```
-   If agent errored: `bash $HOME/openswarm/scripts/coverage-matrix.sh update <domain> <agent-id> failed`
-   If agent not applicable: `bash $HOME/openswarm/scripts/coverage-matrix.sh update <domain> <agent-id> skipped`
-7. **Gate check:**
-   ```bash
-   bash $HOME/openswarm/scripts/coverage-matrix.sh gate <domain>
-   ```
-   If this exits with error (coverage < 90%), do NOT proceed to Phase 7.
-
-**IMPORTANT:** Do NOT reason about which agents to skip. Do NOT skip agents to save tokens.
-The dispatch list contains ALL agents that must run. Dispatch every single one.
+**TOKEN SAVING — Log Reading (after each agent):**
+- `tail -20 hunt/<agent>.log` or `grep -E 'Summary|Error|FULL_RUN_EXIT|hit' hunt/<agent>.log`
+- NEVER `cat` full logs. Read result files, not raw stdout.
 
 ### Phase 7: DeepThink Gap Analysis (conditional — widened triggers)
 
