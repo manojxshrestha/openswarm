@@ -17,12 +17,12 @@
   <img src="https://img.shields.io/badge/CVSS-scoring-orange" alt="CVSS">
   <img src="https://img.shields.io/badge/MCP%20tools-99-orange" alt="99 MCP Tools">
   <img src="https://img.shields.io/badge/engagements-3%20real%20%7C%2025%20findings-blue" alt="3 Verified Engagements">
-  <img src="https://img.shields.io/badge/agents-169-blueviolet" alt="169 Agents">
+  <img src="https://img.shields.io/badge/agents-153-blueviolet" alt="153 Agents">
 
 </p>
 
 <p align="center">
-  <b>AI-assisted bug bounty & offensive-security pipeline</b> — 146 bundle agents + 23 OpenCode built-in = 169 total, 99 MCP tools, full OWASP WSTG coverage.
+  <b>AI-assisted bug bounty & offensive-security pipeline</b> — 146 bundle agents + 23 OpenCode built-in = <b>153 total loadable</b>, 99 MCP tools, full OWASP WSTG coverage.
   <br>From bare URL to submission-ready report. BYO model.
   <br><br>
   <code>@autopilot</code> (fully autonomous) and <code>@consult</code> (human approval at every gate) — you choose the autonomy boundary.
@@ -125,7 +125,7 @@ opencode
 # @autopilot example.com
 ```
 
-Expected: OpenCode loads with 169 agents available (146 bundle + 23 built-in). Type `@` to see auto-complete.
+Expected: OpenCode loads with 153 agents available (146 bundle + 23 OpenCode built-in, merged to 153). Type `@` to see auto-complete.
 
 ---
 
@@ -263,7 +263,7 @@ The **methodology engine** — a persistent, stateful MCP server (`server/server
 
 **OpenCode built-in: 23 agents** — 5 primary (`build`, `plan`, `compaction`, `title`, `summary`) + 18 `mode: all` (`analyze`, `auth`, `autopilot`, `browser-auth`, `capture`, `consult`, `deepthink`, `exploit`, `hunt`, `osint`, `pintel`, `recon`, `report`, `scope`, `search`, `surface`, `validate`, `web2-vuln-classes`).
 
-**After setup: 169 agents loadable** — the 18 openswarm pipeline agents (`mode: all`) shadow OpenCode's 18 same-name built-ins. Switch primary agents with **Shift+Tab**, or `Ctrl+X` then `A` (`/agents`); `/plan` and `/build` are thin wrappers.
+**After setup: 153 agents loadable** (verified) — 5 primary + 18 `mode: all` (merged, openswarm shadows same-name OpenCode built-ins) + 130 `mode: subagent`. Switch primary agents with **Shift+Tab**, or `Ctrl+X` then `A` (`/agents`); `/plan` and `/build` are thin wrappers.
 
 Agents auto-load when their description keywords match what you're describing.
 
@@ -569,9 +569,9 @@ openswarm/
 
 **openswarm bundle: 146 agents** — 18 pipeline (`mode: all`) + 75 `@hunt-*` (`mode: subagent`) + 53 specialty (`mode: subagent`).
 
-**OpenCode built-in: 23 agents** — 5 primary + 18 `mode: all`. The 18 openswarm pipeline agents shadow OpenCode's 18 same-name built-ins.
+**OpenCode built-in: 23 agents** — 5 primary + 18 `mode: all`. The 18 openswarm pipeline agents shadow OpenCode's same-name built-ins.
 
-**Total loadable: 169 agents.** Auto-load by `@name` — invoke pipeline agents directly (`@scope` → `@recon` → ...) or describe what you're testing for `@hunt-*` auto-load.
+**Verified loadable: 153 agents** (5 primary + 18 `mode: all` + 130 `mode: subagent`). Auto-load by `@name` — invoke pipeline agents directly (`@scope` → `@recon` → ...) or describe what you're testing for `@hunt-*` auto-load.
 
 ### Quick lookup — find an agent by what you're seeing
 
