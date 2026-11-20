@@ -49,14 +49,25 @@ Draft the final report. Walk the user through coverage checks and report generat
    - Call `phase_gate_check()` for each completed phase
    - Fix any blockers if needed
 
-5. **Generate report:**
-   - Call `generate_report()` via MCP
-   - Present the report to the user for review
+5. **Generate report — TWO LAYERS:**
+
+   **Layer 1: Full Engagement Report** (uses `templates/report-template.md`)
+   - Call `generate_report()` via MCP → produces executive summary, scope, methodology, coverage table, all findings, recommendations
+   - This is the engagement-level deliverable
+
+   **Layer 2: Individual Finding PoC Reports** (uses `templates/poc-report-template.md`)
+   - For EACH validated finding, manually write a PoC report using `templates/poc-report-template.md`
+   - Structure: Summary, Assets Tested, Relevant Request IDs, Steps To Reproduce, Supporting Material
+   - Apply platform-specific formatting on top:
+     - Bugcrowd: `@bugcrowd-reporting` adds VRT mapping, severity request paragraph, OOS rebuttals
+     - HackerOne: `@report-writing` adds H1-specific sections
+     - Intigriti/Immunefi: platform-specific adjustments
+   - These are the submission-ready artifacts per finding
 
 6. **Final output:**
    - Show findings summary by severity
-   - Show the full report text
-   - Show PoC evidence for each finding
+   - Show the full engagement report (Layer 1)
+   - Show each individual PoC report (Layer 2)
    - Say: "Review and submit to the program. When you're ready for a new target, start with `@scope`."
 
 <!-- END-OF-SKILL — If you cannot see this marker, you did NOT read the full file. Continue reading (offset/limit) until you reach it before any testing. -->

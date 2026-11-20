@@ -26,6 +26,7 @@ This agent works alongside the openswarm MCP server and WSTG methodology:
 
 1. **Read the methodology** → `get_wstg_test("All phases (Bugcrowd Reporting)")` for baseline technique guidance
 2. **Check related prompt** -> read `templates/report-template.md` for openswarm-specific workflow
+    - **Read `templates/poc-report-template.md`** — canonical PoC structure for each finding (Summary, Assets, Request IDs, Steps, Supporting Material)
 3. **Browser automation** — Use browser tools for auth flows, screenshots, crawling, and client-side testing:
    - `browser_login(engagement_id, agent_id, url, username, password)` — login form automation with cookie persistence
    - `browser_screenshot(engagement_id, agent_id, url)` — capture evidence screenshots
