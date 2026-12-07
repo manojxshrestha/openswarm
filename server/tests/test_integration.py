@@ -4,7 +4,8 @@ These tests exercise end-to-end flows with a local mock HTTP server and
 temporary directories — no external network calls.
 """
 
-import tempfile
+# Ensure we use the local server module
+import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -12,8 +13,6 @@ from urllib.parse import urlsplit
 
 import pytest
 
-# Ensure we use the local server module
-import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from findings_db import FindingsDB  # noqa: E402
@@ -26,7 +25,7 @@ class _Handler(BaseHTTPRequestHandler):
     def _handle(self):
         path = urlsplit(self.path).path
         length = int(self.headers.get("Content-Length") or 0)
-        request_body = self.rfile.read(length) if length else b""
+        self.rfile.read(length) if length else b""
         with self.server.hits_lock:
             self.server.hits[path] = self.server.hits.get(path, 0) + 1
 

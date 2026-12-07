@@ -30,6 +30,7 @@ from typing import Any
 import yaml
 from mcp.server.fastmcp import FastMCP
 
+import access_control
 from browser_tools import (
     browser_act,
     browser_analyze,
@@ -79,6 +80,8 @@ from knowledge_graph import (
 )
 from scope_enforcement import (
     ScopeViolationError as ScopeViolation,
+)
+from scope_enforcement import (
     assert_command_in_scope,
     assert_url_in_scope,
     load_scope_patterns,
@@ -148,8 +151,6 @@ from waf_evasion import (
 from waf_evasion import (
     list_waf_vendors as _waf_list,
 )
-
-import access_control
 
 logging.basicConfig(
     level=logging.INFO,

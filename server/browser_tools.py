@@ -25,8 +25,12 @@ import sys
 import threading as _threading
 import time
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import scope_enforcement as _se
+
+if TYPE_CHECKING:
+    from browser_use import Browser
 
 # Portable, best-effort advisory file lock (POSIX fcntl / Windows msvcrt / no-op).
 try:
@@ -194,7 +198,7 @@ def _close_chromium():
 
 # Map of agent_id -> BrowserSession. Each agent gets its own BrowserSession
 # with a dedicated user_data_dir (profile) for cookie/session isolation.
-_BROWSER_SESSIONS: dict[str, "BUBrowser"] = {}
+_BROWSER_SESSIONS: dict[str, Browser] = {}
 _LOOP = None
 _LOOP_THREAD = None
 _BROWSER_LOCK = _threading.RLock()  # protects _BROWSER_SESSIONS

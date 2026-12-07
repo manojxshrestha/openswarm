@@ -3,7 +3,6 @@
 Handles bug bounty report generation, CVSS scoring, and report templates.
 """
 
-import json
 import logging
 from datetime import datetime, timezone
 from pathlib import Path
@@ -11,16 +10,9 @@ from typing import Any
 
 # Import from state module
 from tools.state import (
-    DATA_DIR,
-    EVENTS_DIR,
-    _write_lock,
-    _atomic_write_json,
-    _append_event,
     _engagement_path,
-    _sanitize_id,
-    _now_iso,
-    _append_progress_log,
     _fdb,
+    _sanitize_id,
 )
 
 logger = logging.getLogger("openswarm-server.reporting")

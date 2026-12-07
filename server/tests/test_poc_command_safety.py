@@ -46,8 +46,11 @@ class _Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    do_GET = _handle
-    do_POST = _handle
+    def do_GET(self):
+        self._handle()
+
+    def do_POST(self):
+        self._handle()
 
 
 @pytest.fixture

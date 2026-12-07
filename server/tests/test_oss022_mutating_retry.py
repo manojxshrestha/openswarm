@@ -6,8 +6,7 @@ allow_mutating_retry=True is explicitly set.
 """
 
 import sys
-import threading
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -25,7 +24,7 @@ class _Handler(BaseHTTPRequestHandler):
     def _handle(self):
         path = urlsplit(self.path).path
         length = int(self.headers.get("Content-Length") or 0)
-        request_body = self.rfile.read(length) if length else b""
+        self.rfile.read(length) if length else b""
         with self.server.hits_lock:
             self.server.hits[path] = self.server.hits.get(path, 0) + 1
 

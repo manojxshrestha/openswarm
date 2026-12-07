@@ -4,27 +4,17 @@ Unifies the pipeline.sh (bash) and autopilot.md (AI) orchestration authorities.
 Provides a single source of truth for phase definitions, execution, and gates.
 """
 
-import json
 import logging
 import subprocess
 import threading
-import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
 
 # Import from state module
 from tools.state import (
-    DATA_DIR,
-    EVENTS_DIR,
-    _write_lock,
-    _atomic_write_json,
-    _append_event,
-    _engagement_path,
-    _sanitize_id,
-    _now_iso,
     _append_progress_log,
+    _sanitize_id,
 )
 
 logger = logging.getLogger("openswarm-server.orchestration")

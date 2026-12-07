@@ -2,14 +2,22 @@
 
 import json
 import logging
-import os
 import threading
-import time
-from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
+
+# Re-export from scope_enforcement where available
+from scope_enforcement import (
+    ScopeViolationError as ScopeViolation,
+)
+from scope_enforcement import (
+    assert_command_in_scope,
+    assert_url_in_scope,
+    host_in_scope,
+    load_scope_patterns,
+    normalize_host,
+)
 
 # ── Module-Level Constants ────────────────────────────────────────────
 
@@ -304,16 +312,6 @@ __all__ = [
 
 
 # ── Scope Enforcement (moved from server.py for OSS-061) ─────────────
-
-# Re-export from scope_enforcement where available
-from scope_enforcement import (
-    ScopeViolationError as ScopeViolation,
-    assert_command_in_scope,
-    assert_url_in_scope,
-    host_in_scope,
-    load_scope_patterns,
-    normalize_host,
-)
 
 
 def _scope_patterns_or_raise(engagement_id: str) -> list[str]:

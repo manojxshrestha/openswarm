@@ -5,32 +5,14 @@ Consolidates findings_init, add_vuln, log_finding, update_finding, and related o
 
 import json
 import logging
-from datetime import datetime, timezone
-from typing import Any
-from pathlib import Path
 
 # Import from state module
-from tools.state import (
-    DATA_DIR,
-    EVENTS_DIR,
-    _write_lock,
-    _atomic_write_json,
-    _append_event,
-    _append_finding_markdown,
-    _get_findings_from_sqlite,
-    _engagement_path,
-    _sanitize_id,
-    _now_iso,
-    _fdb,
-    _append_progress_log,
-)
-
 # Import scope enforcement
 from tools.state import (
-    ScopeViolation,
-    assert_command_in_scope,
-    load_scope_patterns,
-    _scope_patterns_or_raise,
+    _append_event,
+    _append_finding_markdown,
+    _fdb,
+    _sanitize_id,
 )
 
 logger = logging.getLogger("openswarm-server.findings")
@@ -59,7 +41,7 @@ def findings_init(
         return f"Findings DB not configured for engagement '{engagement_id}'"
 
     try:
-        result = _fdb.init_engagement(
+        _fdb.init_engagement(
             engagement_id=eid,
             client=client or "unknown",
             etype=etype,
@@ -90,7 +72,7 @@ def findings_add_host(
         return f"Findings DB not configured for engagement '{engagement_id}'"
 
     try:
-        result = _fdb.add_host(
+        _fdb.add_host(
             engagement_id=safe_id,
             hostname=hostname,
             role=role,
@@ -123,7 +105,7 @@ def findings_add_service(
         return f"Findings DB not configured for engagement '{engagement_id}'"
 
     try:
-        result = _fdb.add_service(
+        _fdb.add_service(
             engagement_id=safe_id,
             host_ip=host_ip,
             port=port,
@@ -277,7 +259,7 @@ def update_finding(
         return f"Findings DB not configured for engagement '{engagement_id}'"
 
     try:
-        result = _fdb.update_finding(safe_id, finding_ref, **updates)
+        _fdb.update_finding(safe_id, finding_ref, **updates)
         _append_event(safe_id, {
             "tool": "update_finding",
             "args": {"finding_ref": finding_ref, "updates": list(updates.keys())},
@@ -327,7 +309,7 @@ def findings_add_credential(
         return f"Findings DB not configured for engagement '{engagement_id}'"
 
     try:
-        result = _fdb.add_credential(
+        _fdb.add_credential(
             engagement_id=safe_id,
             username=username,
             secret=secret,
@@ -356,7 +338,7 @@ def findings_add_chain(
         return f"Findings DB not configured for engagement '{engagement_id}'"
 
     try:
-        result = _fdb.add_chain(
+        _fdb.add_chain(
             engagement_id=safe_id,
             name=name,
             score=score,
@@ -385,7 +367,7 @@ def findings_log_action(
         return f"Findings DB not configured for engagement '{engagement_id}'"
 
     try:
-        result = _fdb.log_action(
+        _fdb.log_action(
             engagement_id=safe_id,
             agent=agent,
             action=action,
@@ -461,4 +443,3 @@ __all__ = [
     "findings_handoff",
 ]
 
-import json

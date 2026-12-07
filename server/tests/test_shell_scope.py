@@ -14,7 +14,6 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import shell_scope  # noqa: E402
 from shell_scope import Deny, check_command, check_commands, load_scope_patterns  # noqa: E402
 
 IN = "example.com"
@@ -138,7 +137,7 @@ def test_guarded_script_invocation_allowed(tmp_path):
     script = project / "scripts" / "tools" / "extracturls.sh"
     script.write_text("#!/bin/sh\n", encoding="utf-8")
     assert allowed(project, f"bash scripts/tools/extracturls.sh --url https://{IN}/")
-    assert allowed(project, f"bash -n scripts/tools/extracturls.sh")
+    assert allowed(project, "bash -n scripts/tools/extracturls.sh")
     assert allowed(project, "bash scripts/pipeline.sh example.com")
 
 
