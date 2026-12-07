@@ -519,7 +519,7 @@ def _make_logged_tool(original_tool_decorator):
                 if has_eid and engagement_id:
                     try:
                         clean_id = _sanitize_id(str(engagement_id))
-                    except ValueError as exc:
+                    except ValueError:
                         # Invalid identifiers fail closed — raise to let the test
                         # and MCP layer handle it (audit regression: test_dotdot_only_id_fails_closed).
                         raise
