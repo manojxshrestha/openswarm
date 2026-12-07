@@ -757,9 +757,7 @@ def collect_baseline(
                     break
 
                 if hop >= max_redirects:
-                    raise ScopeViolation(
-                        f"collect_baseline: too many redirects (> {max_redirects}) from {url}"
-                    )
+                    raise ScopeViolation(f"collect_baseline: too many redirects (> {max_redirects}) from {url}")
 
                 status, location = redirect
                 next_url = urllib.parse.urljoin(current_url, location)

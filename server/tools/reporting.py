@@ -212,12 +212,14 @@ def generate_bug_bounty_reports(
         filepath = output_dir / filename
         filepath.write_text(report, encoding="utf-8")
 
-        generated.append({
-            "file": filename,
-            "ref": ref,
-            "title": finding.get("title", "Untitled"),
-            "severity": finding.get("severity", "Medium"),
-        })
+        generated.append(
+            {
+                "file": filename,
+                "ref": ref,
+                "title": finding.get("title", "Untitled"),
+                "severity": finding.get("severity", "Medium"),
+            }
+        )
 
     # Generate index
     generate_index(safe_id, filtered, output_dir)
@@ -262,19 +264,16 @@ def compute_cvss(vector: str) -> float:
             score *= weights[metric][value]
 
     # Simplified base score calculation
-    impact = 1 - ((1 - weights["C"].get(parsed.get("C", "N"), 0)) *
-                  (1 - weights["I"].get(parsed.get("I", "N"), 0)) *
-                  (1 - weights["A"].get(parsed.get("A", "N"), 0)))
+    impact = 1 - ((1 - weights["C"].get(parsed.get("C", "N"), 0)) * (1 - weights["I"].get(parsed.get("I", "N"), 0)) * (1 - weights["A"].get(parsed.get("A", "N"), 0)))
 
     if parsed.get("S") == "C":
         impact = 7.52 * (impact - 0.029) - 3.25 * (impact - 0.02) ** 15
     else:
         impact = 6.42 * impact
 
-    exploitability = 8.22 * weights["AV"].get(parsed.get("AV", "N"), 0.85) * \
-                     weights["AC"].get(parsed.get("AC", "L"), 0.77) * \
-                     weights["PR"].get(parsed.get("PR", "N"), 0.85) * \
-                     weights["UI"].get(parsed.get("UI", "N"), 0.85)
+    exploitability = (
+        8.22 * weights["AV"].get(parsed.get("AV", "N"), 0.85) * weights["AC"].get(parsed.get("AC", "L"), 0.77) * weights["PR"].get(parsed.get("PR", "N"), 0.85) * weights["UI"].get(parsed.get("UI", "N"), 0.85)
+    )
 
     if impact <= 0:
         return 0.0

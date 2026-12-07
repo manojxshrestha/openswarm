@@ -112,9 +112,7 @@ def srv(monkeypatch, tmp_path):
 
 
 def _register(srv, engagement_id, domain, eligibility="eligible"):
-    return _underlying(srv.register_scope)(
-        engagement_id, domain, domain_type="app", eligibility=eligibility
-    )
+    return _underlying(srv.register_scope)(engagement_id, domain, domain_type="app", eligibility=eligibility)
 
 
 def _hits(server, path):
@@ -164,34 +162,26 @@ class TestMatching:
 class TestValidatePoc:
     def test_in_scope_request_allowed(self, srv, mock_http):
         _register(srv, EID, "127.0.0.1")
-        out = _underlying(srv.validate_poc)(
-            EID, f"curl -s -i {_base(mock_http)}/ok"
-        )
+        out = _underlying(srv.validate_poc)(EID, f"curl -s -i {_base(mock_http)}/ok")
         assert "PASS" in out, out
         assert _hits(mock_http, "/ok") >= 1
 
     def test_out_of_scope_rejected_before_request(self, srv, mock_http):
         _register(srv, EID, "127.0.0.1")
-        out = _underlying(srv.validate_poc)(
-            EID, f"curl -s -i http://localhost:{mock_http.server_address[1]}/blocked"
-        )
+        out = _underlying(srv.validate_poc)(EID, f"curl -s -i http://localhost:{mock_http.server_address[1]}/blocked")
         assert "BLOCKED" in out, out
         assert "out-of-scope" in out
         assert _hits(mock_http, "/blocked") == 0
 
     def test_no_scope_registered_fails_closed(self, srv, mock_http):
         (srv.ENGAGEMENTS_DIR / EID).mkdir(parents=True, exist_ok=True)
-        out = _underlying(srv.validate_poc)(
-            EID, f"curl -s -i {_base(mock_http)}/blocked"
-        )
+        out = _underlying(srv.validate_poc)(EID, f"curl -s -i {_base(mock_http)}/blocked")
         assert "BLOCKED" in out, out
         assert "no scope registered" in out.lower()
         assert _hits(mock_http, "/blocked") == 0
 
     def test_unknown_engagement_rejected(self, srv, mock_http):
-        out = _underlying(srv.validate_poc)(
-            "does-not-exist", f"curl -s -i {_base(mock_http)}/blocked"
-        )
+        out = _underlying(srv.validate_poc)("does-not-exist", f"curl -s -i {_base(mock_http)}/blocked")
         assert "BLOCKED" in out, out
         assert "unknown engagement" in out.lower()
         assert _hits(mock_http, "/blocked") == 0
@@ -199,18 +189,14 @@ class TestValidatePoc:
     def test_empty_scope_rejected(self, srv, mock_http):
         srv.SCOPE_DIR.mkdir(parents=True, exist_ok=True)
         (srv.SCOPE_DIR / f"{EID}.json").write_text("[]", encoding="utf-8")
-        out = _underlying(srv.validate_poc)(
-            EID, f"curl -s -i {_base(mock_http)}/blocked"
-        )
+        out = _underlying(srv.validate_poc)(EID, f"curl -s -i {_base(mock_http)}/blocked")
         assert "BLOCKED" in out, out
         assert "empty" in out.lower()
         assert _hits(mock_http, "/blocked") == 0
 
     def test_lookalike_host_rejected(self, srv, mock_http):
         _register(srv, EID, "example.test")
-        out = _underlying(srv.validate_poc)(
-            EID, "curl -s -i http://example.test.attacker.test/blocked"
-        )
+        out = _underlying(srv.validate_poc)(EID, "curl -s -i http://example.test.attacker.test/blocked")
         assert "BLOCKED" in out, out
         assert _hits(mock_http, "/blocked") == 0
 
@@ -235,18 +221,14 @@ class TestValidatePoc:
 
     def test_proxy_option_rejected(self, srv, mock_http):
         _register(srv, EID, "127.0.0.1")
-        out = _underlying(srv.validate_poc)(
-            EID, f"curl -s -x localhost:9 {_base(mock_http)}/blocked"
-        )
+        out = _underlying(srv.validate_poc)(EID, f"curl -s -x localhost:9 {_base(mock_http)}/blocked")
         assert "BLOCKED" in out, out
         assert "-x" in out and "redirect traffic" in out
         assert _hits(mock_http, "/blocked") == 0
 
     def test_redirect_following_option_rejected(self, srv, mock_http):
         _register(srv, EID, "127.0.0.1")
-        out = _underlying(srv.validate_poc)(
-            EID, f"curl -s -L {_base(mock_http)}/redirect-out"
-        )
+        out = _underlying(srv.validate_poc)(EID, f"curl -s -L {_base(mock_http)}/redirect-out")
         assert "BLOCKED" in out, out
         assert "redirect" in out.lower()
         assert _hits(mock_http, "/redirect-out") == 0
@@ -266,9 +248,7 @@ class TestValidatePoc:
 
     def test_opaque_interpreter_rejected_even_with_in_scope_url(self, srv, mock_http):
         _register(srv, EID, "127.0.0.1")
-        out = _underlying(srv.validate_poc)(
-            EID, f"python3 exploit.py {_base(mock_http)}/ok"
-        )
+        out = _underlying(srv.validate_poc)(EID, f"python3 exploit.py {_base(mock_http)}/ok")
         assert "BLOCKED" in out, out
         assert "cannot be determined" in out.lower()
         assert _hits(mock_http, "/ok") == 0
@@ -281,9 +261,7 @@ class TestValidatePoc:
 
     def test_block_is_audited(self, srv, mock_http):
         _register(srv, EID, "127.0.0.1")
-        _underlying(srv.validate_poc)(
-            EID, f"curl -s http://localhost:{mock_http.server_address[1]}/blocked"
-        )
+        _underlying(srv.validate_poc)(EID, f"curl -s http://localhost:{mock_http.server_address[1]}/blocked")
         event_files = list(srv.EVENTS_DIR.glob("*.jsonl"))
         assert event_files, "scope refusal was not audited"
         blob = "\n".join(p.read_text(encoding="utf-8") for p in event_files)
@@ -298,27 +276,21 @@ class TestCollectBaseline:
     def test_in_scope_baseline_allowed(self, srv, mock_http):
         srv._fdb.init_engagement(EID, client="t")
         _register(srv, EID, "127.0.0.1")
-        out = _underlying(srv.collect_baseline)(
-            EID, f"{_base(mock_http)}/ok", samples=1
-        )
+        out = _underlying(srv.collect_baseline)(EID, f"{_base(mock_http)}/ok", samples=1)
         assert "Baseline Collected" in out, out
         assert _hits(mock_http, "/ok") >= 1
 
     def test_out_of_scope_initial_url_rejected(self, srv, mock_http):
         srv._fdb.init_engagement(EID, client="t")
         _register(srv, EID, "127.0.0.1")
-        out = _underlying(srv.collect_baseline)(
-            EID, f"http://localhost:{mock_http.server_address[1]}/blocked", samples=1
-        )
+        out = _underlying(srv.collect_baseline)(EID, f"http://localhost:{mock_http.server_address[1]}/blocked", samples=1)
         assert "BLOCKED" in out, out
         assert _hits(mock_http, "/blocked") == 0
 
     def test_out_of_scope_redirect_never_followed(self, srv, mock_http):
         srv._fdb.init_engagement(EID, client="t")
         _register(srv, EID, "127.0.0.1")
-        out = _underlying(srv.collect_baseline)(
-            EID, f"{_base(mock_http)}/redirect-out", samples=1
-        )
+        out = _underlying(srv.collect_baseline)(EID, f"{_base(mock_http)}/redirect-out", samples=1)
         assert "BLOCKED" in out, out
         assert _hits(mock_http, "/redirect-out") == 1
         assert _hits(mock_http, "/final") == 0
@@ -326,9 +298,7 @@ class TestCollectBaseline:
     def test_in_scope_redirect_followed(self, srv, mock_http):
         srv._fdb.init_engagement(EID, client="t")
         _register(srv, EID, "127.0.0.1")
-        out = _underlying(srv.collect_baseline)(
-            EID, f"{_base(mock_http)}/redirect-in", samples=1
-        )
+        out = _underlying(srv.collect_baseline)(EID, f"{_base(mock_http)}/redirect-in", samples=1)
         assert "Baseline Collected" in out, out
         assert _hits(mock_http, "/final") >= 1
 
@@ -340,9 +310,7 @@ class TestDiffResponse:
     def _baseline_id(self, srv, mock_http) -> str:
         srv._fdb.init_engagement(EID, client="t")
         _register(srv, EID, "127.0.0.1")
-        out = _underlying(srv.collect_baseline)(
-            EID, f"{_base(mock_http)}/ok", samples=1
-        )
+        out = _underlying(srv.collect_baseline)(EID, f"{_base(mock_http)}/ok", samples=1)
         marker = "**Baseline ID**: `"
         start = out.index(marker) + len(marker)
         return out[start : out.index("`", start)]
@@ -361,9 +329,7 @@ class TestDiffResponse:
     def test_redirect_following_attack_rejected(self, srv, mock_http):
         baseline_id = self._baseline_id(srv, mock_http)
         before = _hits(mock_http, "/redirect-out")
-        out = _underlying(srv.diff_response)(
-            EID, baseline_id, f"curl -s -L {_base(mock_http)}/redirect-out"
-        )
+        out = _underlying(srv.diff_response)(EID, baseline_id, f"curl -s -L {_base(mock_http)}/redirect-out")
         assert "BLOCKED" in out, out
         assert _hits(mock_http, "/redirect-out") == before
         assert _hits(mock_http, "/final") == 0
@@ -371,9 +337,7 @@ class TestDiffResponse:
     def test_in_scope_attack_still_works(self, srv, mock_http):
         baseline_id = self._baseline_id(srv, mock_http)
         before = _hits(mock_http, "/ok")
-        out = _underlying(srv.diff_response)(
-            EID, baseline_id, f"curl -s {_base(mock_http)}/ok"
-        )
+        out = _underlying(srv.diff_response)(EID, baseline_id, f"curl -s {_base(mock_http)}/ok")
         assert "BLOCKED" not in out, out
         assert _hits(mock_http, "/ok") > before
 
@@ -390,9 +354,7 @@ class TestBurpSendRequest:
 
     def test_out_of_scope_rejected(self, srv, mock_http):
         _register(srv, EID, "127.0.0.1")
-        out = _underlying(srv.burp_send_request)(
-            f"http://localhost:{mock_http.server_address[1]}/blocked"
-        )
+        out = _underlying(srv.burp_send_request)(f"http://localhost:{mock_http.server_address[1]}/blocked")
         assert "BLOCKED" in out, out
         assert _hits(mock_http, "/blocked") == 0
 
@@ -416,9 +378,7 @@ class TestBurpSendRequest:
 
     def test_redirect_escape_blocked(self, srv, mock_http):
         _register(srv, EID, "127.0.0.1")
-        out = _underlying(srv.burp_send_request)(
-            f"{_base(mock_http)}/redirect-out", engagement_id=EID
-        )
+        out = _underlying(srv.burp_send_request)(f"{_base(mock_http)}/redirect-out", engagement_id=EID)
         assert "BLOCKED" in out, out
         assert _hits(mock_http, "/final") == 0
 
@@ -437,9 +397,7 @@ class TestValidateFindingPoc:
             severity="Medium",
             affected_url=f"http://localhost:{mock_http.server_address[1]}/blocked",
             evidence="placeholder evidence for scope test",
-            poc_output=(
-                f"curl -s http://localhost:{mock_http.server_address[1]}/blocked"
-            ),
+            poc_output=(f"curl -s http://localhost:{mock_http.server_address[1]}/blocked"),
             confidence="version_based",
         )
         vuln_id = vuln["id"]
@@ -460,9 +418,7 @@ class TestCommandPolicy:
     PATTERNS = ["example.test"]
 
     def test_in_scope_url_accepted(self):
-        assert assert_command_in_scope(
-            "curl -s https://app.example.test/x", self.PATTERNS, EID
-        ) == ["app.example.test"]
+        assert assert_command_in_scope("curl -s https://app.example.test/x", self.PATTERNS, EID) == ["app.example.test"]
 
     def test_out_of_scope_url_rejected(self):
         with pytest.raises(Exception, match="out-of-scope"):
@@ -470,9 +426,7 @@ class TestCommandPolicy:
 
     def test_second_url_out_of_scope_rejected(self):
         with pytest.raises(Exception, match="out-of-scope"):
-            assert_command_in_scope(
-                "curl https://example.test/a https://evil.test/b", self.PATTERNS, EID
-            )
+            assert_command_in_scope("curl https://example.test/a https://evil.test/b", self.PATTERNS, EID)
 
     def test_unparseable_command_rejected(self):
         with pytest.raises(Exception, match="cannot parse"):
@@ -486,15 +440,13 @@ class TestCommandPolicy:
         assert assert_command_in_scope("echo hello", self.PATTERNS, EID) == []
 
     def test_pipe_to_parser_allowed(self):
-        assert assert_command_in_scope(
-            "curl -s https://example.test/x | grep -i ok", self.PATTERNS, EID
-        ) == ["example.test"]
+        assert assert_command_in_scope("curl -s https://example.test/x | grep -i ok", self.PATTERNS, EID) == ["example.test"]
 
     @pytest.mark.parametrize(
         "command",
         [
             "sh -c 'curl https://example.test/x'",
-            "python3 -c \"print(1)\" https://example.test/x",
+            'python3 -c "print(1)" https://example.test/x',
             "awk 'BEGIN{system(\"curl https://example.test/x\")}'",
             "eval 'curl https://example.test/x'",
         ],
@@ -524,6 +476,4 @@ class TestCommandPolicy:
 
     def test_wget_input_file_rejected(self):
         with pytest.raises(Exception, match="input-file|reads target URLs"):
-            assert_command_in_scope(
-                "wget -i /tmp/urls.txt https://example.test/x", self.PATTERNS, EID
-            )
+            assert_command_in_scope("wget -i /tmp/urls.txt https://example.test/x", self.PATTERNS, EID)

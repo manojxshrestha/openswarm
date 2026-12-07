@@ -203,11 +203,7 @@ _OPAQUE_EXECUTORS = frozenset(
 _URL_PREFIX_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*://")
 _URL_LONG_OPT_RE = re.compile(r"^--url=(.+)$", re.I)
 # DNS-ish hostname (underscores tolerated because they appear in real assets).
-_VALID_HOST_RE = re.compile(
-    r"^(?=.{1,253}$)"
-    r"(?:[a-z0-9](?:[a-z0-9_-]{0,61}[a-z0-9])?\.)*"
-    r"[a-z0-9](?:[a-z0-9_-]{0,61}[a-z0-9])?$"
-)
+_VALID_HOST_RE = re.compile(r"^(?=.{1,253}$)" r"(?:[a-z0-9](?:[a-z0-9_-]{0,61}[a-z0-9])?\.)*" r"[a-z0-9](?:[a-z0-9_-]{0,61}[a-z0-9])?$")
 
 
 class ScopeError(Exception):
@@ -304,9 +300,7 @@ def url_host(url: str) -> str:
 
     scheme = (parts.scheme or "").lower()
     if scheme not in ALLOWED_SCHEMES:
-        raise ScopeViolationError(
-            f"unsupported URL scheme {scheme or '(none)'!r} — only http/https are permitted"
-        )
+        raise ScopeViolationError(f"unsupported URL scheme {scheme or '(none)'!r} — only http/https are permitted")
 
     try:
         raw_host = parts.hostname or ""
@@ -428,15 +422,10 @@ def resolve_engagements_for_url(scope_dir, url: str) -> tuple[str, list[str]]:
             matches.append((path.stem, patterns))
 
     if not matches:
-        raise ScopeViolationError(
-            f"no registered engagement scope covers host '{host}' — refusing to send a request"
-        )
+        raise ScopeViolationError(f"no registered engagement scope covers host '{host}' — refusing to send a request")
     if len(matches) > 1:
         names = ", ".join(sorted(name for name, _ in matches))
-        raise ScopeViolationError(
-            f"host '{host}' matches multiple engagement scopes ({names}); "
-            "pass engagement_id explicitly"
-        )
+        raise ScopeViolationError(f"host '{host}' matches multiple engagement scopes ({names}); " "pass engagement_id explicitly")
     return matches[0]
 
 
@@ -447,10 +436,7 @@ def assert_url_in_scope(url: str, patterns, engagement_id: str, purpose: str = "
     """Raise unless ``url`` is an http(s) URL whose host is in scope."""
     host = url_host(url)
     if not host_in_scope(host, patterns):
-        raise ScopeViolationError(
-            f"{purpose}: out-of-scope target host '{host}' is not covered by "
-            f"engagement '{engagement_id}' scope"
-        )
+        raise ScopeViolationError(f"{purpose}: out-of-scope target host '{host}' is not covered by " f"engagement '{engagement_id}' scope")
     return host
 
 
@@ -509,16 +495,11 @@ def assert_command_in_scope(command: str, patterns, engagement_id: str, purpose:
     try:
         tokens = shlex.split(command, posix=True)
     except ValueError as exc:
-        raise ScopeViolationError(
-            f"cannot parse {purpose} command for scope validation (fail closed): {exc}"
-        ) from None
+        raise ScopeViolationError(f"cannot parse {purpose} command for scope validation (fail closed): {exc}") from None
 
     # Process substitution can spawn an extra, invisible request.
     if "<(" in command or ">(" in command:
-        raise ScopeViolationError(
-            f"{purpose}: process substitution ('<(' / '>(') can hide an additional "
-            "destination — fail closed. Run each request explicitly instead."
-        )
+        raise ScopeViolationError(f"{purpose}: process substitution ('<(' / '>(') can hide an additional " "destination — fail closed. Run each request explicitly instead.")
 
     for token in tokens:
         bad = _forbidden_option(token)
@@ -543,10 +524,7 @@ def assert_command_in_scope(command: str, patterns, engagement_id: str, purpose:
     if any(os.path.basename(t).lower() == "wget" for t in tokens):
         for token in tokens:
             if token in ("-i", "--input-file") or token.startswith("--input-file="):
-                raise ScopeViolationError(
-                    f"{purpose}: wget '{token}' reads target URLs from a file and cannot be "
-                    "scope-validated — fail closed. Pass explicit URLs instead."
-                )
+                raise ScopeViolationError(f"{purpose}: wget '{token}' reads target URLs from a file and cannot be " "scope-validated — fail closed. Pass explicit URLs instead.")
 
     destinations = _command_destinations(tokens)
     for dest in destinations:
@@ -555,10 +533,6 @@ def assert_command_in_scope(command: str, patterns, engagement_id: str, purpose:
     if not destinations:
         tool = _network_tool(tokens)
         if tool:
-            raise ScopeViolationError(
-                f"{purpose}: command invokes network-capable tool '{tool}' but no http(s) URL "
-                "could be determined. Fail closed: use an explicit full URL so scope can be "
-                "verified."
-            )
+            raise ScopeViolationError(f"{purpose}: command invokes network-capable tool '{tool}' but no http(s) URL " "could be determined. Fail closed: use an explicit full URL so scope can be " "verified.")
 
     return [url_host(d) for d in destinations]

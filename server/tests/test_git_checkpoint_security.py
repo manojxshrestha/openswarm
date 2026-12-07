@@ -239,9 +239,7 @@ class TestCheckpointContainment:
         assert "symlink" in out
         assert not (eng_root / "linked" / ".git").exists()
 
-    def test_pre_existing_staged_changes_in_outer_repo_are_untouched(
-        self, eng_root, tmp_path
-    ):
+    def test_pre_existing_staged_changes_in_outer_repo_are_untouched(self, eng_root, tmp_path):
         # Outer repository that also contains the engagements tree.
         assert _git(tmp_path, "init", "-q").returncode == 0
         outer = tmp_path / "outer.txt"

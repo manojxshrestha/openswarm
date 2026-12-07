@@ -76,9 +76,7 @@ def _underlying(fn):
 
 
 def _register(srv, engagement_id, domain):
-    return _underlying(srv.register_scope)(
-        engagement_id, domain, domain_type="app", eligibility="eligible"
-    )
+    return _underlying(srv.register_scope)(engagement_id, domain, domain_type="app", eligibility="eligible")
 
 
 def _validate(srv, command, **kwargs):

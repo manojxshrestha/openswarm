@@ -48,6 +48,7 @@ CONDITIONAL_PHASES = {7, 9}  # DEEPTHINK, SEARCH
 @dataclass
 class PhaseState:
     """Runtime state of a phase."""
+
     num: int
     name: str
     status: str = "pending"  # pending, running, completed, failed, skipped
@@ -60,6 +61,7 @@ class PhaseState:
 @dataclass
 class EngagementOrchestration:
     """Orchestration state for an engagement."""
+
     engagement_id: str
     phases: dict[int, PhaseState] = field(default_factory=dict)
     current_phase: int = 0

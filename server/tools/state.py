@@ -58,6 +58,7 @@ logger = logging.getLogger("openswarm-server")
 
 # ── Configuration ────────────────────────────────────────────────────
 
+
 def configure(
     data_dir: Path,
     atomic_write_fn,
@@ -95,11 +96,23 @@ def configure(
 
     # Create directories
     for d in (
-        TRACKING_DIR, TOOL_TRACKING_DIR, GATE_TRACKING_DIR, SCOPE_DIR,
-        JUDGE_TRACKING_DIR, EVENTS_DIR, CODE_ANALYSIS_DIR, CHECKPOINTS_DIR,
-        EXPLOITATION_QUEUE_DIR, CONFIG_DIR, DELIVERABLES_DIR,
-        TASK_TREE_DIR, PRIORITY_QUEUE_DIR, WAF_DATA_DIR, GRAPH_DIR,
-        QA_TRACKING_DIR, ACCESS_CONTROL_DIR,
+        TRACKING_DIR,
+        TOOL_TRACKING_DIR,
+        GATE_TRACKING_DIR,
+        SCOPE_DIR,
+        JUDGE_TRACKING_DIR,
+        EVENTS_DIR,
+        CODE_ANALYSIS_DIR,
+        CHECKPOINTS_DIR,
+        EXPLOITATION_QUEUE_DIR,
+        CONFIG_DIR,
+        DELIVERABLES_DIR,
+        TASK_TREE_DIR,
+        PRIORITY_QUEUE_DIR,
+        WAF_DATA_DIR,
+        GRAPH_DIR,
+        QA_TRACKING_DIR,
+        ACCESS_CONTROL_DIR,
     ):
         d.mkdir(parents=True, exist_ok=True)
 
@@ -144,6 +157,7 @@ def _safe_read_json(filepath: Path, default: Any = None) -> Any:
 
 # ── Event Logging ────────────────────────────────────────────────────
 
+
 def _append_live_log(
     engagement_id: str,
     tool_name: str,
@@ -156,13 +170,16 @@ def _append_live_log(
     if _append_event is None:
         return
     try:
-        _append_event(engagement_id, {
-            "tool": tool_name,
-            "args": args,
-            "result": result,
-            "duration_ms": duration_ms,
-            "is_error": is_error,
-        })
+        _append_event(
+            engagement_id,
+            {
+                "tool": tool_name,
+                "args": args,
+                "result": result,
+                "duration_ms": duration_ms,
+                "is_error": is_error,
+            },
+        )
     except Exception:
         logger.debug("Logging failed (non-critical)", exc_info=True)
 
@@ -197,6 +214,7 @@ def _sanitize_id(raw: str, max_len: int = 100) -> str:
 def _slugify(text: str, max_len: int = 40) -> str:
     """Create a filesystem-safe slug from text."""
     import re
+
     slug = re.sub(r"[^a-zA-Z0-9]+", "-", text.strip().lower()).strip("-")
     return slug[:max_len]
 
@@ -259,22 +277,24 @@ def _get_findings_from_sqlite(engagement_id: str) -> list[dict]:
         rows = _fdb.list_vulns(engagement_id=engagement_id)
         result = []
         for r in rows:
-            result.append({
-                "id": r.get("finding_ref", f"#{r.get('id', '?')}"),
-                "title": r.get("title", "Untitled"),
-                "severity": r.get("severity", "Medium"),
-                "cvss": r.get("cvss", 0.0),
-                "status": r.get("status", "open"),
-                "confidence": r.get("confidence", "version_based"),
-                "affected_url": r.get("affected_url", ""),
-                "description": r.get("description", ""),
-                "evidence": r.get("evidence", ""),
-                "poc_output": r.get("poc_output", ""),
-                "domain": r.get("domain", ""),
-                "test_id": r.get("test_id", ""),
-                "tool_used": r.get("tool_used", ""),
-                "created_at": r.get("created_at", ""),
-            })
+            result.append(
+                {
+                    "id": r.get("finding_ref", f"#{r.get('id', '?')}"),
+                    "title": r.get("title", "Untitled"),
+                    "severity": r.get("severity", "Medium"),
+                    "cvss": r.get("cvss", 0.0),
+                    "status": r.get("status", "open"),
+                    "confidence": r.get("confidence", "version_based"),
+                    "affected_url": r.get("affected_url", ""),
+                    "description": r.get("description", ""),
+                    "evidence": r.get("evidence", ""),
+                    "poc_output": r.get("poc_output", ""),
+                    "domain": r.get("domain", ""),
+                    "test_id": r.get("test_id", ""),
+                    "tool_used": r.get("tool_used", ""),
+                    "created_at": r.get("created_at", ""),
+                }
+            )
         return result
     except Exception:
         return []
@@ -287,27 +307,53 @@ __all__ = [
     # Configuration
     "configure",
     # Paths
-    "DATA_DIR", "TRACKING_DIR", "TOOL_TRACKING_DIR", "GATE_TRACKING_DIR",
-    "SCOPE_DIR", "JUDGE_TRACKING_DIR", "EVENTS_DIR", "CODE_ANALYSIS_DIR",
-    "CHECKPOINTS_DIR", "EXPLOITATION_QUEUE_DIR", "CONFIG_DIR", "DELIVERABLES_DIR",
-    "TASK_TREE_DIR", "PRIORITY_QUEUE_DIR", "WAF_DATA_DIR", "GRAPH_DIR",
-    "QA_TRACKING_DIR", "ACCESS_CONTROL_DIR",
+    "DATA_DIR",
+    "TRACKING_DIR",
+    "TOOL_TRACKING_DIR",
+    "GATE_TRACKING_DIR",
+    "SCOPE_DIR",
+    "JUDGE_TRACKING_DIR",
+    "EVENTS_DIR",
+    "CODE_ANALYSIS_DIR",
+    "CHECKPOINTS_DIR",
+    "EXPLOITATION_QUEUE_DIR",
+    "CONFIG_DIR",
+    "DELIVERABLES_DIR",
+    "TASK_TREE_DIR",
+    "PRIORITY_QUEUE_DIR",
+    "WAF_DATA_DIR",
+    "GRAPH_DIR",
+    "QA_TRACKING_DIR",
+    "ACCESS_CONTROL_DIR",
     # Locks/State
     "_write_lock",
     # Path helpers
     "_engagement_path",
     # Atomic writes
-    "_atomic_write_json", "_atomic_write_str", "_safe_read_json",
+    "_atomic_write_json",
+    "_atomic_write_str",
+    "_safe_read_json",
     # Logging
-    "_append_live_log", "_append_event", "_append_finding_markdown", "_append_progress_log",
+    "_append_live_log",
+    "_append_event",
+    "_append_finding_markdown",
+    "_append_progress_log",
     # Utilities
-    "_sanitize_id", "_slugify", "_fmt_severity_counts", "_safe_code_fence",
+    "_sanitize_id",
+    "_slugify",
+    "_fmt_severity_counts",
+    "_safe_code_fence",
     # Findings
     "_get_findings_from_sqlite",
     # Scope (local implementations)
-    "ScopeViolation", "assert_command_in_scope", "assert_url_in_scope",
-    "host_in_scope", "load_scope_patterns", "_scope_patterns_or_raise",
-    "_scope_blocked", "normalize_host",
+    "ScopeViolation",
+    "assert_command_in_scope",
+    "assert_url_in_scope",
+    "host_in_scope",
+    "load_scope_patterns",
+    "_scope_patterns_or_raise",
+    "_scope_blocked",
+    "normalize_host",
 ]
 
 
@@ -324,19 +370,10 @@ def _scope_patterns_or_raise(engagement_id: str) -> list[str]:
     patterns = load_scope_patterns(SCOPE_DIR, eid)
     if patterns is None:
         if _engagement_path(eid).exists():
-            raise ScopeViolation(
-                f"no scope registered for engagement '{engagement_id}' — network-capable "
-                "tools fail closed. Call register_scope() before sending requests."
-            )
-        raise ScopeViolation(
-            f"unknown engagement '{engagement_id}' (no engagement directory and no "
-            "registered scope) — network-capable tools fail closed."
-        )
+            raise ScopeViolation(f"no scope registered for engagement '{engagement_id}' — network-capable " "tools fail closed. Call register_scope() before sending requests.")
+        raise ScopeViolation(f"unknown engagement '{engagement_id}' (no engagement directory and no " "registered scope) — network-capable tools fail closed.")
     if not patterns:
-        raise ScopeViolation(
-            f"engagement '{engagement_id}' has an empty or fully ineligible scope — "
-            "network-capable tools fail closed."
-        )
+        raise ScopeViolation(f"engagement '{engagement_id}' has an empty or fully ineligible scope — " "network-capable tools fail closed.")
     return patterns
 
 

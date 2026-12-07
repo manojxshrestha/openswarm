@@ -76,12 +76,12 @@ COMPRESSION_PHASE_NAMES = {
 # Mapping from COMPRESSION phase (0–5) to CANONICAL pipeline phase(s) (0–12).
 # One compression phase may span multiple pipeline phases.
 COMPRESSION_TO_PIPELINE: dict[int, list[int]] = {
-    0: [4, 5],   # RECON, SURFACE
-    1: [3],      # INTEL
-    2: [2],      # AUTH (config/deployment)
-    3: [2],      # AUTH (auth/session)
-    4: [6],      # HUNT (INPV)
-    5: [6],      # HUNT (ERRH, CRYP, BUSL, CLNT, APIT)
+    0: [4, 5],  # RECON, SURFACE
+    1: [3],  # INTEL
+    2: [2],  # AUTH (config/deployment)
+    3: [2],  # AUTH (auth/session)
+    4: [6],  # HUNT (INPV)
+    5: [6],  # HUNT (ERRH, CRYP, BUSL, CLNT, APIT)
 }
 
 

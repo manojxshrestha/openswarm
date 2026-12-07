@@ -385,19 +385,11 @@ def _scope_patterns_for(engagement_id: str) -> list[str]:
     try:
         patterns = _se.load_scope_patterns(_SCOPE_DIR, eid)
     except _se.ScopeViolationError as exc:
-        raise BrowserScopeError(
-            f"cannot read scope for engagement '{engagement_id}': {exc}"
-        ) from None
+        raise BrowserScopeError(f"cannot read scope for engagement '{engagement_id}': {exc}") from None
     if patterns is None:
-        raise BrowserScopeError(
-            f"no scope registered for engagement '{engagement_id}' — browser requests "
-            "fail closed. Call register_scope() before using browser tools."
-        )
+        raise BrowserScopeError(f"no scope registered for engagement '{engagement_id}' — browser requests " "fail closed. Call register_scope() before using browser tools.")
     if not patterns:
-        raise BrowserScopeError(
-            f"engagement '{engagement_id}' has an empty or fully ineligible scope — "
-            "browser requests fail closed."
-        )
+        raise BrowserScopeError(f"engagement '{engagement_id}' has an empty or fully ineligible scope — " "browser requests fail closed.")
     return patterns
 
 
@@ -408,7 +400,6 @@ def _require_url_in_scope(engagement_id: str, url: str, purpose: str = "browser 
         return _se.assert_url_in_scope(url, patterns, engagement_id, purpose)
     except _se.ScopeViolationError as exc:
         raise BrowserScopeError(str(exc)) from None
-
 
 
 def _get_headless() -> bool:
@@ -945,10 +936,7 @@ def browser_auto_auth(
     except BrowserScopeError as exc:
         return f"## Auto-Auth\n\n- **Status:** ❌ {exc}\n"
     if not _se.host_in_scope(domain, patterns):
-        return (
-            "## Auto-Auth\n\n- **Status:** ❌ out-of-scope target "
-            f"'{domain}' is not covered by engagement '{engagement_id}' scope\n"
-        )
+        return "## Auto-Auth\n\n- **Status:** ❌ out-of-scope target " f"'{domain}' is not covered by engagement '{engagement_id}' scope\n"
 
     python = str(_REPO_ROOT / ".venv" / "bin" / "python")
     if not Path(python).exists():

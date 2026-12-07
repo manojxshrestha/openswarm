@@ -97,9 +97,7 @@ def srv(monkeypatch, tmp_path):
 
 
 def _register(srv, engagement_id, domain):
-    return _underlying(srv.register_scope)(
-        engagement_id, domain, domain_type="app", eligibility="eligible"
-    )
+    return _underlying(srv.register_scope)(engagement_id, domain, domain_type="app", eligibility="eligible")
 
 
 def _validate(srv, command, **kwargs):
@@ -143,9 +141,7 @@ class TestLegitimateCommands:
 
     def test_quoted_stderr_text_is_not_rewritten(self, srv, mock_http):
         _register(srv, EID, "127.0.0.1")
-        out = _validate(
-            srv, f'curl -s -i {_base(mock_http)}/ok -d "a 2>&1 b"'
-        )
+        out = _validate(srv, f'curl -s -i {_base(mock_http)}/ok -d "a 2>&1 b"')
         assert "BLOCKED" not in out, out
         with mock_http.hits_lock:
             bodies = [body for _method, _path, body in mock_http.requests]
@@ -187,9 +183,7 @@ class TestInjectionRefused:
 
     def test_shell_wrapper_blocked(self, srv, mock_http):
         _register(srv, EID, "127.0.0.1")
-        out = _validate(
-            srv, f"sh -c 'curl -s {_base(mock_http)}/ok'"
-        )
+        out = _validate(srv, f"sh -c 'curl -s {_base(mock_http)}/ok'")
         assert "BLOCKED" in out, out
         assert _hits(mock_http, "/ok") == 0
 
@@ -305,9 +299,7 @@ class TestInjectionRefused:
 class TestSecondaryPaths:
     def test_consensus_cannot_run_arbitrary_binary(self, srv, mock_http):
         _register(srv, EID, "127.0.0.1")
-        out = _validate(
-            srv, "id", require_consensus=True, vuln_class="sqli"
-        )
+        out = _validate(srv, "id", require_consensus=True, vuln_class="sqli")
         assert "BLOCKED" in out, out
         assert "uid=" not in out
         assert _hits(mock_http, "/ok") == 0

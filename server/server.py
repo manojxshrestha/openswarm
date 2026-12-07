@@ -329,19 +329,10 @@ def _scope_patterns_or_raise(engagement_id: str) -> list[str]:
     patterns = load_scope_patterns(SCOPE_DIR, eid)
     if patterns is None:
         if _engagement_path(eid).exists():
-            raise ScopeViolation(
-                f"no scope registered for engagement '{engagement_id}' — network-capable "
-                "tools fail closed. Call register_scope() before sending requests."
-            )
-        raise ScopeViolation(
-            f"unknown engagement '{engagement_id}' (no engagement directory and no "
-            "registered scope) — network-capable tools fail closed."
-        )
+            raise ScopeViolation(f"no scope registered for engagement '{engagement_id}' — network-capable " "tools fail closed. Call register_scope() before sending requests.")
+        raise ScopeViolation(f"unknown engagement '{engagement_id}' (no engagement directory and no " "registered scope) — network-capable tools fail closed.")
     if not patterns:
-        raise ScopeViolation(
-            f"engagement '{engagement_id}' has an empty or fully ineligible scope — "
-            "network-capable tools fail closed."
-        )
+        raise ScopeViolation(f"engagement '{engagement_id}' has an empty or fully ineligible scope — " "network-capable tools fail closed.")
     return patterns
 
 
@@ -1413,9 +1404,7 @@ def diff_response(
     # ── Engagement scope enforcement (before executing the attack command) ──
     try:
         _scope_patterns = _scope_patterns_or_raise(engagement_id)
-        assert_command_in_scope(
-            attack_command, _scope_patterns, engagement_id, purpose="diff_response"
-        )
+        assert_command_in_scope(attack_command, _scope_patterns, engagement_id, purpose="diff_response")
     except ScopeViolation as _scope_exc:
         return _scope_blocked("diff_response", engagement_id, str(_scope_exc))
 
@@ -1424,12 +1413,7 @@ def diff_response(
     # binary (e.g. `git clone` or a destructive local command) run here.
     plan, unsafe_reason = _parse_poc_command(attack_command, engagement_id)
     if plan is None:
-        return (
-            "## diff_response: BLOCKED 🛑\n\n"
-            f"**Reason**: {unsafe_reason}.\n\n"
-            "diff_response() runs allowlisted tools only, using the same "
-            "shell-free path as validate_poc()."
-        )
+        return "## diff_response: BLOCKED 🛑\n\n" f"**Reason**: {unsafe_reason}.\n\n" "diff_response() runs allowlisted tools only, using the same " "shell-free path as validate_poc()."
 
     # Run attack command
     try:
@@ -4314,10 +4298,7 @@ def generate_report(
             attempted_pct = (attempted / total * 100) if total > 0 else 0
             completed_pct = (completed / total * 100) if total > 0 else 0
             if total > 0 and completed_pct < 40:
-                pre_flight_blockers.append(
-                    f"Gate 3: Overall coverage is {completed_pct:.0f}% completed "
-                    f"({attempted_pct:.0f}% attempted — {attempted} of {total} tests); minimum 40% completed required."
-                )
+                pre_flight_blockers.append(f"Gate 3: Overall coverage is {completed_pct:.0f}% completed " f"({attempted_pct:.0f}% attempted — {attempted} of {total} tests); minimum 40% completed required.")
 
             # Check 4: Core INPV tests (Gate 4)
             core_inpv = [
@@ -6236,18 +6217,12 @@ def get_browser_profile(engagement_id: str, agent_id: str) -> str:
     except ValueError as exc:
         return f"Invalid engagement identifier: {exc}"
     if eid != engagement_id:
-        return (
-            "Refusing to build browser profile: invalid engagement identifier "
-            f"{engagement_id!r} (expected {eid!r})."
-        )
+        return "Refusing to build browser profile: invalid engagement identifier " f"{engagement_id!r} (expected {eid!r})."
     safe_agent = re.sub(r"[^A-Za-z0-9._-]", "", (agent_id or "")[:100]).lstrip(".")
     if not safe_agent:
         return f"Invalid agent identifier: {agent_id!r}"
     if safe_agent != agent_id:
-        return (
-            "Refusing to build browser profile: invalid agent identifier "
-            f"{agent_id!r} (expected {safe_agent!r})."
-        )
+        return "Refusing to build browser profile: invalid agent identifier " f"{agent_id!r} (expected {safe_agent!r})."
 
     profile_path = f"./engagements/runtime/{eid}/browser-profiles/{safe_agent}"
 
@@ -6389,9 +6364,7 @@ def _checkpoint_path_is_excluded(rel_path: str) -> bool:
         if part.lower() in _CHECKPOINT_EXCLUDED_DIRS:
             return True
     name = parts[-1].lower()
-    return any(
-        fnmatch.fnmatch(name, pattern.lower()) for pattern in _CHECKPOINT_EXCLUDED_GLOBS
-    )
+    return any(fnmatch.fnmatch(name, pattern.lower()) for pattern in _CHECKPOINT_EXCLUDED_GLOBS)
 
 
 def _checkpoint_is_within(path: Path, root: Path) -> bool:
@@ -6509,10 +6482,7 @@ def git_checkpoint(engagement_id: str, description: str) -> str:
     except ValueError as exc:
         return f"Invalid engagement identifier: {exc}"
     if sanitized != engagement_id:
-        return (
-            "Refusing to checkpoint: invalid engagement identifier "
-            f"{engagement_id!r} (expected {sanitized!r})."
-        )
+        return "Refusing to checkpoint: invalid engagement identifier " f"{engagement_id!r} (expected {sanitized!r})."
 
     engagement_dir = _engagement_path(engagement_id)
     engagements_root = ENGAGEMENTS_DIR.resolve()
@@ -6528,9 +6498,7 @@ def git_checkpoint(engagement_id: str, description: str) -> str:
         engagement_real = engagement_dir.resolve()
     except OSError as exc:
         return f"Failed to resolve engagement directory: {exc}"
-    if engagement_real == engagements_root or not _checkpoint_is_within(
-        engagement_real, engagements_root
-    ):
+    if engagement_real == engagements_root or not _checkpoint_is_within(engagement_real, engagements_root):
         return f"Refusing to checkpoint '{engagement_id}': path escapes the engagements directory."
 
     git_dir = engagement_dir / ".git"
@@ -6551,23 +6519,15 @@ def git_checkpoint(engagement_id: str, description: str) -> str:
     except OSError as exc:
         return f"Failed to resolve git top-level: {exc}"
     if top_real != engagement_real:
-        return (
-            f"Refusing to checkpoint '{engagement_id}': git repository root is "
-            f"{top_real}, expected {engagement_real}."
-        )
+        return f"Refusing to checkpoint '{engagement_id}': git repository root is " f"{top_real}, expected {engagement_real}."
 
     # Local identity so commits work without global git config.
     _git_capture(["config", "user.name", "openswarm-checkpoint"], engagement_dir)
     _git_capture(["config", "user.email", "checkpoint@openswarm.local"], engagement_dir)
 
-    candidates = _drop_gitignored_files(
-        engagement_dir, _collect_checkpoint_files(engagement_dir)
-    )
+    candidates = _drop_gitignored_files(engagement_dir, _collect_checkpoint_files(engagement_dir))
     if not candidates:
-        return (
-            "No checkpointable files found; nothing committed.\n"
-            "Sensitive, generated and temporary artifacts are excluded by policy."
-        )
+        return "No checkpointable files found; nothing committed.\n" "Sensitive, generated and temporary artifacts are excluded by policy."
 
     head = _git_capture(["rev-parse", "--verify", "HEAD"], engagement_dir)
     has_head = head.returncode == 0
@@ -6576,9 +6536,7 @@ def git_checkpoint(engagement_id: str, description: str) -> str:
     head_ref = branch.stdout.strip() if branch.returncode == 0 else ""
     # Only re-sync the engagement repo's real index when it has no user-staged
     # changes. A dirty index is left untouched so nothing is overwritten.
-    index_clean = (
-        _git_capture(["diff", "--cached", "--quiet"], engagement_dir).returncode == 0
-    )
+    index_clean = _git_capture(["diff", "--cached", "--quiet"], engagement_dir).returncode == 0
 
     # Build the commit from a throwaway index. The engagement repository's real
     # index (and the working tree) are never modified, so pre-existing staged
@@ -6616,17 +6574,8 @@ def git_checkpoint(engagement_id: str, description: str) -> str:
         if sorted(staged_paths) != sorted(candidates):
             missing = sorted(set(candidates) - set(staged_paths))
             unexpected = sorted(set(staged_paths) - set(candidates))
-            return (
-                "Refusing to commit checkpoint: staged set does not match policy.\n"
-                f"Missing: {missing[:10]}\nUnexpected: {unexpected[:10]}"
-            )
-        unsafe = [
-            p
-            for p in staged_paths
-            if _checkpoint_path_is_excluded(p)
-            or p.startswith("../")
-            or p.startswith("/")
-        ]
+            return "Refusing to commit checkpoint: staged set does not match policy.\n" f"Missing: {missing[:10]}\nUnexpected: {unexpected[:10]}"
+        unsafe = [p for p in staged_paths if _checkpoint_path_is_excluded(p) or p.startswith("../") or p.startswith("/")]
         if unsafe:
             return f"Refusing to commit checkpoint: unsafe path(s) staged: {unsafe[:10]}"
 
@@ -6692,10 +6641,7 @@ def git_rollback(engagement_id: str, reason: str) -> str:
     except ValueError as exc:
         return f"Invalid engagement identifier: {exc}"
     if sanitized != engagement_id:
-        return (
-            "Refusing to roll back: invalid engagement identifier "
-            f"{engagement_id!r} (expected {sanitized!r})."
-        )
+        return "Refusing to roll back: invalid engagement identifier " f"{engagement_id!r} (expected {sanitized!r})."
 
     engagement_dir = _engagement_path(engagement_id)
     engagements_root = ENGAGEMENTS_DIR.resolve()
@@ -6711,9 +6657,7 @@ def git_rollback(engagement_id: str, reason: str) -> str:
         engagement_real = engagement_dir.resolve()
     except OSError as exc:
         return f"Failed to resolve engagement directory: {exc}"
-    if engagement_real == engagements_root or not _checkpoint_is_within(
-        engagement_real, engagements_root
-    ):
+    if engagement_real == engagements_root or not _checkpoint_is_within(engagement_real, engagements_root):
         return f"Refusing to roll back '{engagement_id}': path escapes the engagements directory."
 
     git_dir = engagement_dir / ".git"
@@ -6732,10 +6676,7 @@ def git_rollback(engagement_id: str, reason: str) -> str:
     except OSError as exc:
         return f"Failed to resolve repository root: {exc}"
     if top_real != engagement_real:
-        return (
-            f"Refusing to roll back '{engagement_id}': repository root {top_real} "
-            f"is not the engagement directory {engagement_real}."
-        )
+        return f"Refusing to roll back '{engagement_id}': repository root {top_real} " f"is not the engagement directory {engagement_real}."
 
     # Show current state
     log_result = _git_capture(["log", "--oneline", "-5"], engagement_dir)
@@ -7352,11 +7293,7 @@ def _poc_command_is_mutating(plan: _PocCommandPlan) -> bool:
                     return True
                 if name in body_flags:
                     return True
-                if (
-                    not arg.startswith("--")
-                    and len(arg) > 2
-                    and arg[:2] in ("-d", "-F", "-T")
-                ):
+                if not arg.startswith("--") and len(arg) > 2 and arg[:2] in ("-d", "-F", "-T"):
                     return True
         elif binary in ("sqlmap", "ffuf", "dalfox", "sqlmap"):
             # These tools are often used against writable endpoints
@@ -7513,9 +7450,7 @@ def _poc_redirect_path(engagement_id: str, target: str) -> Path | None:
     return path
 
 
-def _parse_poc_command(
-    command: str, engagement_id: str
-) -> tuple[_PocCommandPlan | None, str | None]:
+def _parse_poc_command(command: str, engagement_id: str) -> tuple[_PocCommandPlan | None, str | None]:
     """Parse a PoC command into argv-only stages without invoking a shell.
 
     Supports pipes (``|``), ``2>&1`` and a single trailing ``>`` / ``>>``
@@ -7613,10 +7548,7 @@ def _parse_poc_command(
             return None, f"executable path '{binary}' is not allowed (use a bare command name)"
         base = binary.lower()
         if base in _POC_DESTRUCTIVE_BINS:
-            return None, (
-                f"executable '{binary}' is potentially destructive and is never "
-                "executed by validate_poc()"
-            )
+            return None, (f"executable '{binary}' is potentially destructive and is never " "executed by validate_poc()")
         if base not in _POC_ALLOWED_BINARIES:
             return None, f"executable '{binary}' is not allowlisted for PoC validation"
         argv = [base, *segment[1:]]
@@ -7636,11 +7568,7 @@ def _parse_poc_command(
             for candidate in candidates:
                 if candidate in ("", "-", "/dev/stdin"):
                     continue
-                path_like = (
-                    candidate.startswith(("/", "~"))
-                    or ".." in candidate
-                    or os.path.exists(candidate)
-                )
+                path_like = candidate.startswith(("/", "~")) or ".." in candidate or os.path.exists(candidate)
                 if not path_like:
                     continue
                 if base in _POC_STDIN_FILTERS:
@@ -7648,12 +7576,15 @@ def _parse_poc_command(
                 return None, f"local file path '{candidate}' is not allowed in a PoC command"
         stages.append(argv)
 
-    return _PocCommandPlan(
-        stages=stages,
-        redirect_path=redirect_path,
-        append=append,
-        merge_stderr=merge_stderr,
-    ), None
+    return (
+        _PocCommandPlan(
+            stages=stages,
+            redirect_path=redirect_path,
+            append=append,
+            merge_stderr=merge_stderr,
+        ),
+        None,
+    )
 
 
 def _execute_poc_plan(plan: _PocCommandPlan, timeout: int) -> subprocess.CompletedProcess:
@@ -7674,17 +7605,11 @@ def _execute_poc_plan(plan: _PocCommandPlan, timeout: int) -> subprocess.Complet
         for index, argv in enumerate(plan.stages):
             is_last = index == len(plan.stages) - 1
             if is_last and plan.redirect_path is not None:
-                redirect_handle = open(
-                    plan.redirect_path, "ab" if plan.append else "wb"
-                )
+                redirect_handle = open(plan.redirect_path, "ab" if plan.append else "wb")
                 stdout_target = redirect_handle
             else:
                 stdout_target = subprocess.PIPE
-            stderr_target = (
-                subprocess.STDOUT
-                if plan.merge_stderr
-                else (subprocess.PIPE if is_last else subprocess.DEVNULL)
-            )
+            stderr_target = subprocess.STDOUT if plan.merge_stderr else (subprocess.PIPE if is_last else subprocess.DEVNULL)
             proc = subprocess.Popen(  # nosec B603 - argv only, no shell
                 argv,
                 # First stage gets /dev/null: never inherit the MCP server's
@@ -8590,9 +8515,7 @@ def validate_poc(
 
     if require_consensus:
         extra = [p.strip() for p in extra_payloads.split(",") if p.strip()] if extra_payloads else None
-        consensus_passed, successes, total, consensus_results = _check_consensus(
-            command, vuln_class, extra_payloads=extra, engagement_id=engagement_id
-        )
+        consensus_passed, successes, total, consensus_results = _check_consensus(command, vuln_class, extra_payloads=extra, engagement_id=engagement_id)
         if not consensus_passed:
             lines = [
                 f"## PoC Validation{label_str}: FAIL ❌\n",
@@ -9747,9 +9670,7 @@ def burp_send_request(
             resolved_engagement, _scope_patterns = resolve_engagements_for_url(SCOPE_DIR, url)
         assert_url_in_scope(url, _scope_patterns, resolved_engagement, purpose="burp_send_request")
     except ScopeViolation as _scope_exc:
-        return _scope_blocked(
-            "burp_send_request", resolved_engagement or engagement_id, str(_scope_exc)
-        )
+        return _scope_blocked("burp_send_request", resolved_engagement or engagement_id, str(_scope_exc))
 
     if not _shutil.which("curl"):
         return "## burp_send_request: FAIL\n\n**Error**: `curl` is not installed."
@@ -9823,12 +9744,7 @@ def burp_send_request(
         response += f"\n... (truncated, {len(stdout)} total chars)"
 
     final_note = f"\n\n**Final URL**: {current_url}" if current_url != url else ""
-    return (
-        f"## burp_send_request: {status}\n\n"
-        f"**{method} {url}**{final_note}\n\n"
-        f"### Response\n```\n{response}\n```\n"
-        + (f"\n### Stderr\n```\n{stderr[:500]}\n```" if stderr else "")
-    )
+    return f"## burp_send_request: {status}\n\n" f"**{method} {url}**{final_note}\n\n" f"### Response\n```\n{response}\n```\n" + (f"\n### Stderr\n```\n{stderr[:500]}\n```" if stderr else "")
 
 
 # ── Payloads (PayloadsAllTheThings) Resources ─────────────────────────

@@ -70,16 +70,10 @@ _ENV_ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 _HOST_SHAPE_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._-]*$")
 _DEV_TCP_RE = re.compile(r"/dev/(?:tcp|udp)/")
 
-_NETWORK_CODE_RE = re.compile(
-    r"(?i)\b(?:urllib|urllib2|urllib3|requests|http\.client|httplib|aiohttp|httpx|"
-    r"socket|sockets|net/http|http\.request|https\.request|fetch|axios|got|"
-    r"websocket|websockets)\b"
-)
+_NETWORK_CODE_RE = re.compile(r"(?i)\b(?:urllib|urllib2|urllib3|requests|http\.client|httplib|aiohttp|httpx|" r"socket|sockets|net/http|http\.request|https\.request|fetch|axios|got|" r"websocket|websockets)\b")
 
 _SHELLS = frozenset({"bash", "sh", "zsh", "dash", "ksh", "fish", "busybox"})
-_INTERPRETERS = frozenset(
-    {"python", "python2", "python3", "perl", "ruby", "php", "node", "nodejs", "deno", "bun"}
-)
+_INTERPRETERS = frozenset({"python", "python2", "python3", "perl", "ruby", "php", "node", "nodejs", "deno", "bun"})
 _WRAPPERS = frozenset(
     {
         "sudo",
@@ -104,9 +98,26 @@ _WRAPPERS = frozenset(
 # can still be identified (``sudo -u bob curl ...``).
 _WRAPPER_VALUE_OPTS = {
     "sudo": {
-        "-u", "--user", "-g", "--group", "-p", "--prompt", "-C", "--close-from",
-        "-h", "--host", "-r", "--role", "-t", "--type", "-U", "--other-user",
-        "-D", "--chdir", "-T", "--command-timeout",
+        "-u",
+        "--user",
+        "-g",
+        "--group",
+        "-p",
+        "--prompt",
+        "-C",
+        "--close-from",
+        "-h",
+        "--host",
+        "-r",
+        "--role",
+        "-t",
+        "--type",
+        "-U",
+        "--other-user",
+        "-D",
+        "--chdir",
+        "-T",
+        "--command-timeout",
     },
     "doas": {"-u", "-C"},
     "env": {"-u", "--unset", "-C", "--chdir", "-S", "--split-string"},
@@ -115,8 +126,22 @@ _WRAPPER_VALUE_OPTS = {
     "stdbuf": {"-i", "-o", "-e", "--input", "--output", "--error"},
     "timeout": {"-s", "--signal", "-k", "--kill-after"},
     "xargs": {
-        "-n", "--max-args", "-I", "--replace", "-P", "--max-procs", "-d", "--delimiter",
-        "-a", "--arg-file", "-E", "--eof", "-L", "--max-lines", "-s", "--max-chars",
+        "-n",
+        "--max-args",
+        "-I",
+        "--replace",
+        "-P",
+        "--max-procs",
+        "-d",
+        "--delimiter",
+        "-a",
+        "--arg-file",
+        "-E",
+        "--eof",
+        "-L",
+        "--max-lines",
+        "-s",
+        "--max-chars",
     },
     "exec": {"-a"},
     "time": {"-o", "--output", "-f", "--format"},
@@ -126,19 +151,37 @@ _WRAPPER_VALUE_OPTS = {
 # take a value are listed so those values are not mistaken for targets.
 _HTTP_TOOLS = frozenset(
     {
-        "curl", "wget", "http", "https", "httpie", "xh", "httpx", "nuclei", "ffuf",
-        "feroxbuster", "gobuster", "dirb", "dirsearch", "nikto", "whatweb", "wpscan",
-        "sqlmap", "dalfox", "katana", "hakrawler", "gau", "waybackurls", "arjun",
-        "paramspider", "commix", "xsstrike", "tlsx",
+        "curl",
+        "wget",
+        "http",
+        "https",
+        "httpie",
+        "xh",
+        "httpx",
+        "nuclei",
+        "ffuf",
+        "feroxbuster",
+        "gobuster",
+        "dirb",
+        "dirsearch",
+        "nikto",
+        "whatweb",
+        "wpscan",
+        "sqlmap",
+        "dalfox",
+        "katana",
+        "hakrawler",
+        "gau",
+        "waybackurls",
+        "arjun",
+        "paramspider",
+        "commix",
+        "xsstrike",
+        "tlsx",
     }
 )
-_DNS_TOOLS = frozenset(
-    {"dig", "nslookup", "host", "whois", "dnsx", "subfinder", "amass", "assetfinder", "findomain"}
-)
-_HOST_TOOLS = frozenset(
-    {"nmap", "masscan", "naabu", "ping", "ping6", "traceroute", "tracepath", "mtr",
-     "nc", "ncat", "netcat", "socat", "telnet", "ftp", "smbclient"}
-)
+_DNS_TOOLS = frozenset({"dig", "nslookup", "host", "whois", "dnsx", "subfinder", "amass", "assetfinder", "findomain"})
+_HOST_TOOLS = frozenset({"nmap", "masscan", "naabu", "ping", "ping6", "traceroute", "tracepath", "mtr", "nc", "ncat", "netcat", "socat", "telnet", "ftp", "smbclient"})
 _SSH_TOOLS = frozenset({"ssh", "sftp", "scp", "rsync"})
 _NETWORK_TOOLS = _HTTP_TOOLS | _DNS_TOOLS | _HOST_TOOLS | _SSH_TOOLS | {"openssl"}
 
@@ -147,31 +190,142 @@ _NETWORK_TOOLS = _HTTP_TOOLS | _DNS_TOOLS | _HOST_TOOLS | _SSH_TOOLS | {"openssl
 # wget, ``-O`` is "remote name" for curl but "output document" for wget), so the
 # sets are per tool.
 _CURL_VALUE_OPTS = {
-    "-H", "--header", "-o", "--output", "-d", "--data", "--data-raw",
-    "--data-binary", "--data-urlencode", "-X", "--request", "-A", "--user-agent",
-    "-e", "--referer", "-b", "--cookie", "-c", "--cookie-jar", "-F", "--form",
-    "-T", "--upload-file", "-m", "--max-time", "--connect-timeout", "-w",
-    "--write-out", "--retry", "--retry-delay", "--limit-rate", "-E", "--cert",
-    "--key", "--cacert", "-Y", "--speed-limit", "-y", "--speed-time", "-z",
-    "--time-cond", "--oauth2-bearer", "-u", "--user", "--url", "-K", "--config",
-    "-x", "--proxy", "--proxy1.0", "--preproxy", "--resolve", "--connect-to",
-    "--doh-url", "--unix-socket", "--abstract-unix-socket", "--socks4",
-    "--socks4a", "--socks5", "--socks5-hostname", "--max-redirs",
+    "-H",
+    "--header",
+    "-o",
+    "--output",
+    "-d",
+    "--data",
+    "--data-raw",
+    "--data-binary",
+    "--data-urlencode",
+    "-X",
+    "--request",
+    "-A",
+    "--user-agent",
+    "-e",
+    "--referer",
+    "-b",
+    "--cookie",
+    "-c",
+    "--cookie-jar",
+    "-F",
+    "--form",
+    "-T",
+    "--upload-file",
+    "-m",
+    "--max-time",
+    "--connect-timeout",
+    "-w",
+    "--write-out",
+    "--retry",
+    "--retry-delay",
+    "--limit-rate",
+    "-E",
+    "--cert",
+    "--key",
+    "--cacert",
+    "-Y",
+    "--speed-limit",
+    "-y",
+    "--speed-time",
+    "-z",
+    "--time-cond",
+    "--oauth2-bearer",
+    "-u",
+    "--user",
+    "--url",
+    "-K",
+    "--config",
+    "-x",
+    "--proxy",
+    "--proxy1.0",
+    "--preproxy",
+    "--resolve",
+    "--connect-to",
+    "--doh-url",
+    "--unix-socket",
+    "--abstract-unix-socket",
+    "--socks4",
+    "--socks4a",
+    "--socks5",
+    "--socks5-hostname",
+    "--max-redirs",
 }
 _WGET_VALUE_OPTS = {
-    "-O", "--output-document", "-P", "--directory-prefix", "-t", "--tries",
-    "-T", "--timeout", "-U", "--user-agent", "--header", "-e", "--execute",
-    "-a", "--append-output", "-o", "--output-file", "-w", "--wait", "-Q",
-    "--quota", "-i", "--input-file", "--user", "--password", "--proxy-user",
-    "--post-data", "--post-file", "--body-data", "--body-file",
+    "-O",
+    "--output-document",
+    "-P",
+    "--directory-prefix",
+    "-t",
+    "--tries",
+    "-T",
+    "--timeout",
+    "-U",
+    "--user-agent",
+    "--header",
+    "-e",
+    "--execute",
+    "-a",
+    "--append-output",
+    "-o",
+    "--output-file",
+    "-w",
+    "--wait",
+    "-Q",
+    "--quota",
+    "-i",
+    "--input-file",
+    "--user",
+    "--password",
+    "--proxy-user",
+    "--post-data",
+    "--post-file",
+    "--body-data",
+    "--body-file",
 }
 _SCANNER_VALUE_OPTS = {
-    "-H", "--header", "-o", "--output", "-d", "--data", "-X", "--request",
-    "-t", "-templates", "-w", "--wordlist", "-c", "--concurrency", "-rl",
-    "--rate-limit", "-severity", "-tags", "-json", "-nc", "-duc", "--script",
-    "--exclude", "--exclude-script", "-p", "--port", "-timeout", "--timeout",
-    "-proxy", "--proxy", "-http-proxy", "--http-proxy", "-request", "--request",
-    "-r", "--request-file", "-level", "-oJ", "-oX", "-oN", "-oG",
+    "-H",
+    "--header",
+    "-o",
+    "--output",
+    "-d",
+    "--data",
+    "-X",
+    "--request",
+    "-t",
+    "-templates",
+    "-w",
+    "--wordlist",
+    "-c",
+    "--concurrency",
+    "-rl",
+    "--rate-limit",
+    "-severity",
+    "-tags",
+    "-json",
+    "-nc",
+    "-duc",
+    "--script",
+    "--exclude",
+    "--exclude-script",
+    "-p",
+    "--port",
+    "-timeout",
+    "--timeout",
+    "-proxy",
+    "--proxy",
+    "-http-proxy",
+    "--http-proxy",
+    "-request",
+    "--request",
+    "-r",
+    "--request-file",
+    "-level",
+    "-oJ",
+    "-oX",
+    "-oN",
+    "-oG",
 }
 
 
@@ -188,10 +342,24 @@ def _http_value_opts(tool: str) -> set[str]:
 # e.g. gobuster's ``-x`` (extensions) is not misread as curl's proxy flag.
 _HTTP_FORBIDDEN = {
     "curl": {
-        "-L", "--location", "--location-trusted", "-x", "--proxy", "--preproxy",
-        "--connect-to", "--resolve", "--unix-socket", "--abstract-unix-socket",
-        "--doh-url", "--socks4", "--socks4a", "--socks5", "--socks5-hostname",
-        "--proxy1.0", "-K", "--config",
+        "-L",
+        "--location",
+        "--location-trusted",
+        "-x",
+        "--proxy",
+        "--preproxy",
+        "--connect-to",
+        "--resolve",
+        "--unix-socket",
+        "--abstract-unix-socket",
+        "--doh-url",
+        "--socks4",
+        "--socks4a",
+        "--socks5",
+        "--socks5-hostname",
+        "--proxy1.0",
+        "-K",
+        "--config",
     },
     "nuclei": {"-proxy", "--proxy"},
     "httpx": {"-proxy", "--proxy", "-http-proxy", "--http-proxy"},
@@ -235,20 +403,86 @@ _LIST_FILE_OPTS = {
 }
 
 _DNS_VALUE_OPTS = {
-    "-p", "--port", "-t", "--type", "-q", "--query", "-c", "--class", "-s",
-    "--server", "-b", "--bootstrap", "-r", "--resolvers", "-w", "--wait",
-    "--retry", "-m", "--max-time", "-o", "--output", "-timeout", "-t",
+    "-p",
+    "--port",
+    "-t",
+    "--type",
+    "-q",
+    "--query",
+    "-c",
+    "--class",
+    "-s",
+    "--server",
+    "-b",
+    "--bootstrap",
+    "-r",
+    "--resolvers",
+    "-w",
+    "--wait",
+    "--retry",
+    "-m",
+    "--max-time",
+    "-o",
+    "--output",
+    "-timeout",
+    "-t",
 }
 _HOST_VALUE_OPTS = {
-    "-p", "--port", "-T", "--tx-timeout", "-t", "--timeout", "-s", "--script",
-    "--script", "-oN", "-oX", "-oG", "-oA", "-e", "--interface", "--min-rate",
-    "--max-rate", "--min-parallelism", "--max-retries", "--host-timeout",
-    "-i", "--interval", "-r", "--rate", "-b", "--bandwidth", "-c", "--wait",
-    "-n", "--retries", "-d", "--delay", "-S", "--source-port",
+    "-p",
+    "--port",
+    "-T",
+    "--tx-timeout",
+    "-t",
+    "--timeout",
+    "-s",
+    "--script",
+    "--script",
+    "-oN",
+    "-oX",
+    "-oG",
+    "-oA",
+    "-e",
+    "--interface",
+    "--min-rate",
+    "--max-rate",
+    "--min-parallelism",
+    "--max-retries",
+    "--host-timeout",
+    "-i",
+    "--interval",
+    "-r",
+    "--rate",
+    "-b",
+    "--bandwidth",
+    "-c",
+    "--wait",
+    "-n",
+    "--retries",
+    "-d",
+    "--delay",
+    "-S",
+    "--source-port",
 }
 _SSH_VALUE_OPTS = {
-    "-p", "-i", "-l", "-F", "-o", "-b", "-c", "-E", "-e", "-m", "-O", "-Q",
-    "-S", "-W", "-J", "-L", "-R", "-D", "-w",
+    "-p",
+    "-i",
+    "-l",
+    "-F",
+    "-o",
+    "-b",
+    "-c",
+    "-E",
+    "-e",
+    "-m",
+    "-O",
+    "-Q",
+    "-S",
+    "-W",
+    "-J",
+    "-L",
+    "-R",
+    "-D",
+    "-w",
 }
 
 
@@ -302,11 +536,7 @@ def _require_host(host: str, patterns: list[str], what: str) -> str:
     if not host:
         raise Deny(f"cannot determine the destination for {what} — fail closed")
     if not se.host_in_scope(host, patterns):
-        raise Deny(
-            f"out-of-scope destination '{host}' for {what}: no registered engagement "
-            "scope covers it. Register the asset with register_scope() (MCP) before "
-            "sending traffic."
-        )
+        raise Deny(f"out-of-scope destination '{host}' for {what}: no registered engagement " "scope covers it. Register the asset with register_scope() (MCP) before " "sending traffic.")
     return host
 
 
@@ -483,9 +713,7 @@ def _inline_code(exe: str, args: list[str]) -> str | None:
     }
     letters = flag_sets.get(exe, set())
     for index, token in enumerate(args):
-        if token.startswith("-") and not token.startswith("--") and any(
-            letter in token[1:] for letter in letters
-        ):
+        if token.startswith("-") and not token.startswith("--") and any(letter in token[1:] for letter in letters):
             if index + 1 < len(args):
                 return args[index + 1]
             return ""
@@ -502,10 +730,7 @@ def _project_file(target: str, project_dir: str) -> Path:
     except OSError as exc:
         raise Deny(f"cannot resolve '{target}': {exc}") from None
     if resolved != root and root not in resolved.parents:
-        raise Deny(
-            f"'{target}' is outside the project and cannot be scope-validated — "
-            "fail closed. Run project scripts only."
-        )
+        raise Deny(f"'{target}' is outside the project and cannot be scope-validated — " "fail closed. Run project scripts only.")
     return resolved
 
 
@@ -572,32 +797,18 @@ def _check_network_tool(tool: str, args: list[str], patterns: list[str]) -> None
     for option in _LIST_FILE_OPTS.get(tool, set()):
         for token in args:
             if token == option or token.startswith(option + "="):
-                raise Deny(
-                    f"{tool} option '{option}' reads targets from a file, which cannot be "
-                    "scope-validated — pass explicit targets instead."
-                )
+                raise Deny(f"{tool} option '{option}' reads targets from a file, which cannot be " "scope-validated — pass explicit targets instead.")
 
     if tool in _HTTP_TOOLS:
         forbidden = _HTTP_FORBIDDEN.get(tool, set())
         for token in args:
             name = token.split("=", 1)[0]
-            combined = (
-                tool == "curl"
-                and token.startswith("-")
-                and not token.startswith("--")
-                and any(letter in token[1:] for letter in ("L", "x", "K"))
-            )
+            combined = tool == "curl" and token.startswith("-") and not token.startswith("--") and any(letter in token[1:] for letter in ("L", "x", "K"))
             if name in forbidden or combined:
-                raise Deny(
-                    f"{tool} option '{token}' can move traffic away from the validated "
-                    "destination (proxy / redirect / custom DNS / config) — remove it."
-                )
+                raise Deny(f"{tool} option '{token}' can move traffic away from the validated " "destination (proxy / redirect / custom DNS / config) — remove it.")
         dests = _http_destinations(tool, args)
         if not dests:
-            raise Deny(
-                f"{tool} was invoked without a determinable destination — fail closed. "
-                "Pass an explicit URL or hostname."
-            )
+            raise Deny(f"{tool} was invoked without a determinable destination — fail closed. " "Pass an explicit URL or hostname.")
         for dest in dests:
             _require_host(_dest_host(dest), patterns, f"{tool} target")
         return
@@ -616,11 +827,7 @@ def _check_network_tool(tool: str, args: list[str], patterns: list[str]) -> None
 
     if tool in _SSH_TOOLS:
         if tool == "scp" or tool == "rsync":
-            dests = [
-                _dest_host(token)
-                for token in args
-                if not token.startswith("-") and ("@" in token or ":" in token)
-            ]
+            dests = [_dest_host(token) for token in args if not token.startswith("-") and ("@" in token or ":" in token)]
             if not dests:
                 return  # purely local copy
         elif tool == "sftp":
@@ -628,10 +835,7 @@ def _check_network_tool(tool: str, args: list[str], patterns: list[str]) -> None
         else:  # ssh
             for index, token in enumerate(args):
                 if token in ("-L", "-R", "-D", "-w", "-J"):
-                    raise Deny(
-                        f"ssh option '{token}' forwards traffic to a destination that "
-                        "cannot be scope-validated — remove it."
-                    )
+                    raise Deny(f"ssh option '{token}' forwards traffic to a destination that " "cannot be scope-validated — remove it.")
                 if token == "-o" and index + 1 < len(args) and "proxy" in args[index + 1].lower():
                     raise Deny("ssh -o Proxy* bypasses scope validation — remove it.")
             dests = _host_destinations(tool, args, _SSH_VALUE_OPTS)[:1]
@@ -650,11 +854,7 @@ def _check_network_tool(tool: str, args: list[str], patterns: list[str]) -> None
         return
 
     if tool == "smbclient":
-        hosts = [
-            _dest_host(token.split("//", 1)[1].split("/", 1)[0])
-            for token in args
-            if token.startswith("//")
-        ]
+        hosts = [_dest_host(token.split("//", 1)[1].split("/", 1)[0]) for token in args if token.startswith("//")]
         if not hosts:
             raise Deny("smbclient target could not be determined — fail closed.")
         for host in hosts:
@@ -689,20 +889,51 @@ def _check_network_tool(tool: str, args: list[str], patterns: list[str]) -> None
 # capable git subcommands before the command runs.
 
 _GIT_GLOBAL_VALUE_OPTS = {
-    "-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path",
+    "-C",
+    "-c",
+    "--git-dir",
+    "--work-tree",
+    "--namespace",
+    "--exec-path",
     "--config-env",
 }
 _GIT_NETWORK_SUBCOMMANDS = {
-    "clone", "fetch", "pull", "push", "ls-remote", "submodule", "archive",
+    "clone",
+    "fetch",
+    "pull",
+    "push",
+    "ls-remote",
+    "submodule",
+    "archive",
     "request-pull",
 }
 # Options that consume the following token for the subcommands above.
 _GIT_NETWORK_VALUE_OPTS = {
-    "-b", "--branch", "-o", "--origin", "--depth", "--reference",
-    "--reference-if-able", "--separate-git-dir", "--config", "-c", "--filter",
-    "--shallow-since", "--shallow-exclude", "-j", "--jobs", "--server-option",
-    "--remote", "--repo", "--refmap",
-    "--exec", "-e", "--prefix", "--output", "--format", "--refname",
+    "-b",
+    "--branch",
+    "-o",
+    "--origin",
+    "--depth",
+    "--reference",
+    "--reference-if-able",
+    "--separate-git-dir",
+    "--config",
+    "-c",
+    "--filter",
+    "--shallow-since",
+    "--shallow-exclude",
+    "-j",
+    "--jobs",
+    "--server-option",
+    "--remote",
+    "--repo",
+    "--refmap",
+    "--exec",
+    "-e",
+    "--prefix",
+    "--output",
+    "--format",
+    "--refname",
 }
 
 
@@ -788,10 +1019,7 @@ def _check_git(args: list[str], patterns: list[str]) -> None:
 
     remote = _git_remote_argument(rest, sub)
     if remote is None:
-        raise Deny(
-            f"git {sub} without an explicit destination cannot be scope-validated — "
-            "pass the repository URL explicitly."
-        )
+        raise Deny(f"git {sub} without an explicit destination cannot be scope-validated — " "pass the repository URL explicitly.")
     if _is_local_repo_token(remote):
         return
     # Bare remote names (e.g. `origin`) resolve through repository config; the
@@ -801,9 +1029,7 @@ def _check_git(args: list[str], patterns: list[str]) -> None:
         return
     host = _dest_host(remote)
     if not host:
-        raise Deny(
-            f"cannot determine the destination of git {sub} '{remote}' — fail closed."
-        )
+        raise Deny(f"cannot determine the destination of git {sub} '{remote}' — fail closed.")
     _require_host(host, patterns, f"git {sub} destination")
 
 
@@ -831,10 +1057,7 @@ def _check_part(part: str, patterns: list[str], project_dir: str, depth: int) ->
 
     if exe in _SHELLS:
         if "<(" in part or ">(" in part:
-            raise Deny(
-                "process substitution can hide an additional destination — run each "
-                "request explicitly instead."
-            )
+            raise Deny("process substitution can hide an additional destination — run each " "request explicitly instead.")
         if any(flag in args for flag in ("--version", "--help", "-h")):
             return
         code_index = None
@@ -847,10 +1070,7 @@ def _check_part(part: str, patterns: list[str], project_dir: str, depth: int) ->
                 raise Deny(f"{exe} -c without an inline program — fail closed")
             code = args[code_index + 1]
             if "$(" in code or "`" in code:
-                raise Deny(
-                    f"{exe} -c uses command substitution, whose output cannot be "
-                    "scope-validated — run the commands directly instead."
-                )
+                raise Deny(f"{exe} -c uses command substitution, whose output cannot be " "scope-validated — run the commands directly instead.")
             for sub in split_commands(code):
                 _check_part(sub, patterns, project_dir, depth + 1)
             return
@@ -870,10 +1090,7 @@ def _check_part(part: str, patterns: list[str], project_dir: str, depth: int) ->
             if not code:
                 raise Deny(f"{exe} inline program is empty — fail closed")
             if _NETWORK_CODE_RE.search(code) and not _URL_SCAN_RE.search(code):
-                raise Deny(
-                    f"{exe} inline code uses a networking module but names no "
-                    "scope-covered URL — pass an explicit URL so scope can be verified."
-                )
+                raise Deny(f"{exe} inline code uses a networking module but names no " "scope-covered URL — pass an explicit URL so scope can be verified.")
             return
         for index, token in enumerate(args):
             if token == "-m":
@@ -933,10 +1150,7 @@ def check_command(command: str, patterns: list[str], project_dir: str) -> None:
     # networking-module heuristic to it (URL literals were checked above).
     for body in bodies:
         if _NETWORK_CODE_RE.search(body) and not _URL_SCAN_RE.search(body):
-            raise Deny(
-                "a heredoc script uses a networking module but names no scope-covered "
-                "URL — pass an explicit URL so scope can be verified."
-            )
+            raise Deny("a heredoc script uses a networking module but names no scope-covered " "URL — pass an explicit URL so scope can be verified.")
 
     for part in split_commands(cleaned):
         _check_part(part, patterns, project_dir, 0)

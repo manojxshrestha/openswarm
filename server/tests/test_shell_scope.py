@@ -61,9 +61,7 @@ def test_loads_manual_mirror(tmp_path):
 def test_ineligible_entries_do_not_authorize(tmp_path):
     project = make_project(tmp_path, domains=())
     scope = project / "server" / "data" / "scope"
-    (scope / "eng.json").write_text(
-        json.dumps([{"domain": OUT, "eligibility": "ineligible"}]), encoding="utf-8"
-    )
+    (scope / "eng.json").write_text(json.dumps([{"domain": OUT, "eligibility": "ineligible"}]), encoding="utf-8")
     assert not allowed(project, f"curl https://{OUT}/")
 
 
@@ -311,12 +309,12 @@ def test_python_inline_network_module_without_url_denied(tmp_path):
 
 def test_python_inline_out_of_scope_url_denied(tmp_path):
     project = make_project(tmp_path)
-    assert not allowed(project, f'python3 -c "import requests; requests.get(\'https://{OUT}/\')"')
+    assert not allowed(project, f"python3 -c \"import requests; requests.get('https://{OUT}/')\"")
 
 
 def test_python_inline_in_scope_url_allowed(tmp_path):
     project = make_project(tmp_path)
-    assert allowed(project, f'python3 -c "import requests; requests.get(\'https://{IN}/\')"')
+    assert allowed(project, f"python3 -c \"import requests; requests.get('https://{IN}/')\"")
 
 
 def test_python_non_network_inline_allowed(tmp_path):

@@ -82,6 +82,7 @@ def srv(monkeypatch, tmp_path):
     monkeypatch.setattr(srv_module, "_fdb", db)
     # Also patch the default DB path used by generate_bug_bounty_reports
     import findings_db
+
     monkeypatch.setattr(findings_db, "get_default_db_path", lambda: str(tmp_path / "findings.db"))
     try:
         yield srv_module
@@ -96,9 +97,7 @@ def _underlying(fn):
 
 
 def _register(srv, engagement_id, domain):
-    return _underlying(srv.register_scope)(
-        engagement_id, domain, domain_type="app", eligibility="eligible"
-    )
+    return _underlying(srv.register_scope)(engagement_id, domain, domain_type="app", eligibility="eligible")
 
 
 def _validate(srv, command, **kwargs):

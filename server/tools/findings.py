@@ -47,11 +47,14 @@ def findings_init(
             etype=etype,
             scope=scope,
         )
-        _append_event(eid, {
-            "tool": "findings_init",
-            "args": {"engagement_id": eid, "client": client, "etype": etype},
-            "result": f"Engagement initialized: {eid}",
-        })
+        _append_event(
+            eid,
+            {
+                "tool": "findings_init",
+                "args": {"engagement_id": eid, "client": client, "etype": etype},
+                "result": f"Engagement initialized: {eid}",
+            },
+        )
         return f"Engagement initialized: {eid}"
     except Exception as e:
         logger.error(f"findings_init failed: {e}")
@@ -80,11 +83,14 @@ def findings_add_host(
             os=os,
             ports=ports,
         )
-        _append_event(safe_id, {
-            "tool": "findings_add_host",
-            "args": {"hostname": hostname, "role": role},
-            "result": f"Host added: {hostname}",
-        })
+        _append_event(
+            safe_id,
+            {
+                "tool": "findings_add_host",
+                "args": {"hostname": hostname, "role": role},
+                "result": f"Host added: {hostname}",
+            },
+        )
         return f"Host added: {hostname} (engagement: {safe_id})"
     except Exception as e:
         logger.error(f"findings_add_host failed: {e}")
@@ -113,11 +119,14 @@ def findings_add_service(
             service=service,
             version=version,
         )
-        _append_event(safe_id, {
-            "tool": "findings_add_service",
-            "args": {"host_ip": host_ip, "port": port, "service": service},
-            "result": f"Service added: {host_ip}:{port}",
-        })
+        _append_event(
+            safe_id,
+            {
+                "tool": "findings_add_service",
+                "args": {"host_ip": host_ip, "port": port, "service": service},
+                "result": f"Service added: {host_ip}:{port}",
+            },
+        )
         return f"Service added: {host_ip}:{port} ({service})"
     except Exception as e:
         logger.error(f"findings_add_service failed: {e}")
@@ -191,11 +200,14 @@ def findings_add_vuln(
             cvss_override_reason=cvss_override_reason,
         )
         _append_finding_markdown(safe_id, result)
-        _append_event(safe_id, {
-            "tool": "findings_add_vuln",
-            "args": {"title": title, "severity": severity, "url": affected_url},
-            "result": f"Finding added: {result.get('finding_ref', 'NEW')}",
-        })
+        _append_event(
+            safe_id,
+            {
+                "tool": "findings_add_vuln",
+                "args": {"title": title, "severity": severity, "url": affected_url},
+                "result": f"Finding added: {result.get('finding_ref', 'NEW')}",
+            },
+        )
         return f"Finding added: {result.get('finding_ref', 'NEW')}"
     except Exception as e:
         logger.error(f"findings_add_vuln failed: {e}")
@@ -260,11 +272,14 @@ def update_finding(
 
     try:
         _fdb.update_finding(safe_id, finding_ref, **updates)
-        _append_event(safe_id, {
-            "tool": "update_finding",
-            "args": {"finding_ref": finding_ref, "updates": list(updates.keys())},
-            "result": f"Finding updated: {finding_ref}",
-        })
+        _append_event(
+            safe_id,
+            {
+                "tool": "update_finding",
+                "args": {"finding_ref": finding_ref, "updates": list(updates.keys())},
+                "result": f"Finding updated: {finding_ref}",
+            },
+        )
         return f"Finding updated: {finding_ref}"
     except Exception as e:
         logger.error(f"update_finding failed: {e}")
@@ -315,11 +330,14 @@ def findings_add_credential(
             secret=secret,
             type=type,
         )
-        _append_event(safe_id, {
-            "tool": "findings_add_credential",
-            "args": {"username": username, "type": type},
-            "result": f"Credential added for {username}",
-        })
+        _append_event(
+            safe_id,
+            {
+                "tool": "findings_add_credential",
+                "args": {"username": username, "type": type},
+                "result": f"Credential added for {username}",
+            },
+        )
         return f"Credential added: {username}"
     except Exception as e:
         logger.error(f"findings_add_credential failed: {e}")
@@ -344,11 +362,14 @@ def findings_add_chain(
             score=score,
             mitre=mitre,
         )
-        _append_event(safe_id, {
-            "tool": "findings_add_chain",
-            "args": {"name": name, "score": score},
-            "result": f"Chain added: {name}",
-        })
+        _append_event(
+            safe_id,
+            {
+                "tool": "findings_add_chain",
+                "args": {"name": name, "score": score},
+                "result": f"Chain added: {name}",
+            },
+        )
         return f"Chain added: {name}"
     except Exception as e:
         logger.error(f"findings_add_chain failed: {e}")
@@ -373,11 +394,14 @@ def findings_log_action(
             action=action,
             summary=summary,
         )
-        _append_event(safe_id, {
-            "tool": "findings_log_action",
-            "args": {"agent": agent, "action": action, "summary": summary},
-            "result": f"Action logged: {action}",
-        })
+        _append_event(
+            safe_id,
+            {
+                "tool": "findings_log_action",
+                "args": {"agent": agent, "action": action, "summary": summary},
+                "result": f"Action logged: {action}",
+            },
+        )
         return f"Action logged: {action}"
     except Exception as e:
         logger.error(f"findings_log_action failed: {e}")
@@ -442,4 +466,3 @@ __all__ = [
     "findings_export",
     "findings_handoff",
 ]
-
