@@ -184,8 +184,8 @@ def _append_live_log(
         logger.debug("Logging failed (non-critical)", exc_info=True)
 
 
-def _append_event(engagement_id: str, event: dict) -> None:
-    """Append-only event logging. Each call adds one JSON line to the event log."""
+def _append_event_fallback(engagement_id: str, event: dict) -> None:
+    """Append-only event logging fallback. Each call adds one JSON line to the event log."""
     if EVENTS_DIR is None:
         return
     EVENTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -384,15 +384,26 @@ def _scope_blocked(tool_name: str, engagement_id: str, reason: str) -> str:
     except ValueError:
         eid = "invalid"
 
-    _append_event(
-        engagement_id,
-        {
-            "tool": tool_name,
-            "args": {"engagement_id": engagement_id},
-            "result": f"BLOCKED: {reason}",
-            "is_error": True,
-        },
-    )
+    if _append_event is not None:
+        _append_event(
+            engagement_id,
+            {
+                "tool": tool_name,
+                "args": {"engagement_id": engagement_id},
+                "result": f"BLOCKED: {reason}",
+                "is_error": True,
+            },
+        )
+    else:
+        _append_event_fallback(
+            engagement_id,
+            {
+                "tool": tool_name,
+                "args": {"engagement_id": engagement_id},
+                "result": f"BLOCKED: {reason}",
+                "is_error": True,
+            },
+        )
     return (
         f"## {tool_name}: BLOCKED 🛑\n\n"
         f"**Reason**: {reason}\n\n"

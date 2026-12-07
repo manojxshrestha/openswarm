@@ -1017,19 +1017,20 @@ def _check_git(args: list[str], patterns: list[str]) -> None:
             _require_host(host, patterns, "git archive --remote")
         return
 
-    remote = _git_remote_argument(rest, sub)
-    if remote is None:
+    remote_arg: str | None = _git_remote_argument(rest, sub)
+    if remote_arg is None:
         raise Deny(f"git {sub} without an explicit destination cannot be scope-validated — " "pass the repository URL explicitly.")
-    if _is_local_repo_token(remote):
+    assert remote_arg is not None
+    if _is_local_repo_token(remote_arg):
         return
     # Bare remote names (e.g. `origin`) resolve through repository config; the
     # scanner cannot inspect that URL, but refusing them would block every
     # ordinary push/fetch. Only host-shaped tokens are validated.
-    if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", remote):
+    if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", remote_arg):
         return
-    host = _dest_host(remote)
+    host = _dest_host(remote_arg)
     if not host:
-        raise Deny(f"cannot determine the destination of git {sub} '{remote}' — fail closed.")
+        raise Deny(f"cannot determine the destination of git {sub} '{remote_arg}' — fail closed.")
     _require_host(host, patterns, f"git {sub} destination")
 
 
@@ -1085,11 +1086,12 @@ def _check_part(part: str, patterns: list[str], project_dir: str, depth: int) ->
     if exe in _INTERPRETERS:
         if any(flag in args for flag in ("--version", "-V", "--help")):
             return
-        code = _inline_code(exe, args)
-        if code is not None:
-            if not code:
+        inline_code: str | None = _inline_code(exe, args)
+        if inline_code is not None:
+            assert inline_code is not None
+            if not inline_code:
                 raise Deny(f"{exe} inline program is empty — fail closed")
-            if _NETWORK_CODE_RE.search(code) and not _URL_SCAN_RE.search(code):
+            if _NETWORK_CODE_RE.search(inline_code) and not _URL_SCAN_RE.search(inline_code):
                 raise Deny(f"{exe} inline code uses a networking module but names no " "scope-covered URL — pass an explicit URL so scope can be verified.")
             return
         for index, token in enumerate(args):

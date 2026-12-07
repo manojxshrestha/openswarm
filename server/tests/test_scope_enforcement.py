@@ -54,7 +54,7 @@ class _Handler(BaseHTTPRequestHandler):
         with self.server.hits_lock:
             self.server.hits[path] = self.server.hits.get(path, 0) + 1
 
-        port = self.server.server_address[1]
+        port = self.server.server_address[1]  # type: ignore[index]
         if path == "/ok":
             self._send(200, b"OK")
         elif path == "/final":

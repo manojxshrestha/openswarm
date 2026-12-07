@@ -22,7 +22,18 @@ logger = logging.getLogger("openswarm-server.orchestration")
 # ── Canonical Phase Definitions (OSS-062) ───────────────────────────
 # Single source of truth for all phases - used by both bash pipeline and AI autopilot
 
-PHASE_DEFINITIONS = [
+from typing import TypedDict
+
+
+class PhaseDef(TypedDict):
+    num: int
+    name: str
+    short: str
+    script: str
+    ai_agent: str
+
+
+PHASE_DEFINITIONS: list[PhaseDef] = [
     {"num": 0, "name": "ORCHESTRATOR", "short": "Orchestrator — scope config, AI autopilot, interactive init", "script": "phase-orchestrator.sh", "ai_agent": "bug-bounty"},
     {"num": 1, "name": "SCOPE", "short": "Scope — register domains, load config, create task tree", "script": "phase-scope.sh", "ai_agent": "scope"},
     {"num": 2, "name": "AUTH", "short": "Auth — test credentials, detect WAF, save auth deliverable", "script": "phase-auth.sh", "ai_agent": "auth"},
@@ -82,7 +93,7 @@ class OrchestrationEngine:
         self.state = EngagementOrchestration(engagement_id=self.engagement_id)
         self._lock = threading.Lock()
 
-    def get_phase_info(self, phase_num: int) -> dict:
+    def get_phase_info(self, phase_num: int) -> PhaseDef | dict:
         """Get canonical phase information."""
         for p in PHASE_DEFINITIONS:
             if p["num"] == phase_num:

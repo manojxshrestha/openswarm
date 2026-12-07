@@ -25,7 +25,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, IO
 
 import yaml
 from mcp.server.fastmcp import FastMCP
@@ -7599,14 +7599,14 @@ def _execute_poc_plan(plan: _PocCommandPlan, timeout: int) -> subprocess.Complet
         )
 
     procs: list[subprocess.Popen] = []
-    redirect_handle = None
-    prev_stdout = None
+    redirect_handle: IO[bytes] | None = None
+    prev_stdout: IO[str] | None = None
     try:
         for index, argv in enumerate(plan.stages):
             is_last = index == len(plan.stages) - 1
             if is_last and plan.redirect_path is not None:
                 redirect_handle = open(plan.redirect_path, "ab" if plan.append else "wb")
-                stdout_target = redirect_handle
+                stdout_target: int | IO[bytes] = redirect_handle
             else:
                 stdout_target = subprocess.PIPE
             stderr_target = subprocess.STDOUT if plan.merge_stderr else (subprocess.PIPE if is_last else subprocess.DEVNULL)
@@ -8585,6 +8585,7 @@ def validate_poc(
     )
 
     try:
+        assert plan is not None
         start_time = time.time()
         result = _execute_poc_plan(plan, POC_VALIDATION_TIMEOUT)
         elapsed = time.time() - start_time
