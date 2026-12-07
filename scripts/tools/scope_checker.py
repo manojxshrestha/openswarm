@@ -170,7 +170,7 @@ def main() -> int:
         print("scope-checker demo OK")
         return 0
 
-    if len(sys.argv) == 3 and sys.argv[1] == "--store":
+    if len(sys.argv) >= 3 and sys.argv[1] == "--store":
         store = Path(sys.argv[2])
         target = sys.argv[3] if len(sys.argv) > 3 else None
     else:

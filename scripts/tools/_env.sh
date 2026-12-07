@@ -201,8 +201,11 @@ _scope_allowed() {
 }
 
 # ── Scope checker CLI (OSS-061) ────────────────────────────────────────
-# Uses new scope_checker.py which reads directly from MCP JSON store
-SCOPE_CHECKER="${OPENSWARM_ROOT}/scripts/tools/scope_checker.py"
+# Uses new scope_checker.py which reads directly from MCP JSON store.
+# The checker is code, not data: resolve it from this script's directory so a
+# caller can override OPENSWARM_ROOT with an isolated scope store (as the
+# regression tests do) without breaking the guard.
+SCOPE_CHECKER="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/scope_checker.py"
 MCP_SCOPE_DIR="${OPENSWARM_ROOT}/server/data/scope"
 
 # _scope_guard - enforce scope before running a phase
@@ -233,12 +236,28 @@ _scope_guard() {
         exit "$SCOPE_BLOCK_EXIT"
     fi
 
-    # Call scope_checker.py with --store pointing to MCP store
-    if ! "$py" "$SCOPE_CHECKER" --store "$MCP_SCOPE_DIR" "$target" >/dev/null 2>&1; then
-        log_err "TARGET OUT OF SCOPE: $target not permitted by scope store — aborting before any request"
-        exit "$SCOPE_BLOCK_EXIT"
+    # Call scope_checker.py with --store pointing to MCP store. The MCP JSON
+    # store is authoritative; the per-target mirror (OSS-002) is also accepted
+    # because operators may register an engagement by writing scope.txt.
+    local mcp_ok=0
+    if "$py" "$SCOPE_CHECKER" --store "$MCP_SCOPE_DIR" "$target" >/dev/null 2>&1; then
+        mcp_ok=1
     fi
-    return 0
+
+    # Refresh the mirror from the authoritative store so ineligible resources
+    # cannot keep authorizing through a stale scope.txt.
+    _scope_sync_from_mcp "$target" >/dev/null 2>&1 || true
+
+    if [ "$mcp_ok" -eq 1 ] || _scope_allowed "$target" >/dev/null 2>&1; then
+        return 0
+    fi
+
+    if [ ! -s "${RECON_BASE}/${target}/scope/scope.txt" ]; then
+        log_err "Scope not registered for $target — refusing to run (fail closed)"
+    else
+        log_err "TARGET OUT OF SCOPE: $target not permitted by scope store — aborting before any request"
+    fi
+    exit "$SCOPE_BLOCK_EXIT"
 }
 
 # _scope_filter_urls - filter a URL list file to only in-scope URLs
@@ -250,19 +269,29 @@ _scope_filter_urls() {
     [ -n "$engagement" ] || { log_err "scope-filter: no engagement id — refusing to emit URLs (fail closed)"; return 1; }
 
     local mcp_store="${OPENSWARM_ROOT}/server/data/scope"
-    [ -d "$mcp_store" ] || { log_err "scope-filter: MCP scope store not found"; return 1; }
+    local mirror_scope="${RECON_BASE}/${engagement}/scope/scope.txt"
+    local mirror_eng="${RECON_BASE}/${engagement}/scope/scope-engagement.txt"
 
     local py; py="$(command -v python3 || command -v python)"
     [ -n "$py" ] || { log_err "scope-filter: no python interpreter"; return 1; }
 
-    # Use Python to filter URLs directly from MCP store
-    "$py" - "$mcp_store" "$engagement" < "$in_file" > "$out_file" <<'PYEOF'
-import json, sys
+    # Refresh the OSS-002 mirror from the authoritative store, then filter
+    # against both the MCP engagement file and the per-target mirror.
+    _scope_sync_from_mcp "$engagement" >/dev/null 2>&1 || true
+
+    # Use Python to filter URLs directly from MCP store + mirror. The input
+    # file is passed as an argument: a heredoc already supplies stdin (the
+    # program), so redirecting stdin would discard every URL.
+    "$py" - "$mcp_store" "$engagement" "$mirror_scope" "$mirror_eng" "$in_file" \
+        > "$out_file" <<'PYEOF'
+import fnmatch, json, sys
 from pathlib import Path
 from urllib.parse import urlsplit
 
 mcp_store = Path(sys.argv[1])
 engagement = sys.argv[2].strip().lower()
+mirror_files = [Path(p) for p in sys.argv[3:5]]
+in_file = Path(sys.argv[5])
 
 INELIGIBLE = {"ineligible", "none"}
 
@@ -286,47 +315,43 @@ def _host(url):
         t = urlsplit(t).netloc or t
     return t.split("@")[-1].split(":")[0].rstrip(".")
 
-# Find engagement file
-eng_file = None
-for f in sorted(mcp_store.glob("*.json")):
-    try:
-        data = json.loads(f.read_text())
-    except Exception:
-        continue
-    if not isinstance(data, list):
-        continue
-    for entry in data:
-        if isinstance(entry, dict) and entry.get("domain"):
-            d = str(entry["domain"]).strip().lower()
-            if d == engagement or d.endswith("." + engagement) or engagement.endswith("." + d):
-                eng_file = f
-                break
-    if eng_file:
-        break
-
-if not eng_file:
-    sys.exit(0)
-
-# Load patterns
-try:
-    data = json.loads(eng_file.read_text())
-except Exception:
-    sys.exit(0)
-
-if not isinstance(data, list):
-    sys.exit(0)
-
 patterns = []
-for entry in data:
-    if not isinstance(entry, dict) or not entry.get("domain"):
+
+# Authoritative MCP engagement file(s).
+if mcp_store.is_dir():
+    for f in sorted(mcp_store.glob("*.json")):
+        try:
+            data = json.loads(f.read_text())
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(data, list):
+            continue
+        covers = any(
+            related(norm(str(e.get("domain", "")).strip().lower()), engagement)
+            for e in data
+            if isinstance(e, dict) and e.get("domain")
+        )
+        if not covers:
+            continue
+        for entry in data:
+            if not isinstance(entry, dict) or not entry.get("domain"):
+                continue
+            if not eligible(entry):
+                continue
+            d = str(entry["domain"]).strip().lower()
+            if norm(d) and related(norm(d), engagement):
+                patterns.append(d)
+
+# Per-target mirror written by _scope_sync_from_mcp / operators (OSS-002).
+for mf in mirror_files:
+    try:
+        lines = mf.read_text().splitlines()
+    except OSError:
         continue
-    if not eligible(entry):
-        continue
-    d = str(entry["domain"]).strip().lower()
-    if not (base := norm(d)):
-        continue
-    if base == engagement or base.endswith("." + engagement) or engagement.endswith("." + base):
-        patterns.append(d)
+    for line in lines:
+        line = line.strip()
+        if line and not line.startswith("#"):
+            patterns.append(line)
 
 if not patterns:
     sys.exit(0)
@@ -350,10 +375,7 @@ def in_scope(url, patterns):
                 return True
     return False
 
-import fnmatch
-from urllib.parse import urlsplit
-
-for line in sys.stdin:
+for line in in_file.read_text(encoding="utf-8", errors="replace").splitlines():
     url = line.strip()
     if not url:
         continue

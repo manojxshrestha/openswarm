@@ -194,6 +194,9 @@ _OPAQUE_EXECUTORS = frozenset(
         "parallel",
         "expect",
         "script",
+        # VCS clients perform network I/O through remotes (git://, scp-style
+        # user@host, configured URLs) that argv does not expose as http(s).
+        "git",
     }
 )
 

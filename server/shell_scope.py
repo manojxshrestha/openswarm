@@ -281,7 +281,7 @@ def load_scope_patterns(project_dir: str | os.PathLike) -> list[str]:
             try:
                 for pattern in se._read_scope_file(path):
                     add(pattern)
-            except se.ScopeViolation:
+            except se.ScopeViolationError:
                 # A corrupt engagement file must not widen scope.
                 continue
 
@@ -435,7 +435,7 @@ def _dest_host(token: str) -> str:
         token = "http:" + token
     if "://" in token:
         scheme = token.split("://", 1)[0].lower()
-        if scheme not in {"http", "https", "ws", "wss", "ftp", "ftps"}:
+        if scheme not in {"http", "https", "ws", "wss", "ftp", "ftps", "git", "ssh"}:
             return ""
         try:
             host = urlsplit(token).hostname or ""
@@ -681,6 +681,132 @@ def _check_network_tool(tool: str, args: list[str], patterns: list[str]) -> None
         _require_host(_dest_host(dest), patterns, f"{tool} target")
 
 
+# ── Git / VCS destination checking (OSS-003) ───────────────────────────────
+# `git` is not an HTTP tool, so a scp-style remote such as
+# `git clone git@evil.test:x/y.git` (or `git://host/...`) previously slipped
+# past the scanner: it exposes no http(s) URL and `git` was not treated as a
+# network tool.  These helpers resolve the explicit remote of the network-
+# capable git subcommands before the command runs.
+
+_GIT_GLOBAL_VALUE_OPTS = {
+    "-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path",
+    "--config-env",
+}
+_GIT_NETWORK_SUBCOMMANDS = {
+    "clone", "fetch", "pull", "push", "ls-remote", "submodule", "archive",
+    "request-pull",
+}
+# Options that consume the following token for the subcommands above.
+_GIT_NETWORK_VALUE_OPTS = {
+    "-b", "--branch", "-o", "--origin", "--depth", "--reference",
+    "--reference-if-able", "--separate-git-dir", "--config", "-c", "--filter",
+    "--shallow-since", "--shallow-exclude", "-j", "--jobs", "--server-option",
+    "--remote", "--repo", "--refmap",
+    "--exec", "-e", "--prefix", "--output", "--format", "--refname",
+}
+
+
+def _git_remote_argument(args: list[str], sub: str = "") -> str | None:
+    """Return the explicit remote/repository token for a network subcommand."""
+    value_opts = set(_GIT_NETWORK_VALUE_OPTS)
+    # `-u` is --upload-pack (takes a value) for clone but a boolean
+    # --set-upstream for push. Treating it as a value option for push would let
+    # the real remote slip through unvalidated.
+    if sub == "clone":
+        value_opts |= {"-u", "--upload-pack"}
+    i = 0
+    while i < len(args):
+        tok = args[i]
+        if tok == "--":
+            return args[i + 1] if i + 1 < len(args) else None
+        if tok.startswith("-"):
+            name = tok.split("=", 1)[0]
+            if name in ("--repo", "--remote") and sub in ("push", "archive"):
+                if "=" in tok:
+                    return tok.split("=", 1)[1]
+                return args[i + 1] if i + 1 < len(args) else None
+            if "=" not in tok and name in value_opts and i + 1 < len(args):
+                i += 2
+            else:
+                i += 1
+            continue
+        return tok
+    return None
+
+
+def _is_local_repo_token(token: str) -> bool:
+    token = token.strip()
+    if not token:
+        return True
+    if token.startswith(("/", "./", "../", "~")) or token in (".", ".."):
+        return True
+    if "://" in token:
+        return token.split("://", 1)[0].lower() == "file"
+    return False
+
+
+def _check_git(args: list[str], patterns: list[str]) -> None:
+    """Scope-check network-capable git subcommands."""
+    i = 0
+    while i < len(args):
+        tok = args[i]
+        if tok == "--":
+            i += 1
+            break
+        if tok.startswith("-"):
+            name = tok.split("=", 1)[0]
+            i += 1
+            if "=" not in tok and name in _GIT_GLOBAL_VALUE_OPTS and i < len(args):
+                i += 1
+            continue
+        break
+    if i >= len(args):
+        return
+    sub = args[i].lower()
+    rest = args[i + 1 :]
+    if sub not in _GIT_NETWORK_SUBCOMMANDS:
+        return
+    if sub == "submodule":
+        if not rest or rest[0].lower() not in ("add", "update"):
+            return
+        rest = rest[1:]
+    if sub == "archive":
+        if "--remote" not in rest and not any(t.startswith("--remote=") for t in rest):
+            return
+        remote = ""
+        for idx, tok in enumerate(rest):
+            if tok.startswith("--remote="):
+                remote = tok.split("=", 1)[1]
+                break
+            if tok == "--remote" and idx + 1 < len(rest):
+                remote = rest[idx + 1]
+                break
+        host = _dest_host(remote)
+        if host:
+            _require_host(host, patterns, "git archive --remote")
+        return
+
+    remote = _git_remote_argument(rest, sub)
+    if remote is None:
+        raise Deny(
+            f"git {sub} without an explicit destination cannot be scope-validated — "
+            "pass the repository URL explicitly."
+        )
+    if _is_local_repo_token(remote):
+        return
+    # Bare remote names (e.g. `origin`) resolve through repository config; the
+    # scanner cannot inspect that URL, but refusing them would block every
+    # ordinary push/fetch. Only host-shaped tokens are validated.
+    if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", remote):
+        return
+    host = _dest_host(remote)
+    if not host:
+        raise Deny(
+            f"cannot determine the destination of git {sub} '{remote}' — fail closed."
+        )
+    _require_host(host, patterns, f"git {sub} destination")
+
+
 # ── Recursive command checking ─────────────────────────────────────────────
 
 
@@ -772,6 +898,10 @@ def _check_part(part: str, patterns: list[str], project_dir: str, depth: int) ->
         if not target:
             raise Deny(f"{exe} without a file cannot be scope-validated")
         _project_file(target, project_dir)
+        return
+
+    if exe == "git":
+        _check_git(args, patterns)
         return
 
     if exe in _NETWORK_TOOLS:

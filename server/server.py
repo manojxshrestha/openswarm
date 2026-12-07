@@ -525,7 +525,12 @@ def _make_logged_tool(original_tool_decorator):
                         operator = args[op_idx]
 
                 if has_eid and engagement_id:
-                    clean_id = _sanitize_id(str(engagement_id))
+                    try:
+                        clean_id = _sanitize_id(str(engagement_id))
+                    except ValueError as exc:
+                        # Invalid identifiers never reach a tool body. Return a
+                        # clean MCP error instead of raising through the wrapper.
+                        return f"## Invalid engagement identifier\n\n{exc}"
                     if clean_id != engagement_id:
                         if "engagement_id" in kwargs:
                             kwargs["engagement_id"] = clean_id
@@ -963,6 +968,7 @@ def findings_add_vuln(
     confidence: str = "version_based",
     program_outcome: str = "",
     triage_verdict: str = "",
+    cvss_override_reason: str = "",
 ) -> str:
     """Add a vulnerability finding to the findings database.
     This is the SQLite-backed alternative to log_finding(). Use this for
@@ -993,6 +999,9 @@ def findings_add_vuln(
         confidence: Evidence confidence: confirmed, version_based, speculative
         program_outcome: Program disposition: accepted, rejected, pending, n/a
         triage_verdict: Triage verdict from 11-Question Gate (PASS, KILL-Q1, KILL-Q4, etc.)
+        cvss_override_reason: Justification for exceeding the confidence-based CVSS
+            cap (e.g. "independently verified", "chained impact"). Audited in the
+            vulns table as cvss_override_reason.
     """
     valid_severities = {"Critical", "High", "Medium", "Low", "Informational"}
     if severity not in valid_severities:
@@ -1015,14 +1024,16 @@ def findings_add_vuln(
     if poc_token and not _verify_poc_token(engagement_id, poc_token):
         return f"Invalid or expired poc_token (ends in '...{poc_token[-4:]}'). " f"The PoC evidence file was not found or token doesn't match.\n" f"Run validate_poc() to generate a fresh token."
 
-    # Apply CVSS cap based on confidence
+    # Apply CVSS cap based on confidence. A documented override may exceed the
+    # cap; the reason is persisted for audit (OSS-041).
     capped_cvss = min(cvss, CVSS_CONFIDENCE_CAPS.get(confidence, 6.0))
     cap_severity = CVSS_CAP_SEVERITY.get(confidence, "keep")
-    if capped_cvss < cvss:
+    if capped_cvss < cvss and not cvss_override_reason.strip():
         return (
             f"CVSS {cvss} exceeds confidence cap for '{confidence}' (max {capped_cvss}). "
             f"Either lower CVSS to {capped_cvss} or change confidence to 'confirmed'. "
-            f"Use confidence='confirmed' only after running validate_poc()."
+            f"Use confidence='confirmed' only after running validate_poc(). "
+            f"To override, pass cvss_override_reason='<justification>'."
         )
     if cap_severity != "keep":
         sev_rank = {"Critical": 0, "High": 1, "Medium": 2, "Low": 3, "Informational": 4}
@@ -1056,6 +1067,7 @@ def findings_add_vuln(
         response_body=response_body,
         program_outcome=program_outcome or None,
         triage_verdict=triage_verdict or None,
+        cvss_override_reason=cvss_override_reason.strip() or None,
     )
     _fdb.log_action(
         engagement_id=engagement_id,
@@ -1384,8 +1396,7 @@ def diff_response(
         attack_command: The curl command that sends the attack payload
         payload_string: The payload value to check for reflection
     """
-    import shlex
-    import subprocess as _sp
+    import time
 
     from response_diff import ResponseFingerprint, compare
 
@@ -1407,10 +1418,22 @@ def diff_response(
     except ScopeViolation as _scope_exc:
         return _scope_blocked("diff_response", engagement_id, str(_scope_exc))
 
+    # OSS-006: execute through the same shell-free, allowlisted parser used by
+    # validate_poc(). shlex.split()+subprocess previously let an arbitrary
+    # binary (e.g. `git clone` or a destructive local command) run here.
+    plan, unsafe_reason = _parse_poc_command(attack_command, engagement_id)
+    if plan is None:
+        return (
+            "## diff_response: BLOCKED 🛑\n\n"
+            f"**Reason**: {unsafe_reason}.\n\n"
+            "diff_response() runs allowlisted tools only, using the same "
+            "shell-free path as validate_poc()."
+        )
+
     # Run attack command
     try:
         start = time.time()
-        result = _sp.run(shlex.split(attack_command), capture_output=True, text=True, timeout=30)  # nosec B603 - shlex.split argv, no shell, fixed attack command
+        result = _execute_poc_plan(plan, 30)
         elapsed = (time.time() - start) * 1000
     except Exception as e:
         return f"## diff_response: ERROR\n\n**Error running attack command**: {e}"
@@ -6207,7 +6230,25 @@ def get_browser_profile(engagement_id: str, agent_id: str) -> str:
         engagement_id: The engagement identifier
         agent_id: Unique identifier for the subagent (e.g., 'xss-agent', 'sqli-agent', 'agent-1')
     """
-    profile_path = f"./engagements/runtime/{engagement_id}/browser-profiles/{agent_id}"
+    try:
+        eid = _sanitize_id(engagement_id)
+    except ValueError as exc:
+        return f"Invalid engagement identifier: {exc}"
+    if eid != engagement_id:
+        return (
+            "Refusing to build browser profile: invalid engagement identifier "
+            f"{engagement_id!r} (expected {eid!r})."
+        )
+    safe_agent = re.sub(r"[^A-Za-z0-9._-]", "", (agent_id or "")[:100]).lstrip(".")
+    if not safe_agent:
+        return f"Invalid agent identifier: {agent_id!r}"
+    if safe_agent != agent_id:
+        return (
+            "Refusing to build browser profile: invalid agent identifier "
+            f"{agent_id!r} (expected {safe_agent!r})."
+        )
+
+    profile_path = f"./engagements/runtime/{eid}/browser-profiles/{safe_agent}"
 
     return (
         f"Browser profile path: {profile_path}\n\n"
@@ -6215,13 +6256,13 @@ def get_browser_profile(engagement_id: str, agent_id: str) -> str:
         f"```bash\n"
         f"  --url <login-url> \\\n"
         f"  --username <user> --password <pass> \\\n"
-        f"  --cookie-jar ./engagements/runtime/{engagement_id}/cookies-{agent_id}.txt \\\n"
+        f"  --cookie-jar ./engagements/runtime/{eid}/cookies-{safe_agent}.txt \\\n"
         f"  --profile {profile_path}\n"
         f"```\n\n"
         f"## Usage with curl\n"
         f"```bash\n"
-        f"  -b ./engagements/runtime/{engagement_id}/cookies-{agent_id}.txt \\\n"
-        f"  -c ./engagements/runtime/{engagement_id}/cookies-{agent_id}.txt \\\n"
+        f"  -b ./engagements/runtime/{eid}/cookies-{safe_agent}.txt \\\n"
+        f"  -c ./engagements/runtime/{eid}/cookies-{safe_agent}.txt \\\n"
         f"  <url>\n"
         f"```\n\n"
         f"Each subagent should use its own cookie jar and profile for session isolation."
@@ -6641,37 +6682,71 @@ def git_rollback(engagement_id: str, reason: str) -> str:
         engagement_id: The engagement identifier
         reason: Reason for rollback (logged in audit trail)
     """
+    # Rollback mutates the repository, so apply the same identity and
+    # containment policy as git_checkpoint before touching anything. Without
+    # this, a symlinked engagement directory would make `git reset --hard` act
+    # on an arbitrary victim repository.
+    try:
+        sanitized = _sanitize_id(engagement_id)
+    except ValueError as exc:
+        return f"Invalid engagement identifier: {exc}"
+    if sanitized != engagement_id:
+        return (
+            "Refusing to roll back: invalid engagement identifier "
+            f"{engagement_id!r} (expected {sanitized!r})."
+        )
+
     engagement_dir = _engagement_path(engagement_id)
+    engagements_root = ENGAGEMENTS_DIR.resolve()
+
+    if engagement_dir.is_symlink():
+        return f"Refusing to roll back '{engagement_id}': engagement directory is a symlink."
+    if not engagement_dir.exists():
+        return f"No git repository found in engagement '{engagement_id}'. Use git_checkpoint() first."
+    if not engagement_dir.is_dir():
+        return f"Refusing to roll back '{engagement_id}': engagement path is not a directory."
+
+    try:
+        engagement_real = engagement_dir.resolve()
+    except OSError as exc:
+        return f"Failed to resolve engagement directory: {exc}"
+    if engagement_real == engagements_root or not _checkpoint_is_within(
+        engagement_real, engagements_root
+    ):
+        return f"Refusing to roll back '{engagement_id}': path escapes the engagements directory."
+
     git_dir = engagement_dir / ".git"
+    if git_dir.is_symlink() or (git_dir.exists() and not git_dir.is_dir()):
+        return f"Refusing to roll back '{engagement_id}': .git is not a regular directory."
     if not git_dir.exists():
         return f"No git repository found in engagement '{engagement_id}'. Use git_checkpoint() first."
 
+    # Confirm the repository root is exactly the engagement directory, not a
+    # parent repository discovered through the filesystem.
+    top = _git_capture(["rev-parse", "--show-toplevel"], engagement_dir)
+    if top.returncode != 0:
+        return f"Refusing to roll back '{engagement_id}': not a git repository ({top.stderr.strip()})."
+    try:
+        top_real = Path(top.stdout.strip()).resolve()
+    except OSError as exc:
+        return f"Failed to resolve repository root: {exc}"
+    if top_real != engagement_real:
+        return (
+            f"Refusing to roll back '{engagement_id}': repository root {top_real} "
+            f"is not the engagement directory {engagement_real}."
+        )
+
     # Show current state
-    log_result = subprocess.run(  # nosec B603, B607
-        ["git", "log", "--oneline", "-5"],
-        cwd=str(engagement_dir),
-        capture_output=True,
-        text=True,
-    )
+    log_result = _git_capture(["log", "--oneline", "-5"], engagement_dir)
 
     # Rollback
-    result = subprocess.run(  # nosec B603, B607
-        ["git", "reset", "--hard", "HEAD~1"],
-        cwd=str(engagement_dir),
-        capture_output=True,
-        text=True,
-    )
+    result = _git_capture(["reset", "--hard", "HEAD~1"], engagement_dir)
 
     if result.returncode != 0:
         return f"Rollback failed: {result.stderr}"
 
     # Get restored commit hash
-    hash_result = subprocess.run(  # nosec B603, B607
-        ["git", "rev-parse", "--short", "HEAD"],
-        cwd=str(engagement_dir),
-        capture_output=True,
-        text=True,
-    )
+    hash_result = _git_capture(["rev-parse", "--short", "HEAD"], engagement_dir)
     restored_hash = hash_result.stdout.strip() if hash_result.returncode == 0 else "unknown"
 
     _append_event(
@@ -7247,25 +7322,39 @@ def _poc_command_is_mutating(plan: _PocCommandPlan) -> bool:
             continue
         binary = stage[0].lower()
         if binary == "curl":
-            # Check for explicit method
+            body_flags = {
+                "-d",
+                "--data",
+                "--data-ascii",
+                "--data-binary",
+                "--data-raw",
+                "--data-urlencode",
+                "-F",
+                "--form",
+                "--form-string",
+                "-T",
+                "--upload-file",
+            }
+            # Check for explicit method, including attached/equals forms such
+            # as `-XPOST` and `--request=POST`, and request-body flags even
+            # when written as `--data=...`/`-dfoo`.
             for i, arg in enumerate(stage):
+                name = arg.split("=", 1)[0] if arg.startswith("--") else arg
+                method = ""
                 if arg in ("-X", "--request") and i + 1 < len(stage):
                     method = stage[i + 1].upper()
-                    if method in ("POST", "PUT", "DELETE", "PATCH", "OPTIONS"):
-                        return True
-                # Request-body flags imply POST
-                if arg in (
-                    "-d",
-                    "--data",
-                    "--data-ascii",
-                    "--data-binary",
-                    "--data-raw",
-                    "--data-urlencode",
-                    "-F",
-                    "--form",
-                    "--form-string",
-                    "-T",
-                    "--upload-file",
+                elif arg.startswith("-X") and not arg.startswith("--") and len(arg) > 2:
+                    method = arg[2:].upper()
+                elif arg.startswith("--request="):
+                    method = arg.split("=", 1)[1].upper()
+                if method in ("POST", "PUT", "DELETE", "PATCH", "OPTIONS"):
+                    return True
+                if name in body_flags:
+                    return True
+                if (
+                    not arg.startswith("--")
+                    and len(arg) > 2
+                    and arg[:2] in ("-d", "-F", "-T")
                 ):
                     return True
         elif binary in ("sqlmap", "ffuf", "dalfox", "sqlmap"):

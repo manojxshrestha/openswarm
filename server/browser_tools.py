@@ -19,11 +19,14 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import re
 import subprocess
 import sys
 import threading as _threading
 import time
 from pathlib import Path
+
+import scope_enforcement as _se
 
 # Portable, best-effort advisory file lock (POSIX fcntl / Windows msvcrt / no-op).
 try:
@@ -255,7 +258,7 @@ def _ensure_browser(agent_id: str | None = None):
     # Determine profile directory for isolation
     if agent_id is not None:
         # Per-agent profile path (matches get_browser_profile convention)
-        profile_dir = _ENGAGEMENTS_DIR / "runtime" / "browser-profiles" / agent_id
+        profile_dir = _ENGAGEMENTS_DIR / "runtime" / "browser-profiles" / _agent_component(agent_id)
     else:
         # Default shared profile (backward compatible)
         profile_dir = _ENGAGEMENTS_DIR / "runtime" / "browser-profiles" / "default"
@@ -337,6 +340,71 @@ def _engagement_dir(engagement_id: str) -> Path:
     if not safe:
         raise ValueError(f"Invalid engagement_id: {engagement_id!r}")
     return _ENGAGEMENTS_DIR / safe
+
+
+# ── Scope enforcement (OSS-001) for browser navigation ─────────────────────
+# The rest of the platform refuses out-of-scope traffic at the request boundary.
+# The browser is a request boundary too, so every navigation must be validated
+# against the same authoritative scope store before Chromium loads the URL.
+
+_SCOPE_DIR = _SERVER_DIR / "data" / "scope"
+
+
+class BrowserScopeError(Exception):
+    """Raised when a browser action targets an out-of-scope destination."""
+
+
+def _safe_component(raw: str, what: str = "identifier") -> str:
+    """Sanitize a single path component; raise ValueError if unusable."""
+    safe = re.sub(r"[^A-Za-z0-9._-]", "", (raw or "")[:100]).lstrip(".")
+    if not safe:
+        raise ValueError(f"Invalid {what}: {raw!r}")
+    return safe
+
+
+def _agent_component(agent_id: str | None) -> str:
+    """Return a filesystem-safe agent id for cookie/evidence/profile paths."""
+    try:
+        return _safe_component(agent_id or "default", "agent_id")
+    except ValueError:
+        # A fully-invalid id (e.g. "..") must not escape the runtime directory;
+        # fall back to the shared default rather than crashing the tool.
+        return "default"
+
+
+def _scope_patterns_for(engagement_id: str) -> list[str]:
+    """Return the engagement's in-scope patterns, or raise (fail closed)."""
+    try:
+        eid = _safe_component(engagement_id, "engagement_id")
+    except ValueError as exc:
+        raise BrowserScopeError(str(exc)) from None
+    try:
+        patterns = _se.load_scope_patterns(_SCOPE_DIR, eid)
+    except _se.ScopeViolationError as exc:
+        raise BrowserScopeError(
+            f"cannot read scope for engagement '{engagement_id}': {exc}"
+        ) from None
+    if patterns is None:
+        raise BrowserScopeError(
+            f"no scope registered for engagement '{engagement_id}' — browser requests "
+            "fail closed. Call register_scope() before using browser tools."
+        )
+    if not patterns:
+        raise BrowserScopeError(
+            f"engagement '{engagement_id}' has an empty or fully ineligible scope — "
+            "browser requests fail closed."
+        )
+    return patterns
+
+
+def _require_url_in_scope(engagement_id: str, url: str, purpose: str = "browser request") -> str:
+    """Return the validated host for ``url`` or raise BrowserScopeError."""
+    patterns = _scope_patterns_for(engagement_id)
+    try:
+        return _se.assert_url_in_scope(url, patterns, engagement_id, purpose)
+    except _se.ScopeViolationError as exc:
+        raise BrowserScopeError(str(exc)) from None
+
 
 
 def _get_headless() -> bool:
@@ -449,8 +517,11 @@ def _get_screenshot(agent_id: str | None = None) -> bytes:
     return loop.run_until_complete(b.take_screenshot())
 
 
-def _navigate(url: str, wait_sec: int = 3, agent_id: str | None = None):
-    """Navigate to a URL."""
+def _navigate(url: str, wait_sec: int = 3, agent_id: str | None = None, engagement_id: str | None = None):
+    """Navigate to a URL, refusing destinations outside the engagement scope."""
+    if not engagement_id:
+        raise BrowserScopeError("browser navigation requires an engagement_id for scope enforcement")
+    _require_url_in_scope(engagement_id, url, purpose="browser navigation")
     b = _ensure_browser(agent_id)
     loop = _get_loop()
     loop.run_until_complete(b.navigate_to(url))
@@ -590,9 +661,13 @@ def browser_login(
     _e = _engagement_dir(engagement_id)
     runtime_dir = _e / "runtime" / _e.name
     runtime_dir.mkdir(parents=True, exist_ok=True)
-    cookie_jar = str(runtime_dir / f"cookies-{agent_id}.json")
+    safe_agent = _agent_component(agent_id)
+    cookie_jar = str(runtime_dir / f"cookies-{safe_agent}.json")
 
-    _navigate(url, agent_id=agent_id)
+    try:
+        _navigate(url, agent_id=agent_id, engagement_id=engagement_id)
+    except BrowserScopeError as exc:
+        return f"## Login blocked\n\n- **Scope:** ❌ {exc}\n"
     state, _ = _get_state(include_screenshot=False, agent_id=agent_id)
     elements = state.get("interactive_elements", [])
 
@@ -664,7 +739,10 @@ def browser_screenshot(
     filename = f"{safe_label}-{timestamp}.png"
     output_path = evidence_dir / filename
 
-    _navigate(url, agent_id=agent_id)
+    try:
+        _navigate(url, agent_id=agent_id, engagement_id=engagement_id)
+    except BrowserScopeError as exc:
+        return f"## Screenshot blocked\n\n- **Scope:** ❌ {exc}\n"
 
     png_bytes = _get_screenshot(agent_id=agent_id)
     output_path.write_bytes(png_bytes)
@@ -704,6 +782,10 @@ def browser_crawl(
     _e = _engagement_dir(engagement_id)
     runtime_dir = _e / "runtime" / _e.name
     runtime_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        _require_url_in_scope(engagement_id, start_url, purpose="browser crawl")
+    except BrowserScopeError as exc:
+        return f"## Crawl blocked\n\n- **Scope:** ❌ {exc}\n"
     safe_url = start_url.replace("://", "-").replace("/", "-")[:80]
     output_path = runtime_dir / "evidence" / f"crawl-{safe_url}.json"
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -720,7 +802,7 @@ def browser_crawl(
                 pass
         return set()
 
-    _navigate(start_url, agent_id=agent_id)
+    _navigate(start_url, agent_id=agent_id, engagement_id=engagement_id)
     visited.add(start_url)
     links = _get_links()
     discovered.update(links)
@@ -729,7 +811,7 @@ def browser_crawl(
         for link in sorted(links)[:30]:
             if link not in visited and link.startswith(("http://", "https://")):
                 try:
-                    _navigate(link, wait_sec=2, agent_id=agent_id)
+                    _navigate(link, wait_sec=2, agent_id=agent_id, engagement_id=engagement_id)
                     visited.add(link)
                     sub_links = _get_links()
                     discovered.update(sub_links)
@@ -782,10 +864,14 @@ def browser_extract_storage(
     _e = _engagement_dir(engagement_id)
     runtime_dir = _e / "runtime" / _e.name
     runtime_dir.mkdir(parents=True, exist_ok=True)
-    output_path = runtime_dir / "evidence" / f"storage-{agent_id}.json"
+    safe_agent = _agent_component(agent_id)
+    output_path = runtime_dir / "evidence" / f"storage-{safe_agent}.json"
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
-    _navigate(url, agent_id=agent_id)
+    try:
+        _navigate(url, agent_id=agent_id, engagement_id=engagement_id)
+    except BrowserScopeError as exc:
+        return f"## Storage extraction blocked\n\n- **Scope:** ❌ {exc}\n"
 
     cookies = _get_cookies(agent_id=agent_id)
 
@@ -849,6 +935,16 @@ def browser_auto_auth(
     domain = urlparse(url).netloc.strip()
     if not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?(?::\d{1,5})?", domain or ""):
         return "## Auto-Auth\n\n- **Status:** ❌ invalid URL host\n"
+
+    try:
+        patterns = _scope_patterns_for(engagement_id)
+    except BrowserScopeError as exc:
+        return f"## Auto-Auth\n\n- **Status:** ❌ {exc}\n"
+    if not _se.host_in_scope(domain, patterns):
+        return (
+            "## Auto-Auth\n\n- **Status:** ❌ out-of-scope target "
+            f"'{domain}' is not covered by engagement '{engagement_id}' scope\n"
+        )
 
     python = str(_REPO_ROOT / ".venv" / "bin" / "python")
     if not Path(python).exists():
@@ -946,7 +1042,10 @@ def browser_analyze(
     import html as html_mod
 
     if url:
-        _navigate(url, agent_id=agent_id)
+        try:
+            _navigate(url, agent_id=agent_id, engagement_id=engagement_id)
+        except BrowserScopeError as exc:
+            return f"## Analysis blocked\n\n- **Scope:** ❌ {exc}\n"
 
     state, screenshot_b64 = _get_state(include_screenshot=True, agent_id=agent_id)
     page_title = state.get("title", "")
@@ -1053,7 +1152,7 @@ def browser_act(
     """
     try:
         if action == "navigate":
-            _navigate(url, agent_id=agent_id)
+            _navigate(url, agent_id=agent_id, engagement_id=engagement_id)
             return f"Navigated to {url}"
         elif action == "click":
             assert index is not None
