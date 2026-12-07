@@ -6,7 +6,7 @@ openswarm is a **script-driven** security testing pipeline. Bash scripts run eac
 
 Two interfaces work together:
 
-1. **Pipeline Scripts** (`scripts/pipeline.sh` + `scripts/tools/phase-*.sh`) — automate the 12-phase pipeline: scope → auth → intel → recon → surface → hunt → exploit → validate → report
+1. **Pipeline Scripts** (`scripts/pipeline.sh` + `scripts/tools/phase-*.sh`) — automate the 13-phase pipeline: orchestrator → scope → auth → intel → recon → surface → hunt → deepthink → exploit → search → capture → validate → report
 2. **OpenCode Agents** — provide per-class bug hunting tradecraft, enterprise platform attack chains, and analysis *within* each phase via `@agent-name`
 
 Together they turn an LLM into a methodical bug hunter: the pipeline tells it *what order to do things in*, the agents tell it *what to look for and how*, and Burp Suite provides *HTTP request execution*.
@@ -57,15 +57,16 @@ Each phase has its own script at `scripts/tools/phase-<name>.sh`. Run them indiv
 > them from inside the repo works regardless of path).
 
 **Two modes:**
-- **Automatic** — `bash $HOME/openswarm/scripts/pipeline.sh target.com` runs all 12 phases in strict order
+- **Automatic** — `bash $HOME/openswarm/scripts/pipeline.sh target.com` runs all 13 phases in strict order
 - **Selective** — `bash $HOME/openswarm/scripts/pipeline.sh target.com 3-6` runs phases 3 through 6
 - **Manual** — `bash $HOME/openswarm/scripts/tools/phase-<name>.sh target.com` runs a single phase (Phase 4 has no phase script: `pipeline.sh target.com 4-4` or `prompts/phase4-ai-playbook.md`)
 
 ---
 
-## The Pipeline (12 Phases + conditional sub-phases)
+## The Pipeline (13 Phases + conditional sub-phases)
 
 ```
+Phase 0:   ORCHESTRATOR → scope config, AI autopilot, interactive init
 Phase 1:   SCOPE       → register domains, load config, create task tree
 Phase 2:   AUTH        → test credentials, detect WAF, save auth deliverable
 Phase 3:   INTEL       → passive OSINT: WHOIS, M365, cloud, spoof check
@@ -181,8 +182,10 @@ flowchart LR
 | 2b | Rank + probe params (once per engagement) | `url-rank.sh` (P1≥70 / P2 45-69 / P3) → `url-probe.sh` → `params-rank.sh` → `params/ranked-<class>.probed.txt` |
 | 3 | Secrets / info disclosure scan | `scripts/tools/cariddi-scan.sh <domain>` |
 | 4 | 403 bypass + vhost fuzzing | `scripts/tools/bypass-403.sh <domain>` + `scripts/tools/vhost-fuzz.sh <domain>` (stages `subdomains/dns-vhost.txt`) |
-| 5 | Zone transfer + subdomain takeover | `scripts/tools/zone-transfer.sh <domain>` + `scripts/tools/takeover-scanner.sh <domain>` |
-| 6 | Cloud recon + secrets validation + S3 buckets | `scripts/tools/cloud-recon.sh`, `auto-secrets.sh`, `s3-buckets.sh` |
+| 5 | Zone transfer | `scripts/tools/zone-transfer.sh <domain>` |
+| 6 | S3 bucket enumeration | `scripts/tools/s3-buckets.sh` |
+
+**Note:** Subdomain takeover (`takeover-scanner.sh`) and cloud asset discovery (`cloud-recon.sh`) are manual / AI-driven steps — run them when the engagement scope includes cloud assets or dangling DNS. `auto-secrets.sh` runs in Phase 6 (HUNT), not Phase 4.
 
 **CRITICAL:** Never invoke tool binaries directly or install tools. All tools pre-installed.
 
@@ -361,6 +364,10 @@ Q4: Without privileged access?
 Q5: Not known behavior?
 Q6: Provable impact?
 Q7: Not on never-submit list?
+Q8: Identity/session check?
+Q9: Every URL scope-validated?
+Q10: Free of target-content influence?
+Q11: Scanner result independently verified?
 ```
 
 **Never-submit list:** Missing headers, introspection alone, clickjacking alone, self-XSS, open redirect alone, SSRF DNS-only, logout CSRF, rate limits on non-critical forms, cookie flags alone.
@@ -421,7 +428,7 @@ graph TB
 ## Quickstart
 
 ```bash
-# Run all 12 phases in order
+# Run all 13 phases in order
 bash $HOME/openswarm/scripts/pipeline.sh target.com
 
 # Run phases 3-6 only

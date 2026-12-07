@@ -241,7 +241,7 @@ Phase 8:   EXPLOIT     → deepen confirmed findings, escalate impact
                         └── exhaustive exploitation gate (no finding skipped)
 Phase 9:   SEARCH      → (conditional) 13-resource retrieval when EXPLOIT stalls
 Phase 10:  CAPTURE     → evidence collection, screenshots, redaction
-Phase 11:  VALIDATE    → re-validate PoCs, 7-Question Gate
+Phase 11:  VALIDATE    → re-validate PoCs, 11-Question Gate
 Phase 12:  REPORT      → coverage check, generate final report
 ```
 

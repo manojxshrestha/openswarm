@@ -27,6 +27,32 @@ fi
 REPORT_DIR="$OUT_DIR/report"
 mkdir -p "$REPORT_DIR"
 
+# ── Pre-flight: Phase 6 gate must have been ENFORCED at least once ──
+GATE_STATE_FILE="$OUT_DIR/.gates/phase6_gate_state.json"
+if [ -f "$GATE_STATE_FILE" ]; then
+  ENFORCED=$(python3 - "$GATE_STATE_FILE" <<'PY'
+import json, sys
+try:
+    with open(sys.argv[1]) as f:
+        s = json.load(f)
+    print("true" if s.get("enforced", False) else "false")
+except Exception:
+    print("false")
+PY
+)
+  if [ "$ENFORCED" != "true" ]; then
+    log_err "PRE-FLIGHT FAIL: Phase 6 gate was never ENFORCED (dispatch_list.json never found)"
+    log_err "The pipeline's Phase 6 gate call was UNENFORCED (pre-dispatch soft pass)."
+    log_err "You must run @autopilot / @consult / @hunt to dispatch agents,"
+    log_err "which will call phase-gate.sh 6 again with the dispatch list."
+    log_err "Report generation blocked until at least one ENFORCED gate run."
+    exit 1
+  fi
+  log_ok "Pre-flight: Phase 6 gate ENFORCED confirmed"
+else
+  log_warn "Phase 6 gate state file not found — assuming enforcement pending"
+fi
+
 log_info "Compiling report context..."
 
 # Summarize everything

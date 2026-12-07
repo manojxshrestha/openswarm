@@ -1,6 +1,6 @@
 # Architecture
 
-openswarm is a dual-interface security testing platform: an **MCP server** (99 tools for methodology, tracking, findings management, browser automation) and an **OpenCode agent bundle** (145 auto-loading agents for bug hunting tradecraft, enterprise attack, and WAF bypass).
+openswarm is a dual-interface security testing platform: an **MCP server** (99 tools for methodology, tracking, findings management, browser automation) and an **OpenCode agent bundle** (146 auto-loading agents for bug hunting tradecraft, enterprise attack, and WAF bypass).
 
 ```
 ┌─────────────────────────────────────────────────────────┐

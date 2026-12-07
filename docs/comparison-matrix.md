@@ -32,7 +32,7 @@ A4[No agents<br/>Tool execution only]:::tools
 
 
 B1[Methodology]:::feature
-B2[WSTG aligned<br/>109 tests<br/>12 phase pipeline<br/>Gate validation]:::openswarm
+B2[WSTG aligned<br/>109 tests<br/>13 phase pipeline<br/>Gate validation]:::openswarm
 B3[Ad-hoc workflow<br/>No standard methodology]:::strix
 B4[No workflow<br/>LLM decides tools]:::tools
 

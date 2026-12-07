@@ -151,46 +151,237 @@ _validate_target() {
     }
 }
 
-# ── Scope guard (Phase 6) — block active phases on out-of-scope targets ──
-# Call `_scope_guard "$TARGET"` at the top of any phase that sends requests.
-# Reads $RECON_BASE/<target>/scope/scope.txt and aborts (exit 1) BEFORE any
-# request if the target is out of scope. Missing/empty scope file → warn and
-# allow, unless STRICT_SCOPE=1 (then fail-closed).
-_scope_filter_urls() {
-    # C2 defense-in-sink: reduce a URL artifact (crawl/gf output) to in-scope
-    # hosts only. Hostile pages can plant off-site links that crawlers harvest;
-    # consumers of these artifacts MUST call this before batch tools.
-    # $1 = artifact file · $2 = filtered output · $3 = ENGAGEMENT target id
-    # (hosts are validated against that engagement's scope list).
-    local in_file="$1" out_file="$2" engagement="${3:-}"
-    mkdir -p "$(dirname "$out_file")"
-    : > "$out_file"
-    [ -f "$in_file" ] && [ -s "$in_file" ] || return 0
-    local scope_file="${RECON_BASE}/${engagement}/scope/scope.txt"
-    local eng_scope_file="${RECON_BASE}/${engagement}/scope/scope-engagement.txt"
-    if [ -n "$engagement" ] && [ ! -s "$scope_file" ]; then
-        _scope_sync_from_mcp "$engagement"
+# ── Scope enforcement (Phase 6) — fail closed before any active request ──
+# Call `_scope_guard "$TARGET"` at the top of any phase/module that sends
+# requests. It reads the authoritative scope store (MCP JSON mirrored into
+# $RECON_BASE/<target>/scope/scope.txt) and aborts BEFORE any request when the
+# target is out of scope, the scope is missing, or the scope cannot be read.
+#
+# Enforcement is ALWAYS strict. STRICT_SCOPE is retained only for backwards
+# compatibility and has no effect: it can no longer be used (nor can
+# STRICT_SCOPE=0) to turn a failure into a warning. There is no opt-out for
+# active network paths.
+#
+# Exit code 86 is emitted for every scope refusal so scripts/pipeline.sh can
+# tell a scope block apart from an ordinary phase failure and stop the
+# pipeline instead of continuing to the next network operation.
+SCOPE_BLOCK_EXIT="${SCOPE_BLOCK_EXIT:-86}"
+export SCOPE_BLOCK_EXIT
+
+# Reduce a URL or host[:port] to a bare lowercase hostname.
+_scope_host_from_url() {
+    local u="${1:-}"
+    u="${u#*://}"
+    u="${u%%/*}"
+    u="${u%%\?*}"
+    u="${u%%\#*}"
+    u="${u##*@}"
+    printf '%s' "$u" | sed -E 's/:[0-9]+$//; s/\.$//' | tr '[:upper:]' '[:lower:]'
+}
+
+# Non-exiting predicate: 0 = in scope, 1 = out of scope / cannot verify.
+_scope_allowed() {
+    local target="$1"
+    [ -n "$target" ] || return 1
+    target="$(_scope_host_from_url "$target")"
+    [ -n "$target" ] || return 1
+    [[ "$target" =~ ^[A-Za-z0-9._-]+$ ]] || return 1
+
+    local scope_file="${RECON_BASE}/${target}/scope/scope.txt"
+    if [ ! -s "$scope_file" ]; then
+        _scope_sync_from_mcp "$target" || true
     fi
-    # Prefer the engagement-level list: per-target scope.txt only holds hosts
-    # related to THIS host, which would silently drop sibling in-scope hosts
-    # (e.g. careers.target.com artifacts while scanning www.target.com).
-    if [ -n "$engagement" ] && [ -s "$eng_scope_file" ]; then
-        scope_file="$eng_scope_file"
-    fi
+    [ -s "$scope_file" ] || return 1
+
     local checker="$(dirname "${BASH_SOURCE[0]}")/scope-checker.py"
-    local py=""
-    _have python3 && py="python3"
+    [ -f "$checker" ] || return 1
+    local py; py="$(command -v python3 || command -v python)"
+    [ -n "$py" ] || return 1
+    "$py" "$checker" "$target" "$scope_file" >/dev/null 2>&1
+}
+
+# ── Scope checker CLI (OSS-061) ────────────────────────────────────────
+# Uses new scope_checker.py which reads directly from MCP JSON store
+SCOPE_CHECKER="${OPENSWARM_ROOT}/scripts/tools/scope_checker.py"
+MCP_SCOPE_DIR="${OPENSWARM_ROOT}/server/data/scope"
+
+# _scope_guard - enforce scope before running a phase
+# Uses new scope_checker.py which reads directly from MCP JSON store
+_scope_guard() {
+    local target="$1"
+    if [ -z "$target" ]; then
+        log_err "scope guard: empty target — refusing to run (fail closed)"
+        exit "$SCOPE_BLOCK_EXIT"
+    fi
+
+    # Accept URLs as well as bare hosts, then enforce a hostname-only target.
+    target="$(_scope_host_from_url "$target")"
+    if [ -z "$target" ] || [[ ! "$target" =~ ^[A-Za-z0-9._-]+$ ]]; then
+        log_err "scope guard: invalid target '${1}' — refusing to run (fail closed)"
+        exit "$SCOPE_BLOCK_EXIT"
+    fi
+
+    # Use new scope_checker.py which reads directly from MCP JSON store
+    if [ ! -f "$SCOPE_CHECKER" ]; then
+        log_err "scope guard: scope_checker.py missing — refusing to run (fail closed)"
+        exit "$SCOPE_BLOCK_EXIT"
+    fi
+
+    local py; py="$(command -v python3 || command -v python)"
+    if [ -z "$py" ]; then
+        log_err "scope guard: no python interpreter to validate scope — refusing to run (fail closed)"
+        exit "$SCOPE_BLOCK_EXIT"
+    fi
+
+    # Call scope_checker.py with --store pointing to MCP store
+    if ! "$py" "$SCOPE_CHECKER" --store "$MCP_SCOPE_DIR" "$target" >/dev/null 2>&1; then
+        log_err "TARGET OUT OF SCOPE: $target not permitted by scope store — aborting before any request"
+        exit "$SCOPE_BLOCK_EXIT"
+    fi
+    return 0
+}
+
+# _scope_filter_urls - filter a URL list file to only in-scope URLs
+_scope_filter_urls() {
+    local in_file="$1"
+    local out_file="$2"
+    local engagement="$3"
+    [ -f "$in_file" ] || { log_err "scope-filter: input file not found"; return 1; }
+    [ -n "$engagement" ] || { log_err "scope-filter: no engagement id — refusing to emit URLs (fail closed)"; return 1; }
+
+    local mcp_store="${OPENSWARM_ROOT}/server/data/scope"
+    [ -d "$mcp_store" ] || { log_err "scope-filter: MCP scope store not found"; return 1; }
+
+    local py; py="$(command -v python3 || command -v python)"
+    [ -n "$py" ] || { log_err "scope-filter: no python interpreter"; return 1; }
+
+    # Use Python to filter URLs directly from MCP store
+    "$py" - "$mcp_store" "$engagement" < "$in_file" > "$out_file" <<'PYEOF'
+import json, sys
+from pathlib import Path
+from urllib.parse import urlsplit
+
+mcp_store = Path(sys.argv[1])
+engagement = sys.argv[2].strip().lower()
+
+INELIGIBLE = {"ineligible", "none"}
+
+def norm(d):
+    base = d[2:] if d.startswith("*.") else d
+    base = base.rstrip("/")
+    if "/" in base:
+        base = base.split("/", 1)[0]
+    return base
+
+def related(base, target):
+    return base == target or base.endswith("." + target) or target.endswith("." + base)
+
+def eligible(entry):
+    value = entry.get("eligibility", "eligible")
+    return str(value or "eligible").strip().lower() not in INELIGIBLE
+
+def _host(url):
+    t = url.strip().lower()
+    if "://" in t:
+        t = urlsplit(t).netloc or t
+    return t.split("@")[-1].split(":")[0].rstrip(".")
+
+# Find engagement file
+eng_file = None
+for f in sorted(mcp_store.glob("*.json")):
+    try:
+        data = json.loads(f.read_text())
+    except Exception:
+        continue
+    if not isinstance(data, list):
+        continue
+    for entry in data:
+        if isinstance(entry, dict) and entry.get("domain"):
+            d = str(entry["domain"]).strip().lower()
+            if d == engagement or d.endswith("." + engagement) or engagement.endswith("." + d):
+                eng_file = f
+                break
+    if eng_file:
+        break
+
+if not eng_file:
+    sys.exit(0)
+
+# Load patterns
+try:
+    data = json.loads(eng_file.read_text())
+except Exception:
+    sys.exit(0)
+
+if not isinstance(data, list):
+    sys.exit(0)
+
+patterns = []
+for entry in data:
+    if not isinstance(entry, dict) or not entry.get("domain"):
+        continue
+    if not eligible(entry):
+        continue
+    d = str(entry["domain"]).strip().lower()
+    if not (base := norm(d)):
+        continue
+    if base == engagement or base.endswith("." + engagement) or engagement.endswith("." + base):
+        patterns.append(d)
+
+if not patterns:
+    sys.exit(0)
+
+# Filter URLs from stdin
+def in_scope(url, patterns):
+    host = _host(url)
+    if not host:
+        return False
+    for p in patterns:
+        base = norm(p)
+        if base.startswith("*."):
+            b = base[2:]
+            if host == b or host.endswith("." + b):
+                return True
+        elif "*" in p or "?" in p:
+            if fnmatch.fnmatch(host, base):
+                return True
+        else:
+            if host == base or host.endswith("." + base):
+                return True
+    return False
+
+import fnmatch
+from urllib.parse import urlsplit
+
+for line in sys.stdin:
+    url = line.strip()
+    if not url:
+        continue
+    if in_scope(url, patterns):
+        print(url)
+PYEOF
+}
+
+_scope_filter_urls_any() {
+    # Filter a URL list against the scope of whichever engagement owns each
+    # host (MCP store + per-target scope files). Used by tools whose input is a
+    # URL list rather than a single target. Fail closed per host: unknown or
+    # out-of-scope hosts are dropped; if nothing survives the caller aborts.
+    local in_file="$1" out_file="$2"
+    mkdir -p "$(dirname "$out_file")" || return 1
+    : > "$out_file" || return 1
+    [ -f "$in_file" ] && [ -s "$in_file" ] || return 0
     local url host
     while IFS= read -r url; do
         [ -z "$url" ] && continue
-        host=$(printf '%s' "$url" | sed -E 's|^[a-zA-Z][a-zA-Z0-9+.-]*://||' | cut -d'/' -f1 | cut -d'?' -f1)
-        if [ -n "$py" ] && [ -s "$scope_file" ] \
-           && ! "$py" "$checker" "$host" "$scope_file" >/dev/null 2>&1; then
+        host="$(_scope_host_from_url "$url")"
+        if [ -z "$host" ] || ! _scope_allowed "$host"; then
             log_warn "scope-filter: dropped out-of-scope URL → $url"
             continue
         fi
         printf '%s\n' "$url" >> "$out_file"
     done < "$in_file"
+    return 0
 }
 
 # ── Scope sync from MCP store (self-heal) ────────────────────────────
@@ -206,21 +397,26 @@ _scope_filter_urls() {
 #                          and param artifacts.
 # Never copies other programs' assets: a file only contributes if it has at
 # least one domain related to <target>.
+# Eligibility matches the MCP layer (OSS-001): entries marked ineligible/none
+# are never copied. If an engagement becomes fully ineligible, stale synced
+# files for that target are removed so they cannot keep authorizing requests.
 _scope_sync_from_mcp() {
     local target="$1"
-    [ -z "$target" ] && return 0
+    [ -n "$target" ] || return 1
     local mcp_store="${OPENSWARM_ROOT}/server/data/scope"
-    [ -d "$mcp_store" ] || return 0
+    [ -d "$mcp_store" ] || return 1
     local py; py="$(command -v python3 || command -v python)"
-    [ -n "$py" ] || return 0
-    mkdir -p "${RECON_BASE}/${target}/scope"
+    [ -n "$py" ] || return 1
+    mkdir -p "${RECON_BASE}/${target}/scope" || return 1
     "$py" - "$mcp_store" "$target" "${RECON_BASE}/${target}/scope/scope.txt" \
-          "${RECON_BASE}/${target}/scope/scope-engagement.txt" <<'PYEOF' >/dev/null 2>&1 || return 0
+          "${RECON_BASE}/${target}/scope/scope-engagement.txt" <<'PYEOF'
 import json, sys
 from pathlib import Path
 
 store, target = Path(sys.argv[1]), sys.argv[2].strip().lower()
 out, out_eng = Path(sys.argv[3]), Path(sys.argv[4])
+
+INELIGIBLE = {"ineligible", "none"}
 
 def norm(d):
     base = d[2:] if d.startswith("*.") else d          # strip wildcard
@@ -232,7 +428,11 @@ def norm(d):
 def related(base):
     return base == target or base.endswith("." + target) or target.endswith("." + base)
 
-domains, eng_domains = set(), set()
+def eligible(entry):
+    value = entry.get("eligibility", "eligible")
+    return str(value or "eligible").strip().lower() not in INELIGIBLE
+
+domains, eng_domains, found_related = set(), set(), False
 for f in sorted(store.glob("*.json")):
     try:
         data = json.loads(f.read_text())
@@ -240,11 +440,17 @@ for f in sorted(store.glob("*.json")):
         continue
     if not isinstance(data, list):
         continue
-    entries = [str(e["domain"]).strip().lower() for e in data
-               if isinstance(e, dict) and e.get("domain")]
-    if not any(related(norm(d)) for d in entries if norm(d)):
+    all_entries = [str(e["domain"]).strip().lower() for e in data
+                   if isinstance(e, dict) and e.get("domain")]
+    if not any(related(norm(d)) for d in all_entries if norm(d)):
         continue  # this engagement file is unrelated to <target>
-    for d in entries:
+    found_related = True
+    for entry in data:
+        if not isinstance(entry, dict) or not entry.get("domain"):
+            continue
+        if not eligible(entry):
+            continue
+        d = str(entry["domain"]).strip().lower()
         if not norm(d):
             continue
         eng_domains.add(d)
@@ -257,30 +463,13 @@ for path, ds in ((out, domains), (out_eng, eng_domains)):
         tmp = path.with_suffix(".txt.tmp")
         tmp.write_text("\n".join(sorted(ds)) + "\n")
         tmp.replace(path)
+    elif found_related:
+        # Engagement is now fully ineligible: never leave a stale allow-list.
+        try:
+            path.unlink()
+        except FileNotFoundError:
+            pass
 PYEOF
-}
-
-_scope_guard() {
-    local target="$1"
-    [ -z "$target" ] && return 0
-    local scope_file="${RECON_BASE}/${target}/scope/scope.txt"
-    if [ ! -s "$scope_file" ]; then
-        _scope_sync_from_mcp "$target"
-    fi
-    local checker="$(dirname "${BASH_SOURCE[0]}")/scope-checker.py"
-    if [ ! -s "$scope_file" ]; then
-        if [ "${STRICT_SCOPE:-}" = "1" ]; then
-            log_err "Scope not registered for $target (STRICT_SCOPE=1) — refusing to run active phase"
-            exit 1
-        fi
-        log_warn "Scope file missing/empty for $target — proceeding (set STRICT_SCOPE=1 to enforce)"
-        return 0
-    fi
-    local py; py="$(command -v python3 || command -v python)"
-    if [ -n "$py" ] && ! "$py" "$checker" "$target" "$scope_file" >/dev/null 2>&1; then
-        log_err "TARGET OUT OF SCOPE: $target not in $scope_file — aborting before any request"
-        exit 1
-    fi
 }
 
 # ── Check if a tool name is in the SKIP_LIST ────────────────────────
@@ -327,3 +516,121 @@ if [ ! -x "$OPENSWARM_VENV_PY" ]; then
     OPENSWARM_VENV_PY="$OPENSWARM_ROOT/server/venv/bin/python"
 fi
 if [ -x "$OPENSWARM_VENV_PY" ]; then export OPENSWARM_VENV_PY; fi
+
+# ── Background job management (OSS-020) ───────────────────────────────
+# Helpers to launch, track, wait for, and report on background jobs.
+# Usage:
+#   _bg_start "job-name" command args...   # launches in background, tracks PID
+#   _bg_wait_all [timeout_seconds]          # waits for all tracked jobs
+#   _bg_report_pending                      # prints any still-running jobs
+#   _bg_mark_running <phase_dir>            # creates .running marker
+#   _bg_mark_done <phase_dir>               # removes .running marker
+#   _bg_is_running <phase_dir>              # returns 0 if .running exists
+
+_BG_JOBS=()
+_BG_NAMES=()
+
+_bg_start() {
+    local name="$1"; shift
+    local log_file="$1"; shift
+    # Ensure log dir exists
+    mkdir -p "$(dirname "$log_file")"
+    # Launch in background, append to log
+    nohup "$@" >> "$log_file" 2>&1 &
+    local pid=$!
+    _BG_JOBS+=("$pid")
+    _BG_NAMES+=("$name")
+    log_info "Started '$name' (PID $pid) — log: $log_file"
+}
+
+_bg_wait_all() {
+    local timeout="${1:-300}"  # default 5 minutes
+    local start_time
+    start_time=$(date +%s)
+    local remaining=()
+    local remaining_names=()
+    local all_done=0
+
+    while [ ${#_BG_JOBS[@]} -gt 0 ]; do
+        remaining=()
+        remaining_names=()
+        for i in "${!_BG_JOBS[@]}"; do
+            local pid="${_BG_JOBS[i]}"
+            local name="${_BG_NAMES[i]}"
+            if kill -0 "$pid" 2>/dev/null; then
+                # Still running
+                remaining+=("$pid")
+                remaining_names+=("$name")
+            else
+                # Completed - reap exit code
+                wait "$pid" 2>/dev/null
+                local exit_code=$?
+                if [ $exit_code -eq 0 ]; then
+                    log_ok "Job '$name' (PID $pid) completed"
+                else
+                    log_warn "Job '$name' (PID $pid) exited with code $exit_code"
+                fi
+            fi
+        done
+
+        if [ ${#remaining[@]} -eq 0 ]; then
+            all_done=1
+            break
+        fi
+
+        local elapsed=$(($(date +%s) - start_time))
+        if [ $elapsed -ge $timeout ]; then
+            log_warn "Timeout ${timeout}s reached — ${#remaining[@]} job(s) still running:"
+            for i in "${!remaining[@]}"; do
+                log_warn "  ${remaining_names[i]} (PID ${remaining[i]})"
+            done
+            # Keep running jobs in _BG_JOBS so caller knows they're pending
+            _BG_JOBS=("${remaining[@]}")
+            _BG_NAMES=("${remaining_names[@]}")
+            return 1
+        fi
+
+        # Update tracking arrays
+        _BG_JOBS=("${remaining[@]}")
+        _BG_NAMES=("${remaining_names[@]}")
+        sleep 1
+    done
+
+    if [ $all_done -eq 1 ]; then
+        log_ok "All background jobs completed"
+    fi
+    return 0
+}
+
+_bg_report_pending() {
+    if [ ${#_BG_JOBS[@]} -gt 0 ]; then
+        log_info "Background jobs still running:"
+        for i in "${!_BG_JOBS[@]}"; do
+            local pid="${_BG_JOBS[i]}"
+            local name="${_BG_NAMES[i]}"
+            if kill -0 "$pid" 2>/dev/null; then
+                log_info "  $name (PID $pid)"
+            fi
+        done
+        return 0
+    fi
+    return 1
+}
+
+_bg_mark_running() {
+    local phase_dir="${1:?phase_dir required}"
+    mkdir -p "$phase_dir"
+    touch "$phase_dir/.running"
+    log_info "Phase marked as running: $phase_dir/.running"
+}
+
+_bg_mark_done() {
+    local phase_dir="${1:?phase_dir required}"
+    rm -f "$phase_dir/.running"
+    log_info "Phase marked as complete: $phase_dir"
+}
+
+_bg_is_running() {
+    local phase_dir="${1:?phase_dir required}"
+    [ -f "$phase_dir/.running" ]
+}

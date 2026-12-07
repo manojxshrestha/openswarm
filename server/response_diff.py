@@ -674,33 +674,101 @@ def compare(
 # ── Baseline Collection ──────────────────────────────────────────────────
 
 
+_REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
+
+
+def _redirect_target(stdout: str) -> tuple[int, str] | None:
+    """Return (status, Location) when a response is a redirect, else None."""
+    m = re.search(r"^HTTP/[\d.]+\s+(\d{3})", stdout or "", re.MULTILINE)
+    if not m:
+        return None
+    status = int(m.group(1))
+    if status not in _REDIRECT_STATUSES:
+        return None
+    lm = re.search(r"^Location:\s*(\S+)", stdout, re.MULTILINE | re.IGNORECASE)
+    if not lm:
+        return None
+    return status, lm.group(1)
+
+
 def collect_baseline(
     url: str,
     method: str = "GET",
     headers: str = "",
     body: str = "",
     samples: int = 10,
+    scope_validator=None,
+    max_redirects: int = 5,
 ) -> BaselineProfile:
-    """Send N normal requests to the URL and build a baseline profile."""
+    """Send N normal requests to the URL and build a baseline profile.
+
+    When ``scope_validator`` is supplied (server path), redirects are followed
+    manually and every hop is validated *before* it is requested, so an
+    in-scope URL cannot redirect the collector out of scope.  Without it the
+    legacy ``curl -L`` behaviour is preserved for direct library callers.
+    """
     import subprocess as _sp
+
+    from scope_enforcement import ScopeViolationError as ScopeViolation
 
     bp = BaselineProfile(url=url, method=method, request_body=body)
 
-    for i in range(samples):
+    def _request(request_url: str, request_method: str, request_body: str, follow: bool):
+        cmd = [
+            "curl",
+            "-s",
+            "-X",
+            request_method,
+            request_url,
+            "-i",
+            "--max-time",
+            "15",
+        ]
+        if follow:
+            cmd.append("-L")
+        if headers:
+            for line in headers.strip().split("\n"):
+                line = line.strip()
+                if ":" in line:
+                    cmd.extend(["-H", line])
+        if request_body:
+            cmd.extend(["--data-raw", request_body])
+        return _sp.run(cmd, capture_output=True, text=True, timeout=20)  # nosec B603 - fixed argv, no shell
+
+    for _ in range(samples):
         try:
             start = time.time()
-            cmd = ["curl", "-s", "-X", method, url, "-i", "-L", "--max-time", "15"]
-            if headers:
-                for line in headers.strip().split("\n"):
-                    line = line.strip()
-                    if ":" in line:
-                        cmd.extend(["-H", line])
-            if body:
-                cmd.extend(["--data-raw", body])
-            result = _sp.run(cmd, capture_output=True, text=True, timeout=20)  # nosec B603 - fixed argv, no shell, engagement tooling
-            elapsed = (time.time() - start) * 1000
-            fp = ResponseFingerprint.from_curl_output(result.stdout, elapsed)
-            bp.add_sample(fp)
+
+            if scope_validator is None:
+                result = _request(url, method, body, follow=True)
+                elapsed = (time.time() - start) * 1000
+                bp.add_sample(ResponseFingerprint.from_curl_output(result.stdout, elapsed))
+                continue
+
+            current_url = url
+            current_method = method
+            current_body = body
+            for hop in range(max_redirects + 1):
+                result = _request(current_url, current_method, current_body, follow=False)
+                redirect = _redirect_target(result.stdout)
+                if redirect is None:
+                    elapsed = (time.time() - start) * 1000
+                    bp.add_sample(ResponseFingerprint.from_curl_output(result.stdout, elapsed))
+                    break
+
+                if hop >= max_redirects:
+                    raise ScopeViolation(
+                        f"collect_baseline: too many redirects (> {max_redirects}) from {url}"
+                    )
+
+                status, location = redirect
+                next_url = urllib.parse.urljoin(current_url, location)
+                scope_validator(next_url)
+                if status in (301, 302, 303) and current_method.upper() not in ("GET", "HEAD"):
+                    current_method, current_body = "GET", ""
+                current_url = next_url
+        except ScopeViolation:
+            raise
         except Exception:
             continue
 

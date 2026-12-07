@@ -165,9 +165,16 @@ for entry in "${PHASES[@]}"; do
     if [ "$num" -eq 4 ]; then
       _recon_step() {
         local _s="$1"; shift
+        local _rc=0
         info "  Recon module: $_s"
         if [ -f "$TOOLS_DIR/$_s" ]; then
-          bash "$TOOLS_DIR/$_s" "$TARGET" 2>&1 | tee -a "$OUT_DIR/recon-modules.log" || warn "  $_s: exit code $?"
+          bash "$TOOLS_DIR/$_s" "$TARGET" 2>&1 | tee -a "$OUT_DIR/recon-modules.log" || _rc=$?
+          # A scope refusal must stop the pipeline, not be downgraded to a warning.
+          if [ "$_rc" -eq "${SCOPE_BLOCK_EXIT:-86}" ]; then
+            err "  $_s: BLOCKED by scope enforcement — stopping pipeline"
+            exit "$_rc"
+          fi
+          [ "$_rc" -eq 0 ] || warn "  $_s: exit code $_rc"
         else
           warn "  $_s not found — skipping"
         fi
@@ -182,7 +189,13 @@ for entry in "${PHASES[@]}"; do
       info "  Recon module: extracturls.sh"
       if [ -f "$TOOLS_DIR/extracturls.sh" ]; then
         mkdir -p "$OUT_DIR/crawl"
-        bash "$TOOLS_DIR/extracturls.sh" -f "$OUT_DIR/crawl" -d "$TARGET" 2>&1 | tee -a "$OUT_DIR/recon-modules.log" || warn "  extracturls.sh: exit code $?"
+        _extract_rc=0
+        bash "$TOOLS_DIR/extracturls.sh" -f "$OUT_DIR/crawl" -d "$TARGET" 2>&1 | tee -a "$OUT_DIR/recon-modules.log" || _extract_rc=$?
+        if [ "$_extract_rc" -eq "${SCOPE_BLOCK_EXIT:-86}" ]; then
+          err "  extracturls.sh: BLOCKED by scope enforcement — stopping pipeline"
+          exit "$_extract_rc"
+        fi
+        [ "$_extract_rc" -eq 0 ] || warn "  extracturls.sh: exit code $_extract_rc"
       else
         warn "  extracturls.sh not found — skipping"
       fi
@@ -231,6 +244,11 @@ for entry in "${PHASES[@]}"; do
       fi
     else
       rc=$?   # P-L3: capture immediately rather than relying on a later $?
+      # Scope refusals are terminal: never proceed to the next network phase.
+      if [ "$rc" -eq "${SCOPE_BLOCK_EXIT:-86}" ]; then
+        err "Phase $num ($name) BLOCKED by scope enforcement — stopping pipeline"
+        exit "$rc"
+      fi
       warn "Phase $num ($name) exited with code $rc"
     fi
     if [ -f "$TOOLS_DIR/phase-gate.sh" ]; then

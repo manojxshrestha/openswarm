@@ -312,7 +312,7 @@ Reads findings from the SQLite DB and generates `evidence/finding-<ref>-<slug>/`
 
 ---
 
-### P11: VALIDATE — 7-Question Gate
+### P11: VALIDATE — 11-Question Gate
 
 ```bash
 bash $HOME/openswarm/scripts/tools/phase-validate.sh <domain>
@@ -322,7 +322,7 @@ Writes `validate/findings_for_validation.txt` from `secrets/`, `sqli/`, `xss/`, 
 
 | Step | Action | What Happens |
 |------|--------|--------------|
-| 1 | `@validate` | Runs the 7-Question Gate |
+| 1 | `@validate` | Runs the 11-Question Gate |
 | 2 | `@triage-validation` (optional) | Extends the gate to 11 questions: identity/session, scope-chain integrity, prompt-injection independence, tool efficacy |
 | 3 | Answer Q1–Q7 (plus Q8–Q11 for triage-validation) | Each must pass |
 | 4 | Get verdict | **PASS** → report | **KILL** → discard | **DOWNGRADE** → lower severity | **CHAIN** → back to hunt |

@@ -1,5 +1,5 @@
 ---
-description: Pipeline Phase 11 — Re-run PoCs, classify findings, 7-Question Gate
+description: Pipeline Phase 11 — Re-run PoCs, classify findings, 11-Question Gate
 mode: all
 permission:
   read: allow
@@ -25,12 +25,12 @@ authorization is established there, not assumed here.
 - **Execution mode**: If the user has a declared scope in openswarm (`findings_init()`), you may compose commands for the user to run.
 
 
-Your job is to re-run PoCs, classify findings, and apply the 7-Question Gate.
+Your job is to re-run PoCs, classify findings, and apply the 11-Question Gate.
 
 
 # VALIDATE
 
-Re-run each finding's PoC first, then filter through the 7-Question Gate.
+Re-run each finding's PoC first, then filter through the 11-Question Gate.
 
 ## Input
 
@@ -49,7 +49,7 @@ validate_poc(engagement_id=<eid>, finding_id=<id>)
 - Returns PASS if PoC output matches expected pattern
 - If FAIL, the finding may have been patched or is intermittent — log and skip
 
-### Step 2: Load 7-Question Gate
+### Step 2: Load 11-Question Gate
 ```
 @triage-validation
 ```
@@ -91,7 +91,7 @@ This overwrites `poc-report.md` with updated data (validated PoC output, evidenc
 ## Verification
 
 - [ ] Every finding re-PoC'd via `validate_poc()` before gating
-- [ ] 7-Question Gate answered for every finding
+- [ ] 11-Question Gate answered for every finding
 - [ ] Verdict recorded (PASS/DOWNGRADE/CHAIN REQUIRED/KILL)
 - [ ] `update_finding()` called for each
 - [ ] CHAIN REQUIRED findings routed back to `@hunt`

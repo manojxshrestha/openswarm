@@ -74,24 +74,9 @@ if [ "$PREPARE" -eq 1 ]; then
   trap 'rm -rf "${PREP_TMP:-}"' EXIT
 
   log_info "prepare: filtering raw crawl by scope/domain ..."
-  if [ -s "${RECON_BASE}/$TARGET/scope/scope-engagement.txt" ] || [ -s "${RECON_BASE}/$TARGET/scope/scope.txt" ]; then
-    _scope_filter_urls "$RAW_INPUT" "$PREP_TMP/scoped" "$TARGET"
-  else
-    log_warn "prepare: no scope file — falling back to apex-domain filter ($TARGET)"
-    awk -v d="$TARGET" '
-    {
-        url = $0
-        if (match(url, /^https?:\/\/[^\/?#]+/)) {
-            host = substr(url, RSTART, RLENGTH)
-            sub(/^https?:\/\//, "", host)
-            sub(/:[0-9]+$/, "", host)
-            host = tolower(host)
-            ed = d; gsub(/\./, "\\.", ed)
-            if (host == d || host ~ ("\\." ed "$")) {
-                if (gsub(ed, "&", host) <= 1) print url
-            }
-        }
-    }' "$RAW_INPUT" > "$PREP_TMP/scoped" || true
+  if ! _scope_filter_urls "$RAW_INPUT" "$PREP_TMP/scoped" "$TARGET"; then
+    log_err "prepare: scope filter failed — refusing to send traffic (fail closed)"
+    exit "$SCOPE_BLOCK_EXIT"
   fi
 
   grep -aviE "$CHALLENGE_NOISE" "$PREP_TMP/scoped" > "$PREP_TMP/scoped.clean" || true

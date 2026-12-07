@@ -5,6 +5,21 @@ during long pentests. Reverses the linear decline in LLM success rate
 documented by AI-Pentest-Benchmark (Isozaki et al., UMAP 2025).
 
 Summary injection improved exploitation success from 50% to 100% on Funbox.
+
+Phase numbering: this module uses a 6-phase COMPRESSION model (0–5) that maps
+WSTG test categories to logical testing groups. The CANONICAL pipeline has
+13 phases (0–12) defined in server_data.PHASE_NAMES. The mapping is:
+
+  Compression Phase → Canonical Pipeline Phase(s)
+  0 (Discovery)       → 4 (RECON), 5 (SURFACE)
+  1 (Info Gathering)  → 3 (INTEL)
+  2 (Config)          → 2 (AUTH) partially
+  3 (Auth/Session)    → 2 (AUTH)
+  4 (Input Validation)→ 6 (HUNT) for INPV
+  5 (Other WSTG)      → 6 (HUNT) for ERRH/CRYP/BUSL/CLNT/APIT
+
+Functions accepting a `phase` parameter expect the COMPRESSION phase (0–5).
+Use `compression_to_pipeline_phase()` to convert when needed.
 """
 
 import json
@@ -34,7 +49,9 @@ def configure(
     _append_event = append_event_fn
 
 
-# ── Phase-to-Category Mapping ────────────────────────────────────
+# ── Phase-to-Category Mapping (COMPRESSION PHASES 0–5) ─────────────
+# These map WSTG test categories to logical testing groups for compression.
+# They do NOT correspond to canonical pipeline phase numbers (0–12).
 
 PHASE_CATEGORIES = {
     0: [],  # No WSTG tests — tool/discovery-only phase
@@ -45,7 +62,9 @@ PHASE_CATEGORIES = {
     5: ["ERRH", "CRYP", "BUSL", "CLNT", "APIT"],
 }
 
-PHASE_NAMES = {
+# Human-readable names for COMPRESSION phases (0–5).
+# NOT the same as CANONICAL_PHASE_NAMES (pipeline 0–12).
+COMPRESSION_PHASE_NAMES = {
     0: "Application Discovery & Mapping",
     1: "Information Gathering & Reconnaissance",
     2: "Configuration & Deployment Testing",
@@ -54,7 +73,24 @@ PHASE_NAMES = {
     5: "Error Handling, Cryptography, Business Logic, Client-Side & API Testing",
 }
 
-# Phase-to-tool mapping for filtering tool tracking
+# Mapping from COMPRESSION phase (0–5) to CANONICAL pipeline phase(s) (0–12).
+# One compression phase may span multiple pipeline phases.
+COMPRESSION_TO_PIPELINE: dict[int, list[int]] = {
+    0: [4, 5],   # RECON, SURFACE
+    1: [3],      # INTEL
+    2: [2],      # AUTH (config/deployment)
+    3: [2],      # AUTH (auth/session)
+    4: [6],      # HUNT (INPV)
+    5: [6],      # HUNT (ERRH, CRYP, BUSL, CLNT, APIT)
+}
+
+
+def compression_to_pipeline_phase(compression_phase: int) -> list[int]:
+    """Return the canonical pipeline phase(s) for a compression phase."""
+    return COMPRESSION_TO_PIPELINE.get(compression_phase, [])
+
+
+# Phase-to-tool mapping for filtering tool tracking (COMPRESSION phases)
 PHASE_TOOLS = {
     0: {
         "nmap",
@@ -186,7 +222,7 @@ def compress_phase_context(engagement_id: str, phase: int) -> str:
     if phase not in range(6):
         return f"Invalid phase: {phase}. Must be 0-5."
 
-    phase_name = PHASE_NAMES.get(phase, f"Phase {phase}")
+    phase_name = COMPRESSION_PHASE_NAMES.get(phase, f"Phase {phase}")
     start_ts, end_ts = _get_phase_time_range(engagement_id, phase)
 
     # ── Load data ────────────────────────────────────────────

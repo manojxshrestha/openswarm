@@ -73,6 +73,27 @@ def count_verification_requirements():
     return len(re.findall(r'"(\w+)"\s*:', m.group(1)))
 
 
+ARCHITECTURE = os.path.join(REPO, "docs", "architecture.md")
+
+
+def documented_agent_counts():
+    """Return the bundle agent counts stated in docs/architecture.md.
+
+    Matches the three phrasings the doc uses: ``(N auto-loading agents``,
+    ``OpenCode Agents (N)`` and ``### 2. OpenCode Agents (N)``.
+    """
+    if not os.path.exists(ARCHITECTURE):
+        return []
+    src = open(ARCHITECTURE, encoding="utf-8").read()
+    counts = set()
+    for pat in (
+        r"\((\d+)\s+auto-loading agents",
+        r"OpenCode Agents\s*\((\d+)\)",
+    ):
+        counts.update(int(m) for m in re.findall(pat, src))
+    return sorted(counts)
+
+
 def main():
     agents = count_agents()
     wstg = count_wstg()
@@ -83,7 +104,7 @@ def main():
     mcp = 0
     if os.path.exists(INDEX_JSON):
         try:
-            mcp = len(json.load(open(INDEX_JSON)).get("mcp_tool_names", []))
+            mcp = json.load(open(INDEX_JSON)).get("mcp_tools", 0)
         except (ValueError, OSError):
             mcp = -1
 
@@ -97,7 +118,18 @@ def main():
     print(f"Findings DB tables:              {tables}")
     print(f"VERIFICATION_REQUIREMENTS:       {verif}")
     print()
-    print("Compare against README/docs claims manually, or add expected-value")
+
+    # Docs must not drift from the filesystem. architecture.md states the
+    # bundle agent count in three places; all must equal the live count.
+    doc_agents = documented_agent_counts()
+    if doc_agents and doc_agents != [agents]:
+        print(
+            f"MISMATCH: docs/architecture.md states agent count {doc_agents} "
+            f"but the filesystem has {agents}."
+        )
+        return 1
+
+    print("Compare remaining README/docs claims manually, or add expected-value")
     print("assertions to this script. Inventory is current as of this run.")
     return 0
 

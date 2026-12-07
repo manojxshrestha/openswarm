@@ -7,14 +7,14 @@ openswarm is a self-contained OpenCode agent bundle + WSTG MCP server for offens
 **Goal:** Turn an LLM into an autonomous, methodical, reference-informed bug hunter that can run a full penetration test from scope to report — discovering subdomains, crawling endpoints, fingerprinting WAFs, dispatching per-class exploit agents, validating PoCs, capturing redacted evidence, and generating a submission-ready report — without human intervention between phases. The pipeline is modeled on real bug bounty workflows: triage by attack surface, read disclosed reports for technique guidance, bypass WAFs before exploiting, and run every finding through a 11-Question Gate before drafting.
 
 **Two operational modes:**
-- **`@autopilot`** — fully autonomous: runs all 12 phases via `pipeline.sh` (bash scripts) + dispatches AI analysis agents via `task()`. Best for unattended full engagements.
+- **`@autopilot`** — fully autonomous: runs all 13 phases via `pipeline.sh` (bash scripts) + dispatches AI analysis agents via `task()`. Best for unattended full engagements.
 - **`@consult`** — interactive: same pipeline but pauses at every phase transition with approval, calls `pipeline.sh` per-phase, dispatches AI analysis. Best for learning or guided testing.
 
 **Stats:**
 - 99 MCP tools · 146 agents (75 hunt-* + 18 pipeline + 53 specialty) + 23 built-in
 - 12 WSTG categories · 109 test cases
 - 47 CLI tool wrapper scripts · 127 GF patterns for parameter discovery
-- 12-phase autonomous pipeline (autopilot)
+- 13-phase autonomous pipeline (autopilot)
 - Burp Suite MCP integration · headed browser automation (Playwright)
 
 ---
@@ -24,7 +24,7 @@ openswarm is a self-contained OpenCode agent bundle + WSTG MCP server for offens
 ### Four Layers
 
 ```
-Layer 1: Methodology + Agents        — how to think (12-phase pipeline, critical thinking)
+Layer 1: Methodology + Agents        — how to think (13-phase pipeline, critical thinking)
 Layer 2: 75 hunt-* agents            — what to look for (per-class detection + bypass)
 Layer 3: Enterprise attack chains    — what to hit on the perimeter (M365, Okta, K8s, VPN, IAM)
 Layer 4: Validation + Reporting      — how to ship it (11-Question Gate, VRT, redaction)
@@ -62,14 +62,14 @@ Layer 4: Validation + Reporting      — how to ship it (11-Question Gate, VRT, 
 ├── wordlists/                  Wordlists + 127 GF patterns
 ├── Workflow.md                 Agent workflow guide
 ├── docs/
-│   ├── pipeline.md             12-phase pipeline reference
+│   ├── pipeline.md             13-phase pipeline reference
 │   ├── (reports moved to ~/openswarm-reports/)
 │   ├── verification/           Verification artifacts
 │   ├── architecture.md         Server architecture
 │   └── ...                     ENGAGEMENTS, deep-testing, agent-reference
 ├── scripts/
 │   ├── payloads/               PAT test harnesses (deploy, lib, hunt, 12 test.sh)
-│   ├── pipeline.sh             12-phase pipeline orchestrator
+│   ├── pipeline.sh             13-phase pipeline orchestrator
 │   └── tools/                  47 CLI tool wrapper scripts (+14 phase-*.sh)
 ├── prompts/                    13 per-category prompt templates
 ├── templates/                  Report templates, quality gates, guides
@@ -83,7 +83,7 @@ Layer 4: Validation + Reporting      — how to ship it (11-Question Gate, VRT, 
 
 ## Pipeline (Autopilot)
 
-12-phase autonomous pipeline orchestrated by `autopilot.md`. Each phase has gate checks via `phase_gate_check()`.
+13-phase autonomous pipeline orchestrated by `autopilot.md`. Each phase has gate checks via `phase_gate_check()`.
 
 | Phase | Agent | Description | Gate |
 |-------|-------|-------------|------|

@@ -815,7 +815,7 @@ generate_report(engagement_id, target, tester)
 
 ### Pipeline orchestrator
 ```bash
-# Run all 12 phases
+# Run all 13 phases
 bash $OPENSWARM_HOME/scripts/pipeline.sh <domain>
 
 # Run phases 3-6

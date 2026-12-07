@@ -815,6 +815,31 @@ DELIVERABLE_TYPES = {
         "description": "Full engagement compressed context",
         "consumed_by": "Final Judge, new subagents",
     },
+    # Scope & Analysis deliverables (referenced by docs/phases/*.md and agents)
+    "scope_config": {
+        "description": "Structured scope configuration for downstream phases",
+        "consumed_by": "All phases",
+    },
+    "auth_page_discovery": {
+        "description": "Auth page discovery results (signup/login URLs, form fields, tech stack)",
+        "consumed_by": "Phase 2+ auth agents",
+    },
+    "surface_analysis": {
+        "description": "Ranked attack surface with P1/P2/P3 priorities",
+        "consumed_by": "Phase 6 hunt agents",
+    },
+    "endpoint_map_raw": {
+        "description": "Raw endpoint map from discovery before ranking",
+        "consumed_by": "surface analysis",
+    },
+    "endpoint_map_ranked": {
+        "description": "Endpoint map ranked by exploitability priority",
+        "consumed_by": "Phase 6 hunt agents",
+    },
+    "cve_registration": {
+        "description": "CVE registration metadata and disclosure artifacts",
+        "consumed_by": "Operator, disclosure workflow",
+    },
 }
 
 # ── Phase Configuration ─────────────────────────────────────────────
@@ -830,7 +855,7 @@ PHASE_NAMES = {
     8: "EXPLOIT — Deepen Findings & Escalate Impact",
     9: "SEARCH — External Research & Payload Retrieval (conditional)",
     10: "CAPTURE — Evidence Collection, Screenshots, Redaction",
-    11: "VALIDATE — 7-Question Gate, Triage & PoC Verification",
+    11: "VALIDATE — 11-Question Gate, Triage & PoC Verification",
     12: "REPORT — Coverage Check & Report Generation",
 }
 

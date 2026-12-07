@@ -11,8 +11,9 @@ npm i -g @omniroute/cli
 # 2. Start the gateway (runs on localhost:20128)
 omniroute serve
 
-# 3. Generate OpenCode config with your API key (single line) — gives you baseURL + apiKey format
-omniroute config opencode --base-url http://localhost:20128 --api-key "sk-YOUR-OMNIROUTE-KEY"
+# 3. Export your OmniRoute API key and generate the config format
+export OMNIROUTE_API_KEY="<your-omniroute-key>"
+omniroute config opencode --base-url http://localhost:20128 --api-key "$OMNIROUTE_API_KEY"
 
 # 4. Run openswarm setup (generates MCP config, overwrites opencode.json)
 bash scripts/setup/setup.sh
@@ -34,7 +35,7 @@ The `scripts/setup/setup.sh` generates the MCP + permissions sections **and over
       "npm": "@ai-sdk/openai-compatible",
       "options": {
         "baseURL": "http://localhost:20128/v1",
-        "apiKey": "sk-339faed65eac0e1d-faaf03-2ab004be"
+        "apiKey": "{env:OMNIROUTE_API_KEY}"
       },
       "models": {
         "auto/best-coding": { "name": "auto/best-coding", "limit": { "context": 1048576, "output": 384000, "input": 1048576 } },
@@ -63,8 +64,16 @@ The `scripts/setup/setup.sh` generates the MCP + permissions sections **and over
 
 **Insert the `"provider": { ... }` block above the `"mcp": {` line** in your existing `~/.config/opencode/opencode.json` (after running `bash scripts/setup/setup.sh`).
 
+The `apiKey` uses OpenCode's `{env:OMNIROUTE_API_KEY}` substitution, so the key is read from your environment when OpenCode loads the config and never stored in the file. Export it in the shell that starts OpenCode (or source a local, untracked env file):
+
+```bash
+export OMNIROUTE_API_KEY="<your-omniroute-key>"
+opencode
+```
+
 **Key points:**
 - Each model MUST have complete `limit: {context, output, input}` — OpenCode rejects incomplete entries
+- Never paste a real key into this tracked file or commit one; `scripts/tests/test-doc-secrets.sh` fails if a credential-shaped value is assigned in tracked files
 - The `mcp` and `permission` sections are managed by `setup.sh` — don't edit them manually
 - Only add the `provider.omniroute` block shown above
 - All free models from OmniRoute are included (13 models)
@@ -117,7 +126,7 @@ cd $OPENSWARM_ROOT && uv run scripts/burp-mcp-bridge.py
 | Symptom | Fix |
 |---------|-----|
 | `Missing key provider.omniroute.models.*.limit.output` | Use minimal config above; don't use full OmniRoute-generated catalog |
-| `401 Invalid API key` | Check `REQUIRE_API_KEY` in OmniRoute `.env`; local dev = `false` |
+| `401 Invalid API key` | Export `OMNIROUTE_API_KEY` in the shell that starts OpenCode; check `REQUIRE_API_KEY` in OmniRoute `.env` (local dev = `false`) |
 | `404 /v1/v1/...` | Stale config — re-run `omniroute config opencode` then re-run `bash scripts/setup/setup.sh` and re-add provider block |
 | Model list empty in OpenCode UI | Enable models in OmniRoute Dashboard → Providers → Visibility |
 | Gateway not responding | `omniroute serve` — check port 20128 free |

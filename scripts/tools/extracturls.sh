@@ -20,6 +20,8 @@ done
 if [ -z "$FOLDER" ] || [ -z "$DOMAIN" ]; then
   usage
 fi
+_validate_target "$DOMAIN"
+_scope_guard "$DOMAIN"   # httpx/dnsx probes must never leave engagement scope
 
 ALL_URLS_FILE="${FOLDER}/allsubsurls.txt"
 ALIVE_URLS_FILE="${FOLDER}/alivesubsurls.txt"

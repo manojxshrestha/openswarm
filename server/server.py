@@ -5,6 +5,9 @@ and generating reports. Designed to work alongside the PortSwigger Burp Suite
 MCP server for automated web application penetration testing.
 """
 
+from __future__ import annotations
+
+import fnmatch
 import functools
 import hashlib
 import inspect
@@ -74,6 +77,13 @@ from knowledge_graph import (
 from knowledge_graph import (
     query_graph as _kg_query,
 )
+from scope_enforcement import (
+    ScopeViolationError as ScopeViolation,
+    assert_command_in_scope,
+    assert_url_in_scope,
+    load_scope_patterns,
+    resolve_engagements_for_url,
+)
 from server_data import (
     _CODE_TO_NUM,
     CATEGORIES,
@@ -138,6 +148,8 @@ from waf_evasion import (
 from waf_evasion import (
     list_waf_vendors as _waf_list,
 )
+
+import access_control
 
 logging.basicConfig(
     level=logging.INFO,
@@ -218,6 +230,7 @@ PRIORITY_QUEUE_DIR = DATA_DIR / "priority-queues"
 WAF_DATA_DIR = DATA_DIR / "waf-data"
 GRAPH_DIR = DATA_DIR / "knowledge-graphs"
 QA_TRACKING_DIR = DATA_DIR / "qa-tracking"
+ACCESS_CONTROL_DIR = DATA_DIR / "access-control"
 ENGAGEMENTS_DIR = Path(__file__).parent.parent / "engagements"
 WAF_KB_DIR = Path(__file__).parent.parent / "knowledge" / "waf" / "waf-knowledge-base"
 
@@ -297,6 +310,79 @@ def _slugify(text: str, max_len: int = 40) -> str:
 def _engagement_path(engagement_id: str) -> Path:
     """Get the engagement directory path, sanitizing the ID."""
     return ENGAGEMENTS_DIR / _sanitize_id(engagement_id)
+
+
+# ── Engagement scope enforcement ────────────────────────────────────────────
+# Single source of truth: SCOPE_DIR/<engagement_id>.json (written by
+# register_scope / register_scope_batch / load_engagement_config).  The matching
+# rules live in scope_enforcement.py and mirror scripts/tools/scope-checker.py.
+
+
+def _scope_patterns_or_raise(engagement_id: str) -> list[str]:
+    """Return the engagement's in-scope patterns, or raise (fail closed)."""
+    try:
+        eid = _sanitize_id(engagement_id)
+    except ValueError as exc:
+        raise ScopeViolation(str(exc)) from None
+
+    patterns = load_scope_patterns(SCOPE_DIR, eid)
+    if patterns is None:
+        if _engagement_path(eid).exists():
+            raise ScopeViolation(
+                f"no scope registered for engagement '{engagement_id}' — network-capable "
+                "tools fail closed. Call register_scope() before sending requests."
+            )
+        raise ScopeViolation(
+            f"unknown engagement '{engagement_id}' (no engagement directory and no "
+            "registered scope) — network-capable tools fail closed."
+        )
+    if not patterns:
+        raise ScopeViolation(
+            f"engagement '{engagement_id}' has an empty or fully ineligible scope — "
+            "network-capable tools fail closed."
+        )
+    return patterns
+
+
+def _scope_blocked(tool_name: str, engagement_id: str, reason: str) -> str:
+    """Record a scope refusal and render it in the tool's markdown contract."""
+    try:
+        eid = _sanitize_id(engagement_id) if engagement_id else "unresolved"
+    except ValueError:
+        eid = "invalid"
+    logger.warning("Scope enforcement blocked %s (engagement=%s): %s", tool_name, eid, reason)
+    try:
+        _append_event(
+            eid,
+            {
+                "tool": tool_name,
+                "args": {"engagement_id": eid},
+                "result": f"BLOCKED: {reason}",
+            },
+        )
+    except Exception:
+        logger.warning("Failed to write scope-block audit event", exc_info=True)
+    return (
+        f"## {tool_name}: BLOCKED 🛑\n\n"
+        f"**Reason**: {reason}\n\n"
+        "**Scope enforcement**: network-capable tools only run against hosts registered "
+        "with `register_scope()` for the active engagement. Missing/empty scope fails "
+        "closed; out-of-scope hosts are never contacted."
+    )
+
+
+def _curl_redirect_target(stdout: str) -> tuple[int, str] | None:
+    """Return (status, Location) when curl output is a redirect, else None."""
+    m = re.search(r"^HTTP/[\d.]+\s+(\d{3})", stdout or "", re.MULTILINE)
+    if not m:
+        return None
+    status = int(m.group(1))
+    if status not in (301, 302, 303, 307, 308):
+        return None
+    lm = re.search(r"^Location:\s*(\S+)", stdout, re.MULTILINE | re.IGNORECASE)
+    if not lm:
+        return None
+    return status, lm.group(1)
 
 
 def _atomic_write_json(filepath: Path, data: Any) -> None:
@@ -406,6 +492,7 @@ def _make_logged_tool(original_tool_decorator):
     2. Extracts engagement_id from args (if present)
     3. Logs full args + result to engagements/runtime/<eid>/logs.txt
     4. Preserves function signature for FastMCP parameter inspection
+    5. (Optional) Enforces access control if RBAC is enabled
     """
 
     def logged_tool(*deco_args, **deco_kwargs):
@@ -415,6 +502,7 @@ def _make_logged_tool(original_tool_decorator):
             sig = inspect.signature(func)
             param_names = list(sig.parameters.keys())
             has_eid = "engagement_id" in param_names
+            has_operator = "operator" in param_names
 
             @functools.wraps(func)
             def logged_func(*args, **kwargs):
@@ -427,6 +515,15 @@ def _make_logged_tool(original_tool_decorator):
                     elif eid_idx < len(args):
                         engagement_id = args[eid_idx]
 
+                # Extract operator if present (for access control)
+                operator = None
+                if has_operator:
+                    op_idx = param_names.index("operator")
+                    if "operator" in kwargs:
+                        operator = kwargs["operator"]
+                    elif op_idx < len(args):
+                        operator = args[op_idx]
+
                 if has_eid and engagement_id:
                     clean_id = _sanitize_id(str(engagement_id))
                     if clean_id != engagement_id:
@@ -437,6 +534,32 @@ def _make_logged_tool(original_tool_decorator):
                             new_args[eid_idx] = clean_id
                             args = tuple(new_args)
                         engagement_id = clean_id
+
+                # Access control check (OSS-030) — only if operator provided
+                # and RBAC enforcement is enabled (opt-in via env var)
+                if has_eid and engagement_id and operator and os.environ.get("OPENSWARM_RBAC_ENFORCE") == "1":
+                    try:
+                        access_result = access_control.check_access(
+                            engagement_id=engagement_id,
+                            operator=operator,
+                            required_level="guest",  # default minimum; tools can specify higher
+                        )
+                        if not access_result.get("granted", False):
+                            return (
+                                f"## Access Denied 🛑\n\n"
+                                f"**Operator**: {operator}\n"
+                                f"**Engagement**: {engagement_id}\n"
+                                f"**Reason**: {access_result.get('reason', 'Insufficient access')}\n\n"
+                                f"Required access level: guest\n"
+                                f"Your access: {access_result.get('access_level', 'none')}\n"
+                                f"Your role: {access_result.get('role', 'unknown')}\n"
+                                f"\nRequest an admin to grant access via `grant_access()`."
+                            )
+                    except Exception as ac_err:
+                        # Fail closed on access control errors
+                        logger.error(f"Access control check failed: {ac_err}")
+                        return f"## Access Control Error\n\n{ac_err}"
+
                 # Build full args dict for logging
                 bound = sig.bind(*args, **kwargs)
                 bound.apply_defaults()
@@ -490,7 +613,23 @@ mcp.tool()(browser_login)
 mcp.tool()(browser_screenshot)
 mcp.tool()(browser_crawl)
 mcp.tool()(browser_extract_storage)
-# ── End Browser Tools ──────────────────────────────────────────────
+
+# ── Access Control Tools (OSS-030) ──────────────────────────────────
+# RBAC: grant_access, revoke_access, check_access, acquire_lock, create_session, etc.
+mcp.tool()(access_control.grant_access)
+mcp.tool()(access_control.revoke_access)
+mcp.tool()(access_control.check_access)
+mcp.tool()(access_control.get_access_grant)
+mcp.tool()(access_control.list_access_grants)
+mcp.tool()(access_control.acquire_lock)
+mcp.tool()(access_control.release_lock)
+mcp.tool()(access_control.get_lock_status)
+mcp.tool()(access_control.get_version_token)
+mcp.tool()(access_control.create_session)
+mcp.tool()(access_control.end_session)
+mcp.tool()(access_control.get_active_sessions)
+mcp.tool()(access_control.get_access_log)
+# ── End Access Control Tools ────────────────────────────────────────
 
 
 def _append_event(engagement_id: str, event: dict) -> None:
@@ -655,6 +794,7 @@ _waf_configure(WAF_DATA_DIR, _atomic_write_json, _append_event)
 _kg_configure(GRAPH_DIR, _atomic_write_json, _append_event)
 _tv_configure(DATA_DIR, _atomic_write_json, _append_event)
 _cc_configure(DATA_DIR, _atomic_write_json, _append_event)
+access_control.configure(ACCESS_CONTROL_DIR)
 
 
 # ── Findings Database Tools (SQLite persistence) ────────────────────
@@ -1154,7 +1294,32 @@ def collect_baseline(
     """
     from response_diff import collect_baseline as _do_collect
 
-    bp = _do_collect(url=url, method=method, headers=headers, body=body, samples=samples)
+    # ── Engagement scope enforcement (initial URL AND every redirect hop) ──
+    try:
+        _scope_patterns = _scope_patterns_or_raise(engagement_id)
+        assert_url_in_scope(url, _scope_patterns, engagement_id, purpose="collect_baseline")
+    except ScopeViolation as _scope_exc:
+        return _scope_blocked("collect_baseline", engagement_id, str(_scope_exc))
+
+    def _check_redirect(next_url: str) -> None:
+        assert_url_in_scope(
+            next_url,
+            _scope_patterns,
+            engagement_id,
+            purpose="collect_baseline redirect",
+        )
+
+    try:
+        bp = _do_collect(
+            url=url,
+            method=method,
+            headers=headers,
+            body=body,
+            samples=samples,
+            scope_validator=_check_redirect,
+        )
+    except ScopeViolation as _scope_exc:
+        return _scope_blocked("collect_baseline", engagement_id, str(_scope_exc))
 
     # M5: surface a failed collection instead of silently saving an empty
     # baseline that later reads as MATCH ("not a vulnerability").
@@ -1232,6 +1397,15 @@ def diff_response(
     from response_diff import BaselineProfile
 
     bp = BaselineProfile.from_dict(baseline_data.get("profile", {}))
+
+    # ── Engagement scope enforcement (before executing the attack command) ──
+    try:
+        _scope_patterns = _scope_patterns_or_raise(engagement_id)
+        assert_command_in_scope(
+            attack_command, _scope_patterns, engagement_id, purpose="diff_response"
+        )
+    except ScopeViolation as _scope_exc:
+        return _scope_blocked("diff_response", engagement_id, str(_scope_exc))
 
     # Run attack command
     try:
@@ -3645,13 +3819,15 @@ def phase_gate_check(
     specific blockers, warnings, and brainstorming suggestions.
     MUST be called after completing each phase before proceeding to the next.
 
-    Supports the 12-phase methodology pipeline (0=SCOPE through 12=REPORT).
-    Phases 6-12 use lighter validation (no WSTG test requirements) since
-    they are meta-phases (DEEPTHINK, EXPLOIT, SEARCH, CAPTURE, VALIDATE, REPORT).
+    Supports the 13-phase methodology pipeline (0=ORCHESTRATOR through 12=REPORT).
+    Phase 0 is the orchestrator setup (scope config, autopilot, interactive init).
+    Phase 1 is SCOPE registration. Phases 7-12 use lighter validation (no WSTG
+    test requirements) since they are meta-phases (DEEPTHINK, EXPLOIT, SEARCH,
+    CAPTURE, VALIDATE, REPORT).
 
     Args:
         engagement_id: The engagement identifier
-        phase_completed: The phase number just completed (0-12)
+        phase_completed: The phase number just completed (0-12 per PHASE_NAMES)
         force: If True, record as FORCED_PASS regardless of blockers
     """
     if phase_completed not in range(13):
@@ -4106,10 +4282,18 @@ def generate_report(
                     pre_flight_blockers.append(f"Gate 2: Category {cat['code']} ({cat['name']}) " "has NO completed tests (all are N/A or skipped). " "At least 1 test must be actually completed.")
 
             # Check 3: Overall coverage >= 40% (Gate 3)
+            # Distinguish between "attempted" (completed+skipped+N/A) and "completed" only.
+            # The headline 40% threshold applies to COMPLETED coverage; "attempted" is also reported.
             total = sum(len(list((WSTG_DIR / c["dir"]).glob("WSTG-*.md"))) for c in CATEGORIES.values() if (WSTG_DIR / c["dir"]).exists())
             attempted = sum(1 for e in tracking if e["status"] in ("completed", "skipped", "not_applicable"))
-            if total > 0 and (attempted / total * 100) < 40:
-                pre_flight_blockers.append(f"Gate 3: Overall coverage is {attempted/total*100:.0f}% " "(minimum 40%).")
+            completed = sum(1 for e in tracking if e["status"] == "completed")
+            attempted_pct = (attempted / total * 100) if total > 0 else 0
+            completed_pct = (completed / total * 100) if total > 0 else 0
+            if total > 0 and completed_pct < 40:
+                pre_flight_blockers.append(
+                    f"Gate 3: Overall coverage is {completed_pct:.0f}% completed "
+                    f"({attempted_pct:.0f}% attempted — {attempted} of {total} tests); minimum 40% completed required."
+                )
 
             # Check 4: Core INPV tests (Gate 4)
             core_inpv = [
@@ -6046,68 +6230,394 @@ def get_browser_profile(engagement_id: str, agent_id: str) -> str:
 
 # ── Git Checkpoint Tools ──────────────────────────────────────────
 
+# Explicit checkpoint policy (OSS-005). This is deliberately *not* delegated to
+# .gitignore: an engagement is a private workspace where cookie jars, auth
+# material, tokens and generated evidence routinely land. The list below is
+# re-checked against the resolved candidate set, then again against the isolated
+# index, before a checkpoint commit is created.
+_CHECKPOINT_EXCLUDED_DIRS = frozenset(
+    D.lower()
+    for D in {
+        ".git",
+        ".hg",
+        ".svn",
+        "node_modules",
+        "__pycache__",
+        ".pytest_cache",
+        ".mypy_cache",
+        ".ruff_cache",
+        ".cache",
+        ".tox",
+        "venv",
+        ".venv",
+        "browser-profiles",
+        "browser_profiles",
+        "profiles",
+        "profile",
+        "chrome-profile",
+        "chromium-profile",
+        "playwright",
+        ".playwright-mcp",
+        "tmp",
+        "temp",
+        ".tmp",
+        ".temp",
+        # Generated private reports / deliverables
+        "deliverables",
+        "bug-reports",
+        "issues",
+        # Raw captured evidence (may embed requests, responses and secrets)
+        "evidence",
+    }
+)
+
+_CHECKPOINT_EXCLUDED_GLOBS = (
+    # Cookie jars, session state and authentication material
+    "cookies.txt",
+    "cookies-*.txt",
+    "cookie*.txt",
+    "*.cookies",
+    "*cookie*.json",
+    "*cookies*.json",
+    "session*.json",
+    "storage-state*.json",
+    "auth*.json",
+    "*.session",
+    "auth.txt",
+    "credentials*.json",
+    "creds*.json",
+    # Secrets, tokens, API keys, keys and certificates
+    "*secret*",
+    "*token*",
+    "*credential*",
+    "*apikey*",
+    "*api-key*",
+    "*api_key*",
+    "*service-account*",
+    "*service_account*",
+    ".env",
+    ".env.*",
+    "*.env",
+    ".netrc",
+    ".git-credentials",
+    ".htpasswd",
+    "*.key",
+    "*.pem",
+    "*.p12",
+    "*.pfx",
+    "*.crt",
+    "*.cer",
+    "*.der",
+    "id_rsa*",
+    "id_dsa*",
+    "id_ecdsa*",
+    "id_ed25519*",
+    "*.kdbx",
+    # The resume prompt embeds authentication credentials by design
+    "resume-prompt.md",
+    # Raw request/response captures and verbose tool logs
+    "*.har",
+    "*.har.gz",
+    "*.pcap",
+    "*.pcapng",
+    "*.trace",
+    "trace.zip",
+    "logs.txt",
+    "*.jsonl",
+    "debug_*.html",
+    # Temporary, editor and bytecode artifacts
+    "*.tmp",
+    "*.temp",
+    "*.swp",
+    "*.swo",
+    "*~",
+    ".DS_Store",
+    "*.pyc",
+    "*.pyo",
+    "*.part",
+    # Never checkpoint a nested repository pointer
+    ".git",
+)
+
+
+def _checkpoint_path_is_excluded(rel_path: str) -> bool:
+    """Return True if an engagement-relative path is excluded from checkpoints."""
+    parts = rel_path.split("/")
+    for part in parts[:-1]:
+        if part.lower() in _CHECKPOINT_EXCLUDED_DIRS:
+            return True
+    name = parts[-1].lower()
+    return any(
+        fnmatch.fnmatch(name, pattern.lower()) for pattern in _CHECKPOINT_EXCLUDED_GLOBS
+    )
+
+
+def _checkpoint_is_within(path: Path, root: Path) -> bool:
+    """True when `path` is `root` or lives underneath it (both resolved)."""
+    try:
+        path.relative_to(root)
+        return True
+    except ValueError:
+        return False
+
+
+def _collect_checkpoint_files(root: Path) -> list[str]:
+    """Build the explicit allow-list of engagement files safe to checkpoint.
+
+    Skips symlinks (never follows them), nested repositories, excluded
+    directories/globs, and any path whose resolved location escapes `root`.
+    Returns engagement-relative POSIX paths.
+    """
+    resolved_root = root.resolve()
+    files: list[str] = []
+
+    for dirpath, dirnames, filenames in os.walk(resolved_root, followlinks=False):
+        current = Path(dirpath)
+        kept_dirs: list[str] = []
+        for name in sorted(dirnames):
+            child = current / name
+            if name.lower() in _CHECKPOINT_EXCLUDED_DIRS:
+                continue
+            if child.is_symlink():
+                continue
+            # A nested repository would be staged as a gitlink, not as files.
+            if (child / ".git").exists():
+                continue
+            try:
+                if not _checkpoint_is_within(child.resolve(), resolved_root):
+                    continue
+            except OSError:
+                continue
+            kept_dirs.append(name)
+        dirnames[:] = kept_dirs
+
+        for name in sorted(filenames):
+            candidate = current / name
+            if candidate.is_symlink():
+                continue
+            try:
+                if not _checkpoint_is_within(candidate.resolve(), resolved_root):
+                    continue
+            except OSError:
+                continue
+            if not candidate.is_file():
+                continue
+            rel_path = candidate.relative_to(resolved_root).as_posix()
+            if _checkpoint_path_is_excluded(rel_path):
+                continue
+            files.append(rel_path)
+
+    return files
+
+
+def _git_capture(
+    args: list[str],
+    cwd: Path,
+    env: dict[str, str] | None = None,
+    stdin: str | None = None,
+) -> subprocess.CompletedProcess:
+    """Run git without a shell and with an optional isolated index."""
+    return subprocess.run(  # nosec B603, B607
+        ["git", *args],
+        cwd=str(cwd),
+        capture_output=True,
+        text=True,
+        env=env,
+        input=stdin,
+    )
+
+
+def _drop_gitignored_files(root: Path, candidates: list[str]) -> list[str]:
+    """Honour the engagement repository's own .gitignore as an extra filter.
+
+    The explicit policy above remains the security boundary; this only prevents
+    a checkpoint from silently sweeping in files the user explicitly ignored.
+    """
+    if not candidates:
+        return candidates
+    result = _git_capture(
+        ["check-ignore", "--stdin", "-z"],
+        root,
+        stdin="\0".join(candidates) + "\0",
+    )
+    if result.returncode not in (0, 1):
+        return candidates
+    ignored = {p for p in result.stdout.split("\0") if p}
+    return [candidate for candidate in candidates if candidate not in ignored]
+
 
 @mcp.tool()
 def git_checkpoint(engagement_id: str, description: str) -> str:
     """Create a git checkpoint of the engagement workspace.
-    Commits all current engagement files so the workspace can be rolled back on failure.
+
+    Only files that belong to this engagement and pass the checkpoint policy are
+    committed. Cookies, session/auth material, credentials, keys, browser
+    profiles, raw captures, temporary files and generated private reports are
+    excluded. The commit is built in an isolated index, so unrelated staged
+    changes in any surrounding repository are never picked up.
 
     Args:
         engagement_id: The engagement identifier
         description: Checkpoint description (used as commit message)
     """
+    # Reject ids that sanitization would silently rewrite; a checkpoint should
+    # never resolve to a surprising directory.
+    try:
+        sanitized = _sanitize_id(engagement_id)
+    except ValueError as exc:
+        return f"Invalid engagement identifier: {exc}"
+    if sanitized != engagement_id:
+        return (
+            "Refusing to checkpoint: invalid engagement identifier "
+            f"{engagement_id!r} (expected {sanitized!r})."
+        )
+
     engagement_dir = _engagement_path(engagement_id)
+    engagements_root = ENGAGEMENTS_DIR.resolve()
+
+    if engagement_dir.is_symlink():
+        return f"Refusing to checkpoint '{engagement_id}': engagement directory is a symlink."
+    if engagement_dir.exists() and not engagement_dir.is_dir():
+        return f"Refusing to checkpoint '{engagement_id}': engagement path is not a directory."
     if not engagement_dir.exists():
         engagement_dir.mkdir(parents=True, exist_ok=True)
 
+    try:
+        engagement_real = engagement_dir.resolve()
+    except OSError as exc:
+        return f"Failed to resolve engagement directory: {exc}"
+    if engagement_real == engagements_root or not _checkpoint_is_within(
+        engagement_real, engagements_root
+    ):
+        return f"Refusing to checkpoint '{engagement_id}': path escapes the engagements directory."
+
     git_dir = engagement_dir / ".git"
+    if git_dir.is_symlink() or (git_dir.exists() and not git_dir.is_dir()):
+        return f"Refusing to checkpoint '{engagement_id}': .git is not a regular directory."
     if not git_dir.exists():
-        result = subprocess.run(  # nosec B603, B607
-            ["git", "init"],
-            cwd=str(engagement_dir),
-            capture_output=True,
-            text=True,
-        )
+        result = _git_capture(["init"], engagement_dir)
         if result.returncode != 0:
-            return f"Failed to initialize git repo: {result.stderr}"
+            return f"Failed to initialize git repo: {result.stderr.strip()}"
 
-    # Local identity so commits work without global git config
-    subprocess.run(  # nosec B603, B607
-        ["git", "config", "user.name", "openswarm-checkpoint"],
-        cwd=str(engagement_dir),
-        capture_output=True,
-        text=True,
+    # Confirm the repository root is exactly the engagement directory, not a
+    # parent repository discovered through the filesystem.
+    top = _git_capture(["rev-parse", "--show-toplevel"], engagement_dir)
+    if top.returncode != 0:
+        return f"Failed to inspect git repository: {top.stderr.strip()}"
+    try:
+        top_real = Path(top.stdout.strip()).resolve()
+    except OSError as exc:
+        return f"Failed to resolve git top-level: {exc}"
+    if top_real != engagement_real:
+        return (
+            f"Refusing to checkpoint '{engagement_id}': git repository root is "
+            f"{top_real}, expected {engagement_real}."
+        )
+
+    # Local identity so commits work without global git config.
+    _git_capture(["config", "user.name", "openswarm-checkpoint"], engagement_dir)
+    _git_capture(["config", "user.email", "checkpoint@openswarm.local"], engagement_dir)
+
+    candidates = _drop_gitignored_files(
+        engagement_dir, _collect_checkpoint_files(engagement_dir)
     )
-    subprocess.run(  # nosec B603, B607
-        ["git", "config", "user.email", "checkpoint@openswarm.local"],
-        cwd=str(engagement_dir),
-        capture_output=True,
-        text=True,
+    if not candidates:
+        return (
+            "No checkpointable files found; nothing committed.\n"
+            "Sensitive, generated and temporary artifacts are excluded by policy."
+        )
+
+    head = _git_capture(["rev-parse", "--verify", "HEAD"], engagement_dir)
+    has_head = head.returncode == 0
+    head_sha = head.stdout.strip() if has_head else ""
+    branch = _git_capture(["symbolic-ref", "-q", "HEAD"], engagement_dir)
+    head_ref = branch.stdout.strip() if branch.returncode == 0 else ""
+    # Only re-sync the engagement repo's real index when it has no user-staged
+    # changes. A dirty index is left untouched so nothing is overwritten.
+    index_clean = (
+        _git_capture(["diff", "--cached", "--quiet"], engagement_dir).returncode == 0
     )
 
-    # Stage all files
-    subprocess.run(  # nosec B603, B607
-        ["git", "add", "-A"],
-        cwd=str(engagement_dir),
-        capture_output=True,
-        text=True,
-    )
+    # Build the commit from a throwaway index. The engagement repository's real
+    # index (and the working tree) are never modified, so pre-existing staged
+    # changes cannot leak into this checkpoint.
+    fd, index_path = tempfile.mkstemp(prefix="openswarm-checkpoint-", dir=str(git_dir))
+    os.close(fd)
+    env = os.environ.copy()
+    env["GIT_INDEX_FILE"] = index_path
+    env["GIT_AUTHOR_NAME"] = "openswarm-checkpoint"
+    env["GIT_AUTHOR_EMAIL"] = "checkpoint@openswarm.local"
+    env["GIT_COMMITTER_NAME"] = "openswarm-checkpoint"
+    env["GIT_COMMITTER_EMAIL"] = "checkpoint@openswarm.local"
 
-    # Commit
-    result = subprocess.run(  # nosec B603, B607
-        ["git", "commit", "-m", f"Checkpoint: {description}", "--allow-empty"],
-        cwd=str(engagement_dir),
-        capture_output=True,
-        text=True,
-    )
+    try:
+        empty = _git_capture(["read-tree", "--empty"], engagement_dir, env=env)
+        if empty.returncode != 0:
+            return f"Failed to prepare isolated index: {empty.stderr.strip()}"
+
+        # :(literal) prevents filenames containing glob metacharacters from
+        # expanding into a different path set.
+        add = _git_capture(
+            ["add", "--", *(f":(literal){candidate}" for candidate in candidates)],
+            engagement_dir,
+            env=env,
+        )
+        if add.returncode != 0:
+            return f"Failed to stage checkpoint files: {add.stderr.strip()}"
+
+        staged = _git_capture(["ls-files", "-z"], engagement_dir, env=env)
+        if staged.returncode != 0:
+            return f"Failed to verify staged files: {staged.stderr.strip()}"
+        staged_paths = [p for p in staged.stdout.split("\0") if p]
+
+        # The commit must contain exactly the policy-approved candidate set.
+        if sorted(staged_paths) != sorted(candidates):
+            missing = sorted(set(candidates) - set(staged_paths))
+            unexpected = sorted(set(staged_paths) - set(candidates))
+            return (
+                "Refusing to commit checkpoint: staged set does not match policy.\n"
+                f"Missing: {missing[:10]}\nUnexpected: {unexpected[:10]}"
+            )
+        unsafe = [
+            p
+            for p in staged_paths
+            if _checkpoint_path_is_excluded(p)
+            or p.startswith("../")
+            or p.startswith("/")
+        ]
+        if unsafe:
+            return f"Refusing to commit checkpoint: unsafe path(s) staged: {unsafe[:10]}"
+
+        tree = _git_capture(["write-tree"], engagement_dir, env=env)
+        if tree.returncode != 0:
+            return f"Failed to write checkpoint tree: {tree.stderr.strip()}"
+
+        commit_args = ["commit-tree", tree.stdout.strip()]
+        if has_head:
+            commit_args += ["-p", head_sha]
+        commit_args += ["-m", f"Checkpoint: {description}"]
+        commit = _git_capture(commit_args, engagement_dir, env=env)
+        if commit.returncode != 0:
+            return f"Failed to create checkpoint commit: {commit.stderr.strip()}"
+        commit_sha = commit.stdout.strip()
+
+        update_ref = head_ref or "HEAD"
+        updated = _git_capture(["update-ref", update_ref, commit_sha], engagement_dir, env=env)
+        if updated.returncode != 0:
+            return f"Failed to update checkpoint ref: {updated.stderr.strip()}"
+
+        if index_clean:
+            # Index had no user changes, so syncing it to the new HEAD keeps
+            # `git status` accurate without discarding anything.
+            _git_capture(["read-tree", "HEAD"], engagement_dir)
+    finally:
+        try:
+            os.unlink(index_path)
+        except OSError:
+            pass
 
     # Get commit hash
-    hash_result = subprocess.run(  # nosec B603, B607
-        ["git", "rev-parse", "--short", "HEAD"],
-        cwd=str(engagement_dir),
-        capture_output=True,
-        text=True,
-    )
+    hash_result = _git_capture(["rev-parse", "--short", "HEAD"], engagement_dir)
     commit_hash = hash_result.stdout.strip() if hash_result.returncode == 0 else "unknown"
 
     _append_event(
@@ -6701,12 +7211,11 @@ _POC_DESTRUCTIVE_BINS: set[str] = {
 
 
 def _shell_injection_reason(command: str) -> str | None:
-    """Return why command is unsafe for shell=True, else None.
+    """Return why a command contains shell-injection syntax, else None.
 
-    CR-21 fix: the shell path exists only for pipes and redirections
-    (|, >, <, >>, 2>&1, 1>&2, &>). Any construct that could execute a
-    second command or expand a substitution is rejected before exec:
-    ; ` $ newline && || & (outside redirects).
+    Used by _parse_poc_command before it builds argv stages. Any construct
+    that could execute a second command or expand a substitution is rejected:
+    ; ` $ newline && || & (outside the supported 2>&1 redirect).
     """
     scrubbed = re.sub(r"2>&1|1>&2|2>&2|&>>|>>|&>|>&", "", command)
     if ";" in scrubbed:
@@ -6722,6 +7231,414 @@ def _shell_injection_reason(command: str) -> str | None:
     if "&" in scrubbed:
         return "background operator (&)"
     return None
+
+
+def _poc_command_is_mutating(plan: _PocCommandPlan) -> bool:
+    """Return True if the parsed PoC command appears to perform a state-changing operation.
+
+    Heuristic: for curl, detect mutating HTTP methods (POST, PUT, DELETE, PATCH)
+    via -X flag, or presence of request-body flags (-d, --data*, -F, --form, -T)
+    which imply POST. For other tools (sqlmap, ffuf, etc.) assume they may mutate
+    when used against writable endpoints. This is conservative — it's better to
+    refuse an unnecessary retry than to allow a duplicate side effect.
+    """
+    for stage in plan.stages:
+        if not stage:
+            continue
+        binary = stage[0].lower()
+        if binary == "curl":
+            # Check for explicit method
+            for i, arg in enumerate(stage):
+                if arg in ("-X", "--request") and i + 1 < len(stage):
+                    method = stage[i + 1].upper()
+                    if method in ("POST", "PUT", "DELETE", "PATCH", "OPTIONS"):
+                        return True
+                # Request-body flags imply POST
+                if arg in (
+                    "-d",
+                    "--data",
+                    "--data-ascii",
+                    "--data-binary",
+                    "--data-raw",
+                    "--data-urlencode",
+                    "-F",
+                    "--form",
+                    "--form-string",
+                    "-T",
+                    "--upload-file",
+                ):
+                    return True
+        elif binary in ("sqlmap", "ffuf", "dalfox", "sqlmap"):
+            # These tools are often used against writable endpoints
+            return True
+        # For other allowed binaries (httpx, katana, gau, waybackurls, etc.)
+        # assume read-only unless explicitly mutating flags are found.
+    return False
+
+
+# OSS-006: validate_poc never invokes a shell. Pipelines and output
+# redirections are parsed into argv stages and executed with shell=False. Only
+# these binaries may appear in a PoC command.
+_POC_ALLOWED_BINARIES = frozenset(
+    {
+        # Network tools installed by scripts/setup/install.sh AND recognised by
+        # scope_enforcement._NETWORK_TOKENS (so every destination is validated).
+        "curl",
+        "httpx",
+        "ffuf",
+        "sqlmap",
+        "dalfox",
+        "katana",
+        "gau",
+        "waybackurls",
+        "subfinder",
+        "assetfinder",
+        "findomain",
+        # Read-only stream filters for pipelines (stdin -> stdout)
+        "jq",
+        "grep",
+        "egrep",
+        "fgrep",
+        "head",
+        "tail",
+        "wc",
+        "sort",
+        "uniq",
+        "cut",
+        "tr",
+        "base64",
+        "xxd",
+        "od",
+        "echo",
+        "printf",
+    }
+)
+
+# Stream filters may only consume stdin; passing them a real local file would
+# turn a PoC into a local-file read.
+_POC_STDIN_FILTERS = frozenset(
+    {
+        "grep",
+        "egrep",
+        "fgrep",
+        "head",
+        "tail",
+        "wc",
+        "sort",
+        "uniq",
+        "cut",
+        "tr",
+        "jq",
+        "base64",
+        "xxd",
+        "od",
+    }
+)
+
+_POC_REDIRECT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+
+# Flags that make allowed tools write to, or read from, an arbitrary local path.
+# Output belongs in the engagement's poc-output/ directory via a `>` redirect;
+# input must come from the pipeline, never from the filesystem.
+_POC_FORBIDDEN_FLAGS: dict[str, frozenset[str]] = {
+    "curl": frozenset(
+        {
+            "-o",
+            "--output",
+            "-O",
+            "--remote-name",
+            "--remote-name-all",
+            "--output-dir",
+            "-D",
+            "--dump-header",
+            "-c",
+            "--cookie-jar",
+            "-T",
+            "--upload-file",
+            "--netrc-file",
+            "-E",
+            "--cert",
+            "--key",
+            "--cacert",
+            "--capath",
+            "--trace",
+            "--trace-ascii",
+            "--stderr",
+            "--libcurl",
+            "--hsts",
+            "--alt-svc",
+            "--etag-save",
+            "--etag-compare",
+        }
+    ),
+}
+
+# `@file` / `name=@file` makes curl read a local file into the request.
+_POC_AT_FILE_RE = re.compile(r"^(?:[^=]*=)?@")
+
+
+def _poc_forbidden_argument(binary: str, arg: str) -> bool:
+    """Return True when arg would read/write a local path for this binary."""
+    flags = _POC_FORBIDDEN_FLAGS.get(binary)
+    if flags:
+        if arg in flags:
+            return True
+        if arg.startswith("--") and "=" in arg and arg.split("=", 1)[0] in flags:
+            return True
+        if _POC_AT_FILE_RE.match(arg):
+            return True
+    return False
+
+
+@dataclass
+class _PocCommandPlan:
+    """A parsed, shell-free PoC command."""
+
+    stages: list[list[str]]
+    redirect_path: Path | None = None
+    append: bool = False
+    merge_stderr: bool = False
+
+
+def _poc_redirect_path(engagement_id: str, target: str) -> Path | None:
+    """Resolve an output-redirection target inside the engagement's poc-output/."""
+    if not _POC_REDIRECT_RE.fullmatch(target):
+        return None
+    base = _engagement_path(engagement_id) / "poc-output"
+    if base.is_symlink():
+        return None
+    try:
+        base.mkdir(parents=True, exist_ok=True)
+        base_real = base.resolve()
+    except OSError:
+        return None
+    path = base / target
+    if path.is_symlink() or (path.exists() and not path.is_file()):
+        return None
+    try:
+        if path.parent.resolve() != base_real:
+            return None
+    except OSError:
+        return None
+    return path
+
+
+def _parse_poc_command(
+    command: str, engagement_id: str
+) -> tuple[_PocCommandPlan | None, str | None]:
+    """Parse a PoC command into argv-only stages without invoking a shell.
+
+    Supports pipes (``|``), ``2>&1`` and a single trailing ``>`` / ``>>``
+    redirection into the engagement's ``poc-output/`` directory. Everything
+    else — input redirection, background operators, command substitution,
+    chaining — is refused. Every stage must invoke an allowlisted binary.
+    """
+    if not isinstance(command, str) or not command.strip():
+        return None, "empty command"
+    if "\x00" in command:
+        return None, "NUL byte"
+
+    unsafe = _shell_injection_reason(command)
+    if unsafe:
+        return None, f"shell-injection metacharacter ({unsafe})"
+
+    if "<(" in command or ">(" in command:
+        return None, "process substitution is not supported"
+
+    lexer = shlex.shlex(command, posix=True, punctuation_chars="|<>")
+    lexer.whitespace_split = True
+    try:
+        tokens = list(lexer)
+    except ValueError as exc:
+        return None, f"cannot parse command: {exc}"
+
+    # Collapse the only supported stderr redirect (`2>&1`) into a flag. A
+    # quoted occurrence stays literal data instead of being rewritten.
+    merge_stderr = False
+    collapsed: list[str] = []
+    index = 0
+    while index < len(tokens):
+        token = tokens[index]
+        if tokens[index : index + 3] == ["2", ">", "&1"]:
+            merge_stderr = True
+            index += 3
+            continue
+        if tokens[index : index + 3] == ["1", ">", "&1"]:
+            # `1>&1` is a no-op redirect; drop it.
+            index += 3
+            continue
+        if tokens[index : index + 2] == ["2", ">"]:
+            return None, "stderr redirection to a file is not supported"
+        if tokens[index : index + 2] == ["1", ">"]:
+            # `1> file` is the same as `> file`.
+            index += 1
+            continue
+        if token == "&" or token.startswith("&&"):
+            return None, "unsupported background operator (&)"
+        if token not in ("|", ">", ">>") and set(token) <= set("|<>"):
+            return None, f"unsupported shell operator '{token}'"
+        collapsed.append(token)
+        index += 1
+    tokens = collapsed
+
+    segments: list[list[str]] = [[]]
+    for token in tokens:
+        if token == "|":
+            segments.append([])
+        else:
+            segments[-1].append(token)
+    if any(not segment for segment in segments):
+        return None, "empty pipeline stage"
+
+    # Input redirection would let a PoC read arbitrary local files.
+    if any("<" in segment for segment in segments):
+        return None, "input redirection is not supported"
+
+    redirect_target: str | None = None
+    append = False
+    for index, segment in enumerate(segments):
+        ops = [i for i, token in enumerate(segment) if token in (">", ">>")]
+        if not ops:
+            continue
+        if index != len(segments) - 1:
+            return None, "output redirection is only supported at the end of a pipeline"
+        if len(ops) != 1 or ops[0] != len(segment) - 2:
+            return None, "only a single trailing output redirection is supported"
+        redirect_target = segment[-1]
+        append = segment[ops[0]] == ">>"
+        segments[index] = segment[:-2]
+    if any(not segment for segment in segments):
+        return None, "output redirection has no command"
+
+    redirect_path = None
+    if redirect_target is not None:
+        redirect_path = _poc_redirect_path(engagement_id, redirect_target)
+        if redirect_path is None:
+            return None, "redirect target must be a simple filename inside poc-output/"
+
+    stages: list[list[str]] = []
+    for segment in segments:
+        binary = segment[0]
+        if "/" in binary or "\\" in binary:
+            return None, f"executable path '{binary}' is not allowed (use a bare command name)"
+        base = binary.lower()
+        if base in _POC_DESTRUCTIVE_BINS:
+            return None, (
+                f"executable '{binary}' is potentially destructive and is never "
+                "executed by validate_poc()"
+            )
+        if base not in _POC_ALLOWED_BINARIES:
+            return None, f"executable '{binary}' is not allowlisted for PoC validation"
+        argv = [base, *segment[1:]]
+        if any("\x00" in arg for arg in argv):
+            return None, "NUL byte in arguments"
+        for arg in argv[1:]:
+            if _poc_forbidden_argument(base, arg):
+                return None, f"argument '{arg}' is not allowed for '{base}'"
+            # No PoC input may come from the local filesystem: reject any
+            # argument that resolves to an existing path, including
+            # --flag=/path and attached short-option forms such as -f/path.
+            candidates = {arg}
+            if arg.startswith("--") and "=" in arg:
+                candidates.add(arg.split("=", 1)[1])
+            elif arg.startswith("-") and len(arg) > 2:
+                candidates.add(arg[2:])
+            for candidate in candidates:
+                if candidate in ("", "-", "/dev/stdin"):
+                    continue
+                path_like = (
+                    candidate.startswith(("/", "~"))
+                    or ".." in candidate
+                    or os.path.exists(candidate)
+                )
+                if not path_like:
+                    continue
+                if base in _POC_STDIN_FILTERS:
+                    return None, f"filter '{base}' cannot read local file '{arg}'"
+                return None, f"local file path '{candidate}' is not allowed in a PoC command"
+        stages.append(argv)
+
+    return _PocCommandPlan(
+        stages=stages,
+        redirect_path=redirect_path,
+        append=append,
+        merge_stderr=merge_stderr,
+    ), None
+
+
+def _execute_poc_plan(plan: _PocCommandPlan, timeout: int) -> subprocess.CompletedProcess:
+    """Execute a parsed PoC plan with shell=False, wiring pipes/redirects."""
+    if len(plan.stages) == 1 and plan.redirect_path is None:
+        return subprocess.run(  # nosec B603 - argv only, no shell
+            plan.stages[0],
+            shell=False,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+
+    procs: list[subprocess.Popen] = []
+    redirect_handle = None
+    prev_stdout = None
+    try:
+        for index, argv in enumerate(plan.stages):
+            is_last = index == len(plan.stages) - 1
+            if is_last and plan.redirect_path is not None:
+                redirect_handle = open(
+                    plan.redirect_path, "ab" if plan.append else "wb"
+                )
+                stdout_target = redirect_handle
+            else:
+                stdout_target = subprocess.PIPE
+            stderr_target = (
+                subprocess.STDOUT
+                if plan.merge_stderr
+                else (subprocess.PIPE if is_last else subprocess.DEVNULL)
+            )
+            proc = subprocess.Popen(  # nosec B603 - argv only, no shell
+                argv,
+                # First stage gets /dev/null: never inherit the MCP server's
+                # stdin, which a filter like `grep` would otherwise read.
+                stdin=prev_stdout if prev_stdout is not None else subprocess.DEVNULL,
+                stdout=stdout_target,
+                stderr=stderr_target,
+                text=True,
+                shell=False,
+            )
+            if prev_stdout is not None:
+                prev_stdout.close()
+            prev_stdout = proc.stdout if stdout_target == subprocess.PIPE else None
+            procs.append(proc)
+
+        out, err = procs[-1].communicate(timeout=timeout)
+        for proc in procs[:-1]:
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+        return subprocess.CompletedProcess(
+            plan.stages[-1],
+            procs[-1].returncode,
+            stdout=out or "",
+            stderr=err or "",
+        )
+    except subprocess.TimeoutExpired:
+        for proc in procs:
+            proc.kill()
+        for proc in procs:
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                pass
+        raise
+    finally:
+        if prev_stdout is not None:
+            try:
+                prev_stdout.close()
+            except OSError:
+                pass
+        if redirect_handle is not None:
+            redirect_handle.close()
 
 
 def _generate_poc_token(engagement_id: str, command: str, response_body: str, timestamp: str) -> str:
@@ -7244,12 +8161,22 @@ def _extract_curl_body(stdout: str, cmd: str) -> str:
     return stdout
 
 
-def _run_curl(cmd: str) -> dict:
-    """Execute a curl/shell probe and return a structured response dict:
+def _run_curl(cmd: str, engagement_id: str = "") -> dict:
+    """Execute an allowlisted probe and return a structured response dict:
     {ok_conn, status, body, elapsed_ms, returncode, err}."""
     start = time.time()
+    plan, reason = _parse_poc_command(cmd, engagement_id)
+    if plan is None:
+        return {
+            "ok_conn": False,
+            "status": None,
+            "body": "",
+            "elapsed_ms": (time.time() - start) * 1000,
+            "returncode": -1,
+            "err": f"refused: {reason}",
+        }
     try:
-        r = subprocess.run(shlex.split(cmd), shell=False, capture_output=True, text=True, timeout=30)  # nosec B603 - shlex.split argv, no shell, fixed command
+        r = _execute_poc_plan(plan, 30)
     except Exception as e:
         return {"ok_conn": False, "status": None, "body": "", "elapsed_ms": (time.time() - start) * 1000, "returncode": -1, "err": str(e)}
     elapsed_ms = (time.time() - start) * 1000
@@ -7334,7 +8261,13 @@ def _differs_from_control(resp: dict, control: dict | None) -> bool:
     return abs(rb - cb) / cb > 0.25
 
 
-def _run_payload(test_cmd: str, payload: str, vuln_class: str = "", control: dict | None = None) -> tuple[bool, str]:
+def _run_payload(
+    test_cmd: str,
+    payload: str,
+    vuln_class: str = "",
+    control: dict | None = None,
+    engagement_id: str = "",
+) -> tuple[bool, str]:
     """Run a single consensus payload and apply the class-specific oracle.
 
     `success` means the response shows evidence the payload triggered the
@@ -7342,7 +8275,7 @@ def _run_payload(test_cmd: str, payload: str, vuln_class: str = "", control: dic
     vuln_class is supplied the result reflects connectivity only (kept for the
     helper's standalone callers), but consensus itself always passes a class.
     """
-    resp = _run_curl(test_cmd)
+    resp = _run_curl(test_cmd, engagement_id)
     if not resp.get("ok_conn"):
         reason = resp.get("err") or "no response"
         return False, f"✗ {payload[:60]} ({reason})"
@@ -7355,7 +8288,12 @@ def _run_payload(test_cmd: str, payload: str, vuln_class: str = "", control: dic
     return success, f"{tag} {payload[:60]} ({detail})"
 
 
-def _check_consensus(command: str, vuln_class: str, extra_payloads: list[str] | None = None) -> tuple[bool, int, int, list[str]]:
+def _check_consensus(
+    command: str,
+    vuln_class: str,
+    extra_payloads: list[str] | None = None,
+    engagement_id: str = "",
+) -> tuple[bool, int, int, list[str]]:
     """Run payload consensus for the given vulnerability class.
 
     Each payload must produce class-specific exploitation evidence (compared
@@ -7382,12 +8320,22 @@ def _check_consensus(command: str, vuln_class: str, extra_payloads: list[str] | 
 
     # Benign control request for differential / timing / reflection oracles.
     control_cmd = _ensure_probe_flags(_build_poc_command(command, _CONSENSUS_BENIGN))
-    control = _run_curl(control_cmd)
+    control = _run_curl(control_cmd, engagement_id)
 
     successes = 0
     results: list[str] = []
     with ThreadPoolExecutor(max_workers=len(payloads)) as executor:
-        futures = [executor.submit(_run_payload, _ensure_probe_flags(_build_poc_command(command, p)), p, vuln_class, control) for p in payloads]
+        futures = [
+            executor.submit(
+                _run_payload,
+                _ensure_probe_flags(_build_poc_command(command, p)),
+                p,
+                vuln_class,
+                control,
+                engagement_id,
+            )
+            for p in payloads
+        ]
         for future in futures:
             success, msg = future.result()
             if success:
@@ -7421,7 +8369,13 @@ class ReproducibilityResult:
         return [f"Run {run+1}: {'✓' if code == 0 else '✗'} (exit={code})" for run, code in self.individual_results]
 
 
-def _check_reproducibility(command: str, required_runs: int, expected_match: str = "", expected_status: str = "") -> ReproducibilityResult:
+def _check_reproducibility(
+    command: str,
+    required_runs: int,
+    expected_match: str = "",
+    expected_status: str = "",
+    engagement_id: str = "",
+) -> ReproducibilityResult:
     """Run the same command N times and check the *evidence* reproduces.
 
     A run counts as successful only if it exits 0 AND (when provided) the
@@ -7432,16 +8386,14 @@ def _check_reproducibility(command: str, required_runs: int, expected_match: str
     """
     result = ReproducibilityResult(total_runs=required_runs)
     timings: list[float] = []
+    plan, reason = _parse_poc_command(command, engagement_id)
+    if plan is None:
+        result.individual_results = [(i + 1, -1) for i in range(required_runs)]
+        return result
     for i in range(required_runs):
         try:
             start = time.time()
-            resp = subprocess.run(
-                shlex.split(command),
-                shell=False,  # nosec B603 - argv list from shlex.split, no shell
-                capture_output=True,
-                text=True,
-                timeout=POC_VALIDATION_TIMEOUT,
-            )
+            resp = _execute_poc_plan(plan, POC_VALIDATION_TIMEOUT)
             elapsed_ms = (time.time() - start) * 1000
             stdout = resp.stdout or ""
             success = resp.returncode == 0
@@ -7484,14 +8436,16 @@ def validate_poc(
     require_consensus: bool = False,
     vuln_class: str = "",
     auto_retry: int = 1,
+    allow_mutating_retry: bool = False,
     baseline_id: str = "",
     finding_id: int = 0,
     extra_payloads: str = "",
 ) -> str:
     """Execute a PoC command and validate the response in real time.
     Use this BEFORE logging a finding — verify your PoC actually works.
-    Supports curl, burp_repeater (via MCP), and arbitrary shell commands.
-    Piped commands (|, >, 2>&1) and shell operators are auto-detected and work correctly.
+    Runs allowlisted tools with shell=False. Pipes (|), 2>&1 and a single
+    trailing output redirect (> / >>) into the engagement's poc-output/
+    directory are supported; shell chaining and substitution are refused.
 
     Args:
         engagement_id: The engagement identifier
@@ -7500,15 +8454,44 @@ def validate_poc(
         expected_match: String that MUST appear in the response body for validation to pass
         expected_no_match: String that MUST NOT appear in the response body
         label: Optional human-readable label for this PoC (e.g. 'Config leak', 'Admin takeover')
-        force: Set to True to allow potentially destructive commands (rm, dd, mkfs, etc.)
+        force: Retained for backward compatibility; it no longer bypasses the
+            executable allowlist or permits destructive commands (rm, dd, mkfs, etc.)
         require_consensus: If True, run multiple independent payloads and require min_success to pass
         vuln_class: Vulnerability class for consensus rules (e.g. 'sqli', 'xss', 'ssti', 'cmdi', 'ssrf')
         auto_retry: Number of times to retry the command for reproducibility (default 1, no retry)
         baseline_id: Optional baseline ID from collect_baseline() to diff against
         finding_id: Optional finding ID to auto-update poc_token on PASS (Phase M17)
         extra_payloads: Comma-separated custom payloads to append to default consensus set
+        allow_mutating_retry: If True, permit auto_retry > 1 even for commands that
+            appear to perform state-changing operations (e.g., curl POST/PUT/DELETE).
+            Default False — retries on mutating commands are refused to prevent
+            duplicate side effects (resource creation, state changes on target).
     """
     label_str = f" [{label}]" if label else ""
+
+    # ── Engagement scope enforcement (fail closed, before ANY execution) ──
+    # Both the engagement scope and the command's destinations are verified
+    # before the consensus/reproducibility paths spawn subprocesses.
+    try:
+        _scope_patterns = _scope_patterns_or_raise(engagement_id)
+        assert_command_in_scope(command, _scope_patterns, engagement_id, purpose="validate_poc")
+    except ScopeViolation as _scope_exc:
+        return _scope_blocked("validate_poc", engagement_id, str(_scope_exc))
+
+    # ── OSS-006: parse to argv stages BEFORE any execution path. No shell is
+    # ever invoked, and every stage must be an allowlisted binary, including
+    # the derived commands used by consensus/reproducibility.
+    plan, _unsafe_reason = _parse_poc_command(command, engagement_id)
+    if plan is None:
+        return (
+            f"## PoC Validation{label_str}: BLOCKED 🛑\n\n"
+            f"**Command**: `{command}`\n\n"
+            f"**Reason**: {_unsafe_reason}.\n\n"
+            "validate_poc() runs allowlisted tools only and supports pipes (|), "
+            "2>&1 and a single trailing > / >> redirect into the engagement's "
+            "poc-output/ directory. Do not use ; && || $() backticks, input "
+            "redirection or non-allowlisted binaries; run those as separate calls."
+        )
 
     # ── Payload Consensus (Phase B) ──────────────────────────────────
     consensus_passed = True
@@ -7517,7 +8500,9 @@ def validate_poc(
 
     if require_consensus:
         extra = [p.strip() for p in extra_payloads.split(",") if p.strip()] if extra_payloads else None
-        consensus_passed, successes, total, consensus_results = _check_consensus(command, vuln_class, extra_payloads=extra)
+        consensus_passed, successes, total, consensus_results = _check_consensus(
+            command, vuln_class, extra_payloads=extra, engagement_id=engagement_id
+        )
         if not consensus_passed:
             lines = [
                 f"## PoC Validation{label_str}: FAIL ❌\n",
@@ -7535,7 +8520,27 @@ def validate_poc(
 
     # ── Reproducibility Check (Phase B → F stats) ───────────────────
     if auto_retry > 1:
-        reproducibility_result = _check_reproducibility(command, auto_retry, expected_match=expected_match, expected_status=expected_status)
+        # OSS-022: refuse retries for mutating commands unless explicitly allowed
+        plan, _ = _parse_poc_command(command, engagement_id)
+        if plan is not None and _poc_command_is_mutating(plan) and not allow_mutating_retry:
+            return (
+                f"## PoC Validation{label_str}: BLOCKED 🛑\n\n"
+                f"**Command**: `{command}`\n\n"
+                f"**Reason**: auto_retry > 1 requested for a command that appears to perform "
+                f"a state-changing operation (e.g., curl POST/PUT/DELETE). Retrying such commands "
+                f"would cause duplicate side effects on the target.\n\n"
+                f"To allow retries on mutating commands, set `allow_mutating_retry=True` "
+                f"(understand that this may create multiple resources / change state).\n\n"
+                f"For safe reproducibility testing, use read-only commands (GET/HEAD) or "
+                f"omit auto_retry (default 1)."
+            )
+        reproducibility_result = _check_reproducibility(
+            command,
+            auto_retry,
+            expected_match=expected_match,
+            expected_status=expected_status,
+            engagement_id=engagement_id,
+        )
         reproducibility_passed = reproducibility_result.all_succeeded
         if not reproducibility_passed:
             lines = [
@@ -7566,58 +8571,9 @@ def validate_poc(
         },
     )
 
-    # ── Destructive command guard ──
-    try:
-        tokens = shlex.split(command)
-        cmd_bin = tokens[0] if tokens else ""
-    except ValueError:
-        cmd_bin = ""
-    cmd_base = os.path.basename(cmd_bin)
-    if (cmd_bin in _POC_DESTRUCTIVE_BINS or cmd_base in _POC_DESTRUCTIVE_BINS) and not force:
-        return (
-            f"## PoC Validation{label_str}: BLOCKED 🛑\n\n"
-            f"**Command**: `{command}`\n\n"
-            f"**Reason**: `{cmd_bin}` is a potentially destructive command "
-            f"(see `_POC_DESTRUCTIVE_BINS` in server.py).\n\n"
-            f"To run it anyway, set `force=True`:\n"
-            f"`validate_poc(..., force=True)`\n\n"
-            f"This safety check exists to prevent accidental destructive operations."
-        )
-
-    # ── CR-21 fix: reject shell-injection metacharacters before any exec ──
-    _unsafe_reason = _shell_injection_reason(command)
-    if _unsafe_reason:
-        return (
-            f"## PoC Validation{label_str}: BLOCKED 🛑\n\n"
-            f"**Command**: `{command}`\n\n"
-            f"**Reason**: shell-injection metacharacter ({_unsafe_reason}). "
-            "validate_poc() allows shell mode only for pipes and redirections "
-            "(|, >, <, >>, 2>&1, 1>&2, &>).\n\n"
-            "Use a single command with argv-safe arguments, or split the PoC "
-            "into separate validate_poc() calls. Do not use ; && || $() "
-            "backticks, or newlines."
-        )
-
-    _shell_meta = frozenset("|&;<>`$")
-    use_shell = any(c in command for c in _shell_meta) or "2>&1" in command
     try:
         start_time = time.time()
-        if use_shell:
-            result = subprocess.run(
-                command,
-                shell=True,  # nosec B602 - shell limited to pipes/redirects; injection metacharacters (; ` $ newline && || &) rejected by _shell_injection_reason() (CR-21 fix); destructive-bin guard applied above
-                capture_output=True,
-                text=True,
-                timeout=POC_VALIDATION_TIMEOUT,
-            )
-        else:
-            result = subprocess.run(
-                shlex.split(command),
-                shell=False,  # nosec B603 - argv list from shlex.split, no shell
-                capture_output=True,
-                text=True,
-                timeout=POC_VALIDATION_TIMEOUT,
-            )
+        result = _execute_poc_plan(plan, POC_VALIDATION_TIMEOUT)
         elapsed = time.time() - start_time
     except subprocess.TimeoutExpired:
         _poc_audit_log(engagement_id, command, label, "TIMEOUT", -1, POC_VALIDATION_TIMEOUT)
@@ -8571,7 +9527,7 @@ def generate_bug_bounty_reports(engagement_id: str, output_subdir: str = "bug-re
         if f_rank <= min_rank:
             # Filter by confidence
             conf = f.get("confidence", "version_based")
-            if confidence_filter == "all" or conf == confidence_filter or confidence_filter == "all":
+            if confidence_filter == "all" or conf == confidence_filter:
                 filtered.append(f)
 
     if not filtered:
@@ -8669,10 +9625,15 @@ def burp_send_request(
     headers: str = "",
     body: str = "",
     timeout: int = 15,
+    engagement_id: str = "",
 ) -> str:
     """Send an HTTP request (standalone, no Burp required).
     Use this when Burp Suite MCP is not available. For full Burp features
     (repeater, intruder, scanner), connect to a running Burp MCP server.
+
+    The request is refused unless its host is registered in an engagement
+    scope. When engagement_id is omitted, the unique engagement whose scope
+    covers the URL is inferred; an ambiguous host requires an explicit id.
 
     Args:
         url: Full URL to send request to
@@ -8680,37 +9641,104 @@ def burp_send_request(
         headers: Raw HTTP headers (one per line, colon-separated)
         body: Request body for POST/PUT requests
         timeout: Request timeout in seconds (default 15)
+        engagement_id: Optional engagement identifier used for scope enforcement
     """
     import shutil as _shutil
+    from urllib.parse import urljoin
 
     _validate_shell_arg(url, "url")
+
+    # ── Engagement scope enforcement (initial URL + every redirect hop) ──
+    resolved_engagement = engagement_id
+    try:
+        if resolved_engagement:
+            _scope_patterns = _scope_patterns_or_raise(resolved_engagement)
+        else:
+            resolved_engagement, _scope_patterns = resolve_engagements_for_url(SCOPE_DIR, url)
+        assert_url_in_scope(url, _scope_patterns, resolved_engagement, purpose="burp_send_request")
+    except ScopeViolation as _scope_exc:
+        return _scope_blocked(
+            "burp_send_request", resolved_engagement or engagement_id, str(_scope_exc)
+        )
+
     if not _shutil.which("curl"):
         return "## burp_send_request: FAIL\n\n**Error**: `curl` is not installed."
 
-    cmd = ["curl", "-s", "-X", method, url, "-i", "-L", "--max-time", str(timeout)]
-    if headers:
-        for line in headers.strip().split("\n"):
-            line = line.strip()
-            if ":" in line:
-                cmd.extend(["-H", line])
-    if body:
-        cmd.extend(["--data-raw", body])
+    current_url = url
+    current_method = method
+    current_body = body
+    redirects_followed = 0
 
-    try:
-        import subprocess as _sp  # nosec B404
+    while True:
+        cmd = [
+            "curl",
+            "-s",
+            "-X",
+            current_method,
+            current_url,
+            "-i",
+            "--max-time",
+            str(timeout),
+        ]
+        if headers:
+            for line in headers.strip().split("\n"):
+                line = line.strip()
+                if ":" in line:
+                    cmd.extend(["-H", line])
+        if current_body:
+            cmd.extend(["--data-raw", current_body])
 
-        result = _sp.run(cmd, capture_output=True, text=True, timeout=timeout + 5)  # nosec B603
-        stdout = result.stdout or ""
-        stderr = result.stderr or ""
-        status = "OK" if result.returncode == 0 else f"EXIT {result.returncode}"
-    except Exception as e:
-        return f"## burp_send_request: ERROR\n\n**Error**: {e}"
+        try:
+            import subprocess as _sp  # nosec B404
+
+            result = _sp.run(cmd, capture_output=True, text=True, timeout=timeout + 5)  # nosec B603
+            stdout = result.stdout or ""
+            stderr = result.stderr or ""
+            status = "OK" if result.returncode == 0 else f"EXIT {result.returncode}"
+        except Exception as e:
+            return f"## burp_send_request: ERROR\n\n**Error**: {e}"
+
+        redirect = _curl_redirect_target(stdout)
+        if redirect is None:
+            break
+
+        redirect_status, location = redirect
+        redirects_followed += 1
+        if redirects_followed > 5:
+            return _scope_blocked(
+                "burp_send_request",
+                resolved_engagement,
+                f"too many redirects (>5) starting at {url}; refusing to follow further",
+            )
+
+        next_url = urljoin(current_url, location)
+        try:
+            assert_url_in_scope(
+                next_url,
+                _scope_patterns,
+                resolved_engagement,
+                purpose="burp_send_request redirect",
+            )
+        except ScopeViolation as _scope_exc:
+            return _scope_blocked("burp_send_request", resolved_engagement, str(_scope_exc))
+
+        # curl -L semantics: 303 always becomes GET; 301/302 downgrade POST-like
+        # methods to GET. 307/308 preserve the method and body.
+        if redirect_status in (301, 302, 303) and current_method.upper() not in ("GET", "HEAD"):
+            current_method, current_body = "GET", ""
+        current_url = next_url
 
     response = stdout[:5000]
     if len(stdout) > 5000:
         response += f"\n... (truncated, {len(stdout)} total chars)"
 
-    return f"## burp_send_request: {status}\n\n" f"**{method} {url}**\n\n" f"### Response\n```\n{response}\n```\n" + (f"\n### Stderr\n```\n{stderr[:500]}\n```" if stderr else "")
+    final_note = f"\n\n**Final URL**: {current_url}" if current_url != url else ""
+    return (
+        f"## burp_send_request: {status}\n\n"
+        f"**{method} {url}**{final_note}\n\n"
+        f"### Response\n```\n{response}\n```\n"
+        + (f"\n### Stderr\n```\n{stderr[:500]}\n```" if stderr else "")
+    )
 
 
 # ── Payloads (PayloadsAllTheThings) Resources ─────────────────────────

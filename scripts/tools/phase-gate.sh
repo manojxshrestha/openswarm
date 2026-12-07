@@ -18,20 +18,56 @@ GATE_DIR="$OUT_DIR/.gates"
 mkdir -p "$GATE_DIR"
 
 # ── Phase 6: Coverage gate ──────────────────────────────────────────────
-# NOTE: This gate is called TWICE:
-#   1. From pipeline.sh after bash tool execution (dispatch files don't exist yet → soft pass)
-#   2. By the autopilot/consult agent AFTER ALL agents dispatched (enforced)
+# This gate is called at least twice:
+#   1. From pipeline.sh after bash tool execution (dispatch files don't exist yet → UNENFORCED)
+#   2. By the autopilot/consult agent AFTER ALL agents dispatched (ENFORCED)
+# The gate state file tracks which mode was used so report pre-flight can verify
+# that at least one ENFORCED run occurred.
 if [ "$PHASE_NUM" = "6" ]; then
   COVERAGE_FILE="$OUT_DIR/hunt/coverage-matrix.csv"
   DISPATCH_FILE="$OUT_DIR/hunt/dispatch_list.json"
+  GATE_STATE_FILE="$GATE_DIR/phase6_gate_state.json"
+
+  # Initialize gate state if missing
+  [ -f "$GATE_STATE_FILE" ] || echo '{"enforced": false}' > "$GATE_STATE_FILE"
 
   if [ ! -f "$DISPATCH_FILE" ]; then
-    # Called from pipeline.sh before AI dispatch — soft pass
+    # Called from pipeline.sh before AI dispatch — UNENFORCED pass
     log_info "Phase 6: No dispatch list yet (AI agents not dispatched)"
     log_info "Full gate enforcement runs after agent dispatch completes"
+    # Mark as unenforced (pipeline mode)
+    python3 - "$GATE_STATE_FILE" <<'PY'
+import json, sys
+try:
+    with open(sys.argv[1]) as f:
+        s = json.load(f)
+except Exception:
+    s = {}
+s["enforced"] = False
+s["last_mode"] = "pipeline_pre_dispatch"
+s["last_run"] = __import__("datetime").datetime.utcnow().isoformat() + "Z"
+with open(sys.argv[1], "w") as f:
+    json.dump(s, f)
+PY
   elif [ ! -f "$COVERAGE_FILE" ]; then
     log_info "Phase 6: No coverage matrix yet (agents dispatched but not tracked)"
   else
+    # Full gate enforcement — dispatch files exist
+    log_info "Phase 6: Enforced coverage check (dispatch list found)"
+    # Mark as enforced
+    python3 - "$GATE_STATE_FILE" <<'PY'
+import json, sys
+try:
+    with open(sys.argv[1]) as f:
+        s = json.load(f)
+except Exception:
+    s = {}
+s["enforced"] = True
+s["last_mode"] = "agent_post_dispatch"
+s["last_run"] = __import__("datetime").datetime.utcnow().isoformat() + "Z"
+with open(sys.argv[1], "w") as f:
+    json.dump(s, f)
+PY
     # Full gate enforcement — dispatch files exist
     # FIX #7: Proper error handling instead of 2>/dev/null || echo "0"
     TOTAL=$(python3 - "$DISPATCH_FILE" <<'PY'

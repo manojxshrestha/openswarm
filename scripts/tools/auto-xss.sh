@@ -31,10 +31,12 @@ PARAMS_FILE="${RECON_DIR}/params/param-urls.txt"
 # C2: hostile pages can plant off-site links in crawl artifacts — scope-filter
 # every URL list before handing it to batch tools.
 SCOPE_FILTERED="${RECON_DIR}/params/gf-xss.scoped.txt"
-_scope_filter_urls "$ENDPOINTS_FILE" "$SCOPE_FILTERED" "$TARGET"
+if ! _scope_filter_urls "$ENDPOINTS_FILE" "$SCOPE_FILTERED" "$TARGET"; then
+  log_err "scope filter failed — refusing to scan (fail closed)"; exit "$SCOPE_BLOCK_EXIT"; fi
 ENDPOINTS_FILE="$SCOPE_FILTERED"
 PARAMS_SCOPED="${RECON_DIR}/params/param-urls.scoped.txt"
-_scope_filter_urls "$PARAMS_FILE" "$PARAMS_SCOPED" "$TARGET"
+if ! _scope_filter_urls "$PARAMS_FILE" "$PARAMS_SCOPED" "$TARGET"; then
+  log_err "scope filter failed — refusing to scan (fail closed)"; exit "$SCOPE_BLOCK_EXIT"; fi
 PARAMS_FILE="$PARAMS_SCOPED"
 
 if [ -f "$ENDPOINTS_FILE" ] && [ -s "$ENDPOINTS_FILE" ]; then

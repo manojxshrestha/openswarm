@@ -200,31 +200,34 @@ After **both** `dns-bruteforce.sh` and `vhost-fuzz.sh` have run, ask the operato
 
 Never merge without an explicit yes. The merge script resolves all paths under `$RECON_BASE/<target>/subdomains/`.
 
-### Step 6: Zone Transfer + Takeover Scanner
+### Step 6: Zone Transfer
 
 ```bash
 bash "$HOME/openswarm/scripts/tools/zone-transfer.sh" <target>
-bash "$HOME/openswarm/scripts/tools/takeover-scanner.sh" <target>
 ```
 
 | Script | Tool | What it finds |
 |--------|------|---------------|
 | `zone-transfer.sh` | dig + host + nslookup | Tests DNS zone transfer on all name servers |
-| `takeover-scanner.sh` | subjack + curl fingerprint | Detects dangling DNS — subdomain takeover candidates |
 
-### Step 7: Cloud Recon + Secrets Validation + S3 Buckets
+### Step 7: S3 Bucket Enumeration
 
 ```bash
-bash "$HOME/openswarm/scripts/tools/cloud-recon.sh" --keyword <keyword>
-bash "$HOME/openswarm/scripts/tools/auto-secrets.sh" <target>
 bash "$HOME/openswarm/scripts/tools/s3-buckets.sh" <target>
 ```
 
 | Script | Tool | What it finds |
 |--------|------|---------------|
-| `cloud-recon.sh` | cloud_enum (venv) + s3scanner + CloudFail | Cloud storage buckets (AWS/Azure/GCP) + Cloudflare origin IP |
-| `auto-secrets.sh` | curl | Validates cariddi-discovered secrets (accessible .env, .git, config) |
 | `s3-buckets.sh` | cloud_enum (venv) + s3scanner + trufflehog | S3 bucket enumeration with secret scanning |
+
+### Optional / AI-Driven: Subdomain Takeover & Cloud Recon
+
+These tools are **not automated by the pipeline**. Run them manually or via the `@recon` / `@offensive-osint` agents when the engagement scope warrants:
+
+- `scripts/tools/takeover-scanner.sh <target>` — subjack + curl fingerprint; detects dangling DNS takeover candidates.
+- `scripts/tools/cloud-recon.sh --keyword <keyword>` — cloud_enum + s3scanner + CloudFail; cloud storage buckets + Cloudflare origin IP.
+
+`auto-secrets.sh` runs in Phase 6 (HUNT), not Phase 4.
 
 ---
 

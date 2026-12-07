@@ -21,6 +21,8 @@ GREEN='\033[0;32m'; RED='\033[0;31m'; YELLOW='\033[1;33m'; CYAN='\033[0;36m'; NC
 
 
 TARGET="${1:?Usage: $0 <domain> [--cariddi <cariddi.txt>]}"
+_validate_target "$TARGET"
+_scope_guard "$TARGET"   # curl validations must never leave engagement scope
 CARIDDI_FILE="${3:-${RECON_BASE}/$TARGET/cariddi/cariddi.txt}"
 OUT_DIR="${RECON_BASE}/$TARGET/secrets"
 mkdir -p "$OUT_DIR"
@@ -28,6 +30,19 @@ mkdir -p "$OUT_DIR"
 if [ ! -f "$CARIDDI_FILE" ] || [ ! -s "$CARIDDI_FILE" ]; then
   log_warn "cariddi.txt not found or empty: $CARIDDI_FILE"
   log_info "Run cariddi-scan.sh first"
+  exit 0
+fi
+
+# C2 defense-in-sink: cariddi can surface links to third-party hosts. Drop any
+# URL that is not covered by the engagement scope before curl touches it.
+SCOPED_CARIDDI="$OUT_DIR/cariddi.scoped.txt"
+_scope_filter_urls "$CARIDDI_FILE" "$SCOPED_CARIDDI" "$TARGET" || {
+  log_err "scope filter failed — refusing to validate cariddi URLs (fail closed)"
+  exit "$SCOPE_BLOCK_EXIT"
+}
+CARIDDI_FILE="$SCOPED_CARIDDI"
+if [ ! -s "$CARIDDI_FILE" ]; then
+  log_warn "no in-scope cariddi URLs — nothing to validate"
   exit 0
 fi
 

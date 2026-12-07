@@ -90,6 +90,9 @@ else
 fi
 FINDINGS_DIR="${FINDINGS_OUT_DIR:-$DEFAULT_FINDINGS_DIR}"
 
+_validate_target "$TARGET"
+_scope_guard "$TARGET"   # every curl/nuclei probe below must stay in scope
+
 export PATH="$HOME/go/bin:/usr/local/bin:/opt/homebrew/bin:$PATH"
 export PRIORITY_DIR="$RECON_DIR/priority"
 export FINDINGS_DIR
@@ -216,9 +219,11 @@ done
 # Clean and uniqify
 awk '!seen[$0]++' "$ORDERED_SCAN" > "${ORDERED_SCAN}.tmp" && mv "${ORDERED_SCAN}.tmp" "$ORDERED_SCAN"
 # C2: scope-filter scan targets (pre-guard artifacts may contain off-site links)
-TARGET_ENG="$(basename "$RECON_DIR")"
 ORDERED_SCOPED="${ORDERED_SCAN}.scoped"
-_scope_filter_urls "$ORDERED_SCAN" "$ORDERED_SCOPED" "$TARGET_ENG" 2>/dev/null || cp "$ORDERED_SCAN" "$ORDERED_SCOPED"
+if ! _scope_filter_urls "$ORDERED_SCAN" "$ORDERED_SCOPED" "$TARGET"; then
+    log_err "scope filter failed — refusing to scan (fail closed)"
+    exit "$SCOPE_BLOCK_EXIT"
+fi
 mv "$ORDERED_SCOPED" "$ORDERED_SCAN"
 [ ! -s "$ORDERED_SCAN" ] && log_err "No in-scope scan targets found" && exit 1
 
@@ -226,9 +231,11 @@ LIVE_URLS="$RECON_DIR/live/urls.txt"
 PARAMS_FILE="$RECON_DIR/urls/with_params.txt"
 
 # C2: scope-filter URL artifacts (hostile pages can plant off-site links)
-TARGET_ENG="$(basename "$RECON_DIR")"
 PARAMS_SCOPED="$RECON_DIR/urls/with_params.scoped.txt"
-_scope_filter_urls "$PARAMS_FILE" "$PARAMS_SCOPED" "$TARGET_ENG"
+if ! _scope_filter_urls "$PARAMS_FILE" "$PARAMS_SCOPED" "$TARGET"; then
+    log_err "scope filter failed — refusing to scan parameters (fail closed)"
+    exit "$SCOPE_BLOCK_EXIT"
+fi
 PARAMS_FILE="$PARAMS_SCOPED"
 
 # ── Check 0: Upload Surface Discovery ──────────────────────────────────

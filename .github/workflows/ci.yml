@@ -36,6 +36,8 @@ jobs:
           pip-audit --local
       - name: Validate agent files
         run: python scripts/tools/agent-tools.py --validate
+      - name: Repository counts (docs vs code)
+        run: python scripts/check-repository-counts.py
 
   test:
     runs-on: ubuntu-latest

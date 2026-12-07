@@ -50,10 +50,13 @@ def test_diff_response_tool_runs(srv):
     assert "not found" in out.lower()  # reached the post-import baseline lookup
 
 
-def test_collect_baseline_tool_runs(srv):
+def test_collect_baseline_tool_runs(srv, tmp_path, monkeypatch):
     """collect_baseline executes its lazy `from response_diff import collect_baseline`."""
     # Baselines FK-reference engagements; register one in the server's own DB.
     srv._fdb.init_engagement("tool-import-test-eng", client="t")
+    # Scope enforcement is a precondition for any network-capable tool.
+    monkeypatch.setattr(srv, "SCOPE_DIR", tmp_path / "scope")
+    _underlying(srv.register_scope)("tool-import-test-eng", "127.0.0.1")
     cb = _underlying(srv.collect_baseline)
     out = cb(
         engagement_id="tool-import-test-eng",

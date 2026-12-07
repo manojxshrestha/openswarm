@@ -100,6 +100,8 @@ if [ -n "$DOMAIN" ]; then
       exit 2
     fi
   fi
+  _validate_target "$DOMAIN"
+  _scope_guard "$DOMAIN"   # x8 must never probe outside the registered scope
 fi
 
 if [ "$MERGE" = true ] && [ -z "$FROM_DIRBRUTE" ] && [ -n "$RECON_DIR" ] && [ -d "$RECON_DIR/directories" ]; then
@@ -179,6 +181,19 @@ if [ -n "$LIST" ] && [ -f "$LIST" ]; then
 fi
 
 awk '!seen[$0]++' "$CAND_RAW" > "$CAND"; rm -f "$CAND_RAW"
+# C2 defense-in-sink: drop any candidate URL whose host is not registered in an
+# engagement scope (crawl/dirbrute artifacts can contain off-site links).
+_pre_filter_count=$(wc -l < "$CAND" | tr -d ' ')
+SCOPED_CAND="$CAND.scoped"
+if ! _scope_filter_urls_any "$CAND" "$SCOPED_CAND"; then
+  err "scope filter failed — refusing to probe (fail closed)"
+  exit "$SCOPE_BLOCK_EXIT"
+fi
+mv "$SCOPED_CAND" "$CAND"
+if [ "$_pre_filter_count" -gt 0 ] && [ ! -s "$CAND" ]; then
+  err "no in-scope candidate URLs — refusing to probe (fail closed)"
+  exit "$SCOPE_BLOCK_EXIT"
+fi
 if [ "$ONLY_QUERY" = true ]; then
   awk '/\?/' "$CAND" > "$CAND.q"; mv "$CAND.q" "$CAND"
 fi

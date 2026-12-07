@@ -61,14 +61,14 @@ Phase 7:  DEEPTHINK  → (conditional) Gap analysis when HUNT yields zero
 Phase 8:  EXPLOIT    → Deepen findings, multi-auth-context probing, exhaustive exploitation gate
 Phase 9:  SEARCH     → (conditional) 13-resource retrieval when EXPLOIT stalls
 Phase 10: CAPTURE    → Evidence collection, screenshots, redaction
-Phase 11: VALIDATE   → Re-validate PoCs, 7-Question Gate
+Phase 11: VALIDATE   → Re-validate PoCs, 11-Question Gate
 Phase 12: REPORT     → Coverage check, generate final report
 ```
 
 ## Safety Guarantees
 
 - **Every URL** is checked against the scope allowlist before any request
-- **Every request** is logged to `hunt-memory/audit.jsonl`
+- **Every request** is logged to `server/data/events/<engagement_id>.jsonl` (MCP tool calls) and `engagements/runtime/<engagement_id>/poc-audit.log` (PoC validation)
 - **Reports are NEVER auto-submitted** — always requires explicit approval
 - **PUT/DELETE/PATCH** require human approval in --yolo mode (safe methods only)
 - **Circuit breaker** stops hammering if 5 consecutive 403/429/timeout on same host
@@ -86,4 +86,5 @@ Phase 12: REPORT     → Coverage check, generate final report
 
 - Run `/remember` to log successful patterns to hunt memory
 - Run `/pickup target.com` next time to pick up where you left off
-- Check `hunt-memory/audit.jsonl` for a full request log
+- Check `server/data/events/<engagement_id>.jsonl` for MCP tool call audit log
+- Check `engagements/runtime/<engagement_id>/poc-audit.log` for PoC validation audit log

@@ -41,8 +41,6 @@ while [ "$#" -gt 0 ]; do
   shift
 done
 
-[ -n "$DOMAIN" ] && _scope_guard "$DOMAIN"
-
 # If INPUT isn't a file, try as a domain name (look in standard recon path)
 if [ -n "$INPUT" ] && [ ! -f "$INPUT" ]; then
   ORIG_DOMAIN="$INPUT"
@@ -54,6 +52,26 @@ if [ -n "$INPUT" ] && [ ! -f "$INPUT" ]; then
 fi
 
 [ -z "$INPUT" ] || [ ! -s "$INPUT" ] && { err "subdomains file required and non-empty"; exit 2; }
+
+# A file argument must not bypass scope: derive the engagement from the
+# standard <recon>/<target>/subdomains/... layout when no explicit domain was
+# supplied, then guard and filter the host list.
+if [ -z "$DOMAIN" ]; then
+  case "$INPUT" in
+    */subdomains/*) DOMAIN="$(basename "$(dirname "$(dirname "$INPUT")")")" ;;
+  esac
+fi
+if [ -n "$DOMAIN" ]; then
+  _validate_target "$DOMAIN"
+  _scope_guard "$DOMAIN"
+fi
+SCOPED_INPUT="$INPUT.scoped"
+if ! _scope_filter_urls_any "$INPUT" "$SCOPED_INPUT"; then
+  err "scope filter failed — refusing to check subdomains (fail closed)"
+  exit "$SCOPE_BLOCK_EXIT"
+fi
+INPUT="$SCOPED_INPUT"
+[ -s "$INPUT" ] || { err "no in-scope subdomains to check — refusing (fail closed)"; exit "$SCOPE_BLOCK_EXIT"; }
 
 if [ -n "$DOMAIN" ]; then
   OUT_DIR="${TAKEOVER_OUT_DIR:-${RECON_BASE}/$DOMAIN/takeover}"

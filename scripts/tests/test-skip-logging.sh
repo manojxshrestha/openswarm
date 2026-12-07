@@ -22,10 +22,14 @@ fail=0
 
 rm -f "$TOOLS/vhost-fuzz.sh" "$TOOLS/bypass-403.sh"
 
+# OSS-002: active phases now fail closed without a registered scope. Seed the
+# fixture engagement so this test keeps exercising the launch-dedup logic.
+seed_scope() { mkdir -p "$1/$TARGET/scope"; echo "$TARGET" > "$1/$TARGET/scope/scope.txt"; }
+
 run_hunt() { RECON_BASE="$1" bash "$HUNT" "$TARGET" "$1/$TARGET" 2>&1 || true; }
 
 # --- P-M2: missing scripts are logged ---
-O1="$WORK/o1"; mkdir -p "$O1/$TARGET"
+O1="$WORK/o1"; mkdir -p "$O1/$TARGET"; seed_scope "$O1"
 out1="$(run_hunt "$O1")"
 for tool in vhost-fuzz bypass-403; do
   if echo "$out1" | grep -q "$tool: script not found, skipped"; then
@@ -43,7 +47,7 @@ else
 fi
 
 # --- P-M3: param-extract skipped when recon already produced params/ ---
-O2="$WORK/o2"; mkdir -p "$O2/$TARGET/params"
+O2="$WORK/o2"; mkdir -p "$O2/$TARGET/params"; seed_scope "$O2"
 echo "https://skip.example/?id=1" > "$O2/$TARGET/params/gf-sqli.txt"
 out2="$(run_hunt "$O2")"
 if echo "$out2" | grep -q "param-extract: recon already produced"; then

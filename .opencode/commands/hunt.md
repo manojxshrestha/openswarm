@@ -73,7 +73,7 @@ before any HTTP touch    →  /scope     (mandatory pre-flight)
 recon empty | wildcard   →  /recon <target>
 5+ live hosts surfaced   →  /surface   (P1/P2/Kill list)
 confirmed finding        →  /chain     (A→B table lives here, NOT in /hunt)
-before any report        →  /validate  (7-Question Gate)
+before any report        →  /validate  (11-Question Gate)
 findings ready           →  /report    (suggest, never auto)
 session end              →  /remember  (silent)
 ```

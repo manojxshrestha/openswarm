@@ -15,14 +15,14 @@
   <img src="https://img.shields.io/badge/MITRE%20ATT%26CK-mapping-red" alt="MITRE ATT&CK">
   <img src="https://img.shields.io/badge/CWE-mapping-blue" alt="CWE">
   <img src="https://img.shields.io/badge/CVSS-scoring-orange" alt="CVSS">
-  <img src="https://img.shields.io/badge/MCP%20tools-99-orange" alt="99 MCP Tools">
+  <img src="https://img.shields.io/badge/MCP%20tools-112-orange" alt="112 MCP Tools">
   <img src="https://img.shields.io/badge/engagements-3%20real%20%7C%2025%20findings-blue" alt="3 Verified Engagements">
   <img src="https://img.shields.io/badge/agents-153-blueviolet" alt="153 Agents">
 
 </p>
 
 <p align="center">
-  <b>AI-assisted bug bounty & offensive-security pipeline</b> — 146 bundle agents + 23 OpenCode built-in = <b>153 total loadable</b>, 99 MCP tools, full OWASP WSTG coverage.
+  <b>AI-assisted bug bounty & offensive-security pipeline</b> — 146 bundle agents + 23 OpenCode built-in = <b>153 total loadable</b>, 112 MCP tools, full OWASP WSTG coverage.
   <br>From bare URL to submission-ready report. BYO model.
   <br><br>
   <code>@autopilot</code> (fully autonomous) and <code>@consult</code> (human approval at every gate) — you choose the autonomy boundary.
@@ -31,7 +31,7 @@
 </p>
 ---
 
-**Quick links:** [Quick Install](#quick-install-3-commands) · [Prerequisites](#prerequisites) · [Verify](#post-install-verification) · [Troubleshooting](#common-issues) · [Engagement Flow](#engagement-flow) · [First Hunt](#your-first-hunt) · [Agent Index](#agent-index) · [WSTG Categories](#wstg-categories) · [MCP Tools](#mcp-tools-99-total) · [Documentation](#documentation) · [Authorization](#authorization)
+**Quick links:** [Quick Install](#quick-install-3-commands) · [Prerequisites](#prerequisites) · [Verify](#post-install-verification) · [Troubleshooting](#common-issues) · [Engagement Flow](#engagement-flow) · [First Hunt](#your-first-hunt) · [Agent Index](#agent-index) · [WSTG Categories](#wstg-categories) · [MCP Tools](#mcp-tools-112-total) · [Documentation](#documentation) · [Authorization](#authorization)
 
 ---
 
@@ -45,13 +45,11 @@ OpenSwarm is an **LLM-agnostic, MCP-powered autonomous security-testing system**
 
 **AI-assisted ≠ fully autonomous.** `@autopilot` (full autonomous Phase 1→12) and `@consult` (human approval at every gate) represent different levels of operator control — you choose the boundary.
 
-If you're looking for the **openswarm CLI** (Bun/Node frontend that routes through 9Router), see [github.com/manojxshrestha/swarm](https://github.com/manojxshrestha/swarm).
-
 OpenSwarm works with any LLM provider that OpenCode supports — OpenAI GPT-4o/5.x, Anthropic Claude, OpenRouter, GitHub Copilot, Cloudflare Workers AI, DeepSeek, local models via Ollama, and more. The model is configured in OpenCode, not in OpenSwarm.
 
 Four layers stack:
 
-- **Methodology + agents** — *how to think.* 12-phase pipeline (scope→auth→intel→recon→surface→hunt→deepthink→exploit→search→capture→validate→report), critical-thinking framework, developer-psychology heuristics, anomaly detection patterns, and the red-team operator-discipline corrections (when scope is "external red team" not "bug hunting / WAPT"). Available as auto-loading OpenCode agents.
+- **Methodology + agents** — *how to think.* 13-phase pipeline (orchestrator→scope→auth→intel→recon→surface→hunt→deepthink→exploit→search→capture→validate→report), critical-thinking framework, developer-psychology heuristics, anomaly detection patterns, and the red-team operator-discipline corrections (when scope is "external red team" not "bug hunting / WAPT"). Available as auto-loading OpenCode agents.
 - **Fail-closed scope enforcement** — out-of-scope targets blocked at the tool boundary before any packet leaves your machine. Every standalone scanner validates its target against the engagement scope file before firing.
 - **Evidence-first validation** — every finding requires a verified PoC token before it can be marked `confirmed`. The 11-Question Gate kills false positives before they waste reporting time.
 - ***@hunt-*` agents** — *what to look for in webapps.* Per-class detection patterns, payloads, bypass tables, and chain templates — curated from OWASP WSTG v4.2 methodology across 25+ vulnerability classes, plus 25+ framework/surface skills (Next.js, Spring Boot, Laravel, Kubernetes, CI/CD, WebSocket, deserialization, CAPTCHA bypass, JWT crypto, shadow APIs, RAG vector stores, ...).
@@ -239,16 +237,16 @@ A **flat-file agent bundle** for OpenCode — 146 `.md` agents in `.opencode/age
 
 ### Orchestrator (MCP Server + Phase Pipeline)
 
-The **methodology engine** — a persistent, stateful MCP server (`server/server.py`) with 99 tools across 12 categories, plus the 12-phase engagement pipeline:
+The **methodology engine** — a persistent, stateful MCP server (`server/server.py`) with 112 tools across 12 categories, plus the 12-phase engagement pipeline:
 
 | Component | Purpose |
 |-----------|---------|
-| **MCP Server (99 tools)** | WSTG test cases, findings DB (SQLite), engagement config, phase gates, task tree, knowledge graph, endpoint prioritization, exploitation queues, WAF fingerprint/bypass, browser automation, code analysis, checkpointing, reporting |
+| **MCP Server (112 tools)** | WSTG test cases, findings DB (SQLite), engagement config, phase gates, task tree, knowledge graph, endpoint prioritization, exploitation queues, WAF fingerprint/bypass, browser automation, code analysis, checkpointing, reporting |
 | **Findings Database** | 7-table SQLite schema (`engagements → hosts → services/vulns/credentials/chains/session_log`) with cross-process locking, WAL mode, migrations, encrypted credentials |
 | **Task Tree** | Hierarchical PentestGPT-style planning — phases as branches, tests/endpoints as leaves, survives context loss |
 | **Knowledge Graph** | Cross-phase chaining — nodes (endpoints, params, tech, findings, roles) + edges (authenticates_to, reflects_in, redirects_to, trusts_origin, chains_to, bypasses) with predefined patterns (XSS→session theft, SSRF→cloud metadata, IDOR→admin, open redirect→OAuth theft) |
 | **Endpoint Prioritization** | Risk-weighted scoring (params × tech risk × taint chain × tool convergence × auth state × HTTP method × high-value paths) |
-| **Phase Pipeline (12 phases)** | `ORCHESTRATOR(0) → SCOPE(1) → AUTH(2) → [AUTH-B(2b)] → INTEL(3) → OSINT(3b) → RECON(4) → SURFACE(5) → [SURFACE-B(5b)] → HUNT(6) → DEEPTHINK(7) → EXPLOIT(8) → SEARCH(9) → CAPTURE(10) → VALIDATE(11) → REPORT(12)` |
+| **Phase Pipeline (13 phases)** | `ORCHESTRATOR(0) → SCOPE(1) → AUTH(2) → [AUTH-B(2b)] → INTEL(3) → OSINT(3b) → RECON(4) → SURFACE(5) → [SURFACE-B(5b)] → HUNT(6) → DEEPTHINK(7) → EXPLOIT(8) → SEARCH(9) → CAPTURE(10) → VALIDATE(11) → REPORT(12)` |
 | **Validation Gates** | 7-Question Gate (`@validate`) + 11-Question Gate (`@triage-validation`) — verdicts: PASS / KILL / DOWNGRADE / CHAIN REQUIRED |
 | **Evidence Hygiene** | Cookie/PII redaction, HAR sanitization, screenshot metadata stripping, chain of custody |
 | **Autopilot / Consult** | `@autopilot` = fully autonomous Phase 1→12; `@consult` = same pipeline with human approval at every gate |
@@ -379,7 +377,7 @@ graph TB
 
 ## Engagement Flow
 
-Every engagement follows the same 12-phase pipeline. Agents auto-load at each phase. The Validate gate has 4 possible outcomes — only **PASS** or **DOWNGRADE** continue forward to a report; **KILL** and **CHAIN REQUIRED** return you to Hunt with a verdict that prevents wasted reporting effort.
+Every engagement follows the same 13-phase pipeline. Agents auto-load at each phase. The Validate gate has 4 possible outcomes — only **PASS** or **DOWNGRADE** continue forward to a report; **KILL** and **CHAIN REQUIRED** return you to Hunt with a verdict that prevents wasted reporting effort.
 
 ```mermaid
 flowchart TD
@@ -526,7 +524,7 @@ openswarm/
 │   │   └── web2-vuln-classes.md       # 22 bug class reference
 │   └── opencode.json                # OpenCode configuration
 ├── server/
-│   ├── server.py                    # MCP server (99 tools) + 14 server modules
+│   ├── server.py                    # MCP server (112 tools) + 14 server modules
 │   ├── findings_db.py               # 7-table SQLite findings database
 │   ├── endpoint_priority.py         # Risk-based endpoint prioritization
 │   ├── knowledge_graph.py           # Vulnerability chaining graph
@@ -859,7 +857,7 @@ Once installed, open OpenCode in the project directory and describe your target:
 
 ```text
 > openswarm engagement on [target] — HackerOne program with web app, API, mobile, and cloud.
-  Run full 12-phase workflow: scope → auth → intel → recon → surface → hunt → deepthink → exploit → search → capture → validate → report.
+  Run full 13-phase workflow: orchestrator → scope → auth → intel → recon → surface → hunt → deepthink → exploit → search → capture → validate → report.
 ```
 
 Agents auto-load as you describe what you're testing:
@@ -909,7 +907,7 @@ Each category has a dedicated prompt file (`prompts/<category>.md`) with test li
 
 ---
 
-## MCP Tools (99 total)
+## MCP Tools (112 total))
 
 Full tool reference: `index.json` — tools are auto-discovered by OpenCode.
 

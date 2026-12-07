@@ -100,6 +100,12 @@ case "$MODE" in
     _have gitleaks    && _run_gitleaks    "$TARGET" detect
     ;;
   js)
+    # JS downloads hit target hosts: enforce scope before any curl runs.
+    TARGET="${TARGET%/}"
+    ENG="$(basename "$TARGET")"
+    [ "$(basename "$(dirname "$TARGET")")" = "sessions" ] && ENG="$(basename "$(dirname "$(dirname "$TARGET")")")"
+    _validate_target "$ENG"
+    _scope_guard "$ENG"
     JS_LIST="$TARGET/urls/js_files.txt"
     LOCAL_JS="$TARGET/js_files/files"
     if [ -d "$LOCAL_JS" ] && [ -n "$(find "$LOCAL_JS" -type f -print -quit 2>/dev/null)" ]; then
@@ -107,6 +113,14 @@ case "$MODE" in
       log "Scanning local JS bundles in $JS_DIR (no re-download)"
     else
       [ -s "$JS_LIST" ] || { err "no local js_files/ and no urls/js_files.txt under $TARGET"; exit 1; }
+      # C2 defense-in-sink: never download a JS URL that is not in scope.
+      SCOPED_JS_LIST="$OUT_DIR/js_files.scoped.txt"
+      _scope_filter_urls "$JS_LIST" "$SCOPED_JS_LIST" "$ENG" || {
+        err "scope filter failed — refusing to download JS bundles (fail closed)"
+        exit "$SCOPE_BLOCK_EXIT"
+      }
+      JS_LIST="$SCOPED_JS_LIST"
+      [ -s "$JS_LIST" ] || { err "no in-scope JS URLs — nothing to download"; exit 0; }
       JS_DIR="$OUT_DIR/js_bundles"
       mkdir -p "$JS_DIR"
       log "Downloading top 100 JS bundles for offline scanning..."

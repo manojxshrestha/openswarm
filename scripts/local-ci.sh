@@ -25,10 +25,18 @@ pycheck() { # $1 = label
 
 P "OPENSWARM REGRESSION — tier: $([ "$FAST" = "1" ] && echo FAST || echo FULL)"
 
+mark "SECTION 0: REPOSITORY COUNTS (docs vs code)"
+# Verify documented counts match the live filesystem
+python3 scripts/check-repository-counts.py >> $R 2>&1 && ok "repository counts" || fail "repository counts"
+
 mark "SECTION 1: SYNTAX / COMPILE"
 for s in scripts/tools/phase-auth.sh scripts/tools/_env.sh scripts/tools/param-extract.sh \
          scripts/tools/extracturls.sh scripts/tools/dir-bruteforce.sh scripts/dispatch-hunt.sh \
          scripts/tools/live-js.sh scripts/tools/linkfinder.sh \
+         scripts/tools/phase-osint.sh scripts/tools/phase-scope.sh scripts/tools/phase-orchestrator.sh \
+         scripts/tools/auto-secrets.sh scripts/tools/vuln-scanner.sh scripts/tools/param-x8.sh \
+         scripts/tools/bypass-403.sh scripts/tools/secrets-hunter.sh scripts/tools/takeover-scanner.sh \
+         scripts/pipeline.sh scripts/tests/test-scope-guard.sh \
          scripts/tools/capture-request.py scripts/tools/poc-from-request.py scripts/tools/scope_table_parser.py; do
   case "$s" in
     *.sh) bash -n "$s" 2>/dev/null && ok "syntax $s" || fail "syntax $s";;
@@ -44,20 +52,32 @@ for script in scripts/dispatch-hunt.sh scripts/tools/dir-bruteforce.sh; do
 done
 
 mark "SECTION 2: SCOPE GUARD SELF-HEAL"
-source scripts/tools/_env.sh 2>/dev/null
-rm -rf /tmp/opencode/vt-target && mkdir -p /tmp/opencode/vt-target
-_scope_guard vt-nonexistent-domain.test >/dev/null 2>&1
-[ ! -s "engagements/recon/vt-nonexistent-domain.test/scope/scope.txt" ] && ok "unrelated target: no scope leak" || fail "scope leaked to unrelated host"
-STRICT_SCOPE=1 bash -c 'source scripts/tools/_env.sh; _scope_guard definitely-not-registered-zz.test' >/dev/null 2>&1
-[ $? -eq 1 ] && ok "strict mode blocks unregistered host (exit 1)" || fail "strict mode did not block"
-# Hermetic fixture: seed a temp store entry so this check never depends on
-# live engagement data surviving real cleanup-swarm purges.
-SEED="server/data/scope/ci-seed-selfheal.json"
+# Hermetic: isolated RECON_BASE + MCP store, and the guard is always run in a
+# subshell so a refusal (exit 86) cannot abort the CI harness itself.
+CI_RECON=/tmp/opencode/ci-scope-recon
+CI_ROOT=/tmp/opencode/ci-scope-root
+ENV_SH="$PWD/scripts/tools/_env.sh"
+rm -rf "$CI_RECON" "$CI_ROOT"
+mkdir -p "$CI_RECON" "$CI_ROOT/server/data/scope"
+scope_guard_rc() { # target [KEY=VALUE ...]
+  local t="$1"; shift
+  local rc=0
+  env RECON_BASE="$CI_RECON" OPENSWARM_ROOT="$CI_ROOT" ENV_SH="$ENV_SH" "$@" \
+    bash -c 'source "$ENV_SH"; _scope_guard "$1"' _ "$t" >/dev/null 2>&1 || rc=$?
+  echo "$rc"
+}
+[ "$(scope_guard_rc vt-nonexistent-domain.test)" -eq 86 ] \
+  && ok "unregistered target refused (exit 86)" || fail "unregistered target not refused"
+[ ! -s "$CI_RECON/vt-nonexistent-domain.test/scope/scope.txt" ] \
+  && ok "unrelated target: no scope leak" || fail "scope leaked to unrelated host"
+[ "$(scope_guard_rc definitely-not-registered-zz.test STRICT_SCOPE=1)" -eq 86 ] \
+  && ok "STRICT_SCOPE=1 cannot weaken enforcement (exit 86)" || fail "STRICT_SCOPE weakened enforcement"
+# Seed a temp store entry so the self-heal check never depends on live data.
+SEED="$CI_ROOT/server/data/scope/ci-seed-selfheal.json"
 printf '%s\n' '[{"domain":"pinterest.com","domain_type":"app","eligibility":"eligible","notes":"CI fixture","timestamp":"2026-01-01T00:00:00Z"}]' > "$SEED"
-_scope_guard pinterest.com >/dev/null 2>&1 && [ -s engagements/recon/pinterest.com/scope/scope.txt ] \
+[ "$(scope_guard_rc pinterest.com)" -eq 0 ] && [ -s "$CI_RECON/pinterest.com/scope/scope.txt" ] \
   && ok "scope self-heals from MCP store (seeded)" || fail "scope self-heal broken"
-rm -f "$SEED"
-rm -rf /tmp/opencode/vt-target engagements/recon/vt-nonexistent-domain.test engagements/recon/definitely-not-registered-zz.test engagements/recon/pinterest.com 2>/dev/null
+rm -rf "$CI_RECON" "$CI_ROOT"
 
 mark "SECTION 3: SCOPE PARSER (both platform styles)"
 pycheck "parser unit shapes" << 'PYV'
@@ -132,6 +152,11 @@ full=$(bash scripts/dispatch-hunt.sh pinterest.com --full 2>&1); echo "$full" | 
 
 if [ "$FAST" != "1" ]; then
 mark "SECTION 6 (FULL ONLY): DIR-BRUTEFORCE FP-KILL"
+# OSS-002: dir-bruteforce now skips hosts without a registered scope. Seed the
+# same benign CI fixtures it has always exercised so the FP-kill check still runs.
+mkdir -p engagements/recon/www.shffls.com/scope engagements/recon/pinterest.com/scope
+echo "www.shffls.com" > engagements/recon/www.shffls.com/scope/scope.txt
+echo "pinterest.com" > engagements/recon/pinterest.com/scope/scope.txt
 brute_out=$(bash scripts/tools/dir-bruteforce.sh --url "https://www.shffls.com" --intent default --profile light --report-only --target pinterest.com 2>&1)
 crit_file="engagements/recon/pinterest.com/directories/critical-exposure.txt"
 summ_file="engagements/recon/pinterest.com/directories/results-summary.md"
@@ -152,11 +177,12 @@ mark "SECTION 7: PARAM-EXTRACT API-CANDIDATES (synthetic 4/4)"
 else
 mark "SECTION 7: PARAM-EXTRACT API-CANDIDATES (synthetic 4/4)"
 fi
-mkdir -p /tmp/opencode/vpe && printf '%s\n' \
+mkdir -p /tmp/opencode/vpe engagements/recon/vpe-test.local/scope && printf '%s\n' \
  "https://www.pinterest.com/resource/UserRegisterResource/create" \
  "https://api.pinterest.com/v3/pidgets/boards/u/b/pins/" \
  "https://www.pinterest.com/url_shortener/a7b3c9d2e/redirect" \
  "https://www.pinterest.com/users/12345/profile" > /tmp/opencode/vpe/crawl.txt
+echo "vpe-test.local" > engagements/recon/vpe-test.local/scope/scope.txt
 BBHUNT_AUTH_HEADERS="x" bash scripts/tools/param-extract.sh vpe-test.local --crawled /tmp/opencode/vpe/crawl.txt >/dev/null 2>&1
 # Fixture URLs split across two outputs by design: 2 API-keyword routes →
 # api-candidates.txt, 2 object-ID routes → idor-candidates.txt. Assert the union.
@@ -167,14 +193,23 @@ rm -rf engagements/recon/vpe-test.local /tmp/opencode/vpe
 
 if [ "$FAST" != "1" ]; then
 mark "SECTION 8 (FULL ONLY): EXTRACTURLS HOST-BOUNDARY"
-mkdir -p /tmp/opencode/vex/out && printf '%s\n' \
-  "https://www.pinterest.com/a" "https://blog.other.com/post?ref=pinterest.com" \
-  "https://sub.pinterest.comxample.com/x" > /tmp/opencode/vex/in.txt
-bash scripts/tools/extracturls.sh -f /tmp/opencode/vex/out -d pinterest.com >/dev/null 2>&1
-lines=$(grep -c . /tmp/opencode/vex/out/allsubsurls.txt 2>/dev/null || echo 0)
-other=$(grep -cvE "pinterest\.com" /tmp/opencode/vex/out/allsubsurls.txt 2>/dev/null || echo 0)
+# Hermetic: local fixtures, a registered fake engagement, and stubbed
+# httpx/dnsx/curl so the check never resolves or contacts a public host.
+VEX=/tmp/opencode/vex
+VHOME=/tmp/opencode/vex-home
+VRECON=/tmp/opencode/vex-recon
+rm -rf "$VEX" "$VHOME" "$VRECON"
+mkdir -p "$VEX/out" "$VHOME/go/bin" "$VRECON/vex-test.example/scope"
+echo "vex-test.example" > "$VRECON/vex-test.example/scope/scope.txt"
+for t in httpx dnsx curl; do printf '#!/bin/sh\nexit 0\n' > "$VHOME/go/bin/$t"; chmod +x "$VHOME/go/bin/$t"; done
+printf '%s\n' \
+  "https://www.vex-test.example/a" "https://blog.other.com/post?ref=vex-test.example" \
+  "https://sub.vex-test.example.com/x" > "$VEX/in.txt"
+HOME="$VHOME" RECON_BASE="$VRECON" bash scripts/tools/extracturls.sh -f "$VEX/out" -d vex-test.example >/dev/null 2>&1
+lines=$(grep -c . "$VEX/out/allsubsurls.txt" 2>/dev/null || echo 0)
+other=$(grep -cvE "vex-test\.example" "$VEX/out/allsubsurls.txt" 2>/dev/null || echo 0)
 [ "$lines" = "1" ] && [ "$other" = "0" ] && ok "host filter: only in-scope survives" || fail "filter broken ($lines lines, $other foreign)"
-rm -rf /tmp/opencode/vex
+rm -rf "$VEX" "$VHOME" "$VRECON"
 fi
 
 mark "SECTION 9: CURATED WRITER (standalone, title-named + suffix)"
@@ -216,10 +251,27 @@ PYV
 
 if [ "$FAST" != "1" ]; then
 mark "SECTION 11 (FULL ONLY): PHASE-AUTH LIVE (benign external HEAD)"
+# OSS-002: phase-auth fails closed without scope; the CI fixture is registered.
+mkdir -p engagements/recon/example.com/scope
+echo "example.com" > engagements/recon/example.com/scope/scope.txt
 BBHUNT_AUTH_HEADERS="Cookie: x=1" bash scripts/tools/phase-auth.sh example.com >/tmp/opencode/pa.log 2>&1
 grep -q "managed externally" /tmp/opencode/pa.log && ok "session-status honesty (env-auth)" || fail "status lie"
 grep -qE "HTTP/2 200|HTTP/1.1 200" engagements/recon/example.com/auth/waf_detection.txt && ok "WAF probe captured live headers" || fail "waf probe empty"
 rm -rf engagements/recon/example.com
+fi
+
+mark "SECTION 11b: AGENT SCOPE ENFORCEMENT (OSS-003)"
+if bash scripts/tests/test-agent-scope.sh >/tmp/opencode/agent-scope-ci.log 2>&1; then
+  ok "agent shell scope policy + execution boundary"
+else
+  fail "agent scope enforcement (see /tmp/opencode/agent-scope-ci.log)"
+fi
+
+mark "SECTION 11c: HARDCODED CREDENTIAL SCAN (OSS-004)"
+if bash scripts/tests/test-doc-secrets.sh >/tmp/opencode/doc-secrets-ci.log 2>&1; then
+  ok "no hardcoded credential sinks in tracked files"
+else
+  fail "hardcoded credential scan (see /tmp/opencode/doc-secrets-ci.log)"
 fi
 
 mark "SECTION 12: REPO HYGIENE"

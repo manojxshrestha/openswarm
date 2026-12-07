@@ -38,7 +38,9 @@ if [ "${1:-}" = "--install" ]; then
 fi
 
 TARGET="${1:?Usage: $0 <domain> [output_dir]}"
+_validate_target "$TARGET"
 OUT_DIR="${2:-${RECON_BASE}/$TARGET}"
+_scope_guard "$TARGET"   # fail closed before theHarvester emits any request
 OSINT_DIR="$OUT_DIR/osint"
 mkdir -p "$OSINT_DIR"
 

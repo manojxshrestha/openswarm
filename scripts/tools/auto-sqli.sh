@@ -31,10 +31,12 @@ ENDPOINTS_FILE="${RECON_DIR}/recon/urls.txt"
 # C2: hostile pages can plant off-site links in crawl artifacts — scope-filter
 # every URL list before handing it to batch tools.
 SCOPE_FILTERED="${RECON_DIR}/params/gf-sqli.scoped.txt"
-_scope_filter_urls "$PARAMS_FILE" "$SCOPE_FILTERED" "$TARGET"
+if ! _scope_filter_urls "$PARAMS_FILE" "$SCOPE_FILTERED" "$TARGET"; then
+  log_err "scope filter failed — refusing to test (fail closed)"; exit "$SCOPE_BLOCK_EXIT"; fi
 PARAMS_FILE="$SCOPE_FILTERED"
 ENDPOINTS_SCOPED="${RECON_DIR}/recon/urls.scoped.txt"
-_scope_filter_urls "$ENDPOINTS_FILE" "$ENDPOINTS_SCOPED" "$TARGET"
+if ! _scope_filter_urls "$ENDPOINTS_FILE" "$ENDPOINTS_SCOPED" "$TARGET"; then
+  log_err "scope filter failed — refusing to test (fail closed)"; exit "$SCOPE_BLOCK_EXIT"; fi
 ENDPOINTS_FILE="$ENDPOINTS_SCOPED"
 
 if [ -f "$PARAMS_FILE" ] && [ -s "$PARAMS_FILE" ]; then

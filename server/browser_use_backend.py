@@ -117,6 +117,14 @@ def _ensure_chromium():
         "--disable-audio-output",
         "--window-size=1280,720",
     ]
+
+    # OSS-031: Optional proxy routing (e.g., to Burp)
+    proxy_server = os.environ.get("OPENSWARM_BROWSER_PROXY")
+    if proxy_server:
+        chrome_args.append(f"--proxy-server={proxy_server}")
+        # Allow bypass for local addresses to prevent proxy loops
+        chrome_args.append("--proxy-bypass-list=<-loopback>")
+
     env = os.environ.copy()
     if sys.platform != "win32":
         # Linux/X11-only sandbox + display flags (invalid on Windows).

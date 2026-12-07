@@ -72,7 +72,7 @@ class TestRegistryIntegrity:
 
     def test_registry_size(self):
         names = self._registry()
-        assert len(names) == 99
+        assert len(names) == 112
 
     def test_removed_tool_absent_from_registry(self):
         assert "get_technique_guide" not in self._registry()

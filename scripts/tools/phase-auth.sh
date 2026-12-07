@@ -109,17 +109,16 @@ elif [ "${AUTO_AUTH:-0}" != "1" ]; then
   log_info "           (c) explicitly allow signup bot: AUTO_AUTH=1 $0 $TARGET"
 else
   log_info "AUTO_AUTH=1 — launching autonomous browser auth in background..."
+  _bg_mark_running "$OUT_DIR/auth"
   AUTO_AUTH_SCRIPT="$(dirname "$0")/auto-auth.py"
   if [ -f "$AUTO_AUTH_SCRIPT" ]; then
     if _skip_check "auto-auth"; then
       log_info "Skipping auto-auth (--skip auto-auth)"
     else
-      nohup python3 "$AUTO_AUTH_SCRIPT" "$TARGET" --output-dir "$OUT_DIR" \
-        > "$AUTH_DIR/auto-auth.log" 2>&1 &
-      _aa_pid=$!
-      log_info "Auto-auth running in background (PID: $_aa_pid)"
-      log_info "  Log: $AUTH_DIR/auto-auth.log"
-      log_info "  Check later: cat $AUTH_DIR/auto-auth.log"
+      _bg_start "auto-auth" "$AUTH_DIR/auto-auth.log" \
+        python3 "$AUTO_AUTH_SCRIPT" "$TARGET" --output-dir "$OUT_DIR"
+      _bg_wait_all 300  # 5 minute timeout for auth
+      _bg_mark_done "$OUT_DIR/auth"
     fi
   else
     log_warn "auto-auth.py not found — skipping browser auth"

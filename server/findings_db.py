@@ -266,6 +266,20 @@ class FindingsDB:
             conn.commit()
             current_version = 6
 
+        # Migration 6→7 — Add cvss_override_reason to vulns (OSS-041)
+        if current_version == 6:
+            try:
+                conn.execute("ALTER TABLE vulns ADD COLUMN cvss_override_reason TEXT")
+            except sqlite3.OperationalError as e:
+                if "duplicate column" not in str(e).lower():
+                    raise
+            conn.execute(
+                "INSERT INTO schema_version (version, applied_at) VALUES (?, ?)",
+                (7, _now_iso()),
+            )
+            conn.commit()
+            current_version = 7
+
     # ── Helpers ───────────────────────────────────────────────────────────
 
     def _execute(self, sql: str, params: tuple = ()) -> sqlite3.Cursor:
@@ -443,6 +457,8 @@ class FindingsDB:
         response_body: str = "",
         program_outcome: str | None = None,
         triage_verdict: str | None = None,
+        response_headers: dict | None = None,
+        cvss_override_reason: str | None = None,
     ) -> dict:
         # ── Verification Gate ────────────────────────────────────────────
         if confidence == "confirmed" and not poc_token:
@@ -450,7 +466,11 @@ class FindingsDB:
 
         # Severity gating — require stronger evidence for higher ratings
         cvss_confidence_caps = {"confirmed": 10.0, "version_based": 6.0, "speculative": 3.9}
-        cvss = min(cvss, cvss_confidence_caps.get(confidence, 6.0))
+        if cvss_override_reason:
+            # Allow documented override (e.g., "independent verification", "chained impact")
+            pass
+        else:
+            cvss = min(cvss, cvss_confidence_caps.get(confidence, 6.0))
         if severity.lower() == "critical":
             if not poc_output or not poc_output.strip() or cvss < 7.0:
                 severity = "High"
@@ -511,7 +531,7 @@ class FindingsDB:
             try:
                 from response_diff import NoiseDetector
 
-                noise_classes = NoiseDetector.classify(response_body, {}) or []
+                noise_classes = NoiseDetector.classify(response_body, response_headers or {}) or []
                 if noise_classes:
                     if confidence == "confirmed":
                         confidence = "version_based"
@@ -549,9 +569,9 @@ class FindingsDB:
                    (engagement_id, host_id, finding_ref, title, severity, cvss, cve, mitre_id,
                     test_id, tool_used, status, affected_url, affected_parameter,
                     description, evidence, poc_output, remediation, domain, confidence, poc_token,
-                    program_outcome, triage_verdict,
+                    program_outcome, triage_verdict, cvss_override_reason,
                     consensus_passed, reproduced, baseline_anomaly, created_at, updated_at)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (
                     engagement_id,
                     host_id or None,
@@ -574,6 +594,7 @@ class FindingsDB:
                     poc_token,
                     program_outcome,
                     triage_verdict,
+                    cvss_override_reason,
                     1 if consensus_passed else 0,
                     1 if reproduced else 0,
                     1 if baseline_anomaly else 0,

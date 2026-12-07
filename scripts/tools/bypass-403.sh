@@ -39,6 +39,24 @@ while [ "$#" -gt 0 ]; do
   shift
 done
 
+[ -z "$URL" ] && [ -z "$DOMAIN" ] && [ -z "$LIST" ] && { err "url, domain, or -l <file> required"; exit 2; }
+
+# Fail closed in every input mode BEFORE any request. This must precede the
+# domain-mode connectivity probe below: an empty $URL in domain/list mode must
+# never turn the guard into a no-op.
+if [ -n "$URL" ]; then
+  _scope_guard "$URL"
+elif [ -n "$DOMAIN" ]; then
+  _validate_target "$DOMAIN"
+  _scope_guard "$DOMAIN"
+elif [ -n "$LIST" ]; then
+  SCOPED_LIST="$LIST.scoped"
+  _scope_filter_urls_any "$LIST" "$SCOPED_LIST" || {
+    err "scope filter failed — refusing to probe (fail closed)"; exit "$SCOPE_BLOCK_EXIT"; }
+  LIST="$SCOPED_LIST"
+  [ -s "$LIST" ] || { err "no in-scope URLs in list — refusing to probe"; exit "$SCOPE_BLOCK_EXIT"; }
+fi
+
 # Resolve domain → list mode: auto-discover live URLs
 if [ -n "$DOMAIN" ]; then
   RECON_DIR="${RECON_BASE}/$DOMAIN"
@@ -55,6 +73,17 @@ if [ -n "$DOMAIN" ]; then
 
   if [ ! -s "$RAW_LIST" ]; then
     log "No 403/401 targets found — skipping bypass"
+    exit 0
+  fi
+
+  # C2 defense-in-sink: httpx output may contain hosts harvested off-scope.
+  # Filter before the connectivity curl loop, never after.
+  SCOPED_RAW="$OUT_DIR/403_targets_raw.scoped.txt"
+  _scope_filter_urls "$RAW_LIST" "$SCOPED_RAW" "$DOMAIN" || {
+    err "scope filter failed — refusing to probe (fail closed)"; exit "$SCOPE_BLOCK_EXIT"; }
+  RAW_LIST="$SCOPED_RAW"
+  if [ ! -s "$RAW_LIST" ]; then
+    log "No in-scope 403/401 targets — skipping bypass"
     exit 0
   fi
 
@@ -77,9 +106,6 @@ if [ -n "$DOMAIN" ]; then
   fi
   log "domain mode: using $LIST ($(wc -l < "$LIST" | tr -d ' ') responsive 403/401 targets)"
 fi
-
-[ -z "$URL" ] && [ -z "$LIST" ] && { err "url, domain, or -l <file> required"; exit 2; }
-_scope_guard "$URL"
 
 # ── Precondition: confirm target returns 403/401/400 ────────────────
 _check_blocked() {

@@ -14,6 +14,8 @@ Tools:
   browser_extract_storage — Cookie/localStorage/sessionStorage extraction
 """
 
+from __future__ import annotations
+
 import asyncio
 import json
 import os
@@ -138,6 +140,14 @@ def _ensure_chromium():
         "--disable-audio-output",
         "--window-size=1280,720",
     ]
+
+    # OSS-031: Optional proxy routing (e.g., to Burp)
+    proxy_server = os.environ.get("OPENSWARM_BROWSER_PROXY")
+    if proxy_server:
+        chrome_args.append(f"--proxy-server={proxy_server}")
+        # Allow bypass for local addresses to prevent proxy loops
+        chrome_args.append("--proxy-bypass-list=<-loopback>")
+
     env = os.environ.copy()
     env["DISPLAY"] = os.environ.get("DISPLAY", ":0")
     proc = subprocess.Popen(chrome_args, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # nosec B603 - fixed chrome argv list, no shell
@@ -177,11 +187,14 @@ def _close_chromium():
     _clear_state()
 
 
-# --- Browser-use singleton management ---
+# --- Browser-use context management (per-agent isolation, OSS-021) ---
 
-_BROWSER = None
+# Map of agent_id -> BrowserSession. Each agent gets its own BrowserSession
+# with a dedicated user_data_dir (profile) for cookie/session isolation.
+_BROWSER_SESSIONS: dict[str, "BUBrowser"] = {}
 _LOOP = None
 _LOOP_THREAD = None
+_BROWSER_LOCK = _threading.RLock()  # protects _BROWSER_SESSIONS
 
 
 class _LoopProxy:
@@ -216,20 +229,53 @@ def _get_loop():
     return _LoopProxy()
 
 
-def _ensure_browser():
-    """Get or create browser-use Browser connected to the persistent Chromium."""
-    global _BROWSER
-    _ensure_chromium()
-    if _BROWSER is None:
-        from browser_use import Browser as BUBrowser
+def _ensure_browser(agent_id: str | None = None):
+    """Get or create a BrowserSession for the given agent_id.
 
-        state = _load_state()
-        ws_url = state.get("ws_url", f"http://127.0.0.1:{CDP_PORT}")
-        _BROWSER = BUBrowser(headless=False, keep_alive=True)
-        _get_loop().run_until_complete(_BROWSER.connect(cdp_url=ws_url))
-        _get_loop().run_until_complete(_BROWSER.attach_all_watchdogs())
-        _dedup_tabs(_BROWSER)
-    return _BROWSER
+    If agent_id is None, uses the default shared session (backward compatible).
+    If agent_id is provided, creates/returns a dedicated BrowserSession with
+    its own user_data_dir for cookie/session isolation.
+    """
+    global _BROWSER_SESSIONS
+
+    # Use "default" as the key for backward compatibility when no agent_id
+    key = agent_id or "default"
+
+    with _BROWSER_LOCK:
+        if key in _BROWSER_SESSIONS:
+            return _BROWSER_SESSIONS[key]
+
+    _ensure_chromium()
+
+    from browser_use import Browser as BUBrowser
+
+    state = _load_state()
+    ws_url = state.get("ws_url", f"http://127.0.0.1:{CDP_PORT}")
+
+    # Determine profile directory for isolation
+    if agent_id is not None:
+        # Per-agent profile path (matches get_browser_profile convention)
+        profile_dir = _ENGAGEMENTS_DIR / "runtime" / "browser-profiles" / agent_id
+    else:
+        # Default shared profile (backward compatible)
+        profile_dir = _ENGAGEMENTS_DIR / "runtime" / "browser-profiles" / "default"
+
+    profile_dir.mkdir(parents=True, exist_ok=True)
+
+    # Create new BrowserSession with dedicated user_data_dir
+    browser = BUBrowser(
+        headless=False,
+        keep_alive=True,
+        user_data_dir=str(profile_dir),
+    )
+    _get_loop().run_until_complete(browser.connect(cdp_url=ws_url))
+    _get_loop().run_until_complete(browser.attach_all_watchdogs())
+    _dedup_tabs(browser)
+
+    with _BROWSER_LOCK:
+        _BROWSER_SESSIONS[key] = browser
+
+    return browser
 
 
 def _dedup_tabs(browser):
@@ -257,15 +303,30 @@ def _dedup_tabs(browser):
         pass
 
 
-def _reset_browser():
-    global _BROWSER
-    if _BROWSER is not None:
+def _reset_browser(agent_id: str | None = None):
+    global _BROWSER_SESSIONS
+    key = agent_id or "default"
+    with _BROWSER_LOCK:
+        browser = _BROWSER_SESSIONS.pop(key, None)
+    if browser is not None:
         loop = _get_loop()
         try:
-            loop.run_until_complete(_BROWSER.close())
+            loop.run_until_complete(browser.close())
         except Exception:
             pass
-        _BROWSER = None
+
+
+def _close_all_browsers():
+    """Close all BrowserSessions (used for cleanup)."""
+    global _BROWSER_SESSIONS
+    with _BROWSER_LOCK:
+        for browser in _BROWSER_SESSIONS.values():
+            loop = _get_loop()
+            try:
+                loop.run_until_complete(browser.close())
+            except Exception:
+                pass
+        _BROWSER_SESSIONS.clear()
 
 
 # --- Shared helpers ---
@@ -313,9 +374,9 @@ def _state_to_elements(summary) -> list[dict]:
     return elements
 
 
-def _get_state(include_screenshot: bool = False) -> tuple[dict, str | None]:
+def _get_state(include_screenshot: bool = False, agent_id: str | None = None) -> tuple[dict, str | None]:
     """Get browser state via browser-use. Returns (state_dict, screenshot_b64_or_None)."""
-    b = _ensure_browser()
+    b = _ensure_browser(agent_id)
     loop = _get_loop()
     summary = loop.run_until_complete(b.get_browser_state_summary(include_screenshot=include_screenshot))
     elements = _state_to_elements(summary)
@@ -330,16 +391,16 @@ def _get_state(include_screenshot: bool = False) -> tuple[dict, str | None]:
     return state, summary.screenshot
 
 
-def _ensure_selector_map():
+def _ensure_selector_map(agent_id: str | None = None):
     """Ensure the selector map is populated by triggering a DOM scan."""
-    b = _ensure_browser()
+    b = _ensure_browser(agent_id)
     loop = _get_loop()
     loop.run_until_complete(b.get_browser_state_summary(include_screenshot=False))
 
 
-def _click_element(index: int) -> str:
+def _click_element(index: int, agent_id: str | None = None) -> str:
     """Click an element by its highlight index."""
-    b = _ensure_browser()
+    b = _ensure_browser(agent_id)
     loop = _get_loop()
     node = loop.run_until_complete(b.get_element_by_index(index))
     if node is None:
@@ -350,9 +411,9 @@ def _click_element(index: int) -> str:
     return "ok"
 
 
-def _type_text(index: int, text: str) -> str:
+def _type_text(index: int, text: str, agent_id: str | None = None) -> str:
     """Type text into an element by its highlight index."""
-    b = _ensure_browser()
+    b = _ensure_browser(agent_id)
     loop = _get_loop()
     node = loop.run_until_complete(b.get_element_by_index(index))
     if node is None:
@@ -363,9 +424,9 @@ def _type_text(index: int, text: str) -> str:
     return "ok"
 
 
-def _run_js(code: str) -> str:
+def _run_js(code: str, agent_id: str | None = None) -> str:
     """Execute JavaScript in the current page."""
-    b = _ensure_browser()
+    b = _ensure_browser(agent_id)
     loop = _get_loop()
     page = loop.run_until_complete(b.must_get_current_page())
     if not code.strip().startswith("("):
@@ -374,32 +435,32 @@ def _run_js(code: str) -> str:
     return str(result)
 
 
-def _get_cookies() -> list[dict]:
+def _get_cookies(agent_id: str | None = None) -> list[dict]:
     """Get all browser cookies."""
-    b = _ensure_browser()
+    b = _ensure_browser(agent_id)
     loop = _get_loop()
     return loop.run_until_complete(b.cookies())
 
 
-def _get_screenshot() -> bytes:
+def _get_screenshot(agent_id: str | None = None) -> bytes:
     """Take a screenshot and return raw PNG bytes."""
-    b = _ensure_browser()
+    b = _ensure_browser(agent_id)
     loop = _get_loop()
     return loop.run_until_complete(b.take_screenshot())
 
 
-def _navigate(url: str, wait_sec: int = 3):
+def _navigate(url: str, wait_sec: int = 3, agent_id: str | None = None):
     """Navigate to a URL."""
-    b = _ensure_browser()
+    b = _ensure_browser(agent_id)
     loop = _get_loop()
     loop.run_until_complete(b.navigate_to(url))
     if wait_sec > 0:
         loop.run_until_complete(asyncio.sleep(wait_sec))
 
 
-def _get_html() -> str:
+def _get_html(agent_id: str | None = None) -> str:
     """Get the outerHTML of the current page."""
-    b = _ensure_browser()
+    b = _ensure_browser(agent_id)
     loop = _get_loop()
     page = loop.run_until_complete(b.must_get_current_page())
     return loop.run_until_complete(page.evaluate("() => document.documentElement.outerHTML"))
@@ -531,23 +592,23 @@ def browser_login(
     runtime_dir.mkdir(parents=True, exist_ok=True)
     cookie_jar = str(runtime_dir / f"cookies-{agent_id}.json")
 
-    _navigate(url)
-    state, _ = _get_state(include_screenshot=False)
+    _navigate(url, agent_id=agent_id)
+    state, _ = _get_state(include_screenshot=False, agent_id=agent_id)
     elements = state.get("interactive_elements", [])
 
     idx = _find_field(elements, "username", hint=username_field)
     if idx is not None and username:
-        _type_text(idx, username)
+        _type_text(idx, username, agent_id=agent_id)
         time.sleep(0.5)
 
     idx = _find_field(elements, "password", hint=password_field)
     if idx is not None and password:
-        _type_text(idx, password)
+        _type_text(idx, password, agent_id=agent_id)
         time.sleep(0.5)
 
     idx = _find_field(elements, "submit", hint=submit_field)
     if idx is not None:
-        _click_element(idx)
+        _click_element(idx, agent_id=agent_id)
         time.sleep(3)
     else:
         time.sleep(2)
@@ -556,18 +617,18 @@ def browser_login(
         deadline = time.time() + 15
         while time.time() < deadline:
             try:
-                result = _run_js(f"document.querySelector({json.dumps(wait_for)}) !== null")
+                result = _run_js(f"document.querySelector({json.dumps(wait_for)}) !== null", agent_id=agent_id)
                 if result.strip().strip('"') == "true":
                     break
             except Exception:
                 pass
             time.sleep(1)
 
-    state, _ = _get_state(include_screenshot=False)
+    state, _ = _get_state(include_screenshot=False, agent_id=agent_id)
     page_title = state.get("title", "")
     current_url = state.get("url", url)
 
-    cookies = _get_cookies()
+    cookies = _get_cookies(agent_id=agent_id)
     cookie_count = len(cookies)
     Path(cookie_jar).write_text(json.dumps(cookies, indent=2))
 
@@ -603,14 +664,14 @@ def browser_screenshot(
     filename = f"{safe_label}-{timestamp}.png"
     output_path = evidence_dir / filename
 
-    _navigate(url)
+    _navigate(url, agent_id=agent_id)
 
-    png_bytes = _get_screenshot()
+    png_bytes = _get_screenshot(agent_id=agent_id)
     output_path.write_bytes(png_bytes)
 
-    state, _ = _get_state(include_screenshot=False)
+    state, _ = _get_state(include_screenshot=False, agent_id=agent_id)
     page_title = state.get("title", "")
-    cookies = _get_cookies()
+    cookies = _get_cookies(agent_id=agent_id)
 
     return (
         f"## Screenshot: {page_title}\n\n"
@@ -651,7 +712,7 @@ def browser_crawl(
     visited: set[str] = set()
 
     def _get_links() -> set[str]:
-        raw = _run_js("Array.from(document.querySelectorAll('a[href]')).map(a => a.href).filter(h => h.startsWith('http'))")
+        raw = _run_js("Array.from(document.querySelectorAll('a[href]')).map(a => a.href).filter(h => h.startsWith('http'))", agent_id=agent_id)
         if raw and raw != "undefined":
             try:
                 return set(json.loads(raw))
@@ -659,7 +720,7 @@ def browser_crawl(
                 pass
         return set()
 
-    _navigate(start_url)
+    _navigate(start_url, agent_id=agent_id)
     visited.add(start_url)
     links = _get_links()
     discovered.update(links)
@@ -668,7 +729,7 @@ def browser_crawl(
         for link in sorted(links)[:30]:
             if link not in visited and link.startswith(("http://", "https://")):
                 try:
-                    _navigate(link, wait_sec=2)
+                    _navigate(link, wait_sec=2, agent_id=agent_id)
                     visited.add(link)
                     sub_links = _get_links()
                     discovered.update(sub_links)
@@ -724,18 +785,18 @@ def browser_extract_storage(
     output_path = runtime_dir / "evidence" / f"storage-{agent_id}.json"
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
-    _navigate(url)
+    _navigate(url, agent_id=agent_id)
 
-    cookies = _get_cookies()
+    cookies = _get_cookies(agent_id=agent_id)
 
     try:
-        raw = _run_js("JSON.parse(JSON.stringify(localStorage))")
+        raw = _run_js("JSON.parse(JSON.stringify(localStorage))", agent_id=agent_id)
         local_storage = json.loads(raw) if raw.strip() not in ("", "undefined", "null") else {}
     except (json.JSONDecodeError, RuntimeError):
         local_storage = {}
 
     try:
-        raw = _run_js("JSON.parse(JSON.stringify(sessionStorage))")
+        raw = _run_js("JSON.parse(JSON.stringify(sessionStorage))", agent_id=agent_id)
         session_storage = json.loads(raw) if raw.strip() not in ("", "undefined", "null") else {}
     except (json.JSONDecodeError, RuntimeError):
         session_storage = {}
@@ -885,24 +946,24 @@ def browser_analyze(
     import html as html_mod
 
     if url:
-        _navigate(url)
+        _navigate(url, agent_id=agent_id)
 
-    state, screenshot_b64 = _get_state(include_screenshot=True)
+    state, screenshot_b64 = _get_state(include_screenshot=True, agent_id=agent_id)
     page_title = state.get("title", "")
     current_url = state.get("url", url)
     elements = state.get("interactive_elements", [])
 
     try:
-        page_text = _run_js("document.body.innerText")[:5000]
+        page_text = _run_js("document.body.innerText", agent_id=agent_id)[:5000]
     except RuntimeError:
         page_text = ""
 
     try:
-        page_html = html_mod.unescape(_get_html()[:3000])
+        page_html = html_mod.unescape(_get_html(agent_id=agent_id)[:3000])
     except RuntimeError:
         page_html = ""
 
-    cookies = _get_cookies()
+    cookies = _get_cookies(agent_id=agent_id)
     cookie_count = len(cookies)
 
     element_lines = []
@@ -962,6 +1023,7 @@ def browser_act(
     text: str = "",
     url: str = "",
     code: str = "",
+    agent_id: str | None = None,
 ) -> str:
     """Execute a low-level browser action.
 
@@ -984,33 +1046,37 @@ def browser_act(
         text: Text to type for type action
         url: URL for navigate action
         code: JavaScript code for js action
+        agent_id: Optional agent identifier for per-agent browser context isolation.
+                  When provided, actions use a dedicated BrowserSession with its own
+                  user_data_dir (cookies, localStorage, sessionStorage). When omitted,
+                  uses the default shared context (backward compatible).
     """
     try:
         if action == "navigate":
-            _navigate(url)
+            _navigate(url, agent_id=agent_id)
             return f"Navigated to {url}"
         elif action == "click":
             assert index is not None
-            return _click_element(index)
+            return _click_element(index, agent_id=agent_id)
         elif action == "type":
             assert index is not None
-            return _type_text(index, text)
+            return _type_text(index, text, agent_id=agent_id)
         elif action == "js":
-            return _run_js(code)
+            return _run_js(code, agent_id=agent_id)
         elif action == "state":
-            state, screenshot_b64 = _get_state(include_screenshot=True)
+            state, screenshot_b64 = _get_state(include_screenshot=True, agent_id=agent_id)
             return f"## Page State\n\n```json\n{json.dumps(state, indent=2)[:2000]}\n```"
         elif action == "cookies":
-            cookies = _get_cookies()
+            cookies = _get_cookies(agent_id=agent_id)
             return f"## Cookies ({len(cookies)})\n\n" + "\n".join(f"- `{c['name']}` ({c.get('domain', '')})" for c in cookies[:20])
         elif action == "screenshot":
+            _ = _get_screenshot(agent_id=agent_id)
             return "Screenshot captured. Use a vision-capable model to analyze it."
         elif action == "html":
-            return f"## Page HTML\n\n```html\n{_get_html()[:2000]}\n```"
+            return f"## Page HTML\n\n```html\n{_get_html(agent_id=agent_id)[:2000]}\n```"
         elif action == "close":
-            _reset_browser()
-            _close_chromium()
-            return "Browser closed."
+            _reset_browser(agent_id=agent_id)
+            return "Browser context closed."
         else:
             valid = ", ".join(sorted(["navigate", "click", "type", "js", "state", "cookies", "screenshot", "html", "close"]))
             return f"Invalid action '{action}'. Valid actions: {valid}"
