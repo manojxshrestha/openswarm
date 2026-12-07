@@ -23,6 +23,7 @@ logger = logging.getLogger("openswarm-server.orchestration")
 # ── Canonical Phase Definitions (OSS-062) ───────────────────────────
 # Single source of truth for all phases - used by both bash pipeline and AI autopilot
 
+
 class PhaseDef(TypedDict):
     num: int
     name: str
