@@ -10,6 +10,7 @@ import threading
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import TypedDict
 
 # Import from state module
 from tools.state import (
@@ -21,9 +22,6 @@ logger = logging.getLogger("openswarm-server.orchestration")
 
 # ── Canonical Phase Definitions (OSS-062) ───────────────────────────
 # Single source of truth for all phases - used by both bash pipeline and AI autopilot
-
-from typing import TypedDict
-
 
 class PhaseDef(TypedDict):
     num: int
