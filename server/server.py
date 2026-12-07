@@ -520,9 +520,9 @@ def _make_logged_tool(original_tool_decorator):
                     try:
                         clean_id = _sanitize_id(str(engagement_id))
                     except ValueError as exc:
-                        # Invalid identifiers never reach a tool body. Return a
-                        # clean MCP error instead of raising through the wrapper.
-                        return f"## Invalid engagement identifier\n\n{exc}"
+                        # Invalid identifiers fail closed — raise to let the test
+                        # and MCP layer handle it (audit regression: test_dotdot_only_id_fails_closed).
+                        raise
                     if clean_id != engagement_id:
                         if "engagement_id" in kwargs:
                             kwargs["engagement_id"] = clean_id
