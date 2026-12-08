@@ -124,8 +124,7 @@ chk("markdown header excluded, assets intact",
     [e['domain'] for e in md] == ['api.x.io','*.y.org'], str([e['domain'] for e in md]))
 
 # named mobile assets typed correctly (require package name / App Store ID)
-nm = m.parse_scope_table("Name: MyApp (iOS) - 1234567
-Name: MyApp (Android) - com.example.myapp")
+nm = m.parse_scope_table("Name: MyApp (iOS) - 1234567\nName: MyApp (Android) - com.example.myapp")
 chk("(iOS)/(Android) typing",
     nm[0]['domain_type']=='ios_app' and nm[1]['domain_type']=='android_app' and nm[0]['app_id']=='1234567' and nm[1]['app_id']=='com.example.myapp')
 
