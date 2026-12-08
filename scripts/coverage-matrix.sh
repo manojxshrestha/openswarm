@@ -27,6 +27,20 @@ HUNT_DIR="$OUT_DIR/hunt"
 DISPATCH_FILE="$HUNT_DIR/dispatch_list.json"
 COVERAGE_FILE="$HUNT_DIR/coverage-matrix.csv"
 
+# Canonical state vocabulary. dispatch-hunt.sh emits dispatch|bench|skip, while
+# update() writes complete|failed|skipped. Normalise on read so status/resume/gate
+# agree; otherwise `skip` rows count in the denominator but never the numerator and
+# the 90% gate is mathematically unreachable in evidence-first mode.
+norm_state() {
+  case "$(echo "$1" | tr -d ' \r\n"')" in
+    dispatch|bench|pending|"") echo "pending" ;;
+    skip|skipped)              echo "skipped" ;;
+    complete|completed|done)   echo "complete" ;;
+    failed|error|timeout)      echo "failed" ;;
+    *)                         echo "pending" ;;
+  esac
+}
+
 generate() {
   if [ ! -f "$DISPATCH_FILE" ]; then
     log_err "dispatch_list.json not found at $DISPATCH_FILE"
@@ -53,21 +67,26 @@ status() {
     exit 1
   fi
 
-  TOTAL=0; PENDING=0; COMPLETE=0; FAILED=0; SKIPPED=0
+  TOTAL=0; PENDING=0; COMPLETE=0; FAILED=0; SKIPPED=0; MUST=0; OPT=0
   while IFS=',' read -r agent category priority dispatched findings targets state; do
-    s=$(echo "$state" | tr -d ' \r\n"')
+    raw=$(echo "$state" | tr -d ' \r\n"')
+    s=$(norm_state "$state")
     TOTAL=$((TOTAL + 1))
     case "$s" in
       complete)   COMPLETE=$((COMPLETE + 1)) ;;
       failed)     FAILED=$((FAILED + 1)) ;;
       skipped)    SKIPPED=$((SKIPPED + 1)) ;;
-      pending|"") PENDING=$((PENDING + 1)) ;;
+      pending)    PENDING=$((PENDING + 1)) ;;
+    esac
+    case "$raw" in
+      dispatch) MUST=$((MUST + 1)) ;;
+      bench)    OPT=$((OPT + 1)) ;;
     esac
   done < <(tail -n +2 "$COVERAGE_FILE")
 
   PCT=$(( TOTAL > 0 ? (COMPLETE + FAILED + SKIPPED) * 100 / TOTAL : 0 ))
   log_info "Coverage: $COMPLETE complete + $FAILED failed + $SKIPPED skipped = $((COMPLETE + FAILED + SKIPPED))/$TOTAL ($PCT%)"
-  log_info "Pending: $PENDING"
+  log_info "Pending: $PENDING (must-dispatch: $MUST, bench: $OPT)"
   [ "$PCT" -ge 90 ] && log_ok "Gate threshold met (>=90%)" || log_warn "Below gate threshold (90%)"
 }
 
@@ -80,9 +99,10 @@ resume() {
   echo "Pending+failed agents (re-dispatch these):"
   RESUME_AGENTS=()
   while IFS=',' read -r agent category priority dispatched findings targets state; do
-    s=$(echo "$state" | tr -d ' \r\n"')
+    raw=$(echo "$state" | tr -d ' \r\n"')
+    s=$(norm_state "$state")
     if [ "$s" = "pending" ] || [ "$s" = "failed" ]; then
-      echo "  $agent ($state)"
+      echo "  $agent (verdict: ${raw:-none})"
       RESUME_AGENTS+=("$agent")
     fi
   done < <(tail -n +2 "$COVERAGE_FILE")
@@ -154,25 +174,34 @@ gate() {
     exit 1
   fi
 
-  TOTAL=0; PENDING=0; COMPLETE=0; FAILED=0; SKIPPED=0
+  TOTAL=0; PENDING=0; COMPLETE=0; FAILED=0; SKIPPED=0; MUST=0; OPT=0
   while IFS=',' read -r agent category priority dispatched findings targets state; do
-    s=$(echo "$state" | tr -d ' \r\n"')
+    raw=$(echo "$state" | tr -d ' \r\n"')
+    s=$(norm_state "$state")
     TOTAL=$((TOTAL + 1))
     case "$s" in
       complete)   COMPLETE=$((COMPLETE + 1)) ;;
       failed)     FAILED=$((FAILED + 1)) ;;
       skipped)    SKIPPED=$((SKIPPED + 1)) ;;
-      pending|"") PENDING=$((PENDING + 1)) ;;
+      pending)    PENDING=$((PENDING + 1)) ;;
+    esac
+    case "$raw" in
+      dispatch) MUST=$((MUST + 1)) ;;
+      bench)    OPT=$((OPT + 1)) ;;
     esac
   done < <(tail -n +2 "$COVERAGE_FILE")
 
   DONE=$((COMPLETE + FAILED + SKIPPED))
   PCT=$(( TOTAL > 0 ? DONE * 100 / TOTAL : 0 ))
 
-  log_info "Phase 6 gate: $DONE/$TOTAL ($PCT%) — ${PENDING} pending"
+  log_info "Phase 6 gate: $DONE/$TOTAL ($PCT%) — must-dispatch pending: $MUST, bench: $OPT"
 
   if [ "$PCT" -lt 90 ]; then
-    log_err "GATE FAILED: $PCT% below 90% threshold. $PENDING agents still pending."
+    log_err "GATE FAILED: $PCT% below 90% threshold (resolved $DONE/$TOTAL)."
+    exit 1
+  fi
+  if [ "$MUST" -gt 0 ]; then
+    log_err "GATE FAILED: $MUST DISPATCH-verdict agent(s) unresolved (dispatch, or mark skipped with a reason)."
     exit 1
   fi
 
