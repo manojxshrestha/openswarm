@@ -171,6 +171,26 @@ each row a named technique with an observable trigger, and generic class testing
 row. Therefore every agent must work ALL techniques of its class, not only the ones a gf
 pattern happened to flag.
 
+**Technique ledger — the queue, not a checklist.**
+
+The judged artifact says which rows carry evidence; it does not say what has been
+finished. `bash scripts/catalog-match.sh ledger <domain>` seeds
+`hunt/technique_ledger.csv` (one row per technique, resumable). Then:
+
+- `next <domain> [n] [agent]` — the work queue: matched rows first, then rows carrying
+  the most HackerOne IDs. Every row prints its live line range in the hunt file.
+- `ids <domain> [agent] [n]` — the HackerOne report IDs behind each open row. Read one
+  before testing: a disclosed report shows the concrete trigger shape a gf pattern
+  cannot see. Fetch with `scripts/tools/fetch-h1-report.py <id>`.
+- `set <domain> --agent A --technique T --verdict V --evidence "..."` — close a row.
+  `tried|blocked|n/a|confirmed|chain` all require evidence. `n/a` additionally rejects
+  incomplete-work excuses and demands a named absent surface.
+- `progress <domain>`, `gate <domain> [threshold]`.
+
+One technique failing is not the end of a class: close the row with the payload and
+response, then take the next row from `next`. `phase-gate.sh 6` refuses to pass while
+any evidence-backed (matched) row is still unworked — agent-level "complete" no longer
+stands in for technique coverage.
 ### Phase 6: Hunt — Evidence-First Dispatch (TOP-3 by default)
 
 Phase 6 has TWO parts: bash tool scanning (background) + AI agent dispatch (ROI order).

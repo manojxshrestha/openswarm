@@ -178,6 +178,19 @@ if [ "${SINGLE_PHASE_MODE:-}" != "1" ] && [ "$PHASE_NUM" -gt 1 ]; then
   fi
 fi
 
+# ── Phase 6b: technique ledger gate ──────────────────────────────────────
+# Agent-level coverage is not technique coverage: an agent can be marked
+# complete after testing one sink while most catalog rows are untouched.
+# Matched rows carry Phase 5 evidence, so they must be resolved first.
+if [ "$PHASE_NUM" = "6" ] && [ -f "$OUT_DIR/hunt/technique_ledger.csv" ]; then
+  CM="$OPENSWARM_ROOT/scripts/catalog-match.sh"
+  if [ -x "$CM" ] && ! bash "$CM" gate "$TARGET" 0; then
+    log_err "Phase 6 gate: evidence-backed technique rows are still unworked."
+    log_err "Work them: bash scripts/catalog-match.sh next $TARGET"
+    log_err "Gate file NOT written — pipeline will not advance past Phase 6."
+    exit 1
+  fi
+fi
 # ── Mark this phase as completed ────────────────────────────────────────
 date -Iseconds > "$GATE_DIR/phase${PHASE_NUM}_done"
 

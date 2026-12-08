@@ -150,6 +150,7 @@ echo "$out" | grep -qE "^ *>> " && ok "evidence-mode top-N instruction present (
 bad=$(bash scripts/dispatch-hunt.sh pinterest.com --mode evdience 2>&1); [ $? -ne 0 ] && ok "typo mode rejected exit≠0" || fail "typo mode accepted!"
 full=$(bash scripts/dispatch-hunt.sh pinterest.com --full 2>&1); echo "$full" | grep -q "MUST dispatch EVERY" && ok "--full legacy intact" || fail "--full broken"
 if bash scripts/tests/test-catalog-gate.sh >/tmp/opencode/catalog-gate-ci.log 2>&1; then ok "Phase 5b catalog gate enforced"; else fail "catalog gate test failed (see /tmp/opencode/catalog-gate-ci.log)"; fi
+if bash scripts/tests/test-technique-ledger.sh >/tmp/opencode/technique-ledger-ci.log 2>&1; then ok "technique ledger enforced"; else fail "technique ledger test failed (see /tmp/opencode/technique-ledger-ci.log)"; fi
 
 if [ "$FAST" != "1" ]; then
 mark "SECTION 6 (FULL ONLY): DIR-BRUTEFORCE FP-KILL"
