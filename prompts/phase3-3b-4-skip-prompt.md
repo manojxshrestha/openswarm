@@ -3,9 +3,11 @@ openswarm. Do not run phase-intel.sh / phase-osint.sh / phase-recon.sh — my re
 $HOME/swarmrecon/recon/<target>  (swarmrecon.sh writes recon/<domain>/ relative
 to the CWD it was run from; canonical run location is $HOME/swarmrecon).
 
-(Placeholders: <target> = program domain AND your local recon folder name,
-e.g. <target>=example.com → $HOME/swarmrecon/recon/example.com/ — substitute
-your real target. If you ran swarmrecon.sh elsewhere, adjust SRC= below.)
+> EXECUTION MODEL (this block): the steps below — normalize-recon, the gf copy,
+> curation-safe param-extract, the crawl sanity-filter, and phase-surface — are
+> LOCAL and send ZERO target traffic. YOU (AI) execute them directly. Only
+> traffic-generating steps (param-extract --prepare, dir-bruteforce live,
+> content-discovery) get handed back to me as a command.
 
 > **Missing files are intentional.** swarmrecon is fail-soft — if a file or directory is missing from the tree, that step was skipped (tool missing) or produced no output. Do not re-run it, do not treat the absence as an error, and do not stop to ask — the normalizer below is fully guarded (missing files are skipped); just proceed with the files that exist.
 
@@ -100,6 +102,10 @@ Sanity-check the copied crawl files are host-filtered to the program domain only
 third-party noise NOW rather than letting surface analysis rank thousands of irrelevant
 URLs. Keep a pre-filter backup (e.g. `$TGT/_import_unfiltered_backup/`) so nothing is lost.
 
+Also COLLAPSE recursive-duplicate path artifacts and drop `/static/chunks`,
+`/_next/static`, and repeated `/about/about/...` style expansions before Phase 5 —
+they are crawler artifacts, not endpoints, and otherwise rank Tier-0.
+
 ## Phase 5
 
 ```bash
@@ -123,7 +129,9 @@ If `$TGT/subdomains/dns-vhost.txt` exists, ASK before merging it:
 "Do you want to merge dns-vhost.txt into alive-domains.txt and https-subs.txt?"
 Yes → `bash "$HOME/openswarm/scripts/tools/merge-dns-vhost.sh" <target> --yes`; no → leave it staged.
 
-## Auth handoff
+## Auth handoff — ONLY if the program permits authenticated testing
+(If the scope brief says unauth-only, skip this whole section; hunt agents run
+unauthenticated. State that explicitly in the Phase 5 summary.)
 
 Do this BEFORE Phase 5 (hunt agents read the session from "$TGT/auth/session.json" AND
 "$TGT/auth/cookies.json" — per prompts/hunt-dispatch-preamble.md; session.json is primary
@@ -144,8 +152,12 @@ for token/localStorage SPAs):
   Verify with one authenticated request showing account content; if stale, stop
   and ask me to re-authenticate instead of hunting anonymous.
 
-Then do the real surface analysis with task() (subagent_type="surface") on the
-param URLs AND api/idor candidate files (prefer ranked-api-candidates.probed.txt / ranked-idor-candidates.probed.txt if present) — ranked P1/P2/P3 by attack surface.
+Then rank the surface. Preferred: do it INLINE from the small candidate files
+(api-candidates, idor-candidates, gf-*.txt) for token efficiency. Use the
+subagent_type="surface" task() only for large/ambiguous corpora where an
+independent ranking is worth the token cost — and say which you chose.
+ranked-api-candidates.probed.txt / ranked-idor-candidates.probed.txt exist only
+if params-rank.sh was run; use them if present.
 
 STOP AFTER Phase 5. Do NOT proceed to Phase 6 (hunting) automatically.
 
@@ -177,9 +189,12 @@ I will reply with ONE of:
   plan and the Phase 6 ACTION REQUEST — no hunt agent is dispatched until you
   send the second literal "PERMISSION TO CONTINUE" at that gate.
 
-Until one of those arrives, you MUST stay idle after the ACTION REQUEST and
-make no further tool calls. Never re-dispatch content-discovery in a loop — if it aborts
-on initialization/integrity grounds, report the error to me and wait.
+Until one of those exact phrases arrives, make no pipeline-advancing calls
+(no hunt dispatch, no new phases). You MAY answer direct operator questions and
+read files I explicitly ask for, but do not advance or re-dispatch — re-present
+the ACTION REQUEST if I try to move on with an unmatched phrase. Never
+re-dispatch content-discovery in a loop — if it aborts on
+initialization/integrity grounds, report the error to me and wait.
 
 CRITICAL — exact-phrase matching only (Phase 5 gate):
 - The ONLY valid replies are the literal strings "PERMISSION CONTENT DISCOVERY" or

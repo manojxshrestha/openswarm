@@ -7,7 +7,16 @@
 # If git rev-parse fails (outside git repo or no git), use fallback
 # FIX #2: git rev-parse fallback — use BASH_SOURCE dir when outside git repo
 OPENSWARM_ROOT_FALLBACK="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-OPENSWARM_ROOT="${OPENSWARM_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || echo "$OPENSWARM_ROOT_FALLBACK")}"
+# Prefer the checkout THIS script lives in, so a caller's cwd being a
+# DIFFERENT git repo (e.g. ~/swarmrecon) can no longer hijack OPENSWARM_ROOT.
+# An explicit OPENSWARM_ROOT in the environment still wins.
+if [ -z "${OPENSWARM_ROOT:-}" ]; then
+    if [ -f "$OPENSWARM_ROOT_FALLBACK/scripts/tools/_env.sh" ]; then
+        OPENSWARM_ROOT="$OPENSWARM_ROOT_FALLBACK"
+    else
+        OPENSWARM_ROOT="$(git -C "$OPENSWARM_ROOT_FALLBACK" rev-parse --show-toplevel 2>/dev/null || echo "$OPENSWARM_ROOT_FALLBACK")"
+    fi
+fi
 # END FIX #2
 cd "$OPENSWARM_ROOT" 2>/dev/null || { echo "[!] Could not cd to $OPENSWARM_ROOT" >&2; }
 

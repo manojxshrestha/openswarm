@@ -6,9 +6,12 @@ engagement_id: <engagement_id>
 
 ## Ground rules (token-saving split: I run, you analyze)
 
-- You (AI) do NOT run heavy phase scripts or scans yourself — I run them in MY
-  terminal. For each scripted phase, give me the ONE exact ready-to-paste
-  command; I run it and either paste the short output or just say "done".
+- Execution split. YOU (AI) run anything local / zero-target-traffic: file
+  transforms, normalize-recon, param-extract (curation-safe, no --prepare),
+  phase-surface, dispatch-hunt, coverage-matrix, and reads. I run anything that
+  sends traffic to the target: phase-auth, phase-intel, phase-recon, any
+  scanner, param-extract --prepare, dir-bruteforce live, content-discovery,
+  and all hunt dispatch. When unsure whether a step touches the target, ask.
 - When I say "done", you READ the output files locally
   (engagements/recon/<DOMAIN>/...) and summarize highlights only — no re-scans.
 - Pause at EVERY phase transition: show highlights, wait for my go-ahead.
@@ -28,6 +31,8 @@ engagement_id: <engagement_id>
   output is semantically wrong (e.g. severity/reward tier names treated as
   domains — those are NOT assets, discard them), parse manually and say so
   honestly.
+  Also correct wrong domain_type classification (e.g. a website parsed as
+  android_app / api) even when no tiers leaked — say so in the honesty log.
 - Register every real in-scope asset via register_scope() with its eligibility
   tier. Register nothing that wasn't in the pasted brief.
 - Load out-of-scope categories into the engagement config as avoid rules
@@ -38,6 +43,11 @@ engagement_id: <engagement_id>
   verbatim into engagements/recon/<DOMAIN>/scope/scope-brief.md together with
   an honesty log (what was registered, what was discarded and why).
 - Run the scope gate check, show highlights, and STOP.
+  KNOWN GATE FORMALITY: phase_gate_check(1) returns FAIL("Quality Reviewer not
+  spawned for Phase 0") by design — it wants a QA subagent sign-off on the
+  orchestrator/Phase-0 step. Present the options (spawn QA subagent +
+  track_qa_review -> clean PASS; or force=True; or accept as-is) and let ME
+  choose. Do not silently force it.
 
 ## Phase 2 (AUTH) — I run the script, you analyze
 
@@ -48,6 +58,13 @@ engagement_id: <engagement_id>
 - You read auth/waf_detection.txt locally — show me the WAF verdict, edge/colo,
   redirect quirks, custom/leaky headers — then STOP.
 - Session stays "pending" until Phase 2b.
+
+## Auth-policy gate (applies to 2b)
+
+AUTH-POLICY GATE: after parsing the scope brief, record whether the program
+permits authenticated testing. If it states "unauthenticated only" / "no
+credentials", SKIP Phase 2b entirely and note it in the honesty log — do not
+create accounts. Carry this flag to later phases (auth-handoff skipped too).
 
 ## Phase 2b (BROWSER AUTH) — I do it myself in Burp
 
@@ -85,3 +102,12 @@ engagement_id: <engagement_id>
 
 - Do NOT start Phase 4 or any recon automation/subagents. I will run the
   recon playbook myself and bring the results back to you.
+
+## Known pitfalls / troubleshooting
+
+- Script says "Scope not registered" despite correct registration -> the cwd is
+  a DIFFERENT git repo, so OPENSWARM_ROOT resolved wrong. Run from
+  $HOME/openswarm or `export OPENSWARM_ROOT=$HOME/openswarm` before the phase
+  script. (Fixed in _env.sh to be script-relative, but keep this in mind.)
+- Two scope stores must agree: MCP JSON (server/data/scope/) and the bash
+  mirror ($TGT/scope/scope.txt). normalize-recon/sync keep them aligned.
