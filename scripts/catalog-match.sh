@@ -256,7 +256,7 @@ _GENERIC_NA_PAT='^(n/?a|na|not applicable|not tested|skip|skipped|none|nothing|t
 
 ledger() {
   LEDGER="$LEDGER" CHK_JSON="$CHK_JSON" COVERAGE_FILE="$TGT/hunt/coverage-matrix.csv" python3 <<'PY'
-import csv, json, os, sys
+import csv, json, os, re, sys
 
 ledger = os.environ["LEDGER"]; chk = os.environ["CHK_JSON"]
 if not os.path.isfile(chk):
@@ -271,6 +271,17 @@ if os.path.isfile(ledger):
         for r in csv.DictReader(f):
             prev[(r["agent"], r["technique"])] = r
 
+ids_by_title = {}
+ids_by_key = {}
+def _key(t):
+    return " ".join(re.findall(r"[a-z0-9_/]+", (t or "").lower())[:2])
+for _a, _v in data.items():
+    for _m in ("matched", "unmatched"):
+        for _r in _v.get(_m, []):
+            if _r.get("ids"):
+                ids_by_title.setdefault(_r["title"].lower(), _r["ids"])
+                ids_by_key.setdefault(_key(_r["title"]), _r["ids"])
+
 rows = []
 for agent, v in sorted(data.items()):
     for kind, key, default in (("matched","matched","matched-untested"),
@@ -282,7 +293,7 @@ for agent, v in sorted(data.items()):
                 "agent": agent,
                 "class": r.get("class",""),
                 "technique": r["title"],
-                "ids": r.get("ids",""),
+                "ids": (r.get("ids") or ids_by_title.get(r["title"].lower()) or ids_by_key.get(_key(r["title"]), "")),
                 "section": r.get("section",""),
                 "range": r.get("range",""),
                 "verdict": old.get("verdict") or default,

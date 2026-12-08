@@ -191,6 +191,23 @@ One technique failing is not the end of a class: close the row with the payload 
 response, then take the next row from `next`. `phase-gate.sh 6` refuses to pass while
 any evidence-backed (matched) row is still unworked — agent-level "complete" no longer
 stands in for technique coverage.
+**Read the report before testing the technique.**
+
+A catalog row carries HackerOne report IDs: evidence the technique paid on a real
+program, and the concrete trigger shape a gf pattern cannot see. Resolve them:
+
+- bash scripts/catalog-reports.sh pull <domain> --agent <agent> --limit N
+  caches bodies to hunt/reports/<id>.md and writes hunt/reports/INDEX.md
+  (id, agent, technique, severity, weakness, title).
+- bash scripts/catalog-reports.sh brief <domain> --agent <agent> --limit N
+  renders the technique, its why-matched line, its live line range, and the report
+  summary plus a PoC excerpt, closing with: replicate this shape on the target.
+
+Every dispatched agent receives its brief and attempts the reported PoC shape before
+inventing new probes: same parameters, same request order, same trust assumption,
+adapting only host, path and IDs. Then close the row honestly - if the trust
+assumption is absent on the target, n/a with that reason; if a control blocks it,
+blocked with the control named; if it reproduces, confirmed with the PoC.
 ### Phase 6: Hunt — Evidence-First Dispatch (TOP-3 by default)
 
 Phase 6 has TWO parts: bash tool scanning (background) + AI agent dispatch (ROI order).
