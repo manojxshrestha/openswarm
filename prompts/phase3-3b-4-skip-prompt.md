@@ -214,11 +214,16 @@ by step without skipping ahead. Objective:
 > while minimizing execution time and tokens.
 
 Tooling pre-authorized (local only, zero target traffic — run directly, no permission needed):
-`bash scripts/dispatch-hunt.sh <target>` and `bash scripts/coverage-matrix.sh <generate|status|update|gate> <target>`.
+`bash "$HOME/openswarm/scripts/dispatch-hunt.sh" <target>` and
+`bash "$HOME/openswarm/scripts/coverage-matrix.sh" <generate|status|update|gate> <target>`.
+Script layout: orchestration lives in `scripts/` (dispatch-hunt, coverage-matrix); phase
+drivers + scanners live in `scripts/tools/` (`phase-*.sh`, dir-bruteforce, param-extract,
+normalize-recon). Never prefix an orchestration script with `tools/` — there is no
+`scripts/tools/dispatch-hunt.sh`.
 Never pass `--full` (that restores blanket dispatch).
 
 ### 0. Read the tooling-generated plan FIRST
-Run `bash scripts/dispatch-hunt.sh <target>` now if `$TGT/hunt/` does not exist yet. In its
+Run `bash "$HOME/openswarm/scripts/dispatch-hunt.sh" <target>` now if `$TGT/hunt/` does not exist yet. In its
 default evidence-first mode it classifies `params/gf-*.txt`, maps patterns to agents, and writes:
 - `$TGT/hunt/hunt_plan.md` — DISPATCH top-3 / BENCH / SKIP-with-reasons
 - `$TGT/hunt/dispatch_list.json` — per-agent `evidence_verdict` + `evidence_reason`

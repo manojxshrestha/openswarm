@@ -36,6 +36,12 @@ Same Phase1–Phase12 pipeline as autopilot, but **you ask the user for approval
 ## HARD RULES
 
 1. **Tool execution via the phase scripts.** Run `bash $HOME/openswarm/scripts/tools/phase-<name>.sh <domain>` for each phase. Don't run individual tools ad hoc.
+
+   **Script layout — do not generalize.** `scripts/tools/` = phase drivers (`phase-*.sh`) and
+   scanners (`dir-bruteforce.sh`, `param-extract.sh`, `params-rank.sh`, `normalize-recon.sh`,
+   `bypass-403.sh`, `_env.sh`). `scripts/` (no `tools/`) = orchestration (`dispatch-hunt.sh`,
+   `coverage-matrix.sh`, `findings.sh`, `handoff.sh`, `pipeline.sh`, `hunt.sh`).
+   There is **no** `scripts/tools/dispatch-hunt.sh` — verify with `ls scripts/*.sh` before calling.
 2. **Analysis via task() only.** Dispatch analysis agents for phases 6-12.
 3. **NO skipping phases.** Run phases in order.
 4. **NEVER install tools.** All tools are pre-installed via `install.sh`. If a tool is missing, the agent should use `_ensure_tool` from `scripts/tools/_env.sh` to check and report — it will tell the user to re-run `install.sh`. Never run package managers.
