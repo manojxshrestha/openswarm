@@ -143,12 +143,13 @@ else
 fi
 
 mark "SECTION 5: DISPATCH-HUNT EVIDENCE MODE"
-out=$(bash scripts/dispatch-hunt.sh pinterest.com --tech reactjs,flask 2>&1)
+out=$(bash scripts/dispatch-hunt.sh pinterest.com --tech reactjs,flask --no-technique-gate 2>&1)
 echo "$out" | grep -q "MODE: evidence" && ok "evidence mode active" || fail "mode line missing"
 echo "$out" | grep -qE "^ *>> " && ok "evidence-mode top-N instruction present (content is state-dependent)" || fail "no >> instruction line"
 [ -s engagements/recon/pinterest.com/hunt/hunt_plan.md ] && ok "hunt_plan.md generated" || fail "plan missing"
 bad=$(bash scripts/dispatch-hunt.sh pinterest.com --mode evdience 2>&1); [ $? -ne 0 ] && ok "typo mode rejected exit≠0" || fail "typo mode accepted!"
 full=$(bash scripts/dispatch-hunt.sh pinterest.com --full 2>&1); echo "$full" | grep -q "MUST dispatch EVERY" && ok "--full legacy intact" || fail "--full broken"
+if bash scripts/tests/test-catalog-gate.sh >/tmp/opencode/catalog-gate-ci.log 2>&1; then ok "Phase 5b catalog gate enforced"; else fail "catalog gate test failed (see /tmp/opencode/catalog-gate-ci.log)"; fi
 
 if [ "$FAST" != "1" ]; then
 mark "SECTION 6 (FULL ONLY): DIR-BRUTEFORCE FP-KILL"

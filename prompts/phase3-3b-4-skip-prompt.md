@@ -205,6 +205,29 @@ CRITICAL — exact-phrase matching only (Phase 5 gate):
   ACTION REQUEST verbatim and wait again. Never interpret ambiguous intent as
   authorization to advance the pipeline.
 
+## Phase 5b — technique catalog match (HARD GATE, enforced by dispatch-hunt.sh)
+
+`Techniques.md` is a title-driven routing catalog: one `##` section per vuln class; each
+row is `Technique | Applies-when | Hunt file → section | IDs`. Rows are named techniques
+with observable triggers — **generic class testing gets no row**. Consequence: an agent
+must work ALL techniques of its class, not only those a gf pattern happened to flag.
+
+1. `bash "$HOME/openswarm/scripts/catalog-match.sh" candidates <target>` → writes
+   `surface/catalog-candidates.md`: every catalog row for the agents still in play, with
+   the live line range of each technique inside its hunt file.
+2. Judge every `Applies-when` against Phase 5 evidence; write `surface/technique-matches.md`
+   containing only satisfied rows (those carry the evidence citation). Unmatched rows are
+   NOT dropped — they stay in the generated checklist as mandatory-to-consider.
+3. `bash "$HOME/openswarm/scripts/catalog-match.sh" checklist <target>` → writes
+   `hunt/technique_checklist.json` = matched rows + ALL remaining class rows.
+4. `dispatch-hunt.sh` REFUSES evidence-mode dispatch without the judged artifact (exit 2)
+   and auto-attaches `technique_checklist` to every agent in `dispatch_list.json`.
+   `phase-gate.sh 6` fails on the same condition.
+5. Every dispatched agent must work the matched rows first, then attempt or explicitly
+   record N/A for each unmatched class row. A class row is never silently dropped.
+6. Re-running `dispatch-hunt.sh` preserves already-resolved coverage rows
+   (complete/failed/skipped) — it will not erase progress.
+
 ## Phase 6 — evidence-driven hunt (starts on "PERMISSION TO CONTINUE")
 
 Base all activity on the actual Phase 5 evidence; do not blanket-dispatch hunters. Proceed step

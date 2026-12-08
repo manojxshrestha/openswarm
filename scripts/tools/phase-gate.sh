@@ -31,6 +31,16 @@ if [ "$PHASE_NUM" = "6" ]; then
   # Initialize gate state if missing
   [ -f "$GATE_STATE_FILE" ] || echo '{"enforced": false}' > "$GATE_STATE_FILE"
 
+  # Phase 5b hard gate: no agent may be dispatched without the judged technique
+  # catalog match. Techniques.md is a title-driven routing catalog; skipping it
+  # drops every named technique Phase 5 evidence did not flag.
+  if [ -f "$DISPATCH_FILE" ] && [ ! -s "$OUT_DIR/surface/technique-matches.md" ]; then
+    log_err "Phase 6 gate: Phase 5b artifact missing - $OUT_DIR/surface/technique-matches.md"
+    log_err "Run: bash scripts/catalog-match.sh candidates <target>, write the judged artifact,"
+    log_err "then: bash scripts/catalog-match.sh checklist <target>"
+    exit 1
+  fi
+
   if [ ! -f "$DISPATCH_FILE" ]; then
     # Called from pipeline.sh before AI dispatch — UNENFORCED pass
     log_info "Phase 6: No dispatch list yet (AI agents not dispatched)"
@@ -92,11 +102,14 @@ PY
 # END FIX #7
 
     # Count completed agents (using Python csv module — robust against commas in fields)
-    read -r COMPLETED PENDING <<< "$(python3 - "$COVERAGE_FILE" <<'PY'
+    read -r COMPLETED PENDING MUST <<< "$(python3 - "$COVERAGE_FILE" <<'PY'
 import csv, sys
 completed = 0
 pending = 0
-status_map = {'complete', 'done', 'finished', 'dispatched'}
+must = 0
+# Evidence-first vocabulary: 'skip' = evaluated and excluded (resolved);
+# 'dispatch' = must be run before the gate may pass; 'bench' = optional.
+status_map = {'complete', 'done', 'finished', 'dispatched', 'skipped', 'skip'}
 with open(sys.argv[1], newline='') as f:
     reader = csv.reader(f)
     # Header-aware: writers emit either 6-col (legacy dispatch-hunt) or
@@ -114,11 +127,11 @@ with open(sys.argv[1], newline='') as f:
         raw = row[idx].strip().lower().strip(' "\r\n')
         if raw in status_map:
             completed += 1
-        elif raw in ('pending', 'skipped', ''):
-            pending += 1
         else:
-            pending += 1  # unknown -> pending
-print(f'{completed} {pending}')
+            pending += 1  # pending|bench|dispatch|unknown
+            if raw == 'dispatch':
+                must += 1
+print(f'{completed} {pending} {must}')
 PY
 )"
 
@@ -129,6 +142,13 @@ PY
       log_err "PHASE 6 GATE FAILED: Only $PCT% of agents dispatched ($COMPLETED/$TOTAL)"
       log_err "This means vulnerability categories were skipped."
       log_err "Run dispatch-hunt.sh again and dispatch ALL agents before proceeding."
+      log_err "Gate file NOT written — pipeline will not advance past Phase 6."
+      exit 1
+    fi
+
+    if [ "${MUST:-0}" -gt 0 ]; then
+      log_err "PHASE 6 GATE FAILED: $MUST DISPATCH-verdict agent(s) unresolved."
+      log_err "Dispatch them, or record an explicit skip via coverage-matrix.sh update."
       log_err "Gate file NOT written — pipeline will not advance past Phase 6."
       exit 1
     fi

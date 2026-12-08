@@ -41,6 +41,7 @@ shift
 TECH_FILTER=""
 FILTER_MODE="add"
 HUNT_MODE="${HUNT_MODE:-evidence}"
+TECH_GATE=1
 while [ $# -gt 0 ]; do
   case "$1" in
     --tech)
@@ -60,6 +61,10 @@ while [ $# -gt 0 ]; do
     --mode)
       HUNT_MODE="$2"
       shift 2
+      ;;
+    --no-technique-gate)
+      TECH_GATE=0
+      shift
       ;;
     *)
       log_err "Unknown option: $1"
@@ -81,6 +86,29 @@ HUNT_DIR="$OUT_DIR/hunt"
 DISPATCH_FILE="$HUNT_DIR/dispatch_list.json"
 COVERAGE_FILE="$HUNT_DIR/coverage-matrix.csv"
 mkdir -p "$HUNT_DIR"
+
+# -- Phase 5b gate -------------------------------------------------------------
+# Techniques.md is a TITLE-DRIVEN ROUTING CATALOG (one ## section per class;
+# each row = Technique | Applies-when | Hunt file -> section | IDs). Rows are
+# named techniques with observable triggers; generic class testing gets no row.
+# An agent must therefore work ALL of its class's techniques, matched first.
+# Dispatching without the judged match artifact silently drops every technique
+# Phase 5 evidence did not flag, so evidence mode refuses to proceed.
+TECH_ART="$OUT_DIR/surface/technique-matches.md"
+CHECKLIST_JSON="$HUNT_DIR/technique_checklist.json"
+if [ "$HUNT_MODE" = "evidence" ] && [ "$TECH_GATE" -eq 1 ]; then
+  if [ ! -s "$TECH_ART" ]; then
+    log_err "Phase 5b catalog match MISSING: $TECH_ART"
+    log_err "Techniques.md is the technique routing catalog. Dispatching without it"
+    log_err "drops every named technique that Phase 5 evidence did not flag."
+    log_err "  1) bash $SCRIPT_DIR/catalog-match.sh candidates $TARGET"
+    log_err "  2) write the judged artifact, then re-run this script."
+    log_err "Explicit bypass only: --no-technique-gate"
+    exit 2
+  fi
+  bash "$SCRIPT_DIR/catalog-match.sh" checklist "$TARGET" >/dev/null 2>&1 \
+    || log_warn "checklist generation failed - dispatch proceeds without attached techniques"
+fi
 
 if [ ! -f "$REGISTRY" ]; then
   log_err "Registry not found: $REGISTRY"
@@ -324,11 +352,47 @@ dispatch = {
 ]
 }
 
+# Attach the Phase 5b technique checklist per agent (matched + full class rows)
+chk = {}
+try:
+    _chk_path = os.path.join(os.path.dirname(dispatch_file), "technique_checklist.json")
+    if os.path.isfile(_chk_path):
+        with open(_chk_path) as _f:
+            chk = json.load(_f)
+except Exception:
+    chk = {}
+for _a in dispatch["agents"]:
+    if _a["id"] in chk:
+        _a["technique_checklist"] = chk[_a["id"]]
+dispatch["summary"]["technique_checklist"] = {
+    aid: {"matched": len(c.get("matched", [])), "class_total": c.get("class_total", 0)}
+    for aid, c in chk.items()
+}
+
 with open(dispatch_file, "w") as f:
     json.dump(dispatch, f, indent=2)
 
+# Preserve resolved rows: re-running the dispatcher must never erase progress
+# (complete/failed/skipped) recorded by coverage-matrix.sh update.
+_resolved = {"complete", "failed", "skipped", "completed", "error", "timeout", "skip"}
+_prev_rows = {}
+try:
+    if os.path.isfile(coverage_file):
+        with open(coverage_file) as _f:
+            for _i, _line in enumerate(_f):
+                if _i == 0:
+                    continue
+                _parts = _line.rstrip("\n").split(",")
+                if len(_parts) >= 7 and _parts[6].strip().lower() in _resolved:
+                    _prev_rows[_parts[0]] = _line.rstrip("\n")
+except Exception:
+    _prev_rows = {}
+
 csv_lines = ["agent,category,priority,dispatched,findings,targets_tested,status"]
 for a in filtered_agents:
+    if a["id"] in _prev_rows:
+        csv_lines.append(_prev_rows[a["id"]])
+        continue
     v = verdicts.get(a["id"], ("pending", "", 0))[0] if verdicts else "pending"
     csv_lines.append(f"{a['id']},{a['category']},{a['priority']},,,,{v.lower()}")
 with open(coverage_file, "w") as f:
@@ -392,6 +456,11 @@ else:
         "  Do NOT skip any agent.\n"
     )
 
+chk_lines = "\n".join(
+    f"    {aid}: {len(chk[aid].get('matched', []))} matched / {chk[aid].get('class_total', 0)} class rows"
+    for aid in top_ids if aid in chk
+) or "    (no checklist attached - Phase 5b artifact or agent set missing)"
+
 summary = f"""
 [DISPATCH SUMMARY]
   Target:        {target}
@@ -411,6 +480,13 @@ summary = f"""
     hunt agent's prompt. The preamble enforces that each agent follows its OWN
     agent file (.opencode/agents/hunt-<id>.md) methodology COMPLETELY — it is
     authoritative. Your target-specific instructions add context only.
+
+  TECHNIQUE CHECKLIST (MANDATORY - attached per agent in the dispatch list):
+    Each agent entry carries technique_checklist{{matched,unmatched,class_total}}.
+    The agent MUST work the matched rows first, then attempt or explicitly record
+    N/A every unmatched row of its class. Generic class testing does not satisfy
+    the catalog - a class row is never silently dropped.
+{chk_lines}
 
   Agents to dispatch:
     {agent_ids}

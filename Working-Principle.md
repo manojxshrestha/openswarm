@@ -759,6 +759,7 @@ Phase 12 (Report)    ──>  report/report_context.txt
 | `scripts/tools/todo-export.sh` | Export completed phases as JSON |
 | `scripts/findings.sh` | SQLite findings CLI (`init`, `add`, `log`, `list`, `stats`, `export`, `handoff`, `doctor`) |
 | `scripts/generate-poc-report.sh` | Generate `evidence.md` / `request.txt` / `poc-report.md` per finding |
+| `scripts/catalog-match.sh` | Phase 5b: Techniques.md catalog → per-agent technique checklist (matched + all class rows) |
 | `scripts/dispatch-hunt.sh` | Generate Phase 6 dispatch list, coverage matrix, and evidence-first hunt plan |
 | `scripts/coverage-matrix.sh` | Update coverage matrix from hunt agent output |
 | `scripts/handoff.sh` | Generate a session handoff report |

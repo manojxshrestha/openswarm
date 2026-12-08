@@ -141,16 +141,35 @@ Format per class:
 | <title> | <Phase 5 evidence citation> | <hunt-file.md → Section Name> | Lx-Ly |
 ```
 
-5. Log the match:
+5. Log the match. Do NOT use track_tool('catalog_match') — its whitelist only
+   accepts scanner binaries and rejects anything else. Use the action log:
 ```
-track_tool(tool_name='catalog_match', status='run',
-           notes='Catalog match: <N> classes, <M> techniques matched')
+findings_log_action(engagement_id=<id>, agent='orchestrator',
+                    action='phase5b_catalog_match',
+                    summary='Catalog match: <N> classes, <M> techniques matched',
+                    detail='<counts per agent>')
 ```
 
 6. **Show the user** the matched techniques summary before proceeding to Phase 6.
 
 This artifact (`technique-matches.md`) is the input Phase 6 dispatch uses to inject the
 named-technique checklist into each hunt agent's prompt.
+
+**Tooling — enforced, not optional.**
+- `bash scripts/catalog-match.sh candidates <domain>` — dumps every `Techniques.md` row
+  for the agents still in play (dispatch/bench/pending), with the live line range of each
+  technique in its hunt file, to `surface/catalog-candidates.md`.
+- `bash scripts/catalog-match.sh checklist <domain>` — builds `hunt/technique_checklist.json`
+  = matched rows **plus ALL remaining class rows** (the unmatched ones are still mandatory
+  work: attempt or record N/A with a reason).
+- `dispatch-hunt.sh` **refuses evidence-mode dispatch** without `surface/technique-matches.md`
+  (exit 2) and auto-attaches `technique_checklist` to every agent in `dispatch_list.json`.
+- `phase-gate.sh 6` also fails if the artifact is missing.
+
+**Why:** `Techniques.md` is a title-driven routing catalog — one `##` section per class,
+each row a named technique with an observable trigger, and generic class testing gets no
+row. Therefore every agent must work ALL techniques of its class, not only the ones a gf
+pattern happened to flag.
 
 ### Phase 6: Hunt — Evidence-First Dispatch (TOP-3 by default)
 
