@@ -499,6 +499,21 @@ def extract_asset_name(raw: str) -> tuple[str, str]:
     if id_match:
         return id_match.group(1), raw[id_match.end():].strip()
 
+    # Fallback: search for Android package or iOS ID ANYWHERE in the string
+    # Handles "Name: App - com.example.app" or "iOS App 1234567"
+    pkg_search = re.search(r'([a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){2,})', raw)
+    if pkg_search:
+        pkg = pkg_search.group(1)
+        rest = (raw[:pkg_search.start()] + raw[pkg_search.end():]).strip()
+        return pkg, rest
+    id_search = re.search(r'(\d{6,})', raw)
+    if id_search:
+        # Avoid matching years, timestamps, etc. - require context or isolation
+        # Heuristic: if the 6+ digit number is preceded by non-digit or is isolated
+        prefix = raw[:id_search.start()]
+        if not prefix or not prefix[-1].isdigit():
+            return id_search.group(1), (raw[:id_search.start()] + raw[id_search.end():]).strip()
+
     # FAIL CLOSED: unrecognized text is NOT an asset. Callers decide whether
     # it is metadata or garbage — it must never become a scope entry.
     return '', raw

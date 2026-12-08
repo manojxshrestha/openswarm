@@ -123,17 +123,18 @@ md = m.parse_scope_table("| Name / Location | Tags |\n| --- | --- |\n| api.x.io 
 chk("markdown header excluded, assets intact",
     [e['domain'] for e in md] == ['api.x.io','*.y.org'], str([e['domain'] for e in md]))
 
-# named mobile assets typed correctly
-nm = m.parse_scope_table("Name: App (iOS)\nName: App (Android)")
+# named mobile assets typed correctly (require package name / App Store ID)
+nm = m.parse_scope_table("Name: MyApp (iOS) - 1234567
+Name: MyApp (Android) - com.example.myapp")
 chk("(iOS)/(Android) typing",
-    nm[0]['domain_type']=='ios_app' and nm[1]['domain_type']=='android_app')
+    nm[0]['domain_type']=='ios_app' and nm[1]['domain_type']=='android_app' and nm[0]['app_id']=='1234567' and nm[1]['app_id']=='com.example.myapp')
 
 sys.exit(1 if fails else 0)
 PYV
 
 mark "SECTION 4: CONFIG NORMALIZATION MARKERS PRESENT"
 grep -q "_normalize_rule_group" server/server.py && ok "normalization fn present" || fail "normalization missing"
-grep -q "plain string wrapped" server/server.py && ok "string-wrap warning present" || fail "wrap warning missing"
+grep -q "plain-string.*wrapped" server/server.py && ok "string-wrap warning present" || fail "wrap warning missing"
 # Auto-auth must stay opt-in: every bot launch gated behind AUTO_AUTH env
 if grep -q 'nohup' scripts/tools/phase-auth.sh; then
   grep -q '"${AUTO_AUTH:-0}" != "1"' scripts/tools/phase-auth.sh \
