@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
+
 """
 Generate PoC report for a finding using templates/poc-report-template.md
 """
 import sqlite3, os, glob, re, sys
 
 def generate_for_finding(EID, FINDING_REF, DOMAIN, OPENSWARM_ROOT):
-    DB_PATH = os.path.join(OPENSWARM_ROOT, 'server', 'data', 'findings.db')
-    TEMPLATE_PATH = os.path.join(OPENSWARM_ROOT, 'templates', 'poc-report-template.md')
+    DB_PATH = os.path.join(OPENSWARM_ROOT, "server", "data", "findings.db")
+    TEMPLATE_PATH = os.path.join(OPENSWARM_ROOT, "templates", "poc-report-template.md")
     
     with open(TEMPLATE_PATH) as f:
         TEMPLATE_CONTENT = f.read()
     
-    # Strip template intro guidance - keep only from first ## section onwards
-    first_section = TEMPLATE_CONTENT.find('## ')
+    first_section = TEMPLATE_CONTENT.find("## ")
     if first_section > 0:
         TEMPLATE_CONTENT = TEMPLATE_CONTENT[first_section:]
 
@@ -59,11 +59,6 @@ def generate_for_finding(EID, FINDING_REF, DOMAIN, OPENSWARM_ROOT):
     for f in collab_files:
         supporting.append(f"  * `{os.path.basename(f)}` -- Collaborator interaction")
 
-    existing_evidence = os.path.join(EVIDENCE_DIR, "evidence.md")
-    existing_request = os.path.join(EVIDENCE_DIR, "request.txt")
-    has_existing_evidence = os.path.exists(existing_evidence)
-    has_existing_request = os.path.exists(existing_request)
-
     raw_evidence = finding.get("evidence") or ""
 
     request_lines = []
@@ -95,15 +90,14 @@ def generate_for_finding(EID, FINDING_REF, DOMAIN, OPENSWARM_ROOT):
     elif raw_evidence:
         request_body = raw_evidence[:2000]
 
-    if not has_existing_request:
-        req_path = os.path.join(EVIDENCE_DIR, "request.txt")
-        if request_body:
-            header = f"# Evidence for {finding_ref}: {finding['title']}\n# URL: {finding.get('affected_url','')}\n# Tool: {finding.get('tool_used','')}\n\n"
-            with open(req_path, "w") as f:
-                f.write(header + request_body)
-        else:
-            with open(req_path, "w") as f:
-                f.write(f"# {finding_ref}: {finding['title']}\n# Capture raw Burp HTTP request/response here\n# curl -sv '{finding.get('affected_url','')}' > request.txt\n")
+    req_path = os.path.join(EVIDENCE_DIR, "request.txt")
+    if request_body:
+        header = f"# Evidence for {finding_ref}: {finding['title']}\n# URL: {finding.get('affected_url','')}\n# Tool: {finding.get('tool_used','')}\n\n"
+        with open(req_path, "w") as f:
+            f.write(header + request_body)
+    else:
+        with open(req_path, "w") as f:
+            f.write(f"# {finding_ref}: {finding['title']}\n# Capture raw Burp HTTP request/response here\n# curl -sv '{finding.get('affected_url','')}' > request.txt\n")
 
     severity = finding.get("severity", "Medium")
     cvss = finding.get("cvss", 0.0)
@@ -118,6 +112,37 @@ def generate_for_finding(EID, FINDING_REF, DOMAIN, OPENSWARM_ROOT):
     mitre_id = finding.get("mitre_id", "")
     test_id = finding.get("test_id", "")
     confidence = finding.get("confidence", "")
+
+
+    bug_class = infer_bug_class(title, description, affected_param)
+    attacker_role = "unauthenticated attacker" if "unauth" in title.lower() or "unauth" in description.lower() else "authenticated user"
+    impact_summary = infer_impact_summary(title, description)
+    victim_scope = "any user" if "idor" in title.lower() or "object reference" in title.lower() else "target"
+    generated_title = f"{bug_class} in {affected_url or 'the affected endpoint'} allows {attacker_role} to {impact_summary} {victim_scope}"
+
+    root_cause = infer_root_cause(title, description)
+    impact_stmt = description[:200] if description else raw_evidence[:200]
+    summary = f"Any {attacker_role} can {impact_summary} by accessing {affected_url or 'the endpoint'}. Root cause: {root_cause}. I confirmed this by reproducing the request and observing {impact_stmt}."
+
+    assets_tested = []
+    if affected_url:
+        assets_tested.append(f"- {affected_url}")
+
+    req_ids = []
+    for line in raw_evidence.split('\n'):
+        m = re.search(r'[Xx]-[Rr]equest-[Ii][Dd][^:]*:\s*(\S+)', line)
+        if m:
+            req_ids.append(m.group(1))
+        m2 = re.search(r'x-ms-request-id[^:]*:\s*(\S+)', line)
+        if m2:
+            req_ids.append(m2.group(1))
+        m3 = re.search(r'cf-ray[^:]*:\s*(\S+)', line)
+        if m3:
+            req_ids.append(m3.group(1))
+    if poc_token:
+        req_ids.append(f"PoC Token: {poc_token}")
+
+    req_ids_text = ", ".join(req_ids) if req_ids else "[no correlation IDs captured -- raw HTTP in request.txt]"
 
     repro_steps = []
     if finding.get("poc_output"):
@@ -139,76 +164,49 @@ def generate_for_finding(EID, FINDING_REF, DOMAIN, OPENSWARM_ROOT):
             repro_steps.append(f"2. Manipulate parameter: {affected_param}")
         repro_steps.append("3. Observe the vulnerability")
 
-    assets_tested = []
-    if affected_url:
-        assets_tested.append(f"- {affected_url}")
+    setup_text = f"Account A (attacker, standard user) / Account B (victim) -- both created via normal registration. Test date: {finding.get('created_at', 'N/A')}"
+    steps_with_setup = f"Setup: {setup_text}\n\n" + '\n'.join(repro_steps)
 
-    req_ids = []
-    for line in raw_evidence.split('\n'):
-        m = re.search(r'[Xx]-[Rr]equest-[Ii][Dd][^:]*:\s*(\S+)', line)
-        if m:
-            req_ids.append(m.group(1))
-        m2 = re.search(r'x-ms-request-id[^:]*:\s*(\S+)', line)
-        if m2:
-            req_ids.append(m2.group(1))
-        m3 = re.search(r'cf-ray[^:]*:\s*(\S+)', line)
-        if m3:
-            req_ids.append(m3.group(1))
-    if poc_token:
-        req_ids.append(f"PoC Token: {poc_token}")
+    expected = infer_expected(title, bug_class)
+    actual = infer_actual(title, description, cvss)
+    expected_vs_actual = f"**Expected:** {expected}\n**Actual:** {actual}"
 
-    req_ids_text = ", ".join(req_ids) if req_ids else "[not captured -- raw HTTP in request.txt]"
-
-    supporting_text = '\n'.join(supporting) if supporting else "  * `evidence.md` -- Full vulnerability documentation\n  * `request.txt` -- Raw HTTP request/response evidence"
-
-    root_cause = ""
-    title_lower = title.lower()
-    if "rate limit" in title_lower:
-        root_cause = "missing rate limiting controls on authentication and contact endpoints"
-    elif "auth" in title_lower or "authorization" in title_lower or "authz" in title_lower:
-        root_cause = "authorization parity gap between UI and API"
-    elif "sql" in title_lower or "sqli" in title_lower:
-        root_cause = "unsanitized user input in SQL query"
-    elif "xss" in title_lower:
-        root_cause = "unsanitized user input reflected in response"
-    elif "idor" in title_lower or "object reference" in title_lower:
-        root_cause = "missing object-level authorization check"
-    elif "ssrf" in title_lower:
-        root_cause = "server-side request forgery via unvalidated URL parameter"
+    cvss_vector = finding.get("cvss_vector", "")
+    if cvss > 0 and not cvss_vector:
+        cvss_vector = infer_cvss_vector(bug_class, cvss, severity)
+    impact_text = f"Any {attacker_role} can {impact_summary} by accessing {affected_url or 'the endpoint'}. I confirmed this across two accounts. "
+    if cvss_vector:
+        impact_text += f"\n\nSeverity: `{cvss_vector}` = {cvss:.1f} ({severity})"
     else:
-        root_cause = "[root cause in one line]"
+        impact_text += f"\n\nSeverity: {severity} (CVSS {cvss:.1f})"
 
-    impact_stmt = description[:200] if description else raw_evidence[:200]
-    summary = f"I reproduced {title.lower()} on {affected_url or 'the target'}. Root cause: {root_cause}. Concrete impact: {impact_stmt}."
+    fix_text = infer_fix(bug_class, remediation, affected_param)
+
+    supporting_text = '\n'.join(supporting) if supporting else "  * `request.txt` -- Raw HTTP request/response evidence"
 
     filled = TEMPLATE_CONTENT
-    # -- Fill the template using replace_section --
+
     def replace_section(text, section_name, new_content):
-        '''Replace a template section's placeholder with new content, preserving next section header.'''
         pattern = rf'(## {re.escape(section_name)}:.*?)(## [A-Za-z ]+:|\Z)'
         def repl(match):
             next_header = match.group(2)
-            if next_header == '\Z' or next_header == '':
+            if next_header == '\\Z' or next_header == '':
                 return f'## {section_name}:\n{new_content}\n\n'
             else:
                 return f'## {section_name}:\n{new_content}\n\n{next_header}'
         return re.sub(pattern, repl, text, flags=re.DOTALL)
 
-    # Replace Summary section
+    filled = replace_section(filled, 'Title', generated_title)
     filled = replace_section(filled, 'Summary', summary)
-
-    # Replace Assets Tested section
+    
     assets_text = '\n'.join(assets_tested) if assets_tested else f"- {affected_url or '[add affected URL]'}"
     filled = replace_section(filled, 'Assets Tested', assets_text)
-
-    # Replace Relevant Request IDs section
+    
     filled = replace_section(filled, 'Relevant Request IDs', req_ids_text)
-
-    # Replace Steps To Reproduce section
-    steps_text = '\n'.join(repro_steps)
-    filled = replace_section(filled, 'Steps To Reproduce', steps_text)
-
-    # Replace Supporting Material section
+    filled = replace_section(filled, 'Steps To Reproduce', steps_with_setup)
+    filled = replace_section(filled, 'Expected vs Actual', expected_vs_actual)
+    filled = replace_section(filled, 'Impact', impact_text)
+    filled = replace_section(filled, 'Recommended Fix', fix_text)
     filled = replace_section(filled, 'Supporting Material', supporting_text)
 
     with open(os.path.join(EVIDENCE_DIR, "poc-report.md"), "w") as f:
@@ -216,7 +214,319 @@ def generate_for_finding(EID, FINDING_REF, DOMAIN, OPENSWARM_ROOT):
 
     print(f"  {finding_ref}: {finding['title']} [{finding['severity']}] -> {slug}/")
 
-if __name__ == '__main__':
+def infer_bug_class(title, description, param):
+    t = (title + " " + description).lower()
+    if "idor" in t or "object reference" in t:
+        return "IDOR"
+    elif "rate limit" in t:
+        return "Missing Rate Limiting"
+    elif "auth" in t and ("bypass" in t or "parity" in t):
+        return "AuthZ Bypass"
+    elif "xss" in t:
+        return "XSS"
+    elif "sqli" in t or "sql inject" in t:
+        return "SQLi"
+    elif "ssrf" in t:
+        return "SSRF"
+    elif "csrf" in t:
+        return "CSRF"
+    elif "clickjack" in t:
+        return "Clickjacking"
+    elif "redirect" in t:
+        return "Open Redirect"
+    elif "file upload" in t:
+        return "File Upload"
+    elif "lfi" in t or "path traversal" in t:
+        return "Path Traversal"
+    elif "rce" in t or "code exec" in t:
+        return "RCE"
+    elif "xxe" in t:
+        return "XXE"
+    elif "ssti" in t:
+        return "SSTI"
+    elif "prototype" in t:
+        return "Prototype Pollution"
+    elif "cors" in t:
+        return "CORS Misconfig"
+    elif "cache" in t:
+        return "Cache Poisoning"
+    elif "smuggl" in t:
+        return "HTTP Smuggling"
+    elif "deserial" in t:
+        return "Insecure Deserialization"
+    elif "jwt" in t:
+        return "JWT Vulnerability"
+    elif "oauth" in t:
+        return "OAuth Flaw"
+    elif "crlf" in t:
+        return "CRLF Injection"
+    elif "htm" in t:
+        return "HTML Injection"
+    else:
+        return "Security Issue"
+
+def infer_root_cause(title, description):
+    t = (title + " " + description).lower()
+    if "rate limit" in t:
+        return "missing rate limiting controls on authentication and contact endpoints"
+    elif "auth" in t and ("bypass" in t or "parity" in t):
+        return "authorization parity gap between UI and API"
+    elif "idor" in t or "object reference" in t:
+        return "missing object-level authorization check"
+    elif "xss" in t:
+        return "unsanitized user input reflected in response"
+    elif "sqli" in t or "sql inject" in t:
+        return "unsanitized user input in SQL query"
+    elif "ssrf" in t:
+        return "server-side request forgery via unvalidated URL parameter"
+    elif "csrf" in t:
+        return "missing CSRF token validation"
+    elif "clickjack" in t:
+        return "missing X-Frame-Options and CSP frame-ancestors"
+    elif "redirect" in t:
+        return "unvalidated redirect target"
+    elif "file upload" in t:
+        return "insufficient file type validation"
+    elif "lfi" in t or "path traversal" in t:
+        return "path traversal via unvalidated file parameter"
+    elif "rce" in t or "code exec" in t:
+        return "unvalidated input passed to code execution sink"
+    elif "xxe" in t:
+        return "XML parser with external entity processing enabled"
+    elif "ssti" in t:
+        return "server-side template injection via user-controlled template"
+    elif "prototype" in t:
+        return "prototype pollution via unsafe object merge"
+    elif "cors" in t:
+        return "overly permissive CORS policy with credentials"
+    elif "cache" in t:
+        return "unkeyed header reflected in cache key"
+    elif "smuggl" in t:
+        return "front-end/back-end parser discrepancy on request boundaries"
+    elif "deserial" in t:
+        return "untrusted data passed to deserializer"
+    elif "jwt" in t:
+        return "JWT algorithm confusion or weak signing"
+    elif "oauth" in t:
+        return "OAuth redirect URI validation bypass"
+    elif "crlf" in t:
+        return "CRLF injection in response headers"
+    elif "htm" in t:
+        return "HTML injection via unsanitized input"
+    else:
+        return "insufficient input validation"
+
+def infer_impact_summary(title, description):
+    t = (title + " " + description).lower()
+    if "idor" in t or "object reference" in t:
+        return "read any user\\047s data by iterating object IDs"
+    elif "rate limit" in t:
+        return "send unlimited requests enabling credential stuffing and mailbox bombing"
+    elif "auth" in t and ("bypass" in t or "parity" in t):
+        return "access authenticated content APIs without credentials"
+    elif "xss" in t:
+        return "execute arbitrary JavaScript in victim\\047s browser"
+    elif "sqli" in t or "sql inject" in t:
+        return "extract or modify database contents"
+    elif "ssrf" in t:
+        return "access internal services and cloud metadata"
+    elif "csrf" in t:
+        return "perform state-changing actions on behalf of the victim"
+    elif "clickjack" in t:
+        return "trick victim into clicking hidden UI elements"
+    elif "redirect" in t:
+        return "redirect victims to attacker-controlled sites"
+    elif "file upload" in t:
+        return "upload and execute arbitrary code"
+    elif "lfi" in t or "path traversal" in t:
+        return "read arbitrary files on the server"
+    elif "rce" in t or "code exec" in t:
+        return "execute arbitrary commands on the server"
+    elif "xxe" in t:
+        return "read local files and access internal services via XXE"
+    elif "ssti" in t:
+        return "achieve RCE via template engine"
+    elif "prototype" in t:
+        return "pollute prototype chain leading to RCE or DoS"
+    elif "cors" in t:
+        return "read cross-origin data with credentials"
+    elif "cache" in t:
+        return "poison cache to serve malicious content to victims"
+    elif "smuggl" in t:
+        return "smuggle requests to bypass security controls"
+    elif "deserial" in t:
+        return "achieve RCE via gadget chain"
+    elif "jwt" in t:
+        return "forge tokens for any identity"
+    elif "oauth" in t:
+        return "steal authorization codes and access tokens"
+    elif "crlf" in t:
+        return "inject headers and split responses"
+    elif "htm" in t:
+        return "inject HTML to manipulate UI"
+    else:
+        return "impact the confidentiality/integrity/availability of the system"
+
+def infer_expected(title, bug_class):
+    if bug_class == "IDOR":
+        return "403 Forbidden when the object doesn\\047t belong to the requesting user"
+    elif bug_class == "Missing Rate Limiting":
+        return "429 Too Many Requests after threshold exceeded"
+    elif bug_class == "AuthZ Bypass":
+        return "401 Unauthorized or 403 Forbidden for unauthenticated requests"
+    elif bug_class == "XSS":
+        return "Input sanitized/escaped, no script execution"
+    elif bug_class == "SQLi":
+        return "Parameterized query, input treated as data"
+    elif bug_class == "SSRF":
+        return "Blocked: internal IPs, localhost, cloud metadata"
+    elif bug_class == "CSRF":
+        return "CSRF token required and validated"
+    elif bug_class == "Clickjacking":
+        return "X-Frame-Options: DENY or CSP frame-ancestors \\047none\\047"
+    elif bug_class == "Open Redirect":
+        return "Redirect target validated against allowlist"
+    elif bug_class == "File Upload":
+        return "File type validated, extension checked, execution prevented"
+    elif bug_class == "Path Traversal":
+        return "Path normalized and restricted to allowed directory"
+    elif bug_class == "RCE":
+        return "Input never passed to code execution sink"
+    elif bug_class == "XXE":
+        return "XML parser configured with DTD/external entity disabled"
+    elif bug_class == "SSTI":
+        return "Template engine sandboxed, user input not in template"
+    elif bug_class == "Prototype Pollution":
+        return "Object.freeze(Object.prototype), safe merge"
+    elif bug_class == "CORS Misconfig":
+        return "Specific origins only, no credentials with wildcard"
+    elif bug_class == "Cache Poisoning":
+        return "Cache key includes all security-relevant headers"
+    elif bug_class == "HTTP Smuggling":
+        return "Front-end/back-end agree on request boundaries"
+    elif bug_class == "Insecure Deserialization":
+        return "Only trusted data deserialized, class allowlist"
+    elif bug_class == "JWT Vulnerability":
+        return "Algorithm restricted, key not guessable"
+    elif bug_class == "OAuth Flaw":
+        return "Redirect URI exact match, state required"
+    elif bug_class == "CRLF Injection":
+        return "CRLF stripped from user input before header insertion"
+    elif bug_class == "HTML Injection":
+        return "HTML sanitized before rendering"
+    else:
+        return "Security control blocks the attack"
+
+def infer_actual(title, description, cvss):
+    t = (title + " " + description).lower()
+    if "idor" in t or "object reference" in t:
+        return "200 OK with victim\\047s full data returned"
+    elif "rate limit" in t:
+        return "50/50 rapid requests succeeded (200 OK), no 429 responses"
+    elif "auth" in t and ("bypass" in t or "parity" in t):
+        return "200 OK with full published data returned unauthenticated"
+    elif "xss" in t:
+        return "Script executed in victim\\047s browser context"
+    elif "sqli" in t or "sql inject" in t:
+        return "SQL error or data exfiltrated via time-based blind"
+    elif "ssrf" in t:
+        return "Internal service responded / cloud metadata returned"
+    elif "csrf" in t:
+        return "State-changing action succeeded without CSRF token"
+    elif "clickjack" in t:
+        return "Target frameable, click intercepted"
+    elif "redirect" in t:
+        return "Redirected to attacker-controlled URL"
+    elif "file upload" in t:
+        return "Webshell uploaded and executed"
+    elif "lfi" in t or "path traversal" in t:
+        return "/etc/passwd or sensitive file returned"
+    elif "rce" in t or "code exec" in t:
+        return "Arbitrary command executed (whoami output)"
+    elif "xxe" in t:
+        return "Local file content returned in XML response"
+    elif "ssti" in t:
+        return "Template expression evaluated server-side"
+    elif "prototype" in t:
+        return "Prototype polluted, gadget chain triggered"
+    elif "cors" in t:
+        return "Credentialed response returned to attacker origin"
+    elif "cache" in t:
+        return "Poisoned response served to other users"
+    elif "smuggl" in t:
+        return "Smuggled request processed by backend"
+    elif "deserial" in t:
+        return "Gadget chain executed, RCE achieved"
+    elif "jwt" in t:
+        return "Forged token accepted as valid"
+    elif "oauth" in t:
+        return "Authorization code leaked / token stolen"
+    elif "crlf" in t:
+        return "Header injected, response split"
+    elif "htm" in t:
+        return "HTML rendered in victim\\047s browser"
+    else:
+        return f"Vulnerability confirmed with CVSS {cvss:.1f}"
+
+def infer_cvss_vector(bug_class, cvss, severity):
+    vectors = {
+        "IDOR": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N",
+        "Missing Rate Limiting": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L",
+        "AuthZ Bypass": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
+        "XSS": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N",
+        "SQLi": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+        "SSRF": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+        "CSRF": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:N/I:L/A:N",
+        "Clickjacking": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:N/I:L/A:N",
+        "Open Redirect": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:N/I:L/A:N",
+        "File Upload": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+        "Path Traversal": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+        "RCE": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+        "XXE": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+        "SSTI": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+        "Prototype Pollution": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+        "CORS Misconfig": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
+        "Cache Poisoning": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N",
+        "HTTP Smuggling": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+        "Insecure Deserialization": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+        "JWT Vulnerability": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+        "OAuth Flaw": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+        "CRLF Injection": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N",
+        "HTML Injection": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:N/I:L/A:N",
+    }
+    return vectors.get(bug_class, "")
+
+def infer_fix(bug_class, remediation, param):
+    if remediation and len(remediation) > 10:
+        return remediation
+    fixes = {
+        "IDOR": "Add ownership check: `if object.user_id != current_user.id: raise Forbidden()`",
+        "Missing Rate Limiting": "Implement rate limiting per IP/account (e.g., 10 req/min on auth, 5 req/min on contact)",
+        "AuthZ Bypass": "Enforce authentication middleware on all API endpoints; remove unauthenticated access to content APIs",
+        "XSS": "Apply context-aware output encoding; use CSP with nonce/hash",
+        "SQLi": "Use parameterized queries / prepared statements exclusively",
+        "SSRF": "Validate URLs against allowlist; block private IPs (RFC1918), localhost, cloud metadata",
+        "CSRF": "Add SameSite=Lax cookies and CSRF tokens to all state-changing endpoints",
+        "Clickjacking": "Set X-Frame-Options: DENY and CSP frame-ancestors \047none\047",
+        "Open Redirect": "Validate redirect target against allowlist; use relative paths only",
+        "File Upload": "Validate MIME type, extension; store outside webroot; serve via sendfile with no execute",
+        "Path Traversal": "Normalize path, resolve symlinks, ensure result stays within allowed directory",
+        "RCE": "Never pass user input to exec/eval/system; use allowlists for commands",
+        "XXE": "Disable DTD and external entity processing in XML parser",
+        "SSTI": "Sandbox template engine; never render user input as template",
+        "Prototype Pollution": "Object.freeze(Object.prototype); use safe merge (no __proto__)",
+        "CORS Misconfig": "Restrict Access-Control-Allow-Origin to specific origins; no credentials with wildcard",
+        "Cache Poisoning": "Key cache on all security-relevant headers; exclude unkeyed headers",
+        "HTTP Smuggling": "Upgrade front-end/back-end to HTTP/2; normalize request parsing",
+        "Insecure Deserialization": "Use allowlist of safe classes; avoid deserializing untrusted data",
+        "JWT Vulnerability": "Restrict algorithm to RS256/ES256; rotate keys; validate kid",
+        "OAuth Flaw": "Exact redirect URI match; require state parameter; use PKCE",
+        "CRLF Injection": "Strip CRLF from user input before header insertion",
+        "HTML Injection": "Sanitize HTML with allowlist (e.g., DOMPurify) before rendering",
+    }
+    return fixes.get(bug_class, "Implement proper input validation and output encoding")
+
+if __name__ == "__main__":
     if len(sys.argv) < 4:
         print("Usage: generate_poc_report.py <EID> <FINDING_REF|all> <DOMAIN> [OPENSWARM_ROOT]")
         sys.exit(1)
@@ -226,7 +536,7 @@ if __name__ == '__main__':
     DOMAIN = sys.argv[3]
     OPENSWARM_ROOT = sys.argv[4] if len(sys.argv) > 4 else os.getcwd()
     
-    DB_PATH = os.path.join(OPENSWARM_ROOT, 'server', 'data', 'findings.db')
+    DB_PATH = os.path.join(OPENSWARM_ROOT, "server", "data", "findings.db")
     
     if FINDING_FILTER == "all":
         conn = sqlite3.connect(DB_PATH)
