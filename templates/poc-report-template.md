@@ -111,12 +111,6 @@ a short severity-request paragraph first, citing the platform's own category.]
      file `filename.ext`. Mark context-only attachments explicitly ("included as context").
      Never overwrite a packaged file with a later re-run — keep pristine backups.]
 
-Redaction (before attaching anything — the platform keeps it forever):
-- Use throwaway test accounts made for this engagement. No real user PII.
-- Strip or blur cookies, bearer tokens, API keys, and token-bearing URL bars in screenshots/HARs.
-- Rotate any token pasted into the report after submitting.
-- Redacting must not break id parity: if you mask a value, mask it identically in the report
-  and the attachments.
 
 ---
 
@@ -131,19 +125,8 @@ Redaction (before attaching anything — the platform keeps it forever):
 [ ] Every listed id/marker appears verbatim in both steps and attachments
 [ ] Impact is stated as fact; no "could potentially" / "may allow" / "seems to"
 [ ] CVSS vector included; severity matches the demonstrated impact
-[ ] Attachments redacted (cookies, tokens, PII)
 [ ] No brackets left, no typos in endpoint paths or parameter names
 [ ] Report under ~600 words (triagers skim)
 [ ] Triager can reproduce from a fresh state
 ```
 
----
-
-## Rare extras — only when the target type demands it (skip for normal SaaS)
-
-- **Self-hosted / local targets**: if live steps need background services (cache, DB, app
-  server), state before step 1: start order (dependencies first), one command per terminal,
-  which port serves which steps, and the exact symptom if a dependency is missing. Note that
-  curl `HTTP 000` means nothing is listening on that port.
-- **Open-source / source-available targets**: pin the commit and cite vulnerable lines in a
-  Root Cause section — supporting context, not required repro steps.
