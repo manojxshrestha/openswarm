@@ -53,11 +53,11 @@ def generate_for_finding(EID, FINDING_REF, DOMAIN, OPENSWARM_ROOT):
 
     supporting = []
     for f in screenshots:
-        supporting.append(f"  * `{os.path.basename(f)}` -- PoC screenshot")
+        supporting.append(f"  * `{os.path.basename(f)}` — PoC screenshot — attached as the file `{os.path.basename(f)}`")
     for f in request_logs:
-        supporting.append(f"  * `{os.path.basename(f)}` -- HTTP request/response")
+        supporting.append(f"  * `{os.path.basename(f)}` — raw HTTP request/response — attached as the file `{os.path.basename(f)}`")
     for f in collab_files:
-        supporting.append(f"  * `{os.path.basename(f)}` -- Collaborator interaction")
+        supporting.append(f"  * `{os.path.basename(f)}` — Collaborator interaction — attached as the file `{os.path.basename(f)}`")
 
     raw_evidence = finding.get("evidence") or ""
 
@@ -117,11 +117,14 @@ def generate_for_finding(EID, FINDING_REF, DOMAIN, OPENSWARM_ROOT):
     bug_class = infer_bug_class(title, description, affected_param)
     attacker_role = "unauthenticated attacker" if "unauth" in title.lower() or "unauth" in description.lower() else "authenticated user"
     impact_summary = infer_impact_summary(title, description)
-    victim_scope = "any user" if "idor" in title.lower() or "object reference" in title.lower() else "target"
-    generated_title = f"{bug_class} in {affected_url or 'the affected endpoint'} allows {attacker_role} to {impact_summary} {victim_scope}"
+    generated_title = f"{bug_class} in {affected_url or 'the affected endpoint'} allows {attacker_role} to {impact_summary}"
 
     root_cause = infer_root_cause(title, description)
-    impact_stmt = description[:200] if description else raw_evidence[:200]
+    _src = description if description else raw_evidence
+    impact_stmt = _src[:200]
+    if len(_src) > 200 and "." in impact_stmt:
+        impact_stmt = impact_stmt[:impact_stmt.rfind(".") + 1]
+    impact_stmt = impact_stmt.strip().rstrip(".").rstrip()
     summary = f"Any {attacker_role} can {impact_summary} by accessing {affected_url or 'the endpoint'}. Root cause: {root_cause}. I confirmed this by reproducing the request and observing {impact_stmt}."
 
     assets_tested = []
@@ -142,7 +145,10 @@ def generate_for_finding(EID, FINDING_REF, DOMAIN, OPENSWARM_ROOT):
     if poc_token:
         req_ids.append(f"PoC Token: {poc_token}")
 
-    req_ids_text = ", ".join(req_ids) if req_ids else "[no correlation IDs captured -- raw HTTP in request.txt]"
+    if req_ids:
+        req_ids_text = "\n".join(f"- {x}" for x in req_ids)
+    else:
+        req_ids_text = "- No correlation IDs captured — raw HTTP request is in `request.txt`"
 
     repro_steps = []
     if finding.get("poc_output"):
@@ -182,7 +188,19 @@ def generate_for_finding(EID, FINDING_REF, DOMAIN, OPENSWARM_ROOT):
 
     fix_text = infer_fix(bug_class, remediation, affected_param)
 
-    supporting_text = '\n'.join(supporting) if supporting else "  * `request.txt` -- Raw HTTP request/response evidence"
+    supporting_text = '\n'.join(supporting) if supporting else "  * `request.txt` — raw HTTP request/response — attached as the file `request.txt`"
+
+    vrt = vrt_category(bug_class)
+    pl = p_level(cvss, severity)
+    sev_reason = impact_summary[0].upper() + impact_summary[1:]
+    if cvss_vector:
+        sev_cvss = f"`{cvss_vector}` = {cvss:.1f} ({severity})."
+    else:
+        sev_cvss = f"{severity} (CVSS {cvss:.1f})."
+    severity_request_text = (
+        f"I'm requesting **{pl}**. {sev_reason}, with no victim interaction. {sev_cvss}\n\n"
+        f"**VRT Category:** {vrt}"
+    )
 
     filled = TEMPLATE_CONTENT
 
@@ -197,6 +215,7 @@ def generate_for_finding(EID, FINDING_REF, DOMAIN, OPENSWARM_ROOT):
         return re.sub(pattern, repl, text, flags=re.DOTALL)
 
     filled = replace_section(filled, 'Title', generated_title)
+    filled = replace_section(filled, 'Severity Request', severity_request_text)
     filled = replace_section(filled, 'Summary', summary)
     
     assets_text = '\n'.join(assets_tested) if assets_tested else f"- {affected_url or '[add affected URL]'}"
@@ -315,6 +334,46 @@ def infer_root_cause(title, description):
         return "HTML injection via unsanitized input"
     else:
         return "insufficient input validation"
+
+def p_level(cvss, severity):
+    if cvss >= 9.0:
+        return "P1"
+    elif cvss >= 7.0:
+        return "P2"
+    elif cvss >= 4.0:
+        return "P3"
+    elif cvss >= 0.1:
+        return "P4"
+    else:
+        return "P5"
+
+def vrt_category(bug_class):
+    mapping = {
+        "IDOR": "Broken Access Control (BAC) > Insecure Direct Object References (IDOR)",
+        "AuthZ Bypass": "Broken Access Control (BAC) > Privilege Escalation",
+        "Missing Rate Limiting": "Broken Anti Automation (BAA) > Improper Restriction of Authentication Attempts",
+        "XSS": "Cross-Site Scripting (XSS) > Stored XSS",
+        "SQLi": "SQL Injection > SQL Injection",
+        "SSRF": "Server-Side Injection (SSRF) > Server Side Request Forgery",
+        "CSRF": "Cross-Site Request Forgery (CSRF)",
+        "Clickjacking": "UI Redressing (Clickjacking)",
+        "Open Redirect": "Open Redirect",
+        "File Upload": "File Upload > Unrestricted File Upload",
+        "Path Traversal": "Path Traversal",
+        "RCE": "Remote Code Execution (RCE)",
+        "XXE": "XML External Entity (XXE)",
+        "SSTI": "Server-Side Template Injection (SSTI)",
+        "Prototype Pollution": "Prototype Pollution",
+        "CORS Misconfig": "Cross-Origin Resource Sharing (CORS) Misconfiguration",
+        "Cache Poisoning": "Cache Poisoning",
+        "HTTP Smuggling": "HTTP Request Smuggling",
+        "Insecure Deserialization": "Insecure Deserialization",
+        "JWT Vulnerability": "Broken Authentication and Session Management > JSON Web Token (JWT)",
+        "OAuth Flaw": "Broken Authentication and Session Management > OAuth",
+        "CRLF Injection": "CRLF Injection",
+        "HTML Injection": "HTML Injection",
+    }
+    return mapping.get(bug_class, "Other")
 
 def infer_impact_summary(title, description):
     t = (title + " " + description).lower()
