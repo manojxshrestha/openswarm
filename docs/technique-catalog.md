@@ -122,11 +122,22 @@ them instead of sending an agent to a heading with no technique under it.
 | Gate | Fails when |
 |---|---|
 | `dispatch-hunt.sh` (evidence mode) | `surface/technique-matches.md` is missing → exit 2 |
-| `phase-gate.sh 6` | the artifact is missing, or any matched ledger row is still open |
-| `catalog-match.sh gate` | matched rows unresolved, or coverage below the given threshold |
+| `phase-gate.sh 6` | the artifact is missing, any matched ledger row is open, or technique coverage is below `TECHNIQUE_GATE_THRESHOLD` (default 80%) |
+| `catalog-match.sh gate [threshold]` | ledger empty, matched rows unresolved, or coverage below the threshold |
 
 Agent-level "complete" no longer stands in for technique coverage. An agent can be marked
-complete after testing one sink; the ledger still shows the rows behind it as `untested`.
+complete after testing one sink; the ledger still shows the rows behind it as `untested`, and
+the gate scores every seeded row — it no longer filters by coverage-matrix status, so marking
+an agent `complete` or `skipped` cannot remove its unworked rows from the denominator.
+
+Note on thresholds: `gate 0` used to be the phase-6 call, which passed a `0/0` scope (all
+rows filtered out) and a ledger with a single agent. The phase gate now defaults to 80% and
+can be lowered only explicitly (`TECHNIQUE_GATE_THRESHOLD=40`), with the reason recorded.
+An empty or single-agent ledger fails at any threshold.
+
+Judged rows are canonicalized against the catalog (exact-normalized, then fuzzy ≥0.80) so a
+hand-written title with backticks or a typo cannot seed a duplicate row; a judged row with no
+catalog counterpart is reported and excluded, and the real catalog row stays in `unmatched`.
 
 ## Honest limits
 

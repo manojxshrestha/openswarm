@@ -184,9 +184,16 @@ fi
 # Matched rows carry Phase 5 evidence, so they must be resolved first.
 if [ "$PHASE_NUM" = "6" ] && [ -f "$OUT_DIR/hunt/technique_ledger.csv" ]; then
   CM="$OPENSWARM_ROOT/scripts/catalog-match.sh"
-  if [ -x "$CM" ] && ! bash "$CM" gate "$TARGET" 0; then
-    log_err "Phase 6 gate: evidence-backed technique rows are still unworked."
-    log_err "Work them: bash scripts/catalog-match.sh next $TARGET"
+  # Threshold 0 used to be hard-coded here: with an empty scope (agent marked
+  # complete, its rows filtered out) the gate passed 0/0 and Phase 6 advanced
+  # with almost no technique coverage. Require real resolution; 80% allows a
+  # remainder of genuinely open rows to be carried, but not a blank ledger.
+  TECH_THRESHOLD="${TECHNIQUE_GATE_THRESHOLD:-80}"
+  if [ -x "$CM" ] && ! bash "$CM" gate "$TARGET" "$TECH_THRESHOLD"; then
+    log_err "Phase 6 gate: technique coverage below ${TECH_THRESHOLD}% or matched rows unworked."
+    log_err "Work the queue: bash scripts/catalog-match.sh next $TARGET"
+    log_err "Close each row with evidence: catalog-match.sh set $TARGET --agent A --technique T --verdict tried|blocked|n/a|confirmed --evidence '...'"
+    log_err "Override only with a documented reason: TECHNIQUE_GATE_THRESHOLD=40 $0 $PHASE_NUM $TARGET"
     log_err "Gate file NOT written — pipeline will not advance past Phase 6."
     exit 1
   fi

@@ -155,7 +155,7 @@ checklist() {
     agents=$(awk -F, 'NR>1 && ($NF=="dispatch"||$NF=="bench"||$NF=="pending"){print $1}' "$cm" | paste -sd, -)
   fi
   CATALOG="$CATALOG" AGENTS_DIR="$AGENTS_DIR" JUDGED="$JUDGED" OUT="$CHK_JSON" AGENTS="$agents" python3 <<'PY'
-import os,re,json
+import os,re,json,difflib
 catalog=open(os.environ["CATALOG"],encoding="utf-8",errors="ignore").read().splitlines()
 adir=os.environ["AGENTS_DIR"]
 # full class rows
@@ -211,13 +211,47 @@ for ln in open(os.environ["JUDGED"],encoding="utf-8",errors="ignore").read().spl
     judged.setdefault(a,[]).append({"title":parts[0],"why":parts[1],
                                     "section":m.group(2).strip(),"class":jcls})
 allowed={a.strip() for a in os.environ.get("AGENTS","").split(",") if a.strip()} | set(judged.keys())
+
+# A judged row is written by hand and often restyles the catalog title
+# (backticks, spacing). Matching on the raw string double-counts the row: once
+# as "matched" (hand-written title) and once as "unmatched" (catalog title),
+# inflating class coverage (Next.js 28 -> 30, open redirect 62 -> 68). Match on
+# a normalized title and emit the CATALOG title so the ledger has one canonical
+# row per technique.
+def _norm(t):
+    return re.sub(r"[`\s]+", " ", t or "").strip().lower()
+
+canon={(a,_norm(r["title"])): r for a,rows in full.items() for r in rows}
 out={}
 for a,rows in full.items():
     if a not in allowed: continue
     jm=judged.get(a,[])
-    jt={r["title"].lower() for r in jm}
-    matched=[dict(r,range=rng(a,r["section"])) for r in jm]
-    unmatched=[dict(r,range=rng(a,r["section"])) for r in rows if r["title"].lower() not in jt]
+    jt=set()
+    matched=[]
+    titles=[x["title"] for x in rows]
+    for r in jm:
+        k=_norm(r["title"])
+        base=canon.get((a,k))
+        if not base:
+            # Hand-written judged rows drift from catalog titles (typos,
+            # backticks, "->" vs the arrow). Map to the catalog row rather than
+            # seeding a second copy: an unmatched duplicate both inflates
+            # coverage and splits a technique's verdict across two rows.
+            cand=difflib.get_close_matches(r["title"], titles, n=1, cutoff=0.80)
+            if cand:
+                base=canon.get((a,_norm(cand[0])))
+                if base:
+                    print(f"WARN: judged row {r['title']!r} -> catalog {cand[0]!r}")
+        if not base:
+            print(f"WARN: judged row {r['title']!r} has no catalog row for {a}; "
+                  f"excluded (the catalog row, if any, stays in unmatched)")
+            continue
+        jt.add(_norm(base["title"]))
+        matched.append({"title":base["title"],"why":r.get("why",""),
+                        "section":base["section"],"class":base["class"],
+                        "ids":base.get("ids",""),
+                        "range":rng(a, base["section"])})
+    unmatched=[dict(r,range=rng(a,r["section"])) for r in rows if _norm(r["title"]) not in jt]
     out[a]={"agent":a,"class_total":len(rows),
             "matched":matched,"unmatched":unmatched,
             "policy":("Work matched rows first (they carry Phase 5 evidence). Then EVERY "
@@ -433,7 +467,7 @@ PY
 
 # ids: emit the HackerOne report IDs carried by OPEN technique rows, so the
 # empirical anchor behind each technique can be read before testing it.
-# 2672/2746 catalog rows carry IDs; a report shows the concrete shape of the
+# 1,552 of 2,672 catalog rows carry HackerOne IDs; a report shows the shape of the
 # trigger condition that a gf pattern cannot see.
 ids_rows() {
   local agent_filter="${1:-}" limit="${2:-40}"
@@ -466,33 +500,39 @@ PY
 
 ledger_gate() {
   local thr="${1:-80}"
-  LEDGER="$LEDGER" COVERAGE_FILE="$TGT/hunt/coverage-matrix.csv" THR="$thr" python3 <<'PY'
+  LEDGER="$LEDGER" THR="$thr" python3 <<'PY'
 import csv, os, sys
 ledger = os.environ["LEDGER"]; thr = int(os.environ["THR"])
 if not os.path.isfile(ledger):
     sys.exit("no ledger yet (run: catalog-match.sh ledger <domain>) [technique gate]")
 rows = list(csv.DictReader(open(ledger, newline="")))
-disp = set()
-cm = os.environ.get("COVERAGE_FILE","")
-if os.path.isfile(cm):
-    for i, line in enumerate(open(cm)):
-        if i == 0: continue
-        p = line.rstrip("\n").split(",")
-        if len(p) >= 7 and p[6].strip() in {"dispatch","bench","pending"}:
-            disp.add(p[0])
+# Coverage is per TECHNIQUE, never per agent status. Scope is every seeded row:
+# filtering by coverage-matrix status let an agent marked complete / skipped
+# drop its unworked class rows out of the gate — which is how Phase 6 passed
+# with 15 rows for one agent while 2,657 catalog rows had never been touched.
 closed = {"tried","blocked","n/a","confirmed","chain"}
-scope = [r for r in rows if not disp or r["agent"] in disp]
-open_matched = [r for r in scope if r["verdict"] == "matched-untested"]
-done = [r for r in scope if r["verdict"] in closed]
-pct = 100*len(done)//max(len(scope),1)
-print(f"[technique gate] {len(done)}/{len(scope)} rows resolved ({pct}%), "
-      f"threshold {thr}%, matched still open: {len(open_matched)}")
+open_matched = [r for r in rows if r["verdict"] == "matched-untested"]
+done = [r for r in rows if r["verdict"] in closed]
+pct = 100*len(done)//max(len(rows),1)
 fail = False
+if not rows:
+    print("[technique gate] FAIL: ledger is empty — no technique coverage recorded")
+    sys.exit(1)
+print(f"[technique gate] {len(done)}/{len(rows)} rows resolved ({pct}%), "
+      f"threshold {thr}%, matched still open: {len(open_matched)}")
 if open_matched:
     print("  FAIL: matched rows carry Phase 5 evidence and must be worked first:")
     for r in open_matched[:8]:
         print(f"    {r['agent']}: {r['technique'][:60]}")
     fail = True
+open_by_agent = {}
+for r in rows:
+    if r["verdict"] not in closed:
+        open_by_agent[r["agent"]] = open_by_agent.get(r["agent"], 0) + 1
+if open_by_agent:
+    print("  open rows by agent (agent-level 'complete' does not close these):")
+    for a, n in sorted(open_by_agent.items(), key=lambda kv: -kv[1])[:10]:
+        print(f"    {a}: {n} open")
 if pct < thr:
     print(f"  FAIL: technique coverage {pct}% < {thr}%")
     fail = True
