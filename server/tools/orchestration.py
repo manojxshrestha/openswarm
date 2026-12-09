@@ -187,7 +187,7 @@ class OrchestrationEngine:
 
         try:
             # Run the phase script
-            result = subprocess.run(
+            result = subprocess.run(  # nosec B603, B607 - argv list, no shell; bash resolved from PATH by design, script_path is a repo-owned phase script
                 ["bash", str(script_path), target, str(output_dir)],
                 capture_output=True,
                 text=True,

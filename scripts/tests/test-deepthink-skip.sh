@@ -26,8 +26,12 @@ fail=0
 # Case A: only a dispatch artifact in hunt/ (no real output) → deepthink RUNS.
 # NB: capture to a var first — piping into `grep -q` would SIGPIPE the pipeline
 # and, with pipefail, mask its real exit code.
-A="$WORK/outA"; mkdir -p "$A/$TARGET/hunt"
+A="$WORK/outA"; mkdir -p "$A/$TARGET/hunt" "$A/$TARGET/surface"
 echo '{"summary":{"total":5}}' > "$A/$TARGET/hunt/dispatch_list.json"
+# Phase 5b artifact is mandatory alongside dispatch_list.json since the
+# Phase 6 gate hard-fails without it. It is a surface/ artifact, not hunt/
+# output, so it does not affect the deepthink skip decision under test.
+echo '## test fixture' > "$A/$TARGET/surface/technique-matches.md"
 out_a="$(run "$A")"
 if echo "$out_a" | grep -q "STUB phase-deepthink ran"; then
   echo "ok: deepthink runs when only dispatch artifacts exist"
@@ -36,7 +40,8 @@ else
 fi
 
 # Case B: real candidate output under params/ → deepthink SKIPPED.
-B="$WORK/outB"; mkdir -p "$B/$TARGET/params"
+B="$WORK/outB"; mkdir -p "$B/$TARGET/params" "$B/$TARGET/surface"
+echo '## test fixture' > "$B/$TARGET/surface/technique-matches.md"
 echo "https://dt.example/?id=1" > "$B/$TARGET/params/gf-sqli.txt"
 out_b="$(run "$B")"
 if echo "$out_b" | grep -q "deepthink): skipped"; then
