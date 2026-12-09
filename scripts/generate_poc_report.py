@@ -21,9 +21,9 @@ def generate_for_finding(EID, FINDING_REF, DOMAIN, OPENSWARM_ROOT):
 
     try:
         FINDING_ID = int(FINDING_REF)
-        cursor = conn.execute("""SELECT id, engagement_id, title, severity, cvss, cve, mitre_id, test_id, tool_used, status, poc_output, affected_url, affected_parameter, description, evidence, remediation, domain, created_at, updated_at, finding_ref, poc_token, confidence FROM vulns WHERE id = ? AND engagement_id = ?""", (FINDING_ID, EID))
+        cursor = conn.execute("""SELECT id, engagement_id, title, severity, cvss, cve, mitre_id, test_id, tool_used, status, poc_output, affected_url, affected_parameter, description, evidence, remediation, domain, created_at, updated_at, finding_ref, poc_token, confidence, triage_verdict FROM vulns WHERE id = ? AND engagement_id = ?""", (FINDING_ID, EID))
     except ValueError:
-        cursor = conn.execute("""SELECT id, engagement_id, title, severity, cvss, cve, mitre_id, test_id, tool_used, status, poc_output, affected_url, affected_parameter, description, evidence, remediation, domain, created_at, updated_at, finding_ref, poc_token, confidence FROM vulns WHERE finding_ref = ? AND engagement_id = ?""", (FINDING_REF, EID))
+        cursor = conn.execute("""SELECT id, engagement_id, title, severity, cvss, cve, mitre_id, test_id, tool_used, status, poc_output, affected_url, affected_parameter, description, evidence, remediation, domain, created_at, updated_at, finding_ref, poc_token, confidence, triage_verdict FROM vulns WHERE finding_ref = ? AND engagement_id = ?""", (FINDING_REF, EID))
     row = cursor.fetchone()
     if not row:
         print(f"ERROR: Finding {FINDING_ID} not found", flush=True)
@@ -34,6 +34,12 @@ def generate_for_finding(EID, FINDING_REF, DOMAIN, OPENSWARM_ROOT):
 
     finding_ref = finding.get("finding_ref") or f"FINDING-{finding['id']:03d}"
     ref_num = finding['id']
+
+    _status = (finding.get("status") or "").lower()
+    _verdict = (finding.get("triage_verdict") or "").upper()
+    if _status in ("false_positive", "false-positive", "killed") or _verdict in ("KILL", "KILLED"):
+        print(f"  SKIP {finding_ref}: status={finding.get('status')} triage={finding.get('triage_verdict')} — no PoC report generated")
+        return
 
     def slugify(text, max_len=40):
         s = text.lower()
@@ -91,11 +97,21 @@ def generate_for_finding(EID, FINDING_REF, DOMAIN, OPENSWARM_ROOT):
         request_body = raw_evidence[:2000]
 
     req_path = os.path.join(EVIDENCE_DIR, "request.txt")
-    if request_body:
+    # A real capture (curl -i / Burp) is evidence, not generated content: never
+    # overwrite it. Only replace files this generator itself wrote.
+    GENERATED_MARKERS = ("# Evidence for ", "# Capture raw Burp HTTP request/response here", "# FINDING-")
+    existing_is_generated = True
+    if os.path.exists(req_path):
+        try:
+            with open(req_path, encoding="utf-8", errors="replace") as f:
+                existing_is_generated = f.readline().startswith(GENERATED_MARKERS)
+        except OSError:
+            existing_is_generated = False
+    if request_body and existing_is_generated:
         header = f"# Evidence for {finding_ref}: {finding['title']}\n# URL: {finding.get('affected_url','')}\n# Tool: {finding.get('tool_used','')}\n\n"
         with open(req_path, "w") as f:
             f.write(header + request_body)
-    else:
+    elif not os.path.exists(req_path):
         with open(req_path, "w") as f:
             f.write(f"# {finding_ref}: {finding['title']}\n# Capture raw Burp HTTP request/response here\n# curl -sv '{finding.get('affected_url','')}' > request.txt\n")
 
@@ -115,6 +131,21 @@ def generate_for_finding(EID, FINDING_REF, DOMAIN, OPENSWARM_ROOT):
 
 
     bug_class = infer_bug_class(title, description, affected_param)
+
+    # Single source of truth for the score: if we print a vector, the score and
+    # severity label must be computed FROM that vector, never taken from a
+    # separate DB column (that is how "= 7.5 (High)" ended up next to a vector
+    # that scores 5.3).
+    cvss_vector = finding.get("cvss_vector", "")
+    if cvss > 0 and not cvss_vector:
+        cvss_vector = infer_cvss_vector(bug_class, cvss, severity)
+    vector_score = cvss3_vector_score(cvss_vector) if cvss_vector else None
+    if vector_score is not None:
+        if abs(cvss - vector_score) >= 0.05:
+            print(f"  note: {finding_ref}: DB CVSS {cvss:.1f} != vector score {vector_score:.1f} — using vector", file=sys.stderr)
+        cvss = vector_score
+        severity = severity_from_score(cvss)
+
     attacker_role = "unauthenticated attacker" if "unauth" in title.lower() or "unauth" in description.lower() else "authenticated user"
     impact_summary = infer_impact_summary(title, description)
     generated_title = f"{bug_class} in {affected_url or 'the affected endpoint'} allows {attacker_role} to {impact_summary}"
@@ -170,17 +201,23 @@ def generate_for_finding(EID, FINDING_REF, DOMAIN, OPENSWARM_ROOT):
             repro_steps.append(f"2. Manipulate parameter: {affected_param}")
         repro_steps.append("3. Observe the vulnerability")
 
-    setup_text = f"Account A (attacker, standard user) / Account B (victim) -- both created via normal registration. Test date: {finding.get('created_at', 'N/A')}"
+    _corpus = (title + " " + description + " " + raw_evidence).lower()
+    _unauth = ("PR:N" in (cvss_vector or "")) or ("unauth" in _corpus)
+    _uses_accounts = any(k in _corpus for k in ("account", "login", "session", "bearer", "credential"))
+    _tested_at = finding.get('created_at', 'N/A')
+    if _unauth:
+        setup_text = f"No account or credentials used — every request was sent unauthenticated. Test date: {_tested_at}"
+    elif _uses_accounts:
+        setup_text = f"Two accounts registered through normal signup (attacker + victim), no elevated role. Test date: {_tested_at}"
+    else:
+        setup_text = f"No account or special role required. Test date: {_tested_at}"
     steps_with_setup = f"Setup: {setup_text}\n\n" + '\n'.join(repro_steps)
 
     expected = infer_expected(title, bug_class)
     actual = infer_actual(title, description, cvss)
     expected_vs_actual = f"**Expected:** {expected}\n**Actual:** {actual}"
 
-    cvss_vector = finding.get("cvss_vector", "")
-    if cvss > 0 and not cvss_vector:
-        cvss_vector = infer_cvss_vector(bug_class, cvss, severity)
-    impact_text = f"Any {attacker_role} can {impact_summary} by accessing {affected_url or 'the endpoint'}. I confirmed this across two accounts. "
+    impact_text = f"Any {attacker_role} can {impact_summary} by accessing {affected_url or 'the endpoint'}. Reproduced on {finding.get('created_at', 'N/A')} — see Steps To Reproduce; no victim interaction is required."
     if cvss_vector:
         impact_text += f"\n\nSeverity: `{cvss_vector}` = {cvss:.1f} ({severity})"
     else:
@@ -192,13 +229,13 @@ def generate_for_finding(EID, FINDING_REF, DOMAIN, OPENSWARM_ROOT):
 
     vrt = vrt_category(bug_class)
     pl = p_level(cvss, severity)
-    sev_reason = impact_summary[0].upper() + impact_summary[1:]
+    sev_reason = impact_summary
     if cvss_vector:
         sev_cvss = f"`{cvss_vector}` = {cvss:.1f} ({severity})."
     else:
         sev_cvss = f"{severity} (CVSS {cvss:.1f})."
     severity_request_text = (
-        f"I'm requesting **{pl}**. {sev_reason}, with no victim interaction. {sev_cvss}\n\n"
+        f"I'm requesting **{pl}**. Any {attacker_role} can {sev_reason}, with no victim interaction. {sev_cvss}\n\n"
         f"**VRT Category:** {vrt}"
     )
 
@@ -335,6 +372,61 @@ def infer_root_cause(title, description):
     else:
         return "insufficient input validation"
 
+CVSS_W = {
+    "AV": {"N": 0.85, "A": 0.62, "L": 0.55, "P": 0.20},
+    "AC": {"L": 0.77, "H": 0.44},
+    "PR_U": {"N": 0.85, "L": 0.62, "H": 0.27},
+    "PR_C": {"N": 0.85, "L": 0.68, "H": 0.50},
+    "UI": {"N": 0.85, "R": 0.62},
+    "CIA": {"H": 0.56, "L": 0.22, "N": 0.0},
+}
+
+def cvss3_vector_score(vector):
+    """Exact CVSS 3.1 base score for a vector string (None if unparsable)."""
+    if not vector:
+        return None
+    m = re.search(r"CVSS:3\.[01]/(.*)", vector)
+    if not m:
+        return None
+    parts = dict(p.split(":") for p in m.group(1).split("/") if ":" in p)
+    try:
+        scope = parts.get("S", "U")
+        if scope not in ("U", "C"):
+            return None
+        av = CVSS_W["AV"][parts["AV"]]
+        ac = CVSS_W["AC"][parts["AC"]]
+        pr = CVSS_W["PR_C" if scope == "C" else "PR_U"][parts["PR"]]
+        ui = CVSS_W["UI"][parts["UI"]]
+        c = CVSS_W["CIA"][parts["C"]]
+        i = CVSS_W["CIA"][parts["I"]]
+        a = CVSS_W["CIA"][parts["A"]]
+    except KeyError:
+        return None
+    iss = 1 - (1 - c) * (1 - i) * (1 - a)
+    if scope == "U":
+        impact = 6.42 * iss
+    else:
+        impact = 7.52 * (iss - 0.029) - 3.25 * (iss - 0.02) ** 15
+    exploitability = 8.22 * av * ac * pr * ui
+    if impact <= 0:
+        return 0.0
+    raw = impact + exploitability
+    if scope == "C":
+        raw = 1.08 * raw
+    return min(10.0, -(-raw * 10 // 1) / 10)  # ceil to 1 decimal
+
+def severity_from_score(score):
+    if score >= 9.0:
+        return "Critical"
+    elif score >= 7.0:
+        return "High"
+    elif score >= 4.0:
+        return "Medium"
+    elif score > 0:
+        return "Low"
+    else:
+        return "Informational"
+
 def p_level(cvss, severity):
     if cvss >= 9.0:
         return "P1"
@@ -351,7 +443,7 @@ def vrt_category(bug_class):
     mapping = {
         "IDOR": "Broken Access Control (BAC) > Insecure Direct Object References (IDOR)",
         "AuthZ Bypass": "Broken Access Control (BAC) > Privilege Escalation",
-        "Missing Rate Limiting": "Broken Anti Automation (BAA) > Improper Restriction of Authentication Attempts",
+        "Missing Rate Limiting": "Broken Anti Automation (BAA)",
         "XSS": "Cross-Site Scripting (XSS) > Stored XSS",
         "SQLi": "SQL Injection > SQL Injection",
         "SSRF": "Server-Side Injection (SSRF) > Server Side Request Forgery",
@@ -380,7 +472,7 @@ def infer_impact_summary(title, description):
     if "idor" in t or "object reference" in t:
         return "read any user\\047s data by iterating object IDs"
     elif "rate limit" in t:
-        return "send unlimited requests enabling credential stuffing and mailbox bombing"
+        return "send repeated requests with no throttling"
     elif "auth" in t and ("bypass" in t or "parity" in t):
         return "access authenticated content APIs without credentials"
     elif "xss" in t:
