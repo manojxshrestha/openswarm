@@ -31,7 +31,9 @@
 </p>
 ---
 
-**Quick links:** [Quick Install](#quick-install-3-commands) · [Prerequisites](#prerequisites) · [Verify](#post-install-verification) · [Troubleshooting](#common-issues) · [Engagement Flow](#engagement-flow) · [Technique Catalog](docs/technique-catalog.md) · [First Hunt](#your-first-hunt) · [Agent Index](#agent-index) · [WSTG Categories](#wstg-categories) · [MCP Tools](#mcp-tools-112-total) · [Documentation](#documentation) · [Authorization](#authorization)
+**Quick links:** [Quick Install](#quick-install-3-commands) · [Prerequisites](#prerequisites) · [Verify](#post-install-verification) · [Troubleshooting](#common-issues) · [Burp Suite Setup](#burp-suite-setup) · [Scope](#scope--what-this-bundle-is-for-and-what-it-isnt) · [Architecture](#architecture-agent-harness--orchestrator) · [Capability Map](#capability-map) · [Engagement Flow](#engagement-flow) · [How agents work](#how-agents-work) · [Technique Catalog](docs/technique-catalog.md) · [Structure](#structure) · [First Hunt](#your-first-hunt) · [Agent Index](#agent-index) · [11-Question Gate](#the-11-question-gate) · [WSTG Categories](#wstg-categories) · [MCP Tools](#mcp-tools-112-total) · [Exploitation Workflow](#exploitation-workflow) · [False-Positive Reduction](#false-positive-reduction-system) · [Storage](#storage) · [Documentation](#documentation) · [Authorization](#authorization)
+
+**Key docs:** [`Workflow.md`](Workflow.md) · [`Working-Principle.md`](Working-Principle.md) · [`USAGE.md`](USAGE.md) · [`docs/pipeline.md`](docs/pipeline.md) · [`docs/phase-commands.md`](docs/phase-commands.md) · [`docs/coverage-matrix.md`](docs/coverage-matrix.md) · [`docs/verification.md`](docs/verification.md) · [`SECURITY.md`](SECURITY.md)
 
 ---
 
@@ -910,7 +912,7 @@ Each category has a dedicated prompt file (`prompts/<category>.md`) with test li
 
 ---
 
-## MCP Tools (112 total))
+## MCP Tools (112 total)
 
 Full tool reference: `index.json` — tools are auto-discovered by OpenCode.
 
