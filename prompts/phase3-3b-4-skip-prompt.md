@@ -3,6 +3,19 @@ openswarm. Do not run phase-intel.sh / phase-osint.sh / phase-recon.sh — my re
 $HOME/swarmrecon/recon/<target>  (swarmrecon.sh writes recon/<domain>/ relative
 to the CWD it was run from; canonical run location is $HOME/swarmrecon).
 
+## Engagement paths — fill these in (the AI reads this block first)
+- target url:            <TARGET_URL>      # full URL incl. scheme, e.g. www.example.com
+- target domain:         <target>          # bare host used in all paths: example.com
+- swarmrecon output:     <path>            # e.g. $HOME/swarmrecon/recon/<target>
+- engagement directory:  $HOME/openswarm/engagements/recon/<target>
+
+> PREFLIGHT (local, run FIRST — before normalize-recon):
+>   source "$HOME/openswarm/scripts/tools/_env.sh"
+>   _scope_allowed <target> || { tell the operator: "SCOPE NOT REGISTERED —
+>   phase 1 scope brief needed first"; STOP; }
+> param-extract.sh and phase-surface.sh are scope-gated and exit 86 without
+> registered scope. normalize-recon and the sanity-filter are ungated.
+
 > EXECUTION MODEL (this block): the steps below — normalize-recon, the gf copy,
 > curation-safe param-extract, the crawl sanity-filter, and phase-surface — are
 > LOCAL and send ZERO target traffic. YOU (AI) execute them directly. Only
@@ -20,10 +33,12 @@ Copy my swarmrecon outputs into the openswarm engagement folder with this exact 
 # subdomains/alive-domains.txt. Vhost/dirbrute outputs are NOT imported.
 # Idempotent: existing canonical files are kept; use --force to overwrite,
 # --dry-run to preview. Never creates crawl/allsubsurls.txt (alive-only trap).
+SRC="<swarmrecon output>"          # from the Engagement paths block above
+TGT="$HOME/openswarm/engagements/recon/<target>"
 bash "$HOME/openswarm/scripts/tools/normalize-recon.sh" \
   --domain "<target>" \
-  --source "$HOME/swarmrecon/recon/<target>" \
-  --target "$HOME/openswarm/engagements/recon/<target>"
+  --source "$SRC" \
+  --target "$TGT"
 ```
 
 ## Runtime output map — TWO trees, do not mix them (verified in code + on disk)
@@ -75,6 +90,9 @@ Copy it with the rest:
 ```bash
 cp "$SRC/check/gf/gf-*.txt" "$TGT/params/" 2>/dev/null || true
 ```
+(these copies are STAGING only — param-extract.sh regenerates gf-*.txt from
+params/param-urls.txt. A gf file whose hit count equals the corpus line count
+is a catch-all pattern, i.e. zero evidence, e.g. 2336/2336.)
 
 Generate gf evidence for Phase 6 right after copying (fail-closed dispatch
 depends on these files existing) — skip this if the gf-*.txt files were already
@@ -96,15 +114,54 @@ bash $HOME/openswarm/scripts/tools/param-extract.sh <target>
  Outputs also include params/api-param-candidates.txt and
  params/idor-param-candidates.txt.)
 
+## Auth handoff — BEFORE Phase 5 (do this before sanity-check and phase-surface)
+
+ONLY if the program permits authenticated testing (scope brief on record).
+If no scope brief is on record (no `$TGT/scope/scope-brief.md`), do NOT use an
+authenticated session or write auth/*.json until the operator explicitly confirms
+that authenticated testing is permitted.
+
+Hunt agents read the session from `$TGT/auth/cookies.json` (cookie jar, primary) and
+`$TGT/auth/session.json` (token/localStorage SPA session, fallback). Write
+cookies.json always; write session.json when tokens exist.
+For cross-account / IDOR A/B testing keep one file per account:
+auth/cookies.json + auth/cookies2.json (or session.json + session2.json) plus an
+auth/accounts.json index (member id, username, file — never secret values).
+
+  - Manual/Burp capture: save cookies to "$TGT/auth/cookies.json" as
+    {"captured_at": ..., "source": ..., "cookies": [{"name","value","domain"}]}.
+  - Consult-mode capture: copy engagements/<eid>/runtime/<eid>/cookies-<agent>.json
+    → "$TGT/auth/cookies.json".
+  - Token/SPA capture (localStorage sessions — no useful cookies):
+    {"captured_at": ..., "source": ..., "access_token": ..., "refresh_token": ...,
+    "user": {"id": ..., "email": ...}} → "$TGT/auth/session.json".
+    JWT ~1h and refresh_token rotates — when stale, refresh once via
+    POST /auth/v1/token?grant_type=refresh_token; if that fails, STOP.
+  - Scripted session (session.json + session.env): check freshness first:
+    bash $HOME/openswarm/scripts/tools/auth-refresh.sh <target> --check
+    (exit 0 = fresh, exit 1 = stale → ask me to re-authenticate). Refresh ROTATES the
+    refresh token — only ONE consumer may refresh (this script OR the browser, never both).
+  Verify with one authenticated request showing account content; if stale, stop
+  and ask me to re-authenticate instead of hunting anonymous.
+
+
 ## Sanity-check before Phase 5
 
 Sanity-check the copied crawl files are host-filtered to the program domain only; drop
 third-party noise NOW rather than letting surface analysis rank thousands of irrelevant
 URLs. Keep a pre-filter backup (e.g. `$TGT/_import_unfiltered_backup/`) so nothing is lost.
+Record your decisions and before/after counts in `$TGT/crawl/sanity-filter-summary.md`.
 
-Also COLLAPSE recursive-duplicate path artifacts and drop `/static/chunks`,
-`/_next/static`, and repeated `/about/about/...` style expansions before Phase 5 —
-they are crawler artifacts, not endpoints, and otherwise rank Tier-0.
+- Host filter: keep only the program zone (e.g. `*.example.com`). Sibling ccTLDs
+  (example.de/.fr/.be ...) are dropped unless the scope brief lists them.
+- Artifact detection: a basename appearing under many distinct parent paths is a
+  per-page crawler artifact (e.g. `gtm.js` under 40k pages) — drop it. Also strip
+  quote-escape artifacts (`%5C`, `&quot`) and default ports (`:80`/`:443`).
+- Drop `/static/chunks`, `/_next/static`, repeated-segment paths
+  (`/about/about/...`), and COLLAPSE combinatorial expansions: normalize deal IDs /
+  dates / numeric segments / query values and dedupe to shapes (record counts).
+- Note: `subdomains/https-subs.txt` can contain wildcard-DNS junk hosts and feeds the
+  Phase 5 union — flag them, do not merge them into subdomains/.
 
 ## Phase 5
 
@@ -124,33 +181,12 @@ Directory bruteforce and vhost fuzzing are standalone and operator-managed:
 run `./dir-bruteforce.sh` / the vhost step yourself. normalize-recon.sh does
 NOT import or merge those outputs — place any results you want Phase 5/6 to see
 under `$TGT/directories/` (dirbrute) or `$TGT/vhost/` yourself.
+If the swarmrecon tree has a `09-vhost/` directory, copy it to `$TGT/vhost/`
+(no merge step) and mention the hosts in the Phase 5 summary.
 
 If `$TGT/subdomains/dns-vhost.txt` exists, ASK before merging it:
 "Do you want to merge dns-vhost.txt into alive-domains.txt and https-subs.txt?"
 Yes → `bash "$HOME/openswarm/scripts/tools/merge-dns-vhost.sh" <target> --yes`; no → leave it staged.
-
-## Auth handoff — ONLY if the program permits authenticated testing
-(If the scope brief says unauth-only, skip this whole section; hunt agents run
-unauthenticated. State that explicitly in the Phase 5 summary.)
-
-Do this BEFORE Phase 5 (hunt agents read the session from "$TGT/auth/session.json" AND
-"$TGT/auth/cookies.json" — per prompts/hunt-dispatch-preamble.md; session.json is primary
-for token/localStorage SPAs):
-  - Manual/Burp capture: save cookies to "$TGT/auth/cookies.json" as
-    {"captured_at": ..., "source": ..., "cookies": [{"name","value","domain"}]}.
-  - Consult-mode capture: copy engagements/<eid>/runtime/<eid>/cookies-<agent>.json
-    → "$TGT/auth/cookies.json".
-  - Token/SPA capture (localStorage sessions — no useful cookies):
-    {"captured_at": ..., "source": ..., "access_token": ..., "refresh_token": ...,
-    "user": {"id": ..., "email": ...}} → "$TGT/auth/session.json".
-    JWT ~1h and refresh_token rotates — when stale, refresh once via
-    POST /auth/v1/token?grant_type=refresh_token; if that fails, STOP.
-  - Scripted session (session.json + session.env): check freshness first:
-    bash $HOME/openswarm/scripts/tools/auth-refresh.sh <target> --check
-    (exit 0 = fresh, exit 1 = stale → ask me to re-authenticate). Refresh ROTATES the
-    refresh token — only ONE consumer may refresh (this script OR the browser, never both).
-  Verify with one authenticated request showing account content; if stale, stop
-  and ask me to re-authenticate instead of hunting anonymous.
 
 Then rank the surface. Preferred: do it INLINE from the small candidate files
 (api-candidates, idor-candidates, gf-*.txt) for token efficiency. Use the

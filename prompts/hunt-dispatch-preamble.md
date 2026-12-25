@@ -128,7 +128,7 @@ the target itself** — never guess from generic wordlists:
 2. Fetch the site's own JS bundles (SPA `index-*.js`, `Auth-*.js`, `authJourney-*.js`)
    and grep for `/auth`, `/login`, `/signup`, `/register`, `signInWith`, `signUp`,
    `resetPasswordForEmail`, `provider` — this is how SPAs expose their real routes
-3. If a browser session exists (`auth/session.json` + `auth/cookies.json`), read it —
+3. If a browser session exists (`auth/cookies.json` primary, `auth/session.json` fallback), read it —
    the live site was already visited; after visiting the target you can see everything
 4. If `surface/auth-surface.md` exists for this engagement, use its table — it was
    extracted from the live site, not guessed

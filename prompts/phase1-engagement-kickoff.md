@@ -2,6 +2,14 @@ Let's hunt bugs on: <TARGET_URL> (program page: <program-url>, e.g.
 bugcrowd.com/engagements/example.com or hackerone.com/<program>).
 Authorized bounty program, we're an invited tester.
 
+## Engagement paths — fill these in (the AI reads this block first)
+- target url:            <TARGET_URL>      # full URL incl. scheme, e.g. www.example.com
+- target domain:         <target>          # bare host used in all paths: example.com
+- engagement directory:  $HOME/openswarm/engagements/recon/<target>
+- swarmrecon output:     <path>            # e.g. $HOME/swarmrecon/recon/<target>
+                                          # (only if recon ran separately — see
+                                          #  prompts/phase3-3b-4-skip-prompt.md)
+
 engagement_id: <engagement_id>
 
 ## Ground rules (token-saving split: I run, you analyze)
@@ -12,6 +20,10 @@ engagement_id: <engagement_id>
   sends traffic to the target: phase-auth, phase-intel, phase-recon, any
   scanner, param-extract --prepare, dir-bruteforce live, content-discovery,
   and all hunt dispatch. When unsure whether a step touches the target, ask.
+- Scope-guard harness constraints: helper scripts must live inside the
+  engagement tree (never /tmp); avoid python-from-stdin (`python3 - <<'PY'`);
+  the scope-guard rejects heredoc scripts that name networking modules.
+  Write helpers as a file inside $TGT and use plain string parsing.
 - When I say "done", you READ the output files locally
   (engagements/recon/<DOMAIN>/...) and summarize highlights only — no re-scans.
 - Pause at EVERY phase transition: show highlights, wait for my go-ahead.
@@ -27,6 +39,9 @@ engagement_id: <engagement_id>
 
 - WAIT for me to PASTE the scope brief. Program pages are auth-gated —
   fetching returns only a login shell. Do NOT fetch them.
+- Resume path: if engagements/recon/<target>/scope/scope-brief.md already
+  exists, treat it as the pasted brief (do not ask for it again). If
+  scope/scope.txt is missing, recreate it from the brief.
 - Parse the pasted brief with parse_scope_table MCP; if it errors OR its
   output is semantically wrong (e.g. severity/reward tier names treated as
   domains — those are NOT assets, discard them), parse manually and say so
@@ -35,6 +50,10 @@ engagement_id: <engagement_id>
   android_app / api) even when no tiers leaked — say so in the honesty log.
 - Register every real in-scope asset via register_scope() with its eligibility
   tier. Register nothing that wasn't in the pasted brief.
+  - If the MCP tool is unavailable, a one-pattern-per-line
+    engagements/recon/<target>/scope/scope.txt is also accepted by the bash
+    mirror (e.g. "*.example.com", or a bare "example.com" = apex + subdomains).
+    The MCP store (server/data/scope/*.json) stays authoritative when both exist.
 - Load out-of-scope categories into the engagement config as avoid rules
   (correct schema: target.url + rules.avoid[]/rules.focus[] with description
   entries).
@@ -42,6 +61,10 @@ engagement_id: <engagement_id>
   main target is reachable with a single curl, and archive my pasted brief
   verbatim into engagements/recon/<DOMAIN>/scope/scope-brief.md together with
   an honesty log (what was registered, what was discarded and why).
+- Verify scope registration before ANY later phase: run
+    source $HOME/openswarm/scripts/tools/_env.sh; _scope_allowed <target>
+  If that fails, every scope-gated script (param-extract, phase-surface,
+  phase-hunt, ...) exits 86 — register scope first, never work around it.
 - Run the scope gate check, show highlights, and STOP.
   KNOWN GATE FORMALITY: phase_gate_check(1) returns FAIL("Quality Reviewer not
   spawned for Phase 0") by design — it wants a QA subagent sign-off on the
@@ -65,6 +88,9 @@ AUTH-POLICY GATE: after parsing the scope brief, record whether the program
 permits authenticated testing. If it states "unauthenticated only" / "no
 credentials", SKIP Phase 2b entirely and note it in the honesty log — do not
 create accounts. Carry this flag to later phases (auth-handoff skipped too).
+- If NO scope brief is on record (nothing parsed, no scope-brief.md), do NOT
+  use an authenticated session or write auth/*.json until I explicitly confirm
+  that authenticated testing is permitted.
 
 ## Phase 2b (BROWSER AUTH) — I do it myself in Burp
 
@@ -78,6 +104,9 @@ create accounts. Carry this flag to later phases (auth-handoff skipped too).
     engagements/recon/<DOMAIN>/auth/session.json yourself, locally:
       {"cookies":[{"name":"...","value":"...","domain":"<DOMAIN>","path":"/"}],
        "captured_at":"<ISO-8601>"}
+  - One file per account (needed for cross-account / IDOR A/B testing):
+    auth/session.json = account A, auth/session2.json = account B, plus an
+    auth/accounts.json index (member id, username, file — never secret values).
   - Cookie values are NEVER echoed into chat.
 - Show the auth-flow highlights (session mechanism, CSRF tokens, redirects,
   gated vs public surfaces) and STOP.
@@ -102,6 +131,8 @@ create accounts. Carry this flag to later phases (auth-handoff skipped too).
 
 - Do NOT start Phase 4 or any recon automation/subagents. I will run the
   recon playbook myself and bring the results back to you.
+  (If I ran swarmrecon separately, continue with
+  prompts/phase3-3b-4-skip-prompt.md instead of Phase 3/3b/4.)
 
 ## Known pitfalls / troubleshooting
 
@@ -111,3 +142,5 @@ create accounts. Carry this flag to later phases (auth-handoff skipped too).
   script. (Fixed in _env.sh to be script-relative, but keep this in mind.)
 - Two scope stores must agree: MCP JSON (server/data/scope/) and the bash
   mirror ($TGT/scope/scope.txt). normalize-recon/sync keep them aligned.
+- "Scope not registered" with BOTH stores empty = Phase 1 was never run; ask
+  for the scope brief instead of guessing assets.
