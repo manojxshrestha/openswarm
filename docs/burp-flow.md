@@ -11,7 +11,9 @@ openswarm uses the [**Burp MCP Server (Unrestricted)**](https://github.com/Raman
 3. Connected via `scripts/burp-mcp-bridge.py` (auto-detected in `.mcp.json`)
 4. If the connection drops: `bash $HOME/openswarm/scripts/setup/connect-burp.sh`
 
-**Connection chain (WSL/Windows):** `OpenCode` → `scripts/burp-mcp-bridge.py` → `burp-proxy.py` on Windows (`0.0.0.0:9872`) → Burp MCP (`127.0.0.1:9876`).
+**Connection chain (WSL/Windows):** `OpenCode` → `scripts/burp-mcp-bridge.py` → `burp-proxy.py` on Windows (bound to the WSL vEthernet IP on port 9872, shared-token auth) → Burp MCP (`127.0.0.1:9876`).
+
+**Proxy access control:** `burp-proxy.py` binds `127.0.0.1` by default and refuses to bind any non-loopback address without a shared token. For WSL, `scripts/setup/connect-burp.sh` generates `~/.openswarm/burp-proxy.token` (mode 600), copies the same `burp-proxy.token` next to the script on Windows, and starts the proxy with `--bind-host <WSL vEthernet IP>`. The bridge sends the token as `X-Proxy-Token`, and the proxy strips that header before forwarding. Do not bind `0.0.0.0`; if you bind a non-loopback interface manually, keep the token enabled and restrict port `9872` in Windows Firewall to the WSL subnet.
 
 **Key differences from the official extension:** No per-request approval dialogs, no 5,000-char response truncation (`maxLength=0` for full bodies), 8 additional tools including site map discovery and full Repeater send/read/rename. **35 tools total** (verified against the live server: `tools/list` via `scripts/connect` or a raw SSE POST).
 

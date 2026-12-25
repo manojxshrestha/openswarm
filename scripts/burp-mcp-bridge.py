@@ -26,6 +26,7 @@ from urllib.request import urlopen, Request
 
 SSE_TIMEOUT = 30
 RETRY_DELAYS = [1, 2, 4, 8, 16]
+DEFAULT_PROXY_TOKEN_FILE = os.path.expanduser("~/.openswarm/burp-proxy.token")
 
 session_id = [None]
 ready = threading.Event()
@@ -37,6 +38,24 @@ def is_wsl():
         os.path.exists("/proc/sys/fs/binfmt_misc/WSLInterop")
         or bool(os.environ.get("WSL_DISTRO_NAME"))
     )
+
+
+def load_proxy_token():
+    token = os.environ.get("BURP_PROXY_TOKEN", "").strip()
+    if token:
+        return token
+    try:
+        with open(DEFAULT_PROXY_TOKEN_FILE, encoding="utf-8") as fh:
+            return fh.read().strip() or None
+    except OSError:
+        return None
+
+
+def proxy_headers(token, extra=None):
+    headers = dict(extra or {})
+    if token:
+        headers["X-Proxy-Token"] = token
+    return headers
 
 
 def get_windows_ip():
@@ -53,12 +72,15 @@ def get_windows_ip():
     return "172.17.160.1"
 
 
-def sse_loop(burp_url):
+def sse_loop(burp_url, token=None):
     global session_id
     delay_idx = 0
     while running:
         try:
-            req = Request(burp_url, headers={"Accept": "text/event-stream"})
+            req = Request(
+                burp_url,
+                headers=proxy_headers(token, {"Accept": "text/event-stream"}),
+            )
             resp = urlopen(req, timeout=None)
             delay_idx = 0
             event_type = [None]
@@ -105,15 +127,24 @@ def main():
     signal.signal(signal.SIGTERM, signal_handler)
     signal.signal(signal.SIGINT, signal_handler)
 
+    token = None
     if is_wsl():
         win_ip = get_windows_ip()
         burp_url = f"http://{win_ip}:9872/"
+        token = load_proxy_token()
         sys.stderr.write(f"[burp-bridge] WSL detected -> proxy at {burp_url}\n")
+        if token:
+            sys.stderr.write("[burp-bridge] proxy token loaded\n")
+        else:
+            sys.stderr.write(
+                "[burp-bridge] warning: no proxy token found; "
+                "run scripts/setup/connect-burp.sh\n"
+            )
     else:
         burp_url = "http://127.0.0.1:9876/"
         sys.stderr.write(f"[burp-bridge] Native Linux -> direct {burp_url}\n")
 
-    t = threading.Thread(target=sse_loop, args=(burp_url,), daemon=True)
+    t = threading.Thread(target=sse_loop, args=(burp_url, token), daemon=True)
     t.start()
 
     if not ready.wait(timeout=SSE_TIMEOUT):
@@ -147,7 +178,7 @@ def main():
             req = Request(
                 post_url,
                 data=body,
-                headers={"Content-Type": "application/json"},
+                headers=proxy_headers(token, {"Content-Type": "application/json"}),
                 method="POST",
             )
             urlopen(req, timeout=60)

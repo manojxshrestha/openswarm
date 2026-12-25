@@ -15,19 +15,20 @@ If `burp_send_http1_request()`, `burp_create_repeater_tab()`, or `burp_create_re
 
 ## Fix
 
-Update `scripts/burp-proxy.py` so `_rewrite_http()` splits headers from body at `\r\n\r\n` and rewrites **only the header block**, passing the body through byte-exact (already the default since the fix). Then redeploy and restart the proxy:
+Update `scripts/burp-proxy.py` so `_rewrite_http()` splits headers from body at `\r\n\r\n` and rewrites **only the header block**, passing the body through byte-exact (already the default since the fix). Then redeploy and restart the proxy with `bash scripts/setup/connect-burp.sh` (it also provisions the shared token and binds the proxy to the WSL interface). For a manual redeploy:
 
 ```bash
 # From the openswarm repo:
 cp scripts/burp-proxy.py /mnt/c/Users/<user>/burp-proxy.py
+cp ~/.openswarm/burp-proxy.token /mnt/c/Users/<user>/burp-proxy.token
 
 # On Windows (or via cmd.exe from WSL):
 netstat -ano | findstr :9872   # find the LISTENING PID
 taskkill /PID <PID> /F
-python C:\Users\<user>\burp-proxy.py
+python C:\Users\<user>\burp-proxy.py --bind-host <WSL vEthernet IP>
 ```
 
-Or simply run `bash scripts/setup/connect-burp.sh` after killing the stale proxy — it redeploys the script and restarts the proxy.
+Do not start it with `--bind-host 0.0.0.0`; the proxy refuses non-loopback binds without a token file.
 
 Verify with a request that contains `Host:`:
 

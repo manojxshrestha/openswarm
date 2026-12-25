@@ -174,10 +174,21 @@ WIN_HOME_WSL=$(echo "$WIN_HOME_RAW" | sed 's|C:|/mnt/c|' | sed 's|\\|/|g')
 PROXY_DST_RAW="$WIN_HOME_RAW\\burp-proxy.py"
 PROXY_DST_WSL="$WIN_HOME_WSL/burp-proxy.py"
 
+# Shared token required by burp-proxy.py when binding beyond localhost.
+BURP_TOKEN_WSL="$HOME/.openswarm/burp-proxy.token"
+BURP_TOKEN_WIN_WSL="$WIN_HOME_WSL/burp-proxy.token"
+mkdir -p "$HOME/.openswarm"
+if [ ! -s "$BURP_TOKEN_WSL" ]; then
+  python3 -c 'import secrets; print(secrets.token_hex(32))' > "$BURP_TOKEN_WSL"
+  ok "Generated Burp proxy auth token"
+fi
+chmod 600 "$BURP_TOKEN_WSL" 2>/dev/null || true
+
 # Copy proxy script to Windows
 cp "$PROXY_SRC" "$PROXY_DST_WSL"
+cp "$BURP_TOKEN_WSL" "$BURP_TOKEN_WIN_WSL"
 # shellcheck disable=SC2059
-printf "${G}[✓]${N} Proxy script copied to %s\n" "$PROXY_DST_RAW"
+printf "${G}[✓]${N} Proxy script and token copied to %s\n" "$PROXY_DST_RAW"
 
 # Find a working Python on Windows
 resolve_python() {
@@ -270,7 +281,7 @@ else
   # concatenates quoted script paths with it. Fix: cd /d C:\ and use unquoted path.
   # Also: start /b can't resolve App Execution Aliases (Store Python).
   # Use background & to detach from the shell.
-  cmd.exe /c "cd /d C:\ && $PYTHON_WIN_RAW $PROXY_DST_RAW" > /dev/null 2>&1 &
+  cmd.exe /c "cd /d C:\ && $PYTHON_WIN_RAW $PROXY_DST_RAW --bind-host $WIN_IP" > /dev/null 2>&1 &
   sleep 5
   if [ -x "/mnt/c/Windows/System32/netstat.exe" ]; then
     NETSTAT_OUT=$(/mnt/c/Windows/System32/netstat.exe -ano 2>/dev/null | grep ":$WIN_PROXY_PORT" | grep LISTENING || true)
@@ -287,13 +298,15 @@ fi
 
 # ── Step 4: Verify proxy chain ────────────────────────────────────────────────
 info "Verifying Burp MCP through proxy ($WIN_IP:$WIN_PROXY_PORT)..."
+BURP_TOKEN_VALUE=$(cat "$BURP_TOKEN_WSL" 2>/dev/null || true)
 VERIFY_RESULT=$(timeout 10 bash <<VERIFY 2>&1
-curl -s -N -H "Accept: text/event-stream" http://$WIN_IP:$WIN_PROXY_PORT/ > /tmp/burp_sse_test.txt 2>&1 &
+curl -s -N -H "Accept: text/event-stream" -H "X-Proxy-Token: $BURP_TOKEN_VALUE" http://$WIN_IP:$WIN_PROXY_PORT/ > /tmp/burp_sse_test.txt 2>&1 &
 SP=\$!
 sleep 4
 SID=\$(grep -oP 'sessionId=\K[^\r\n]+' /tmp/burp_sse_test.txt 2>/dev/null | head -1 | tr -d '\r\n')
 if [ -z "\$SID" ]; then echo "NO_SESSION"; exit; fi
 curl -s -X POST -H "Content-Type: application/json" \
+  -H "X-Proxy-Token: $BURP_TOKEN_VALUE" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' \
   "http://$WIN_IP:$WIN_PROXY_PORT/?sessionId=\$SID" > /dev/null 2>&1
 sleep 2
