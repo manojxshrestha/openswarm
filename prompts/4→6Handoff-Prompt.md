@@ -3,11 +3,13 @@
 > Body is paste-ready; code-verified fixes are woven in.
 
 ## Engagement paths — fill these in (the AI reads this block first)
-- target url:            <TARGET_URL>      # full URL incl. scheme, e.g. www.example.com
-- target domain:         <target>          # bare host used in all paths: example.com
-- manual recon output:   <path>            # e.g. $HOME/<target> (swarmrecon tree also ok)
-- engagement directory:  $HOME/openswarm/engagements/recon/<target>   # = $TGT
-engagement_id: <engagement_id>            # consult/MCP mode tree (engagements/<eid>/)
+- target domain:         <target>          # bare host used in all paths, e.g. example.com
+- engagement directory:  $HOME/openswarm/engagements/recon/<target>   # = $TGT (= $RECON_BASE/<target>)
+
+Only those two are required — derive the rest from <target>; override only if it differs:
+- manual recon output:   $HOME/<target>                    # = $SRC (swarmrecon tree also ok)
+- target url:            https://<target>                  # full URL incl. scheme
+- engagement_id:         <target>                          # consult/MCP mode tree (engagements/<eid>/)
 
 > PREFLIGHT (local, run FIRST — before normalize-recon):
 >   source "$HOME/openswarm/scripts/tools/_env.sh"
@@ -33,7 +35,7 @@ Destination root: `$HOME/openswarm/engagements/recon/<target>/` — layout:
 # Vhost/dirbrute outputs are operator-managed and NOT imported.
 # Idempotent: existing canonical files are kept; use --force to overwrite,
 # --dry-run to preview. Never creates crawl/allsubsurls.txt (alive-only trap).
-SRC="<manual recon output>"     # from the Engagement paths block above
+SRC="$HOME/<target>"     # = manual recon output (override if elsewhere)
 TGT="$HOME/openswarm/engagements/recon/<target>"
 bash "$HOME/openswarm/scripts/tools/normalize-recon.sh" \
   --domain "<target>" \

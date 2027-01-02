@@ -3,14 +3,14 @@ bugcrowd.com/engagements/example.com or hackerone.com/<program>).
 Authorized bounty program, we're an invited tester.
 
 ## Engagement paths — fill these in (the AI reads this block first)
-- target url:            <TARGET_URL>      # full URL incl. scheme, e.g. www.example.com
-- target domain:         <target>          # bare host used in all paths: example.com
-- engagement directory:  $HOME/openswarm/engagements/recon/<target>
-- swarmrecon output:     <path>            # e.g. $HOME/swarmrecon/recon/<target>
-                                          # (only if recon ran separately — see
-                                          #  prompts/phase3-3b-4-skip-prompt.md)
+- target domain:         <target>          # bare host used in all paths, e.g. example.com
+- engagement directory:  $HOME/openswarm/engagements/recon/<target>   # = $TGT (= $RECON_BASE/<target>)
 
-engagement_id: <engagement_id>
+Only those two are required — derive the rest from <target>; override only if it differs:
+- target url:            https://<target>                  # full URL incl. scheme
+- swarmrecon output:     $HOME/swarmrecon/recon/<target>   # only if recon ran separately
+                                                          # (see prompts/phase3-3b-4-skip-prompt.md)
+- engagement_id:         <target>                          # consult/MCP mode tree (engagements/<eid>/)
 
 ## Ground rules (token-saving split: I run, you analyze)
 

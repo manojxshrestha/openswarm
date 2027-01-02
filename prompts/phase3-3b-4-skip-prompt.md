@@ -4,11 +4,13 @@ $HOME/swarmrecon/recon/<target>  (swarmrecon.sh writes recon/<domain>/ relative
 to the CWD it was run from; canonical run location is $HOME/swarmrecon).
 
 ## Engagement paths — fill these in (the AI reads this block first)
-- target url:            <TARGET_URL>      # full URL incl. scheme, e.g. www.example.com
-- target domain:         <target>          # bare host used in all paths: example.com
-- swarmrecon output:     <path>            # e.g. $HOME/swarmrecon/recon/<target>
-- engagement directory:  $HOME/openswarm/engagements/recon/<target>
-engagement_id: <engagement_id>            # consult/MCP mode tree (engagements/<eid>/)
+- target domain:         <target>          # bare host used in all paths, e.g. example.com
+- engagement directory:  $HOME/openswarm/engagements/recon/<target>   # = $TGT (= $RECON_BASE/<target>)
+
+Only those two are required — derive the rest from <target>; override only if it differs:
+- swarmrecon output:     $HOME/swarmrecon/recon/<target>   # = $SRC (tree to import)
+- target url:            https://<target>                  # full URL incl. scheme
+- engagement_id:         <target>                          # consult/MCP mode tree (engagements/<eid>/)
 
 > PREFLIGHT (local, run FIRST — before normalize-recon):
 >   source "$HOME/openswarm/scripts/tools/_env.sh"
@@ -34,7 +36,7 @@ Copy my swarmrecon outputs into the openswarm engagement folder with this exact 
 # subdomains/alive-domains.txt. Vhost/dirbrute outputs are NOT imported.
 # Idempotent: existing canonical files are kept; use --force to overwrite,
 # --dry-run to preview. Never creates crawl/allsubsurls.txt (alive-only trap).
-SRC="<swarmrecon output>"          # from the Engagement paths block above
+SRC="$HOME/swarmrecon/recon/<target>"      # = swarmrecon output (override if elsewhere)
 TGT="$HOME/openswarm/engagements/recon/<target>"
 bash "$HOME/openswarm/scripts/tools/normalize-recon.sh" \
   --domain "<target>" \
