@@ -77,6 +77,55 @@ audit entries from a live run):
 SHARED (both modes): server/data/findings.db + events/ + priority-queues/
 ```
 
+## Long-running commands — job runner (token-efficient execution)
+
+Short commands (file reads, greps, small one-liners, single quick actions): run in
+the foreground shell and read the small result directly.
+
+Long-running or noisy commands (scanners, brute-force, pipeline phase scripts,
+anything likely to run beyond ~30 s or print a lot): never let raw output flood the
+conversation. Launch them through the job runner in background mode:
+
+```
+shell(command="bash scripts/tools/job.sh run --name <slug> -- <command...>",
+      background=true)
+
+# run options: --name <slug>  --label "<text>"  --cwd <dir>  --shell
+#              --tail <stdout lines>  --tail-err <stderr lines>
+# jobs root: $RECON_BASE/_jobs by default; JOBS_DIR=<dir> or --jobs-dir/--domain
+#            to place jobs inside the engagement tree (e.g. $TGT/jobs)
+```
+
+The shell tool returns immediately and ends your turn. When the command exits, the
+tool automatically delivers a bounded summary (state, exit/signal, duration,
+sizes, log paths, short tails — a couple of KB at most) and resumes you.
+
+Decide the next step from the summary and the job state:
+- `state=completed` — use the summary facts; read your own output files under
+  `$TGT/...` before concluding. Do not re-run the job just to see output.
+- `state=failed` / `state=signalled` — run `bash scripts/tools/job.sh tail <id> --err`
+  for detail, diagnose, then launch a corrected command.
+- `state=start_failed` — the command name could not be resolved; fix it first.
+- `state=cancelled` — stopped deliberately; `job.sh status <id>` for the record.
+- still running / `orphaned` / `stale` — `job.sh status <id>`; use
+  `job.sh stop <id>` if it must be stopped.
+
+Management (only when needed — never to poll):
+- `bash scripts/tools/job.sh status <id>` — state, pids, paths (also flags
+  orphaned/stale records)
+- `bash scripts/tools/job.sh tail <id> [-n N] [--err]` — bounded tail of a stream
+- `bash scripts/tools/job.sh logs <id>` — log paths and sizes only
+- `bash scripts/tools/job.sh stop <id> [--signal TERM|KILL]` — kill the process group
+- `bash scripts/tools/job.sh list [--running]` — jobs table
+
+Rules:
+- One active job per `--name`; a duplicate is refused with exit 75 — reuse the
+  running job id instead of starting a parallel copy.
+- Never cat/dump a whole job log into context; use `tail` / `grep` or read the
+  specific file you need.
+- Do not poll with sleep loops; the background completion notification resumes you.
+- Full CLI + metadata schema: `docs/job-runner.md`.
+
 ## Manual gf evidence (I run this right after filter.sh, before copying)
 
 ```bash
