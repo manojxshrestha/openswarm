@@ -2,6 +2,8 @@ Skip Phases 3, 3b and 4 — I did them separately using swarmrecon, the recon to
 openswarm. Do not run phase-intel.sh / phase-osint.sh / phase-recon.sh — my recon output is in
 $HOME/swarmrecon/recon/<target>  (swarmrecon.sh writes recon/<domain>/ relative
 to the CWD it was run from; canonical run location is $HOME/swarmrecon).
+(If I did the recon manually instead of swarmrecon, the same steps apply — point the
+`swarmrecon output` line at my recon tree.)
 
 ## Engagement paths — fill these in (the AI reads this block first)
 - target domain:         <target>          # bare host used in all paths, e.g. example.com

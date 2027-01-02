@@ -2,7 +2,7 @@
 
 4-layer vulnerability discovery pipeline: prep → batch test → AI dispatch → per-class deep exploitation. Runs after SURFACE (Phase 5), feeds DEEPTHINK (Phase 7).
 
-> **Operating procedure (manual engagements):** `prompts/4→6Handoff-Prompt.md` § Phase 6 holds the
+> **Operating procedure (manual engagements):** `prompts/phase3-3b-4-skip-prompt.md` § Phase 6 holds the
 > evidence-driven dispatch flow (tooling plan → judgment layer → top-3 ROI → ACTION REQUEST
 > gate). This document remains the reference layer (mechanics, wiring, layer details).
 
