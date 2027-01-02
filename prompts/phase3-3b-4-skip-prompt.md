@@ -8,6 +8,7 @@ to the CWD it was run from; canonical run location is $HOME/swarmrecon).
 - target domain:         <target>          # bare host used in all paths: example.com
 - swarmrecon output:     <path>            # e.g. $HOME/swarmrecon/recon/<target>
 - engagement directory:  $HOME/openswarm/engagements/recon/<target>
+engagement_id: <engagement_id>            # consult/MCP mode tree (engagements/<eid>/)
 
 > PREFLIGHT (local, run FIRST — before normalize-recon):
 >   source "$HOME/openswarm/scripts/tools/_env.sh"
@@ -62,7 +63,10 @@ MANUAL/script mode (every phase-*.sh defaults to OUT_DIR=$RECON_BASE/<target>):
                       by normalize-recon; place outputs yourself) (Phase 4→6)
   $TGT/ports/       — nmap-full.txt (step 5 single-pass scan) (Phase 4 manual)
   $TGT/vhost/       — vhost ffuf results (step 9) (Phase 4 manual)
-  $TGT/urls/        — robots/sitemap harvest (step 12) (Phase 4 manual)
+  $TGT/urls/        — robots/sitemap harvest (step 12) (Phase 4 manual);
+                      livejslinks.txt, js_files.txt, js_files_local.txt (gated JS, Phase 5 live-js)
+  $TGT/js_files/    — files/, manifest.tsv, in-scope.txt, dropped.txt, analysis.md
+  $TGT/cariddi/     — cariddi scan output
   $TGT/osint/       — theHarvester subdomains/emails json+txt (step 4)
   $TGT/evidence/    — per-finding folders (Phase 10), screenshots/ alongside
 CONSULT/MCP mode (server.py _engagement_path + browser_tools._engagement_dir —
@@ -265,8 +269,12 @@ map that hunt agents consume.
 
 I will reply with ONE of:
 - "PERMISSION CONTENT DISCOVERY"  -> run the content-discovery agent ONCE over the suggested thin
-  hosts (~25-30K throttled requests, probe-first, PII stop-rule). Merge its
-  notable paths into $TGT/directories/ and append a summary section to the
+  hosts (~25-30K throttled requests, probe-first, PII stop-rule).
+  If `$TGT/urls/livejslinks.txt` (or `$SRC/check/livejslinks.txt`) exists, also run
+  `bash "$HOME/openswarm/scripts/tools/live-js.sh" <target>` once; it is scope-filtered
+  and writes `$TGT/js_files/` + `$TGT/urls/js_files*.txt`. Optional corroboration:
+  `bash "$HOME/openswarm/scripts/tools/linkfinder.sh" -i "$TGT/js_files/files"`.
+  Merge its notable paths into $TGT/directories/ and append a summary section to the
   ranked map, then present a short delta summary and WAIT again for
   "PERMISSION TO CONTINUE" before any hunt dispatches.
 - "PERMISSION TO CONTINUE" -> skip content-discovery, proceed to **Phase 6 below**: run
